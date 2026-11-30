@@ -21,25 +21,22 @@
 6. Không coi test file tồn tại, source tồn tại hoặc evidence trước merge là acceptance PASS.
 7. Bảo vệ secret, credentials và dữ liệu cá nhân trong log/evidence.
 
-## Documentation-first workflow
+## Batch workflow (mặc định)
 
-1. Kiểm tra Git status và branch.
-2. Đọc `AGENTS.md`.
-3. Đọc [CURRENT_TASK.md](docs/CURRENT_TASK.md).
-4. Tra Graphify hiện có bằng query/path/explain hoặc wiki index nếu phù hợp.
-5. Mở [docs/INDEX.md](docs/INDEX.md) để tìm **feature file liên quan**, không đọc toàn bộ docs.
-6. Đọc [Business Flow Contract](docs/architecture/BUSINESS_FLOW_CONTRACT.md), dependency, workflow và permission **được feature file liên kết**; không cần đọc các contract không liên quan.
-7. Đối chiếu source code thực tế; source thắng khi docs mâu thuẫn, nhưng phải ghi nhận và sửa docs.
-8. Triển khai và chạy focused verification cùng test luồng liên module bị ảnh hưởng trong chính lượt làm việc; nếu scope cấm runtime test thì ghi `NOT RUN`, không suy ra PASS.
-9. Cập nhật feature spec, [FEATURE_STATUS](docs/tracking/FEATURE_STATUS.md), dependency/workflow bị ảnh hưởng.
-10. Ghi kết quả và dừng; không tự chọn feature tiếp theo.
+- Một batch = một mục tiêu nghiệp vụ có phạm vi, checklist IDs, baseline và 3–5 acceptance rõ ràng; một branch/worktree. Không mở rộng sang batch khác. Các task con là checkpoint, không phải các lượt finalize riêng.
+- Đầu batch: kiểm tra Git và [CURRENT_TASK.md](docs/CURRENT_TASK.md); tra Graphify trước, dùng [INDEX](docs/INDEX.md) để mở đúng feature MD, BF/WF, acceptance và quyền liên quan. Đối chiếu source thực tế; ghi nhận mâu thuẫn AS-IS/TO-BE/GAP. Không audit toàn repo.
+- **IMPLEMENT** (mặc định): tự chọn cách triển khai tối thiểu; làm tuần tự các task con được giao, tái sử dụng context/source và chạy focused tests trong cùng lượt. Kiểm thử sớm các rủi ro identity/transaction/quyền/schema; không hoãn test cần thiết vì quota. Sau mỗi task con đạt, cập nhật checkpoint ngắn: baseline/branch, việc xong, evidence, blocker và bước kế. Ghi `NOT RUN` nếu chưa kiểm thử.
+- **RESUME**: đọc checkpoint và working diff có liên quan; xác minh baseline, file thay đổi và test evidence; chỉ đọc lại context stale/thiếu. Không làm lại phần đã đạt nếu không có thay đổi ảnh hưởng. Dừng an toàn nếu blocker chặn luồng phụ thuộc; tiếp tục phần độc lập trong scope nếu được phép.
+- **FINALIZE**: khi các task con đã sẵn sàng, chạy regression, migration/build/browser E2E phù hợp trên QA được phép; đối chiếu từng acceptance. Cập nhật một lần feature spec, workflow/contract, [FEATURE_STATUS](docs/tracking/FEATURE_STATUS.md), gaps và evidence thực sự bị ảnh hưởng; bảo toàn bằng chứng lịch sử. Nếu contract thay đổi trong IMPLEMENT, ghi lại ngay trong checkpoint và cập nhật MD tối thiểu nếu agent khác phụ thuộc. Không nâng trạng thái trước evidence.
+- Handoff: báo cáo ngắn gọn file thay đổi, PASS/FAIL/NOT RUN, schema/migration impact, compatibility risk, blocker. Xuất diff toàn bộ thay đổi trong scope so với baseline (cả file mới); loại generated frontend assets, Graphify, log/cache, secret và thay đổi có sẵn ngoài scope. Liệt kê riêng phần loại trừ; không làm mất file, không stage hoặc sửa Git index chỉ để xuất diff. Review và merge chỉ khi được yêu cầu.
+- Có thể IMPLEMENT và FINALIZE cùng một lượt nếu đủ điều kiện. Không bắt buộc một batch hoàn thành trong một prompt. Không tự chọn feature tiếp theo.
 
 ## Graphify và quota-saving
 
 - Graphify-first khi điều tra code: ưu tiên graph query/path/explain và `graphify-out/wiki/index.md` nếu có.
 - Graphify có thể stale; dùng nó để định vị rồi xác minh source liên quan.
 - Không tự update/rebuild Graphify hoặc chạy post-update query.
-- Không quét lại repository, đọc toàn bộ tài liệu, gọi subagent, build hoặc chạy broad test nếu task hẹp không cần.
+- Không quét lại repository, đọc toàn bộ tài liệu, gọi subagent, build hoặc chạy broad test nếu task hẹp không cần. Dùng lệnh/script có sẵn đã xác minh; chỉ đọc phần log cần chẩn đoán và lưu evidence đầy đủ ngoài context. Không tạo thêm script/skill trong task nghiệp vụ nếu không được giao.
 - Documentation-only: chỉ sửa Markdown được yêu cầu; không migration, build, runtime test, generated assets, database hoặc dependency install.
 
 ## Branch, test và review
@@ -51,4 +48,4 @@
 - Report aggregate, export và drill-down phải dùng cùng permission-scoped dataset; unknown không phải 0.
 - Quotation/Order giữ snapshot; Pricing phân biệt giá `0` với missing; không silently reprice lịch sử.
 - Handoff gồm file thay đổi, verification, migration/schema impact, compatibility risk và nội dung chưa kiểm.
-- Mọi thay đổi entry point, route, prefill, conversion hoặc create-from-record phải cập nhật contract Source → Trigger → Destination → Context → Validation → Persistence và scenario trong [Cross-module Acceptance](docs/testing/CROSS_MODULE_ACCEPTANCE.md).
+- Mọi thay đổi entry point, route, prefill, conversion hoặc create-from-record phải cập nhật contract Source → Trigger → Destination → Context → Validation → Persistence và scenario trong [Cross-module Acceptance](docs/testing/CROSS_MODULE_ACCEPTANCE.md) chậm nhất ở FINALIZE; cập nhật sớm nếu thay đổi ảnh hưởng agent khác.
