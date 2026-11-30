@@ -14,6 +14,16 @@ EVENT = "DoubleT Conversation Event"
 STATUSES = {WAITING, IN_PROGRESS, RESOLVED}
 CUSTOMER_FIELDS = {LEAD: "lead", CONTACT: "contact"}
 ACTIONS = {"Assign", "Accept", "Resolve", "Link Customer", "Create Lead"}
+IDENTITY_PENDING = "Pending"
+IDENTITY_AUTO_LINKED = "Auto Linked"
+IDENTITY_CONFIRMED = "Confirmed"
+IDENTITY_CONFLICT = "Conflict"
+IDENTITY_STATUSES = {
+    IDENTITY_PENDING,
+    IDENTITY_AUTO_LINKED,
+    IDENTITY_CONFIRMED,
+    IDENTITY_CONFLICT,
+}
 
 
 def can_access(assignee, user=None):
@@ -75,7 +85,14 @@ def status(doc):
     return doc.handling_status or WAITING
 
 
+def identity_status(doc):
+    current = doc.get("identity_status") or IDENTITY_PENDING
+    return current if current in IDENTITY_STATUSES else IDENTITY_CONFLICT
+
+
 def customer(doc):
+    if identity_status(doc) == IDENTITY_CONFLICT:
+        return None, None
     if doc.contact:
         return CONTACT, doc.contact
     return LEAD, doc.lead
@@ -94,7 +111,11 @@ def available_actions(doc):
             actions.append("Resolve")
     if not customer(doc)[1] or manager:
         actions.append("Link Customer")
-    if not customer(doc)[1] and frappe.has_permission(LEAD, "create"):
+    if (
+        not customer(doc)[1]
+        and identity_status(doc) == IDENTITY_PENDING
+        and frappe.has_permission(LEAD, "create")
+    ):
         actions.append("Create Lead")
     return actions
 
@@ -125,8 +146,56 @@ def _save_event(doc, action, *, reason=None, previous_assignee=None, previous_cu
     }).insert(ignore_permissions=True)
     # Only the scoped workflow can change these read-only parent fields.
     frappe.db.set_value(CONVERSATION, doc.name, {
-        field: doc.get(field) for field in ("handling_status", "assigned_to", "resolved_at", "lead", "contact")
+        field: doc.get(field) for field in (
+            "handling_status", "assigned_to", "resolved_at", "lead", "contact", "identity_status",
+        )
     })
+
+
+def ensure_customer_identity(doc):
+    """Resolve one locked OA identity without guessing from names or unverified profile data."""
+    state = identity_status(doc)
+    if doc.lead and doc.contact:
+        if state != IDENTITY_CONFLICT:
+            doc.identity_status = IDENTITY_CONFLICT
+            _save_event(
+                doc,
+                "Identity conflict",
+                reason="Conversation contains both Lead and Contact links; human confirmation is required.",
+                request_id="identity-conflict-v1",
+                request_hash=external_key("identity-conflict", doc.source, doc.oa_id, doc.external_user_id),
+            )
+        return None, None
+
+    linked_type, linked_name = (CONTACT, doc.contact) if doc.contact else (LEAD, doc.lead)
+    if linked_name:
+        if state == IDENTITY_PENDING:
+            doc.identity_status = IDENTITY_CONFIRMED
+            frappe.db.set_value(CONVERSATION, doc.name, "identity_status", doc.identity_status)
+        return linked_type, linked_name
+
+    if state == IDENTITY_CONFLICT:
+        return None, None
+
+    # The inbound endpoint already validated the complete source/OA/user tuple.
+    # Do not derive a customer from display name, phone, email, or another OA.
+    frappe.has_permission(LEAD, "create", throw=True)
+    lead = frappe.get_doc({
+        "doctype": LEAD,
+        "first_name": "Zalo OA Customer",
+        "source": LEAD_SOURCE,
+        "status": "NEW",
+    }).insert()
+    doc.lead = lead.name
+    doc.identity_status = IDENTITY_AUTO_LINKED
+    _save_event(
+        doc,
+        "Customer auto-linked",
+        linked_customer=(LEAD, lead.name),
+        request_id="auto-link-v1",
+        request_hash=external_key("auto-link", doc.source, doc.oa_id, doc.external_user_id, lead.name),
+    )
+    return LEAD, lead.name
 
 
 def reopen_on_inbound(doc, sent_at):
@@ -211,10 +280,11 @@ def update_conversation(conversation, action, request_id, version, assignee=None
         linked_customer = (customer_type, customer_name)
         if previous_customer == linked_customer:
             return {"duplicate": True}
-        if previous_customer[1] and not reason:
+        if (previous_customer[1] or identity_status(doc) == IDENTITY_CONFLICT) and not reason:
             frappe.throw(_("Enter a reason for changing the linked customer."), frappe.ValidationError)
         for doctype, fieldname in CUSTOMER_FIELDS.items():
             doc.set(fieldname, customer_name if doctype == customer_type else None)
+        doc.identity_status = IDENTITY_CONFIRMED
         action = "Customer linked"
 
     _save_event(doc, action, reason=reason, previous_assignee=previous_assignee,

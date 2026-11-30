@@ -8,7 +8,7 @@
 
 | Gap | Ưu tiên đề xuất | Checklist / Proposed ID | Source evidence | AS-IS | TO-BE | Module ảnh hưởng | Acceptance |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Durable channel identity map | P0 | `CRM-06`, `R2-03`, `NEW-03`; Proposed `WF-ID-01` | `receive_mock_text`, Conversation `oa_id/external_user_id`; manual workflow | Conversation identity có, customer identity map chưa có | unique match link existing; new sufficient identity creates Lead; conflict waits review | Contact Center, CRM, Reports | ID-01, ID-03–ID-05 |
+| Durable channel identity map | P0 | `CRM-06`, `R2-03`, `NEW-03`; Proposed `WF-ID-01` | deterministic Conversation tuple, `identity_status`, `ensure_customer_identity` | T01 hoàn tất map/auto Lead/conflict guard cho Zalo MOCK | Mở rộng approved match policy và review queue cho đa kênh/OA LIVE | Contact Center, CRM, Reports | ID-01, ID-03–ID-05 |
 | Preserve conversion continuity | P0 | `CRM-02`, `CRM-05`, `EXT-03` | converted fields; `get_customer_details`; record chat lookup | Manual link + converted-chain projection có một phần | mở converted record và giữ Conversation/provenance | CRM, Contact Center, Activities | ID-01/02, HIST-03 |
 | Company representative rule | P1 | `EXT-01`, `EXT-02`; Proposed `WF-ID-02` | one `Contact.company`; Deal validates membership | Một Contact–Company, một Deal Contact | explicit primary/role/multiple-company decision | CRM, Sales, Calls | ID-02, NAV-03, CALL-02 |
 
@@ -51,7 +51,7 @@
 
 ## Quyết định cần người dùng xác nhận
 
-1. Tiêu chí “external identity đủ rõ” để automatic Lead và nguồn nào được tin cậy.
+1. Nguồn nào ngoài exact Zalo `source + OA + external user` được tin cậy để match hồ sơ cũ; T01 cố ý không dùng tên/phone/email chưa xác minh.
 2. Company trong Call là customer context dẫn xuất qua Contact hay link độc lập; Deal có cần context riêng không.
 3. Realtime fallback: chu kỳ polling/focus refresh, retention/cursor và payload tối thiểu.
 4. Customer-history mặc định theo customer hay theo current Deal; cách hiển thị restricted/unknown rows.

@@ -33,6 +33,8 @@ Dữ liệu đi từ prospect/interaction đến customer master, Deal và các 
 
 Contract chuyển tiếp và dữ liệu kế thừa được quản lý tại [BF-02 Lead → Contact/Company/Deal](../../architecture/BUSINESS_FLOW_CONTRACT.md#bf-02--lead--contactcompanydeal). Converted links và Deal `source_lead` phải còn sau reload; Conversation đã link Lead tiếp tục được truy qua converted chain mà không copy Message. Contact đại diện Company phải được xác nhận, không suy ra khi ambiguous.
 
+T01 không thay đổi controller conversion. Focused regression chỉ xác minh inbound sau khi Lead có `converted_contact` vẫn trả đúng Lead/Contact và không tạo Lead khác; full Personal/Company conversion browser acceptance không chạy lại.
+
 Chi tiết end-to-end nằm ở mục Related Workflows; state không được suy ra từ nhãn UI nếu controller/schema quy định khác.
 
 ## Permissions

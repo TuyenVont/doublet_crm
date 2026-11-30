@@ -13,7 +13,7 @@ MESSAGE_FIELDS = ["name", "direction", "content", "sent_at", "is_simulated"]
 REPLY_FILTERS = {"All", "Needs reply", "Replied"}
 ORDER = "sent_at desc, creation desc, name desc"
 CONVERSATION_FIELDS = ["name", "oa_id", "external_user_id", "lead", "contact", "creation",
-                       "modified", "handling_status", "assigned_to"]
+                       "modified", "handling_status", "assigned_to", "identity_status"]
 
 
 def _linked_records(doc):
@@ -89,6 +89,10 @@ def _conversation_rows(docs):
             "oa_id": doc.oa_id,
             "external_user_id": doc.external_user_id,
             "customer_linked": bool(workflow.customer(doc)[1]),
+            "identity_status": workflow.identity_status(doc),
+            "identity_requires_review": workflow.identity_status(doc) in {
+                workflow.IDENTITY_PENDING, workflow.IDENTITY_CONFLICT,
+            },
             "handling_status": workflow.status(doc),
             "assigned_to": doc.assigned_to,
             "version": str(doc.modified),
@@ -333,18 +337,23 @@ def get_customer_details(conversation):
     result = {
         "external_user_id": conversation_doc.external_user_id,
         "oa_id": conversation_doc.oa_id,
+        "identity_status": workflow.identity_status(conversation_doc),
+        "identity_requires_review": workflow.identity_status(conversation_doc) in {
+            workflow.IDENTITY_PENDING, workflow.IDENTITY_CONFLICT,
+        },
         "lead": None,
         "contact": None,
         "deal": None,
         "company": None,
     }
-    if conversation_doc.contact:
-        result["contact"] = _readable_link(CONTACT, conversation_doc.contact, ["first_name", "last_name"])
+    customer_type, customer_name = workflow.customer(conversation_doc)
+    if customer_type == CONTACT:
+        result["contact"] = _readable_link(CONTACT, customer_name, ["first_name", "last_name"])
         return result
-    if not conversation_doc.lead or not frappe.has_permission(LEAD, "read", doc=conversation_doc.lead):
+    if customer_type != LEAD or not customer_name or not frappe.has_permission(LEAD, "read", doc=customer_name):
         return result
 
-    lead = frappe.get_doc(LEAD, conversation_doc.lead)
+    lead = frappe.get_doc(LEAD, customer_name)
     lead_link = _readable_link(LEAD, lead.name, ["first_name", "last_name"])
     result["lead"] = {
         **lead_link,

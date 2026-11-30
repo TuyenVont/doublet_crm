@@ -26,6 +26,12 @@
             <dt class="text-ink-gray-5">{{ __('OA') }}</dt>
             <dd class="break-all text-right">{{ details.oa_id }}</dd>
           </div>
+          <div class="flex justify-between gap-3">
+            <dt class="text-ink-gray-5">{{ __('Identity') }}</dt>
+            <dd class="text-right" :class="details.identity_requires_review ? 'text-orange-700' : 'text-blue-700'">
+              {{ __(zaloIdentityLabel(details.identity_status, !!(details.lead || details.contact))) }}
+            </dd>
+          </div>
           <div v-if="details.lead" class="flex justify-between gap-3">
             <dt class="text-ink-gray-5">{{ __('Source') }}</dt>
             <dd class="text-right">{{ details.lead.source || '—' }}</dd>
@@ -61,6 +67,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { Button, call } from 'frappe-ui'
+import { zaloIdentityLabel } from '@/utils/zaloInbox'
 
 const props = defineProps({
   conversation: { type: Object, required: true },

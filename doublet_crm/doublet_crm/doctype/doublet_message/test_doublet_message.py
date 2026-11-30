@@ -38,8 +38,9 @@ class TestDoubleTMessage(FrappeTestCase):
         message = frappe.get_doc(MESSAGE, first["message"])
         self.assertEqual(conversation.external_user_id, self.payload["external_user_id"])
         self.assertEqual(conversation.oa_id, self.payload["oa_id"])
-        self.assertIsNone(first["lead"])
-        self.assertFalse(conversation.lead)
+        self.assertTrue(first["lead"])
+        self.assertEqual(conversation.lead, first["lead"])
+        self.assertEqual(conversation.identity_status, "Auto Linked")
         self.assertEqual(conversation.handling_status, "Waiting")
         self.assertEqual(message.conversation, conversation.name)
         self.assertEqual(message.external_message_id, self.payload["external_message_id"])
@@ -60,10 +61,13 @@ class TestDoubleTMessage(FrappeTestCase):
         self.assertNotEqual(first["conversation"], other_oa["conversation"])
         self.assertNotEqual(first["message"], other_oa["message"])
         self.assertEqual(first["lead"], second["lead"])
-        self.assertIsNone(other_oa["lead"])
+        self.assertTrue(other_oa["lead"])
+        self.assertNotEqual(first["lead"], other_oa["lead"])
 
     def link_new_lead(self, conversation):
         info = get_conversation_info(conversation)
+        if info["lead"]:
+            return info["lead"]
         update_conversation(conversation, "Create Lead", "create-lead", info["version"], lead_name="Zalo test")
         return get_conversation_info(conversation)["lead"]
 

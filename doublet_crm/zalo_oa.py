@@ -48,8 +48,13 @@ def _parse_sent_at(value):
 
 
 def _message_result(doc, message_name, *, duplicate):
-    lead = doc.lead if doc.lead and frappe.has_permission(LEAD, "read", doc=doc.lead) else None
-    contact = doc.contact
+    from doublet_crm.zalo_workflow import customer
+
+    customer_type, customer_name = customer(doc)
+    lead = customer_name if customer_type == LEAD else None
+    contact = customer_name if customer_type == CONTACT else None
+    if lead and not frappe.has_permission(LEAD, "read", doc=lead):
+        lead = None
     if not contact and lead:
         contact = frappe.db.get_value(LEAD, lead, "converted_contact")
     if contact and not frappe.has_permission(CONTACT, "read", doc=contact):
@@ -87,43 +92,51 @@ def receive_mock_text(oa_id=None, external_user_id=None, external_message_id=Non
     conversation_name = external_key(SOURCE, oa_id, user_id)
     message_name = external_key(SOURCE, oa_id, message_id)
 
-    from doublet_crm.zalo_workflow import get_conversation, reopen_on_inbound
+    from doublet_crm.zalo_workflow import ensure_customer_identity, get_conversation, reopen_on_inbound
 
     # Create the parent if needed, then serialize all updates to the thread.
     savepoint = "doublet_inbound_message"
     frappe.db.savepoint(savepoint)
-    parent_exists = frappe.db.exists(CONVERSATION, conversation_name)
-    if not parent_exists:
-        frappe.get_doc({
-            "doctype": CONVERSATION,
+    key_fields = ["conversation", "direction"]
+    try:
+        parent_exists = frappe.db.exists(CONVERSATION, conversation_name)
+        if not parent_exists:
+            frappe.get_doc({
+                "doctype": CONVERSATION,
+                "source": SOURCE,
+                "oa_id": oa_id,
+                "external_user_id": user_id,
+            }).insert(ignore_if_duplicate=True)
+        doc = get_conversation(conversation_name, for_update=True)
+        message = frappe.get_doc({
+            "doctype": MESSAGE,
+            "conversation": conversation_name,
             "source": SOURCE,
             "oa_id": oa_id,
-            "external_user_id": user_id,
-        }).insert(ignore_if_duplicate=True)
-    doc = get_conversation(conversation_name, for_update=True)
-    key_fields = ["conversation", "direction"]
-    message = frappe.get_doc({
-        "doctype": MESSAGE,
-        "conversation": conversation_name,
-        "source": SOURCE,
-        "oa_id": oa_id,
-        "external_message_id": message_id,
-        "direction": "inbound",
-        "content": content,
-        "sent_at": sent_at,
-        "is_simulated": 1,
-    })
-    try:
-        # A concurrently created parent may be outside the initial read snapshot.
-        message.insert(ignore_links=True)
-    except frappe.DuplicateEntryError:
+            "external_message_id": message_id,
+            "direction": "inbound",
+            "content": content,
+            "sent_at": sent_at,
+            "is_simulated": 1,
+        })
+        try:
+            # A concurrently created parent may be outside the initial read snapshot.
+            message.insert(ignore_links=True)
+        except frappe.DuplicateEntryError:
+            frappe.db.rollback(save_point=savepoint)
+            frappe.db.savepoint(savepoint)
+            doc = get_conversation(conversation_name, for_update=True)
+            stored = frappe.db.get_value(MESSAGE, message_name, key_fields, as_dict=True, for_update=True)
+            if not stored:
+                raise
+            ensure_customer_identity(doc)
+            return _duplicate_result(doc, message_name, stored)
+
+        ensure_customer_identity(doc)
+        reopen_on_inbound(doc, sent_at)
+        return _message_result(doc, message_name, duplicate=False)
+    except Exception:
         frappe.db.rollback(save_point=savepoint)
-        stored = frappe.db.get_value(MESSAGE, message_name, key_fields, as_dict=True, for_update=True)
-        if not stored:
-            raise
-        return _duplicate_result(doc, message_name, stored)
+        raise
     finally:
         frappe.db.release_savepoint(savepoint)
-
-    reopen_on_inbound(doc, sent_at)
-    return _message_result(doc, message_name, duplicate=False)

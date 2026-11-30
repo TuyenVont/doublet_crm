@@ -11,3 +11,10 @@ export function formatZaloElapsed(seconds) {
   if (minutes) return `${minutes}m ${remainder}s`
   return `${remainder}s`
 }
+
+export function zaloIdentityLabel(status, customerLinked = false) {
+  if (status === 'Auto Linked') return 'Auto-linked Lead'
+  if (status === 'Confirmed') return 'Confirmed customer'
+  if (status === 'Conflict') return 'Identity conflict'
+  return customerLinked ? 'Linked customer' : 'Needs identity review'
+}

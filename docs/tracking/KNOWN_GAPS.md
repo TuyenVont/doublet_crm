@@ -5,13 +5,13 @@
 | Gap | Source finding | Required completion/evidence |
 | --- | --- | --- |
 | Customer 360 | Record Activities exist; no unified all-channel customer page | One permission-scoped view with Lead/Deal/Quote/Order/Email/Zalo/Call completeness states. |
-| Identity mapping/duplicate | Email/phone warnings only | Approved match rules, ambiguous queue, provenance and audit. |
+| Identity mapping/duplicate | T01 có durable Zalo MOCK tuple, auto Lead, Conflict/Confirmed state và audit; email/phone mới chỉ cảnh báo | Approved multi-source match rules, unified ambiguous queue và merge workflow. |
 | Contact↔many Company | Single `Contact.company` | Explicit relationship/role model; preserve primary company. |
 | Customer Quote/Order history | Deal quote tab; customer-wide history incomplete | Contact/Company tabs with authorized filter/link. |
 | Email Contact Center Inbox | Communication tabs exist; Inbox is Zalo-only | All/linked/unlinked queue, reply/create/link Lead. |
 | Zalo LIVE | MOCK only | Provider credentials, signature, token renewal, outbound status and live test. |
 | Chat realtime | Frappe socket exists globally, nhưng Zalo không publish/subscribe/poll; refresh thủ công/local | Permission-safe after-commit event, scoped refetch, reconnect/focus fallback và merge-dedupe acceptance. |
-| Conversation lifecycle acceptance | Checklist ngày 28/11 đã phản ánh lifecycle/transfer/metrics source | Chạy focused tests, migration và browser role matrix trên exact baseline; chưa có evidence mới trong task docs. |
+| Conversation lifecycle acceptance | T01 đã chạy focused identity tests, migration, build, concurrency và Administrator browser MOCK trên f5caa6c9 | Còn Sales User role browser matrix, lifecycle/transfer matrix đầy đủ và OA LIVE. |
 | Contact Center SLA | Có first-response/waiting metrics và Needs reply; chưa có threshold config/filter/cảnh báo quá SLA | Chốt SLA theo channel/team, timezone/unknown semantics và acceptance. |
 | Contact Center channel/team scope | Assignee/manager record scope có; chưa có cấu hình channel/team membership | Mô hình cấu hình, quyền quản trị và regression cross-team. |
 | Multi-channel integration log | Conversation Event audit Zalo actions; inbound same-identity duplicate chưa so content/timestamp; không có execution log chung | Chốt payload-conflict policy, signed event, provider result, retry/DLQ/replay và monitoring cho từng integration. |
