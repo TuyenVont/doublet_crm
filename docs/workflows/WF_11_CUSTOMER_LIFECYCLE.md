@@ -16,7 +16,7 @@ flowchart LR
   IN[Chat / Email / Call / Lead] --> ID{Identity confidence}
   ID -->|unique existing| C[Contact / Company]
   ID -->|new and sufficient| L[Lead]
-  ID -->|ambiguous| Q[Human review queue - TO-BE]
+  ID -->|ambiguous/conflict| Q[Human confirmation; unified queue TO-BE]
   L --> CV[Conversion]
   CV --> C
   CV -->|optional create_deal| D[Deal]
@@ -43,7 +43,7 @@ flowchart LR
 
 ## AS-IS / TO-BE / GAP
 
-- **AS-IS:** manual Create/Link Lead/Contact cho Zalo MOCK; Lead conversion; record navigation; Deal/Lead → Quotation; Accepted Quotation → Order; Activities; report drill-down và Smart Insight follow-up.
-- **TO-BE:** realtime chat; automatic Lead khi identity đủ chắc; ambiguous identity queue; Contact/Company → Deal prefill; unified customer-history view.
-- **GAP:** durable external identity mapping, Company/participant rule cho Calls, cross-channel history completeness và runtime E2E evidence.
-- **Acceptance status:** scenarios đã đặc tả tại [CROSS_MODULE_ACCEPTANCE](../testing/CROSS_MODULE_ACCEPTANCE.md); **NOT RUN** trong task documentation-only.
+- **AS-IS:** Zalo MOCK automatic Lead/reuse theo durable source/OA/user tuple, conflict guard và manual confirm/relink; Lead conversion; record navigation; Deal/Lead → Quotation; Accepted Quotation → Order; Activities; report drill-down và Smart Insight follow-up.
+- **TO-BE:** realtime chat; match engine/ambiguous queue đa nguồn; Contact/Company → Deal prefill; unified customer-history view.
+- **GAP:** identity map mới chỉ bao phủ Zalo MOCK; còn Company/participant rule cho Calls, cross-channel history completeness và full lifecycle E2E evidence.
+- **Acceptance status:** T01 identity subset có evidence tại [CROSS_MODULE_ACCEPTANCE](../testing/CROSS_MODULE_ACCEPTANCE.md#t01-evidence--baseline-f5caa6c9-qa-2026-11-30); các scenario ngoài subset không được suy ra PASS.

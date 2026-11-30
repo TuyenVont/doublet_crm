@@ -16,8 +16,8 @@ from doublet_crm.zalo_inbox import (
     save_mock_reply,
     save_record_mock_reply,
 )
-from doublet_crm.zalo_oa import CONVERSATION, MESSAGE, receive_mock_text
-from doublet_crm.zalo_workflow import EVENT, update_conversation
+from doublet_crm.zalo_oa import CONVERSATION, LEAD, MESSAGE, receive_mock_text
+from doublet_crm.zalo_workflow import EVENT, IDENTITY_AUTO_LINKED, IDENTITY_CONFLICT, update_conversation
 
 
 class TestZaloInbox(FrappeTestCase):
@@ -44,6 +44,9 @@ class TestZaloInbox(FrappeTestCase):
         return update_conversation(conversation, action, request_id or frappe.generate_hash(), version, **params)
 
     def new_lead(self, conversation):
+        existing = get_conversation_info(conversation)["lead"]
+        if existing:
+            return existing
         self.act(conversation, "Create Lead", lead_name="Zalo test")
         return get_conversation_info(conversation)["lead"]
 
@@ -56,6 +59,87 @@ class TestZaloInbox(FrappeTestCase):
         }).insert()
         user.add_roles(role)
         return user.name
+
+    def test_first_inbound_auto_creates_one_lead_and_retries_are_idempotent(self):
+        before = frappe.db.count(LEAD)
+        first = self.receive()
+        row = get_conversation_info(first["conversation"])
+
+        self.assertEqual(frappe.db.count(LEAD), before + 1)
+        self.assertEqual(first["lead"], row["lead"])
+        self.assertEqual(row["identity_status"], IDENTITY_AUTO_LINKED)
+        self.assertEqual(
+            tuple(frappe.db.get_value(LEAD, first["lead"], ["first_name", "source", "status"])),
+            ("Zalo OA Customer", "Zalo OA", "NEW"),
+        )
+
+        retry = self.receive()
+        second = self.receive(external_message_id="inbox-message-2")
+        self.assertTrue(retry["duplicate"])
+        self.assertEqual(retry["lead"], first["lead"])
+        self.assertEqual(second["lead"], first["lead"])
+        self.assertEqual(frappe.db.count(LEAD), before + 1)
+        self.assertEqual(frappe.db.count(MESSAGE, {"conversation": first["conversation"]}), 2)
+        self.assertEqual(
+            frappe.db.count(EVENT, {"conversation": first["conversation"], "action": "Customer auto-linked"}),
+            1,
+        )
+
+    def test_external_user_identity_is_isolated_by_oa(self):
+        first = self.receive(oa_id="oa-one")
+        second = self.receive(oa_id="oa-two", external_message_id="other-oa-message")
+
+        self.assertNotEqual(first["conversation"], second["conversation"])
+        self.assertNotEqual(first["lead"], second["lead"])
+        self.assertEqual(frappe.db.count(MESSAGE, {"conversation": first["conversation"]}), 1)
+        self.assertEqual(frappe.db.count(MESSAGE, {"conversation": second["conversation"]}), 1)
+
+    def test_conflicting_customer_links_require_review_without_new_lead(self):
+        first = self.receive()
+        contact = frappe.get_doc({"doctype": "DoubleT Contact", "first_name": "Conflict"}).insert()
+        frappe.db.set_value(CONVERSATION, first["conversation"], {
+            "contact": contact.name,
+            "identity_status": "Pending",
+        })
+        before = frappe.db.count(LEAD)
+
+        second = self.receive(external_message_id="conflict-message")
+        row = get_conversation_info(first["conversation"])
+        details = get_customer_details(first["conversation"])
+
+        self.assertEqual(second["lead"], None)
+        self.assertEqual(row["identity_status"], IDENTITY_CONFLICT)
+        self.assertTrue(row["identity_requires_review"])
+        self.assertFalse(row["customer_linked"])
+        self.assertIsNone(details["lead"])
+        self.assertIsNone(details["contact"])
+        self.assertEqual(frappe.db.count(LEAD), before)
+
+    def test_missing_identity_or_denied_lead_create_leaves_no_partial_records(self):
+        counts = {doctype: frappe.db.count(doctype) for doctype in (CONVERSATION, MESSAGE, LEAD)}
+        with self.assertRaises(frappe.ValidationError):
+            self.receive(external_user_id="")
+        self.assertEqual(
+            {doctype: frappe.db.count(doctype) for doctype in counts},
+            counts,
+        )
+
+        original_has_permission = frappe.has_permission
+
+        def deny_lead_create(doctype, ptype="read", *args, **kwargs):
+            if doctype == LEAD and ptype == "create":
+                if kwargs.get("throw"):
+                    frappe.throw("Lead create denied", frappe.PermissionError)
+                return False
+            return original_has_permission(doctype, ptype, *args, **kwargs)
+
+        with patch("frappe.has_permission", side_effect=deny_lead_create):
+            with self.assertRaises(frappe.PermissionError):
+                self.receive(external_user_id="denied-user", external_message_id="denied-message")
+        self.assertEqual(
+            {doctype: frappe.db.count(doctype) for doctype in counts},
+            counts,
+        )
 
     def test_list_lead_and_store_simulated_reply(self):
         inbound = self.receive()
@@ -279,8 +363,8 @@ class TestZaloInbox(FrappeTestCase):
         state = get_conversation_info(name)
         self.assertEqual((state["handling_status"], state["reply_status"]), ("Resolved", "Replied"))
         self.assertEqual([row["action"] for row in state["history"]],
-                         ["Assigned", "Accepted", "Transferred", "Accepted", "Resolved"])
-        self.assertEqual(state["history"][2]["reason"], "Shift change")
+                         ["Customer auto-linked", "Assigned", "Accepted", "Transferred", "Accepted", "Resolved"])
+        self.assertEqual(state["history"][3]["reason"], "Shift change")
         self.assertEqual(len(get_messages(name)["messages"]), 2)
         frappe.set_user("Administrator")
         resolved = frappe.db.get_value(CONVERSATION, name, "resolved_at")
@@ -304,13 +388,17 @@ class TestZaloInbox(FrappeTestCase):
                                 customer_type=first.doctype, customer_name=first.name)
         with self.assertRaises(frappe.PermissionError):
             self.act(name, "Link Customer", customer_type=private_lead.doctype, customer_name=private_lead.name)
-        self.act(name, "Link Customer", customer_type=first.doctype, customer_name=first.name)
+        frappe.set_user("Administrator")
+        self.act(name, "Link Customer", customer_type=first.doctype, customer_name=first.name,
+                 reason="Confirmed exact customer")
         self.assertEqual(get_customer_details(name)["contact"]["name"], first.name)
         with self.assertRaises(frappe.PermissionError):
             get_record_messages(other.doctype, other.name, name)
         self.assertEqual(get_record_messages(first.doctype, first.name, name)["messages"][0]["direction"], "inbound")
+        frappe.set_user(sales)
         with self.assertRaises(frappe.PermissionError):
-            self.act(name, "Link Customer", customer_type=other.doctype, customer_name=other.name)
+            self.act(name, "Link Customer", customer_type=other.doctype, customer_name=other.name,
+                     reason="Attempt unauthorized relink")
 
     def test_response_time_uses_first_unanswered_inbound_and_handles_legacy_missing_time(self):
         clock = now_datetime().replace(microsecond=0)

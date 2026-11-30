@@ -7,6 +7,7 @@
   "external_user_id",
   "lead",
   "contact",
+  "identity_status",
   "handling_status",
   "assigned_to",
   "resolved_at"
@@ -46,6 +47,15 @@
    "fieldtype": "Link",
    "options": "DoubleT Contact",
    "read_only": 1
+  },
+  {
+   "fieldname": "identity_status",
+   "label": "Identity Status",
+   "fieldtype": "Select",
+   "options": "Pending\nAuto Linked\nConfirmed\nConflict",
+   "default": "Pending",
+   "read_only": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "handling_status",

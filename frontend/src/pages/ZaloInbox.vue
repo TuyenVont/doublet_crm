@@ -74,6 +74,10 @@
                 :class="item.reply_status === 'Needs reply' ? 'bg-orange-50 text-orange-700' : 'bg-green-50 text-green-700'"
               >{{ __(item.reply_status) }}</span>
             </span>
+            <span
+              class="mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px]"
+              :class="item.identity_requires_review ? 'bg-orange-50 text-orange-700' : 'bg-blue-50 text-blue-700'"
+            >{{ __(zaloIdentityLabel(item.identity_status, item.customer_linked)) }}</span>
             <span class="mt-2 block truncate text-xs text-ink-gray-7">
               {{ item.last_message_content || __('No messages yet.') }}
             </span>
@@ -90,6 +94,9 @@
           <div class="min-w-0 flex-1">
             <h2 class="truncate text-sm font-semibold">{{ customerLabel(selected) }}</h2>
             <p class="mt-1 truncate text-xs text-ink-gray-5">{{ selected.oa_id }} · {{ selected.external_user_id }}</p>
+            <p class="mt-1 text-xs" :class="selected.identity_requires_review ? 'text-orange-700' : 'text-blue-700'">
+              {{ __(zaloIdentityLabel(selected.identity_status, selected.customer_linked)) }}
+            </p>
           </div>
           <Button
             :label="detailsOpen ? __('Hide customer details') : __('Customer details')"
@@ -134,7 +141,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Badge, Button, call } from 'frappe-ui'
-import { formatZaloElapsed } from '@/utils/zaloInbox'
+import { formatZaloElapsed, zaloIdentityLabel } from '@/utils/zaloInbox'
 import ZaloConversationActions from '@/components/Zalo/ZaloConversationActions.vue'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import ZaloConversationThread from '@/components/Zalo/ZaloConversationThread.vue'

@@ -2,7 +2,7 @@
 
 [← Documentation Index](../INDEX.md) · [Dependency Map](DEPENDENCY_MAP.md) · [Customer lifecycle](../workflows/WF_11_CUSTOMER_LIFECYCLE.md) · [Cross-module acceptance](../testing/CROSS_MODULE_ACCEPTANCE.md)
 
-Tài liệu này quản lý contract chuyển tiếp dữ liệu và điều hướng xuyên module. Feature files chỉ liên kết tới contract tương ứng, không sao chép quy tắc. Ký hiệu: **AS-IS** là source tại `a7534e7`; **TO-BE** là yêu cầu mục tiêu; **GAP** là phần chưa có hoặc chưa chứng minh; **Evidence** không đồng nghĩa runtime acceptance.
+Tài liệu này quản lý contract chuyển tiếp dữ liệu và điều hướng xuyên module. Feature files chỉ liên kết tới contract tương ứng, không sao chép quy tắc. Ký hiệu: **AS-IS** là source của active baseline/task; **TO-BE** là yêu cầu mục tiêu; **GAP** là phần chưa có hoặc chưa chứng minh; **Evidence** không đồng nghĩa runtime acceptance.
 
 ## Nguyên tắc chung
 
@@ -39,20 +39,20 @@ Tài liệu này quản lý contract chuyển tiếp dữ liệu và điều hư
 | Nội dung | Contract |
 | --- | --- |
 | Source | Zalo Inbox conversation chưa định danh hoặc đã link; `ZaloCustomerDetails`. |
-| Trigger | `Create Lead`, `Link Customer`, hoặc mở link Lead/Contact/Company/Deal. |
+| Trigger | inbound MOCK đầu tiên, `Create Lead`, `Link Customer`, hoặc mở link Lead/Contact/Company/Deal. |
 | Destination | `DoubleT Lead` hoặc `DoubleT Contact`; route `LeadDetail`/`ContactDetail`; converted Company/Deal chỉ hiển thị khi caller đọc được. |
 | Context | Conversation ID, OA ID, external user ID, existing `lead`/`contact`, source `Zalo OA`; không copy Message. |
-| Prefill | AS-IS Create Lead chỉ nhận tên và backend đặt `status=NEW`, `source=Zalo OA`; TO-BE: link hồ sơ khi có đúng một match hợp lệ; tạo Lead khi identity đủ rõ và không có match. |
+| Prefill | Inbound mới đủ tuple tạo Lead trung tính `Zalo OA Customer`, `status=NEW`, `source=Zalo OA`; link hiện có được tái sử dụng. Không suy luận từ tên, phone/email chưa xác minh hoặc OA khác. |
 | Validation | Create/read permission; unique/match policy; existing link/change link cần reason/manager theo workflow; Company không được suy ra chỉ từ tên hoặc Contact mơ hồ. |
-| Persistence | Conversation lưu link Lead hoặc Contact; Lead conversion lưu converted links; record tab truy vấn lại cùng Conversation/Message. |
+| Persistence | PK Conversation là hash deterministic của `source + oa_id + external_user_id`, đồng thời là durable identity map; Conversation lưu đúng một link Lead hoặc Contact và `identity_status`; Lead conversion lưu converted links; record tab truy vấn lại cùng Conversation/Message. |
 | Exception | Không đủ identity, nhiều match, link sai khách, permission denied, stale version, external identity xung đột. |
 | Acceptance | [ID-01…ID-06](../testing/CROSS_MODULE_ACCEPTANCE.md#customer-identity-and-conversion). |
 
-**AS-IS:** `receive_mock_text` tạo Conversation/Message chưa định danh. `Create Lead`/`Link Customer` là thao tác người dùng trong `zalo_workflow`; `get_customer_details` và record links cho phép mở Lead/Contact/Company/Deal có quyền. Historical site evidence từng ghi inbound gắn/tái dùng Lead, nhưng baseline hiện tại không tự tạo Lead khi inbound.
+**AS-IS (T01):** `receive_mock_text` khóa Conversation theo tuple nguồn/OA/user, insert Message và gọi identity resolver trong cùng savepoint. Identity mới tạo đúng một Lead và event `Customer auto-linked`; link Lead/Contact có sẵn được giữ; cả Lead và Contact cùng tồn tại chuyển `Conflict` và không lộ customer qua Inbox. Manual relink chuyển `Confirmed` và cần reason khi đổi/conflict. Backend kiểm quyền tạo Lead; lỗi rollback Conversation/Message/Lead. Inbox hiển thị trạng thái identity và route hồ sơ có quyền.
 
-**TO-BE:** nhận diện nguồn đủ chắc và chưa có hồ sơ thì tạo Lead idempotent; ambiguous/conflict đi hàng chờ xác nhận. Khách đã tồn tại phải link, không tạo Lead trùng. Sau conversion mở Contact/Company và tiếp tục xem cùng conversation.
+**TO-BE còn lại:** hàng chờ ambiguity dùng chung đa kênh, approved match policy cho identity ngoài durable Zalo tuple và OA LIVE. Sau conversion tiếp tục mở Contact/Company và xem cùng conversation theo quyền.
 
-**GAP:** chưa có durable external identity map/match policy, automatic Lead rule hoặc ambiguous identity queue. Map: `R2-03`, `NEW-03`, `CRM-06`, `EXT-03`, `EXT-04`.
+**GAP:** durable map và automatic Lead đã có cho Zalo MOCK. Chưa có match engine đa nguồn, merge, unified ambiguous queue hoặc OA LIVE. Map: `R2-03`, `NEW-03`, `CRM-06`, `EXT-03`, `EXT-04`.
 
 <a id="bf-02--lead--contactcompanydeal"></a>
 ## BF-02 — Lead → Contact/Company/Deal
@@ -70,6 +70,8 @@ Tài liệu này quản lý contract chuyển tiếp dữ liệu và điều hư
 | Acceptance | Personal, Company, existing customer, retry và denied-role trong [Cross-module acceptance](../testing/CROSS_MODULE_ACCEPTANCE.md). |
 
 **AS-IS:** controller và converted links có; Deal là tùy chọn (`create_deal=0` mặc định); UI có link mở Contact/Company/Deal nếu tồn tại. Quan hệ Contact chỉ có một `company`.
+
+**T01 continuity:** Conversation vẫn giữ link Lead ban đầu; projection trả `converted_contact` có quyền mà không copy Message hoặc tự tạo Lead khác. Focused test xác minh inbound sau conversion dùng lại Lead và Contact; full browser conversion flow không chạy lại trong T01.
 
 <a id="bf-03--contactcompany--deal"></a>
 ## BF-03 — Contact/Company → Deal

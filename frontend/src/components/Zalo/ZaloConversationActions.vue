@@ -76,7 +76,9 @@ let previousRequest
 const history = computed(() => [...(props.conversation.history || [])].reverse())
 const reasonRequired = computed(() => (
   (action.value === 'Assign' && !!props.conversation.assigned_to)
-  || (action.value === 'Link Customer' && props.conversation.customer_linked)
+  || (action.value === 'Link Customer' && (
+    props.conversation.customer_linked || props.conversation.identity_status === 'Conflict'
+  ))
 ))
 const canSave = computed(() => !saving.value && !loading.value && (
   action.value !== 'Assign' || !!assignee.value

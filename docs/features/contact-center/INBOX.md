@@ -35,7 +35,7 @@
 
 ## Mục đích nghiệp vụ
 
-Tiếp nhận/lưu tin OA, Inbox dùng chung, định danh customer, phân công, lifecycle và response metrics. Realtime và automatic Lead là target riêng trong [Business Flow Contract](../../architecture/BUSINESS_FLOW_CONTRACT.md), không phải implementation hiện tại.
+Tiếp nhận/lưu tin OA, Inbox dùng chung, định danh customer, phân công, lifecycle và response metrics. Automatic Lead đã có cho Zalo MOCK từ T01; realtime và OA LIVE vẫn là target riêng trong [Business Flow Contract](../../architecture/BUSINESS_FLOW_CONTRACT.md).
 
 ## Chức năng chi tiết
 
@@ -43,7 +43,7 @@ Tiếp nhận/lưu tin OA, Inbox dùng chung, định danh customer, phân công
 | --- | --- | --- | --- | --- | --- |
 | R2-01 | Tiếp nhận và lưu tin nhắn OA | R2 · Zalo OA | P0 | R2-01–R2-03: Chưa có Zalo OA để kết nối thật. Chờ kiểm thử nhận/gửi tin và liên kết Lead qua OA thật.<br>Luồng mock đã lưu tin vào đúng hội thoại theo OA và người gửi, có mã tin, nội dung và thời điểm. | BA UC-02 FR-07, FR-31 · NOTES |
 | R2-02 | Inbox, lịch sử và phản hồi OA | R2 · Zalo OA | P0 | Zalo MOCK Inbox dùng chung Conversation/Message với tab hồ sơ; có tìm kiếm, OA/reply/handling filters, history, reply simulated và workflow xử lý. Chưa có inbound/outbound Zalo OA LIVE. | Đề cương · BA SCP-05 · NOTES |
-| R2-03 | Tạo hoặc cập nhật Lead từ OA | R2 · Zalo OA | P0 | AS-IS: inbound MOCK tạo Conversation/Message chưa định danh; người dùng mới `Create Lead` hoặc `Link Customer`. Historical evidence từng ghi hai inbound dùng lại Lead đã link. TO-BE automatic Lead khi identity đủ chắc; ambiguous/conflict cần xác nhận. | BA FR-08–12, FR-17–23 |
+| R2-03 | Tạo hoặc cập nhật Lead từ OA | R2 · Zalo OA | P0 | T01: inbound MOCK dùng source/OA/external user tuple; link cũ được giữ, identity mới tạo một Lead `Zalo OA/NEW`, conflict chờ xác nhận. OA LIVE và match đa nguồn chưa có. | BA FR-08–12, FR-17–23 |
 | EXT-19 | Conversation/Message dùng chung và OA adapter | R2 · Kênh giao tiếp | P0 | Main có DoubleT Conversation và DoubleT Message dùng chung cho Inbox và các tab hồ sơ. Zalo mới có adapter mock. Email dùng Communication. | Bitrix24 · CRM CORE &APP A202:A211 · MVP |
 | EXT-20 | Phân công và bàn giao hội thoại OA | Nâng cấp · Kênh giao tiếp | P2 | Có Assign/Accept/Transfer, bắt buộc lý do khi bàn giao, optimistic version, request idempotency và Conversation Event history. | Bitrix24 · CRM CORE &APP A264:A265 · Future |
 | EXT-21 | Đo thời gian phản hồi đầu tiên của OA | Nâng cấp · Kênh giao tiếp | P2 | Có `first_response_seconds`, `waiting_seconds`, `waiting_since`, Needs reply/Replied và ưu tiên wait đã biết. Chưa có cấu hình ngưỡng SLA hoặc filter “quá SLA”. | Bitrix24 · Nối REP-03 và R2-02 |
@@ -74,8 +74,8 @@ Inbound/outbound event → link customer → assign/handle → resolve; derived 
 
 - **AS-IS realtime:** Zalo backend không publish realtime; Inbox/thread không subscribe hoặc poll. Dữ liệu chỉ refresh khi mount, bấm Refresh hoặc sau thao tác local.
 - **TO-BE realtime:** event tối thiểu sau commit → API refetch theo quyền; polling/focus refresh là fallback; merge theo stable Message ID để chống trùng khi reconnect/load older.
-- **AS-IS identity:** `receive_mock_text` không tạo Lead. `Create Lead` đặt source `Zalo OA`, status `NEW`; Link chỉ hỗ trợ Lead/Contact.
-- **TO-BE identity:** auto-create/link chỉ khi match duy nhất theo policy; ambiguous/conflict vào human review, không tự suy ra Company.
+- **AS-IS identity:** `receive_mock_text` tự tạo Lead trung tính khi tuple nguồn/OA/user mới đầy đủ; dùng lại exact Conversation link; `Pending`, `Auto Linked`, `Confirmed`, `Conflict` là state bền vững. Link chỉ hỗ trợ Lead/Contact và không suy ra Company/tên/phone/email.
+- **TO-BE identity:** approved match policy đa nguồn và unified ambiguity queue; OA LIVE phải giữ cùng contract.
 
 Contract chính: [BF-RT-01](../../architecture/BUSINESS_FLOW_CONTRACT.md#bf-rt-01--inbound-chat--inboxthread-realtime) và [BF-01](../../architecture/BUSINESS_FLOW_CONTRACT.md#bf-01--inbox--leadcontact-và-customer-record).
 
@@ -93,7 +93,7 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 | --- | --- | --- |
 | R2-01 | zalo_oa.py:86 | 16/11 · Postman: 200 OK cả hai lần. duplicate false → true, cùng ID tin và hội thoại.<br>18/11 · 7105984 có mock inbound. Chưa có Zalo OA để kết nối thật. |
 | R2-02 | `doublet_crm/zalo_inbox.py`; `frontend/src/pages/ZaloInbox.vue`; `frontend/src/components/Zalo/`; `test_zalo_inbox.py` | Historical Task 24 browser thấy 2 inbound + 1 mock reply; Task 24C reported 6 backend tests, build và API acceptance PASS nhưng responsive/filter/IME browser pending. Baseline source/test cases có; không chạy lại test/browser ở task này. |
-| R2-03 | `zalo_oa.py::receive_mock_text`; `zalo_workflow.py::update_conversation`; `ZaloConversationActions.vue` | Historical 16/11 Postman: tin 01 gắn Lead `j26jv05gmb`, tin 02 dùng lại đúng Lead/hội thoại; 18/11 `7105984` có link Lead. Baseline xác nhận manual Create/Link, không automatic Lead; OA LIVE chưa kiểm. |
+| R2-03 | `zalo_oa.py::receive_mock_text`; `zalo_workflow.py::ensure_customer_identity`; Conversation `identity_status`; Inbox identity UI | T01 30/11 trên baseline `f5caa6c9`, site `baseline-qa-v2.localhost`, Administrator/MOCK: migrate PASS; focused backend 20/20 PASS; frontend 1/1 PASS; build PASS; hai process độc lập tạo 1 Conversation/1 Lead/2 Message, retry duplicate; browser Inbox → Lead PASS. OA LIVE chưa kiểm. |
 | EXT-19 | zalo_inbox.py:364 | 18/11 · 7105984 · Có DocType và API mock. OA thật chờ tài khoản. |
 | EXT-20 | `doublet_crm/zalo_workflow.py`; `DoubleT Conversation Event`; `ZaloConversationActions.vue` | Source verified: assign/transfer/accept, reason, event history và request replay guard; runtime role acceptance chưa chạy. |
 | EXT-21 | `doublet_crm/zalo_inbox.py::_response_metrics`; `ZaloInbox.vue`; `test_zalo_inbox.py` | Source/test cases có first response, waiting và future/missing timestamp; chưa có SLA threshold filter. |
@@ -130,7 +130,7 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 | --- | --- | --- | --- |
 | R2-01 | Có một phần | Chờ phụ thuộc | Checklist: Có một phần; Chờ phụ thuộc. Không suy ra runtime PASS. |
 | R2-02 | Có một phần | Cần kiểm | Checklist: Có một phần; Cần kiểm. Không suy ra runtime PASS. |
-| R2-03 | Có một phần | Chờ phụ thuộc | Checklist: Có một phần; Chờ phụ thuộc. Không suy ra runtime PASS. |
+| R2-03 | Có một phần | Cần kiểm | Automatic Lead/reuse/conflict guard cho MOCK có runtime evidence T01; OA LIVE, match đa nguồn và role browser matrix còn pending. |
 | EXT-19 | Có một phần | Cần làm | Checklist: Có một phần; Cần làm. Không suy ra runtime PASS. |
 | EXT-20 | Có | Cần kiểm | Source verified: Assign/Accept/Transfer, handover reason và audit Event; automated test exists, execution/browser/role acceptance pending. |
 | EXT-21 | Có một phần | Cần làm | First response/waiting/Needs reply implemented; configurable SLA threshold/filter chưa triển khai. |
@@ -172,7 +172,7 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 - **R2-01:** R2-01–R2-03: Chưa có Zalo OA để kết nối thật. Chờ kiểm thử nhận/gửi tin và liên kết Lead qua OA thật.
 Luồng mock đã lưu tin vào đúng hội thoại theo OA và người gửi, có mã tin, nội dung và thời điểm.
 - **R2-02:** Chỉ Zalo OA MOCK; không có webhook, credential, token renewal hoặc provider-confirmed outbound delivery LIVE.
-- **R2-03:** Historical evidence về Lead đã link được giữ lại, nhưng inbound baseline không tự tạo Lead. External identity map, automatic Lead và ambiguous queue là TO-BE.
+- **R2-03:** Automatic Lead và durable tuple map chỉ áp dụng cho Zalo MOCK. Không match theo tên/phone/email, chưa có OA LIVE hoặc unified ambiguity queue.
 - **Realtime:** Inbound không tự xuất hiện trong Inbox/thread; event authorization, reconnect và client merge-dedupe chưa triển khai.
 - **EXT-19:** Main có DoubleT Conversation và DoubleT Message dùng chung cho Inbox và các tab hồ sơ. Zalo mới có adapter mock. Email dùng Communication.
 - **EXT-20:** Source hoàn chỉnh ở mức MOCK workflow; chưa có browser/role acceptance trên baseline.
@@ -184,6 +184,6 @@ Luồng mock đã lưu tin vào đúng hội thoại theo OA và người gửi,
 - **CC-06:** Mẫu email ở EXT-22. Mục này chỉ áp dụng cho nhân viên nhắn trong Contact Center.
 - **CC-07:** Dùng thời điểm phản hồi của EXT-21 và số liệu tương tác của REP-03. Tập trung cảnh báo trong hàng đợi.
 - **CC-08:** Đề xuất sau khi ổn định trạng thái đóng và kênh gửi khảo sát.
-- **NEW-03:** Chỉ Zalo có Create/Link workflow; hàng chờ chung cho Email/Zalo/call và xử lý identity ambiguity chưa triển khai.
+- **NEW-03:** Zalo có state Pending/Conflict và confirm/relink; hàng chờ chung cho Email/Zalo/call chưa triển khai.
 
 Không tự nâng trạng thái checklist hoặc acceptance khi chưa có bằng chứng tương ứng.

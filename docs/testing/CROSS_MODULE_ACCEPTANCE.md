@@ -8,12 +8,23 @@ Tất cả scenario dưới đây là test specification. Không scenario nào �
 
 | ID | Scenario | Expected result |
 | --- | --- | --- |
-| ID-01 | Khách cá nhân mới: inbound đủ identity → Lead → convert | Một Lead, một Contact; một Deal nếu chọn tạo Deal, nếu không `converted_deal` rỗng. Conversation vẫn truy được cùng Message; converted links mở đúng hồ sơ. Automatic Lead là TO-BE cho đến khi triển khai. |
+| ID-01 | Khách cá nhân mới: inbound đủ identity → Lead → convert | Một Lead, một Contact; một Deal nếu chọn tạo Deal, nếu không `converted_deal` rỗng. Conversation vẫn truy được cùng Message; converted links mở đúng hồ sơ. Automatic Lead đã có cho Zalo MOCK; full conversion E2E vẫn kiểm riêng. |
 | ID-02 | Khách doanh nghiệp: Lead Company với Contact đại diện | Company/Contact/Deal đúng quan hệ; không tự chọn Contact khi nhiều ứng viên; mở lại giữ context. |
 | ID-03 | Khách quay lại nhắn từ external identity đã map | Link hồ sơ hiện có; không tạo Lead/Contact trùng; lịch sử cũ và mới còn provenance. |
 | ID-04 | Hai Contact/Lead cùng phone/external identity | Không auto-link; đưa ra xác nhận/queue; không lộ record bị hạn chế. |
 | ID-05 | Convert hoặc inbound retry | Replay inbound không nhân đôi Message/Lead. Convert lần hai bị từ chối hoặc không tạo thêm record theo contract hiện hành; giữ đúng converted links. |
 | ID-06 | Sales User không có quyền destination | Backend từ chối; không tạo record một phần; Inbox không lộ label/ID. |
+
+### T01 evidence — baseline `f5caa6c9`, QA 2026-11-30
+
+| ID | Kết quả trong phạm vi T01 | Bằng chứng |
+| --- | --- | --- |
+| ID-01 | PASS phần inbound → Lead; NOT RUN full conversion UI | Administrator/MOCK: browser Inbox → Lead `pvmr4654hf`; Lead `Zalo OA Customer`, source `Zalo OA`, status `NEW`. |
+| ID-02 | NOT RUN | Company conversion ngoài phạm vi T01. |
+| ID-03 | PASS | Focused tests giữ link hiện có và converted Contact projection; không tạo Lead mới. |
+| ID-04 | PASS phần conflict guard | Focused test gắn đồng thời Lead/Contact, resolver đặt `Conflict`, không auto-link/tạo Lead; unified queue vẫn là gap. |
+| ID-05 | PASS phần inbound concurrency/retry | Hai `bench execute` độc lập tạo 1 Conversation, 1 Lead, 2 Message; retry trả `duplicate: true`; OA khác được tách trong focused test. |
+| ID-06 | PASS backend rollback; role browser NOT RUN | Permission mock từ chối Lead create và xác minh không tăng Conversation/Message/Lead; endpoint vẫn yêu cầu Administrator/System Manager. |
 
 ## Realtime and duplicate inbound
 

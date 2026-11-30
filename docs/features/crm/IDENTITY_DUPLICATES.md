@@ -17,12 +17,12 @@ Phát hiện và xử lý hồ sơ trùng; Gộp hồ sơ trùng có người du
 
 | ID | Tính năng/việc | Hạng mục | Ưu tiên | Căn cứ và hiện trạng | Nguồn yêu cầu |
 | --- | --- | --- | --- | --- | --- |
-| CRM-06 | Phát hiện và xử lý hồ sơ trùng | R1 · Dữ liệu khách | P0 | Có cảnh báo trùng Lead/Contact theo email/điện thoại. Chưa thấy luồng đối chiếu và quyết định liên kết đa nguồn. | BA UC-04, FR-11, FR-17–23, FR-30–32 |
+| CRM-06 | Phát hiện và xử lý hồ sơ trùng | R1 · Dữ liệu khách | P0 | T01 thêm durable Zalo MOCK identity theo source/OA/external user: reuse exact link, tạo Lead mới idempotent, conflict cần xác nhận. Email/phone duplicate warning vẫn chưa thành match/merge đa nguồn. | BA UC-04, FR-11, FR-17–23, FR-30–32 |
 | EXT-04 | Gộp hồ sơ trùng có người duyệt | Nâng cấp · Dữ liệu khách | P2 | Có cảnh báo trùng trên form Contact. Chưa thấy màn chọn bản ghi chính và chuyển liên kết. | Odoo · CRM CORE &APP A34:A35 · Merge ghi Future |
 
 ## Data Model
 
-`DoubleT Lead`, `DoubleT Contact`, `DoubleT Company`, `DoubleT Deal`, `DoubleT Deal Stage` và các Link/Dynamic Link liên quan.
+`DoubleT Lead`, `DoubleT Contact`, `DoubleT Company`, `DoubleT Deal`, `DoubleT Deal Stage`, `DoubleT Conversation.identity_status` và các Link/Dynamic Link liên quan. Conversation name deterministic theo `source + oa_id + external_user_id` là unique identity key của Zalo MOCK.
 
 Xem [Data Model](../../architecture/DATA_MODEL.md) và [Data Ownership](../../architecture/DATA_OWNERSHIP.md).
 
@@ -46,7 +46,7 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 
 | ID | Source reference | Bằng chứng mới trong checklist |
 | --- | --- | --- |
-| CRM-06 | doublet_lead.py | Chưa có bằng chứng mới |
+| CRM-06 | `zalo_oa.py`; `zalo_workflow.py::ensure_customer_identity`; Conversation `identity_status`; backfill patch | T01: backend 20/20, frontend 1/1, migration/build/concurrency/browser QA PASS; full multi-source duplicate/merge NOT RUN. |
 | EXT-04 | DoubleTContactDataPanel.vue | Chưa có bằng chứng mới |
 
 ## Upstream Dependencies
@@ -69,7 +69,7 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 
 | ID | Checklist assessment | Checklist progress | Baseline/source finding |
 | --- | --- | --- | --- |
-| CRM-06 | Có một phần | Cần làm | Checklist: Có một phần; Cần làm. Không suy ra runtime PASS. |
+| CRM-06 | Có một phần | Cần làm | Zalo MOCK durable identity, retry/concurrency, conflict guard và audit có evidence; match email/phone đa nguồn, merge và unified queue còn thiếu. |
 | EXT-04 | Chưa thấy | Đề xuất | Checklist: Chưa thấy; Đề xuất. Không suy ra runtime PASS. |
 
 ## Acceptance Criteria
@@ -86,7 +86,7 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 
 ## Known Limitations
 
-- **CRM-06:** Có cảnh báo trùng Lead/Contact theo email/điện thoại. Chưa thấy luồng đối chiếu và quyết định liên kết đa nguồn.
+- **CRM-06:** Identity resolver không suy luận từ tên/phone/email chưa xác minh; vì vậy không tự nối một hồ sơ cũ chỉ vì dữ liệu giống nhau. Multi-source match/merge vẫn là gap có chủ đích.
 - **EXT-04:** Có cảnh báo trùng trên form Contact. Chưa thấy màn chọn bản ghi chính và chuyển liên kết.
 
 Không tự nâng trạng thái checklist hoặc acceptance khi chưa có bằng chứng tương ứng.
