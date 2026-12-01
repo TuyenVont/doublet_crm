@@ -21,15 +21,26 @@
 6. Không coi test file tồn tại, source tồn tại hoặc evidence trước merge là acceptance PASS.
 7. Bảo vệ secret, credentials và dữ liệu cá nhân trong log/evidence.
 
+## Lệnh batch (spec-driven)
+
+- Khi người dùng gọi mã batch, tự áp dụng [doublet-workflow](.agents/skills/doublet-workflow/SKILL.md), kể cả không ghi `$doublet-workflow`. Nguồn scope: [Batch Registry](docs/batches/INDEX.md) → Batch MD; [Source policy](docs/batches/SOURCE_POLICY.md) và [Spec gaps](docs/batches/SPEC_GAPS.md) quy định cách xử lý thiếu/mâu thuẫn. Không yêu cầu user viết lại prompt đầy đủ.
+- `Triển khai <ID>` = IMPLEMENT hoặc RESUME nếu checkpoint cùng batch còn hợp lệ → HANDOFF. `Tiếp tục <ID>` = RESUME → HANDOFF. `Sửa <ID>` = FIX theo review MD → HANDOFF. `Finalize <ID>` = FINALIZE sau review/manual evidence. `Trạng thái <ID>` = STATUS chỉ đọc; `Kiểm tra <ID>` = VERIFY (không sửa code); `Hướng dẫn test <ID>` = MANUAL_GUIDE (không chạy browser); `Dừng <ID>` = PAUSE và lưu checkpoint. Mode người dùng nêu rõ có hiệu lực trong giới hạn an toàn và acceptance gates.
+- Resolve chính xác ID trong Registry (không phân biệt hoa/thường, không đoán alias/ID gần giống). Không có ID, chưa rõ owner/scope, trùng active batch, thiếu spec/dependency/approval hoặc `BLOCKED_SPEC`: báo blocker; không tự chọn việc khác. `WAIT_DEPENDENCY`/`RESUME / VERIFY` là gate, không phải runtime status. Xác minh bằng chứng tại thời điểm chạy. QA/DOC không tự chuyển thành coding batch.
+- `Mô phỏng <lệnh batch>` = DRY_RUN chỉ đọc, có ưu tiên hơn mode của lệnh bên trong; không sửa file/checkpoint, chạy test/build/migrate/browser hay đổi branch.
+- STATUS và MANUAL_GUIDE không bị chặn chỉ vì dependency/spec gate chưa đạt: báo đúng gate và thông tin còn thiếu, không chạy/ghi dữ liệu. Không dùng checkpoint batch khác làm evidence. Nếu checkout không đúng batch, chỉ báo thông tin xác minh được và yêu cầu đúng worktree.
+- Điều phối hai người và rollout quy tắc: [Team rollout](docs/batches/TEAM_ROLLOUT.md). Mọi batch chung phải thống nhất owner theo phạm vi file/contract; không tự nhận quyền sở hữu hoặc tích hợp branch khác.
+- Không tự browser automation/Playwright. Manual browser do người dùng; ghi NOT RUN khi chưa có evidence. Chỉ dùng browser automation khi người dùng yêu cầu riêng và môi trường được phép.
+
 ## Batch workflow (mặc định)
 
 - Một batch = một mục tiêu nghiệp vụ có phạm vi, checklist IDs, baseline và 3–5 acceptance rõ ràng; một branch/worktree. Không mở rộng sang batch khác. Các task con là checkpoint, không phải các lượt finalize riêng.
-- Đầu batch: kiểm tra Git và [CURRENT_TASK.md](docs/CURRENT_TASK.md); tra Graphify trước, dùng [INDEX](docs/INDEX.md) để mở đúng feature MD, BF/WF, acceptance và quyền liên quan. Đối chiếu source thực tế; ghi nhận mâu thuẫn AS-IS/TO-BE/GAP. Không audit toàn repo.
+- Đầu batch: kiểm tra Git, Registry, Batch MD và [CURRENT_TASK.md](docs/CURRENT_TASK.md) của đúng branch/worktree; giữ checkpoint đang dở. Tra Graphify trước khi điều tra source, dùng [INDEX](docs/INDEX.md) và các tham chiếu trong Batch MD để đọc đúng feature/BF/WF/acceptance/quyền. Đối chiếu source thực tế; ghi nhận AS-IS/TO-BE/GAP. Không audit toàn repo.
 - **IMPLEMENT** (mặc định): tự chọn cách triển khai tối thiểu; làm tuần tự các task con được giao, tái sử dụng context/source và chạy focused tests trong cùng lượt. Kiểm thử sớm các rủi ro identity/transaction/quyền/schema; không hoãn test cần thiết vì quota. Sau mỗi task con đạt, cập nhật checkpoint ngắn: baseline/branch, việc xong, evidence, blocker và bước kế. Ghi `NOT RUN` nếu chưa kiểm thử.
 - **RESUME**: đọc checkpoint và working diff có liên quan; xác minh baseline, file thay đổi và test evidence; chỉ đọc lại context stale/thiếu. Không làm lại phần đã đạt nếu không có thay đổi ảnh hưởng. Dừng an toàn nếu blocker chặn luồng phụ thuộc; tiếp tục phần độc lập trong scope nếu được phép.
-- **FINALIZE**: khi các task con đã sẵn sàng, chạy regression, migration/build/browser E2E phù hợp trên QA được phép; đối chiếu từng acceptance. Cập nhật một lần feature spec, workflow/contract, [FEATURE_STATUS](docs/tracking/FEATURE_STATUS.md), gaps và evidence thực sự bị ảnh hưởng; bảo toàn bằng chứng lịch sử. Nếu contract thay đổi trong IMPLEMENT, ghi lại ngay trong checkpoint và cập nhật MD tối thiểu nếu agent khác phụ thuộc. Không nâng trạng thái trước evidence.
+- **FIX**: đọc [review records](docs/reviews/README.md) đúng batch/revision; xác minh từng finding trên source/diff hiện tại, sửa lỗi còn tồn tại và focused test. Không coi finding lịch sử là lỗi đã tái hiện hoặc đã đóng.
+- **FINALIZE**: chỉ sau review và manual evidence cần thiết hoặc quyết định hoãn được ghi rõ. Kiểm tra evidence còn áp dụng; chạy regression/migrate/build bổ sung khi thật sự cần trên QA được phép. Không tự browser. Đồng bộ một lần feature spec, workflow/contract, [FEATURE_STATUS](docs/tracking/FEATURE_STATUS.md), gaps và evidence bị ảnh hưởng; giữ lịch sử. Nếu contract thay đổi trong IMPLEMENT/FIX, ghi ngay checkpoint và cập nhật MD tối thiểu nếu agent khác phụ thuộc. Không nâng trạng thái trước evidence.
 - Handoff: báo cáo ngắn gọn file thay đổi, PASS/FAIL/NOT RUN, schema/migration impact, compatibility risk, blocker. Xuất diff toàn bộ thay đổi trong scope so với baseline (cả file mới); loại generated frontend assets, Graphify, log/cache, secret và thay đổi có sẵn ngoài scope. Liệt kê riêng phần loại trừ; không làm mất file, không stage hoặc sửa Git index chỉ để xuất diff. Review và merge chỉ khi được yêu cầu.
-- Có thể IMPLEMENT và FINALIZE cùng một lượt nếu đủ điều kiện. Không bắt buộc một batch hoàn thành trong một prompt. Không tự chọn feature tiếp theo.
+- IMPLEMENT/RESUME/FIX mặc định dừng ở HANDOFF chờ review; không tự FINALIZE đầy đủ trước review. Nếu người dùng yêu cầu FINALIZE nhưng thiếu gate, báo phần còn thiếu và giữ trạng thái pending. Không bắt buộc một batch hoàn thành trong một prompt. Không tự chọn feature tiếp theo.
 
 ## Graphify và quota-saving
 
@@ -37,6 +48,8 @@
 - Graphify có thể stale; dùng nó để định vị rồi xác minh source liên quan.
 - Không tự update/rebuild Graphify hoặc chạy post-update query.
 - Không quét lại repository, đọc toàn bộ tài liệu, gọi subagent, build hoặc chạy broad test nếu task hẹp không cần. Dùng lệnh/script có sẵn đã xác minh; chỉ đọc phần log cần chẩn đoán và lưu evidence đầy đủ ngoài context. Không tạo thêm script/skill trong task nghiệp vụ nếu không được giao.
+- Quy trình tiết kiệm quota chi tiết nằm tại mục **Context, verification and stop budget** của [doublet-workflow](.agents/skills/doublet-workflow/SKILL.md). Không lặp đọc/tìm kiếm/test/build khi evidence vẫn hợp lệ; khi đã đủ acceptance tự động, HANDOFF ngay, không tự mở thêm vòng audit hoặc FINALIZE.
+- Quota chỉ lấy từ thông tin người dùng cung cấp; không suy đoán số % còn lại. Khi người dùng yêu cầu dừng hoặc báo gần hết quota, ưu tiên checkpoint an toàn và bàn giao phần còn thiếu; không bỏ qua test bắt buộc rồi báo PASS.
 - Documentation-only: chỉ sửa Markdown được yêu cầu; không migration, build, runtime test, generated assets, database hoặc dependency install.
 
 ## Branch, test và review

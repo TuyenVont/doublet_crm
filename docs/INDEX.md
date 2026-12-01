@@ -31,6 +31,13 @@ Tài liệu này là entry point cho đặc tả DoubleT CRM tại baseline `a75
 - [Cross-module Acceptance Scenarios](testing/CROSS_MODULE_ACCEPTANCE.md)
 - [Deployment & Migration](deployment/README.md)
 
+## Điều phối batch
+
+- [Batch Registry](batches/INDEX.md)
+- [Source policy](batches/SOURCE_POLICY.md)
+- [Spec gaps](batches/SPEC_GAPS.md)
+- [Review records](reviews/README.md)
+
 ## Theo dõi
 
 - [Feature Index — 110/110 checklist IDs](tracking/FEATURE_INDEX.md)
