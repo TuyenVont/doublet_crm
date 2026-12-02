@@ -33,7 +33,7 @@ Dữ liệu đi từ prospect/interaction đến customer master, Deal và các 
 
 Contract chuyển tiếp và dữ liệu kế thừa được quản lý tại [BF-02 Lead → Contact/Company/Deal](../../architecture/BUSINESS_FLOW_CONTRACT.md#bf-02--lead--contactcompanydeal). Converted links và Deal `source_lead` phải còn sau reload; Conversation đã link Lead tiếp tục được truy qua converted chain mà không copy Message. Contact đại diện Company phải được xác nhận, không suy ra khi ambiguous.
 
-T01 không thay đổi controller conversion. Focused regression chỉ xác minh inbound sau khi Lead có `converted_contact` vẫn trả đúng Lead/Contact và không tạo Lead khác; full Personal/Company conversion browser acceptance không chạy lại.
+B01 giữ continuity của T01 và harden controller conversion: kiểm quyền tạo từng destination, chặn exact email/phone hoặc tên Company trùng khi chưa chọn hồ sơ hiện có, xác minh Contact–Company, rollback toàn bộ khi lỗi và khóa Lead để convert lặp không tạo thêm record. Deal là tùy chọn trên UI; Lead đã convert hiển thị độc lập link Contact/Company/Deal.
 
 Chi tiết end-to-end nằm ở mục Related Workflows; state không được suy ra từ nhãn UI nếu controller/schema quy định khác.
 
@@ -47,7 +47,7 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 
 | ID | Source reference | Bằng chứng mới trong checklist |
 | --- | --- | --- |
-| CRM-02 | doublet_lead.py | 18/11 · 7105984 · convert_lead có code cho Personal/Company. Chưa chạy lại luồng. |
+| CRM-02 | `doublet_lead.py`; `DoubleTConvertToDealModal.vue`; `FrappeLead.vue` | B01 01/12 · focused backend PASS 15/15 trên `baseline-qa-v2.localhost`; frontend focused PASS 2/2 và production build PASS. Browser E2E NOT RUN — pending manual verification. |
 
 ## Upstream Dependencies
 
@@ -72,7 +72,7 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 
 | ID | Checklist assessment | Checklist progress | Baseline/source finding |
 | --- | --- | --- | --- |
-| CRM-02 | Có | Cần kiểm | Checklist: Có; Cần kiểm. Không suy ra runtime PASS. |
+| CRM-02 | Có | Cần kiểm manual | Personal/Company, rollback, duplicate, owner/manager và optional Deal đã PASS ở focused tests; reload/navigation/history còn chờ manual browser verification. |
 
 ## Acceptance Criteria
 
@@ -87,6 +87,6 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 
 ## Known Limitations
 
-- **CRM-02:** Source có nhưng vẫn phải theo acceptance status.
+- **CRM-02:** Match chỉ dùng exact email/phone/tên Company; merge/match đa nguồn và Contact–Company nhiều-nhiều ngoài scope. Browser E2E chưa chạy theo quyết định tiết kiệm quota.
 
 Không tự nâng trạng thái checklist hoặc acceptance khi chưa có bằng chứng tương ứng.

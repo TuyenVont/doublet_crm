@@ -26,6 +26,19 @@ Tất cả scenario dưới đây là test specification. Không scenario nào �
 | ID-05 | PASS phần inbound concurrency/retry | Hai `bench execute` độc lập tạo 1 Conversation, 1 Lead, 2 Message; retry trả `duplicate: true`; OA khác được tách trong focused test. |
 | ID-06 | PASS backend rollback; role browser NOT RUN | Permission mock từ chối Lead create và xác minh không tăng Conversation/Message/Lead; endpoint vẫn yêu cầu Administrator/System Manager. |
 
+### B01 evidence — baseline tree `e3dfdcec`, QA 2026-12-01
+
+| ID | Kết quả trong phạm vi B01 | Bằng chứng |
+| --- | --- | --- |
+| ID-01 | PASS backend/frontend focused; browser NOT RUN | Personal Contact-only và optional Deal PASS; converted Contact navigation có focused frontend test. Conversation continuity kế thừa T01 regression 7/7 + 13/13. |
+| ID-02 | PASS backend focused; browser NOT RUN | Company + representative Contact + optional Deal, company attachment và mismatch rollback nằm trong 15/15 Lead conversion tests. |
+| ID-03 | PASS regression phần durable Zalo identity; browser NOT RUN | T01 message/inbox suites PASS lại vì permission/conversion source liên quan thay đổi. |
+| ID-04 | PASS exact duplicate/conflict guard; unified queue ngoài scope | Exact Contact email/phone và Company name buộc chọn hồ sơ hiện có; lỗi không lộ record ID. |
+| ID-05 | PASS automated | Lead row lock/reconversion guard và T01 inbound retry/concurrency regression bảo toàn một customer chain. |
+| ID-06 | PASS backend; browser role matrix NOT RUN | Create-permission failure rollback; Sales User own-scope/cross-user denial và Sales Manager conversion PASS. |
+
+`NAV-01`, `NAV-02` và `HIST-03` có source/focused coverage nhưng persistence qua thao tác trình duyệt vẫn **NOT RUN — pending manual verification**. Thực hiện theo [B01 manual browser guide](B01_CUSTOMER_LIFECYCLE_MANUAL.md).
+
 ## Realtime and duplicate inbound
 
 | ID | Scenario | Expected result |

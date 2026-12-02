@@ -33,13 +33,13 @@
       {{ isNew ? __('Checking Contact permissions...') : __('Loading Contact...') }}
     </div>
 
-    <div v-else-if="error && !contact" class="flex flex-1 flex-col items-center justify-center gap-3">
-      <div class="text-lg font-medium text-ink-gray-9">
-        {{ isNew ? __('Unable to create Contact') : __('Unable to load Contact') }}
-      </div>
-      <p class="text-sm text-red-600">{{ error }}</p>
-      <Button :label="__('Retry')" @click="reloadContact" />
-    </div>
+    <RecordLoadError
+      v-else-if="loadError && !contact"
+      :error="loadError"
+      entity="Contact"
+      list-route="Contacts"
+      @retry="reloadContact"
+    />
 
     <div v-else-if="isNew" class="flex min-h-0 flex-1 overflow-hidden">
       <DoubleTContactDataPanel
@@ -80,6 +80,7 @@
             v-else-if="activeTabName === 'Zalo OA'"
             reference-doctype="DoubleT Contact"
             :reference-name="contactId"
+            :conversation-name="String(route.query.conversation || '')"
           />
 
           <Activities
@@ -152,6 +153,7 @@ import Resizer from '@/components/Resizer.vue'
 import AssignTo from '@/components/AssignTo.vue'
 import DoubleTContactDataPanel from '@/components/Contact/DoubleTContactDataPanel.vue'
 import DoubleTContactInfoPanel from '@/components/Contact/DoubleTContactInfoPanel.vue'
+import RecordLoadError from '@/components/RecordLoadError.vue'
 
 import ActivityIcon from '@/components/Icons/ActivityIcon.vue'
 import EmailIcon from '@/components/Icons/EmailIcon.vue'
@@ -177,6 +179,7 @@ const isNew = computed(() => route.name === 'ContactCreate' || !contactId.value)
 const contact = ref(null)
 const loading = ref(false)
 const error = ref('')
+const loadError = ref(null)
 const reloadActivities = ref(false)
 const activities = ref(null)
 const assignees = ref([])
@@ -203,8 +206,18 @@ const tabs = computed(() => [
   { name: 'Attachments', label: __('Attachments'), icon: AttachmentIcon },
 ])
 
-const { tabIndex } = useActiveTabManager(tabs, 'lastContactTab')
+const { tabIndex, changeTabTo } = useActiveTabManager(tabs, 'lastContactTab')
 const activeTabName = computed(() => tabs.value?.[tabIndex.value]?.name || 'Activity')
+
+function applyContactEntryTab() {
+  const requestedTab = String(route.query.tab || '').toLowerCase()
+  const context = String(route.query.from || route.query.context || '').toLowerCase()
+  const hash = decodeURIComponent(route.hash || '').replace(/^#/, '').toLowerCase()
+  const fromZalo = Boolean(route.query.conversation) || ['zalo', 'zalo-oa', 'inbox'].includes(context)
+  changeTabTo(hash === 'zalo oa' || ['zalo', 'zalo-oa'].includes(requestedTab) || fromZalo
+    ? 'zalo oa'
+    : 'activity')
+}
 
 function apiError(e) {
   return e?.messages?.join?.('; ') || e?._server_messages?.join?.('; ') || e?.message || __('Request failed')
@@ -247,6 +260,7 @@ function openCompany() {
 async function loadContact() {
   loading.value = true
   error.value = ''
+  loadError.value = null
   canWrite.value = false
   canDelete.value = false
   try {
@@ -281,6 +295,7 @@ async function loadContact() {
   } catch (e) {
     console.error('Load Contact failed:', e)
     error.value = apiError(e)
+    loadError.value = e
     contact.value = null
     return null
   } finally {
@@ -341,6 +356,8 @@ watch(
     contact.value = null
     companyLabel.value = ''
     error.value = ''
+    loadError.value = null
+    applyContactEntryTab()
     await loadContact()
   },
   { immediate: true },

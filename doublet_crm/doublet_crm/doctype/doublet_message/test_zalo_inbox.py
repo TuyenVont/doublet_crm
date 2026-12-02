@@ -6,6 +6,7 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import get_datetime, now_datetime
 
 from doublet_crm.patches.setup_zalo_lead_source import execute
+from doublet_crm.doublet_crm.doctype.doublet_lead.doublet_lead import convert_lead
 from doublet_crm.zalo_inbox import (
     get_customer_details,
     get_conversation_info,
@@ -298,6 +299,11 @@ class TestZaloInbox(FrappeTestCase):
                 listing = list_record_conversations(reference_doctype, reference_name)
                 self.assertTrue(listing["can_read"])
                 self.assertEqual([row["name"] for row in listing["conversations"]], [inbound["conversation"]])
+                self.assertIn("Assign", listing["conversations"][0]["actions"])
+                self.assertEqual(
+                    listing["conversations"][0]["history"][0]["action"],
+                    "Customer auto-linked",
+                )
                 thread = get_record_messages(reference_doctype, reference_name, inbound["conversation"])
                 self.assertEqual([row["name"] for row in thread["messages"]], [inbound["message"]])
                 with self.assertRaises(frappe.PermissionError):
@@ -342,7 +348,15 @@ class TestZaloInbox(FrappeTestCase):
         frappe.set_user(first)
         with self.assertRaises(frappe.PermissionError):
             save_mock_reply(name, "Accept first")
+        record_state = list_record_conversations(LEAD, inbound["lead"])["conversations"][0]
+        self.assertIn("Accept", record_state["actions"])
+        self.assertEqual(record_state["history"][-1]["action"], "Assigned")
         self.act(name, "Accept")
+        record_state = list_record_conversations(LEAD, inbound["lead"])["conversations"][0]
+        self.assertIn("Resolve", record_state["actions"])
+        self.assertEqual(record_state["history"][-1]["action"], "Accepted")
+        self.assertEqual(record_state["history"][-1]["actor"], first)
+        self.assertTrue(record_state["history"][-1]["occurred_at"])
         reply = save_mock_reply(name, "Sent once", request_id="same-reply")
         self.assertEqual(save_mock_reply(name, "Sent once", request_id="same-reply"), reply)
         with self.assertRaises(frappe.ValidationError):
@@ -373,6 +387,111 @@ class TestZaloInbox(FrappeTestCase):
             self.receive(external_message_id="reopen")
         self.assertEqual(get_conversation_info(name)["handling_status"], "Waiting")
         self.assertEqual(frappe.db.count(EVENT, {"conversation": name, "action": "Reopened"}), 1)
+
+    def test_assignment_grants_customer_access_and_transfer_revokes_it(self):
+        first, second = self.sales_user(), self.sales_user()
+        manager = self.sales_user("Sales Manager")
+        inbound = self.receive()
+        name = inbound["conversation"]
+        lead = inbound["lead"]
+
+        frappe.set_user(manager)
+        self.act(name, "Assign", assignee=first)
+
+        frappe.set_user(first)
+        self.assertTrue(frappe.has_permission(LEAD, "read", doc=lead))
+        self.assertTrue(frappe.has_permission(LEAD, "write", doc=lead))
+        self.assertEqual(get_customer_details(name)["lead"]["name"], lead)
+
+        frappe.set_user(second)
+        self.assertFalse(frappe.has_permission(LEAD, "read", doc=lead))
+        self.assertNotIn(lead, frappe.get_list(LEAD, pluck="name", page_length=0))
+
+        frappe.set_user(manager)
+        self.act(name, "Assign", assignee=second, reason="Shift change")
+
+        frappe.set_user(first)
+        self.assertFalse(frappe.has_permission(LEAD, "read", doc=lead))
+        frappe.set_user(second)
+        self.assertTrue(frappe.has_permission(LEAD, "read", doc=lead))
+        self.assertEqual(get_customer_details(name)["lead"]["name"], lead)
+
+    def test_converted_history_permission_matrix_survives_transfer_without_leakage(self):
+        business_owner = self.sales_user()
+        first_assignee = self.sales_user()
+        second_assignee = self.sales_user()
+        manager = self.sales_user("Sales Manager")
+        inbound = self.receive()
+        conversation = inbound["conversation"]
+        lead = inbound["lead"]
+        frappe.db.set_value(LEAD, lead, "lead_owner", business_owner)
+        stage = frappe.get_doc({
+            "doctype": "DoubleT Deal Stage",
+            "stage_name": f"Transfer-{frappe.generate_hash(length=10)}",
+            "sort_order": 1,
+            "stage_type": "OPEN",
+            "enabled": 1,
+        }).insert()
+
+        frappe.set_user(manager)
+        self.act(conversation, "Assign", assignee=first_assignee)
+        frappe.set_user(first_assignee)
+        result = convert_lead(
+            lead,
+            create_company=1,
+            company_name=f"Transfer Company {frappe.generate_hash(length=10)}",
+            create_deal=1,
+            deal_title="Transferred customer deal",
+            stage=stage.name,
+        )
+        records = (
+            (LEAD, lead, "lead_owner"),
+            ("DoubleT Contact", result["contact"], "contact_owner"),
+            ("DoubleT Company", result["company"], "company_owner"),
+            ("DoubleT Deal", result["deal"], "deal_owner"),
+        )
+        for doctype, name, owner_field in records:
+            self.assertTrue(frappe.has_permission(doctype, "read", doc=name))
+            if doctype != LEAD:
+                self.assertEqual(
+                    tuple(frappe.db.get_value(doctype, name, ["owner", owner_field])),
+                    (business_owner, business_owner),
+                )
+        self.assertEqual(
+            [row["name"] for row in list_record_conversations("DoubleT Contact", result["contact"])["conversations"]],
+            [conversation],
+        )
+
+        frappe.set_user(business_owner)
+        self.assertTrue(frappe.has_permission(LEAD, "read", doc=lead))
+        self.assertTrue(frappe.has_permission("DoubleT Contact", "read", doc=result["contact"]))
+        self.assertEqual(
+            list_record_conversations("DoubleT Contact", result["contact"])["conversations"],
+            [],
+        )
+        with self.assertRaises(frappe.PermissionError):
+            get_record_messages("DoubleT Contact", result["contact"], conversation)
+
+        frappe.set_user(manager)
+        self.act(conversation, "Assign", assignee=second_assignee, reason="Lifecycle handover")
+
+        frappe.set_user(first_assignee)
+        for doctype, name, _owner_field in records:
+            self.assertFalse(frappe.has_permission(doctype, "read", doc=name))
+        with self.assertRaises(frappe.PermissionError):
+            list_record_conversations("DoubleT Contact", result["contact"])
+
+        frappe.set_user(second_assignee)
+        for doctype, name, _owner_field in records:
+            self.assertTrue(frappe.has_permission(doctype, "read", doc=name))
+        listing = list_record_conversations("DoubleT Contact", result["contact"])
+        self.assertEqual([row["name"] for row in listing["conversations"]], [conversation])
+        self.assertEqual(
+            [row["name"] for row in get_record_messages(
+                "DoubleT Contact", result["contact"], conversation,
+            )["messages"]],
+            [inbound["message"]],
+        )
 
     def test_customer_link_uses_exact_record_and_rejects_stale_or_unreadable_link(self):
         name = self.receive()["conversation"]

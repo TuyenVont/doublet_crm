@@ -2,6 +2,22 @@ export function newZaloRequestId() {
   return Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) => part.toString(16).padStart(8, '0')).join('')
 }
 
+export function selectZaloRecordConversation(rows, requestedName = '', preferredName = '') {
+  const conversations = Array.isArray(rows) ? rows : []
+  const requested = String(requestedName || '').trim()
+  const preferred = String(preferredName || '').trim()
+  if (requested) {
+    const allowed = conversations.some(item => item.name === requested)
+    return { selectedName: allowed ? requested : '', requestedUnavailable: !allowed }
+  }
+  return {
+    selectedName: conversations.some(item => item.name === preferred)
+      ? preferred
+      : conversations[0]?.name || '',
+    requestedUnavailable: false,
+  }
+}
+
 export function formatZaloElapsed(seconds) {
   if (seconds == null) return '—'
   const hours = Math.floor(seconds / 3600)

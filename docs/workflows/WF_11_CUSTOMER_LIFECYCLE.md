@@ -43,7 +43,7 @@ flowchart LR
 
 ## AS-IS / TO-BE / GAP
 
-- **AS-IS:** Zalo MOCK automatic Lead/reuse theo durable source/OA/user tuple, conflict guard và manual confirm/relink; Lead conversion; record navigation; Deal/Lead → Quotation; Accepted Quotation → Order; Activities; report drill-down và Smart Insight follow-up.
+- **AS-IS:** Zalo MOCK automatic Lead/reuse theo durable source/OA/user tuple, conflict guard và manual confirm/relink; Lead conversion có exact duplicate guard, atomic rollback, optional Deal và converted-record links; owner-scoped CRM records; Deal/Lead → Quotation; Accepted Quotation → Order; Activities; report drill-down và Smart Insight follow-up.
 - **TO-BE:** realtime chat; match engine/ambiguous queue đa nguồn; Contact/Company → Deal prefill; unified customer-history view.
-- **GAP:** identity map mới chỉ bao phủ Zalo MOCK; còn Company/participant rule cho Calls, cross-channel history completeness và full lifecycle E2E evidence.
-- **Acceptance status:** T01 identity subset có evidence tại [CROSS_MODULE_ACCEPTANCE](../testing/CROSS_MODULE_ACCEPTANCE.md#t01-evidence--baseline-f5caa6c9-qa-2026-11-30); các scenario ngoài subset không được suy ra PASS.
+- **GAP:** identity map mới chỉ bao phủ Zalo MOCK; còn Company/participant rule cho Calls, cross-channel history completeness, team hierarchy và manual browser lifecycle evidence.
+- **Acceptance status:** T01 identity subset và B01 focused automated evidence được ghi tại [CROSS_MODULE_ACCEPTANCE](../testing/CROSS_MODULE_ACCEPTANCE.md). Browser E2E của B01 là NOT RUN — pending manual verification.

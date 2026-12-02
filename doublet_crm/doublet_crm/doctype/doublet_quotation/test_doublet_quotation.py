@@ -381,6 +381,10 @@ class TestDoubleTQuotation(FrappeTestCase):
 		for role in ("Sales Manager", "Sales User"):
 			user = frappe.get_doc({"doctype": "User", "email": f"quotation-{role.replace(' ', '-').lower()}-{self.tag}@example.invalid", "first_name": "Quotation Test", "enabled": 1, "send_welcome_email": 0, "roles": [{"role": role}]}).insert()
 			try:
+				if role == "Sales User":
+					frappe.db.set_value("DoubleT Deal", deal.name, "deal_owner", user.name)
+					frappe.db.set_value("DoubleT Contact", self.contact.name, "contact_owner", user.name)
+					frappe.db.set_value("DoubleT Company", self.company.name, "company_owner", user.name)
 				frappe.set_user(user.name)
 				for doctype, name in (("DoubleT Deal", deal.name), ("DoubleT Contact", self.contact.name), ("DoubleT Company", self.company.name)):
 					self.assertTrue(frappe.has_permission(doctype, "read", name))
@@ -391,14 +395,17 @@ class TestDoubleTQuotation(FrappeTestCase):
 					self.assertEqual(deal_data.get("amount"), 12345)
 					self.assertNotIn(1, frappe.get_meta("DoubleT Deal").get_permlevel_access("read"))
 					self.assertFalse(frappe.has_permission("DoubleT Deal", "delete", deal.name))
-				self.assertFalse(frappe.has_permission("DoubleT Contact", "write", self.contact.name))
-				self.assertFalse(frappe.has_permission("DoubleT Contact", "delete", self.contact.name))
+				self.assertTrue(frappe.has_permission("DoubleT Contact", "write", self.contact.name))
+				self.assertEqual(
+					frappe.has_permission("DoubleT Contact", "delete", self.contact.name),
+					role == "Sales Manager",
+				)
 				contact = frappe.get_doc("DoubleT Contact", self.contact.name)
-				contact.first_name = "Unauthorized update"
-				with self.assertRaises(frappe.PermissionError):
-					contact.save()
-				with self.assertRaises(frappe.PermissionError):
-					frappe.delete_doc("DoubleT Contact", self.contact.name)
+				contact.first_name = "Authorized update"
+				contact.save()
+				if role == "Sales User":
+					with self.assertRaises(frappe.PermissionError):
+						frappe.delete_doc("DoubleT Contact", self.contact.name)
 				self.assertTrue(self.quotation(deal=deal.name).insert().name)
 			finally:
 				frappe.set_user("Administrator")
@@ -485,6 +492,8 @@ class TestDoubleTQuotation(FrappeTestCase):
 
 		update_discount_approval_settings(1, 10, 0)
 		try:
+			frappe.db.set_value("DoubleT Contact", self.contact.name, "contact_owner", sales_user.name)
+			frappe.db.set_value("DoubleT Company", self.company.name, "company_owner", sales_user.name)
 			frappe.set_user(sales_user.name)
 			quote = self.quotation(items=[{
 				"product": self.product.name,

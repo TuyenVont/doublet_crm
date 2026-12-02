@@ -95,23 +95,13 @@
     </div>
 
     <!-- ERROR -->
-    <div
-      v-else-if="error && !deal"
-      class="flex flex-1 flex-col items-center justify-center gap-3"
-    >
-      <div class="text-lg font-medium text-ink-gray-9">
-        {{ __('Unable to load Deal') }}
-      </div>
-
-      <p class="text-sm text-red-600">
-        {{ error }}
-      </p>
-
-      <Button
-        :label="__('Retry')"
-        @click="reloadDeal"
-      />
-    </div>
+    <RecordLoadError
+      v-else-if="loadError && !deal"
+      :error="loadError"
+      entity="Deal"
+      list-route="Deals"
+      @retry="reloadDeal"
+    />
 
     <!-- MAIN -->
     <div
@@ -351,6 +341,7 @@ import LayoutHeader from '@/components/LayoutHeader.vue'
 import Activities from '@/components/Activities/Activities.vue'
 import SharedNotes from '@/components/Notes/SharedNotes.vue'
 import ZaloRecordChat from '@/components/Zalo/ZaloRecordChat.vue'
+import RecordLoadError from '@/components/RecordLoadError.vue'
 import DealQuotations from '@/components/Deal/DealQuotations.vue'
 import DealInterestedProducts from '@/components/Deal/DealInterestedProducts.vue'
 import QuotationEmails from '@/components/QuotationEmails.vue'
@@ -400,6 +391,7 @@ const deal = ref(null)
 
 const loading = ref(false)
 const error = ref('')
+const loadError = ref(null)
 
 const activities = ref(null)
 const reloadActivities = ref(false)
@@ -660,6 +652,7 @@ async function loadDeal() {
 
   loading.value = true
   error.value = ''
+  loadError.value = null
 
   try {
     const result = await call(
@@ -695,6 +688,7 @@ async function loadDeal() {
 
     error.value =
       getApiError(e)
+    loadError.value = e
 
     deal.value = null
 

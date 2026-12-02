@@ -4,9 +4,105 @@ from frappe.model.document import Document
 from frappe.utils import cint, cstr, now_datetime
 
 
+LEAD = "DoubleT Lead"
+CONTACT = "DoubleT Contact"
+COMPANY = "DoubleT Company"
+DEAL = "DoubleT Deal"
+DEAL_STAGE = "DoubleT Deal Stage"
+CONVERSION_FIELDS = ("converted_on", "converted_contact", "converted_company", "converted_deal")
+
+
+def _require_create_permission(doctype):
+	frappe.has_permission(doctype, "create", throw=True)
+
+
+def _insert_conversion_destination(values, owner):
+	"""Create one conversion destination with the Lead's authoritative owner."""
+	doc = frappe.get_doc(values)
+	doc.flags.allow_crm_owner_assignment = True
+	doc.insert()
+	# Frappe always assigns technical owner to the session user on insert.
+	# Conversion must not leave permanent creator access after handover.
+	if owner and doc.owner != owner:
+		frappe.db.set_value(doc.doctype, doc.name, "owner", owner, update_modified=False)
+		doc.owner = owner
+	return doc
+
+
+def _matching_names(doctype, identity):
+	"""Return exact identity matches without exposing restricted record identifiers."""
+	matches = set()
+	for fieldname, value in identity.items():
+		value = cstr(value).strip()
+		if value:
+			# Locking reads use the latest committed state after the global
+			# conversion lock, even under MariaDB's repeatable-read isolation.
+			matches.update(frappe.db.sql(
+				f"select `name` from `tab{doctype}` where `{fieldname}` = %s for update",
+				(value,),
+				pluck=True,
+			))
+	return matches
+
+
+def _validate_new_contact_identity(lead):
+	if _matching_names(CONTACT, {"email": lead.email, "phone": lead.phone}):
+		frappe.throw(
+			_(
+				"A Contact already matches this Lead's email or phone. "
+				"Select the existing Contact explicitly."
+			),
+			frappe.ValidationError,
+		)
+
+
+def _validate_new_company_identity(company_name):
+	if _matching_names(COMPANY, {"company_name": company_name}):
+		frappe.throw(
+			_(
+				"A Company with this name already exists. "
+				"Select the existing Company explicitly."
+			),
+			frappe.ValidationError,
+		)
+
+
+def _validate_contact_company(contact, company):
+	if company:
+		if contact.company and contact.company != company.name:
+			frappe.throw(
+				_("The selected Contact belongs to a different Company."),
+				frappe.ValidationError,
+			)
+		if not contact.company:
+			contact.check_permission("write")
+			contact.company = company.name
+			contact.save()
+	elif contact.company:
+		frappe.throw(
+			_(
+				"The selected Contact belongs to a Company. "
+				"Select that Company for a company conversion or choose another Contact."
+			),
+			frappe.ValidationError,
+		)
+
+
 class DoubleTLead(Document):
 	def validate(self):
 		previous = self.get_doc_before_save()
+		if not self.flags.get("allow_conversion_fields"):
+			changed = any(
+				self.get(field)
+				if not previous
+				else self.get(field) != previous.get(field)
+				for field in CONVERSION_FIELDS
+			)
+			if changed:
+				frappe.throw(
+					_("Converted customer links can only be changed by Convert Lead."),
+					frappe.PermissionError,
+				)
 		# CONVERTED là trạng thái do hệ thống quản lý.
 		# Chỉ convert_lead() được phép chuyển Lead sang trạng thái này.
 		if (
@@ -111,28 +207,28 @@ def check_duplicate_lead(email=None, phone=None):
 	]
 
 	add_matches(
-		"DoubleT Lead",
+		LEAD,
 		"email",
 		email,
 		lead_fields,
 	)
 
 	add_matches(
-		"DoubleT Lead",
+		LEAD,
 		"phone",
 		phone,
 		lead_fields,
 	)
 
 	add_matches(
-		"DoubleT Contact",
+		CONTACT,
 		"email",
 		email,
 		contact_fields,
 	)
 
 	add_matches(
-		"DoubleT Contact",
+		CONTACT,
 		"phone",
 		phone,
 		contact_fields,
@@ -142,6 +238,41 @@ def check_duplicate_lead(email=None, phone=None):
 		"has_duplicates": bool(matches),
 		"matches": list(matches.values()),
 	}
+
+
+@frappe.whitelist(methods=["GET"])
+def resolve_company_default(company_name=None):
+	"""Resolve a globally unique exact Company without leaking restricted matches."""
+	company_name = cstr(company_name).strip()
+	if not company_name:
+		return {"status": "missing", "company": None}
+
+	matches = frappe.db.get_all(
+		COMPANY,
+		filters={"company_name": company_name},
+		pluck="name",
+		limit_page_length=2,
+	)
+	if not matches:
+		return {"status": "missing", "company": None}
+	if len(matches) != 1 or not frappe.has_permission(COMPANY, "read", doc=matches[0]):
+		return {"status": "unresolved", "company": None}
+	return {"status": "unique", "company": matches[0]}
+
+
+@frappe.whitelist(methods=["GET"])
+def get_converted_source_leads(contact_name):
+	"""Return every readable Lead actually converted into one readable Contact."""
+	contact_name = cstr(contact_name).strip()
+	contact = frappe.get_doc(CONTACT, contact_name)
+	contact.check_permission("read")
+	return frappe.get_list(
+		LEAD,
+		filters={"converted_contact": contact.name},
+		fields=["name", "first_name", "last_name", "status", "source", "modified"],
+		order_by="modified desc, name desc",
+		page_length=0,
+	)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -173,14 +304,17 @@ def convert_lead(
 	# --------------------------------
 
 	frappe.db.get_value(
-		"DoubleT Lead",
+		LEAD,
 		lead_name,
 		"name",
 		for_update=True,
 	)
+	# Different Leads can carry the same identity. Serialize the identity
+	# validation/create section on a stable metadata row until transaction end.
+	frappe.db.sql("select `name` from `tabDocType` where `name` = %s for update", (LEAD,))
 
 	lead = frappe.get_doc(
-		"DoubleT Lead",
+		LEAD,
 		lead_name,
 	)
 
@@ -249,6 +383,7 @@ def convert_lead(
 
 		contact_created = False
 		company_created = False
+		conversion_owner = lead.lead_owner or lead.owner
 
 		# --------------------------------
 		# COMPANY
@@ -256,34 +391,22 @@ def convert_lead(
 
 		if existing_company:
 			company = frappe.get_doc(
-				"DoubleT Company",
+				COMPANY,
 				existing_company,
 			)
 
 			company.check_permission("read")
 
 		elif create_company:
-			# Reuse an existing company with the same name instead of
-			# creating a duplicate master record.
-			existing_company_name = frappe.db.get_value(
-				"DoubleT Company",
-				{"company_name": company_name},
-				"name",
-			)
+			_require_create_permission(COMPANY)
+			_validate_new_company_identity(company_name)
+			company = _insert_conversion_destination({
+				"doctype": COMPANY,
+				"company_name": company_name,
+				"company_owner": conversion_owner,
+			}, conversion_owner)
 
-			if existing_company_name:
-				company = frappe.get_doc(
-					"DoubleT Company",
-					existing_company_name,
-				)
-				company.check_permission("read")
-			else:
-				company = frappe.get_doc({
-					"doctype": "DoubleT Company",
-					"company_name": company_name,
-				}).insert()
-
-				company_created = True
+			company_created = True
 
 		# --------------------------------
 		# CONTACT
@@ -291,39 +414,46 @@ def convert_lead(
 
 		if existing_contact:
 			contact = frappe.get_doc(
-				"DoubleT Contact",
+				CONTACT,
 				existing_contact,
 			)
 
 			contact.check_permission("read")
 
 		else:
-			contact = frappe.get_doc({
-				"doctype": "DoubleT Contact",
+			_require_create_permission(CONTACT)
+			_validate_new_contact_identity(lead)
+			contact = _insert_conversion_destination({
+				"doctype": CONTACT,
 				"first_name": lead.first_name,
 				"last_name": lead.last_name,
 				"email": lead.email,
 				"phone": lead.phone,
 				"source": lead.source,
-				"contact_owner": lead.lead_owner,
+				"contact_owner": conversion_owner,
 				"notes": lead.notes,
 				"company": (
 					company.name
 					if company
 					else None
 				),
-			}).insert()
+			}, conversion_owner)
 
 			contact_created = True
-			
+
+		if existing_contact:
+			_validate_contact_company(contact, company)
 
 		# --------------------------------
 		# DEAL
 		# --------------------------------
 
 		if create_deal:
-			deal = frappe.get_doc({
-				"doctype": "DoubleT Deal",
+			_require_create_permission(DEAL)
+			stage_doc = frappe.get_doc(DEAL_STAGE, stage)
+			stage_doc.check_permission("read")
+			deal = _insert_conversion_destination({
+				"doctype": DEAL,
 
 				"deal_title": deal_title,
 
@@ -341,8 +471,8 @@ def convert_lead(
 					or amount == ""
 					else amount
 				),
-				"deal_owner": lead.lead_owner,
-"source": lead.source,
+				"deal_owner": conversion_owner,
+				"source": lead.source,
 
 				"source_lead": lead.name,
 
@@ -353,7 +483,7 @@ def convert_lead(
 					if company
 					else None
 				),
-			}).insert()
+			}, conversion_owner)
 
 		# --------------------------------
 		# UPDATE LEAD
@@ -381,6 +511,7 @@ def convert_lead(
 			if deal
 			else None
 		)
+		lead.flags.allow_conversion_fields = True
 
 		lead.save()
 

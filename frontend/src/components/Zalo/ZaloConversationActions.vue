@@ -1,8 +1,9 @@
 <template>
   <div class="flex flex-wrap items-center gap-2">
-    <Button v-for="action in conversation.actions" :key="action" :label="actionLabel(action)" @click="open(action)" />
+    <Button v-for="action in conversation.actions" :key="action" :label="actionLabel(action)" :loading="saving && activeAction === action" @click="open(action)" />
     <Button v-if="conversation.history?.length" :label="__('Handling history')" @click="open('History')" />
   </div>
+  <p v-if="error && !dialogOpen" class="text-sm text-red-700" role="alert">{{ error }}</p>
 
   <Dialog v-model="dialogOpen" :options="{ title: actionLabel(action) }">
     <template #body-content>
@@ -43,7 +44,7 @@
           </p>
         </template>
         <FormControl v-if="action === 'Create Lead'" v-model="leadName" :label="__('Lead name')" maxlength="140" />
-        <FormControl v-if="action !== 'Create Lead'" v-model="reason" type="textarea" :label="reasonRequired ? __('Reason (required)') : __('Reason')" maxlength="500" />
+        <FormControl v-if="!['Create Lead', 'Accept'].includes(action)" v-model="reason" type="textarea" :label="reasonRequired ? __('Reason (required)') : __('Reason')" maxlength="500" />
         <p v-if="error" class="break-words text-sm text-red-700" role="alert">{{ error }}</p>
         <Button type="submit" variant="solid" :loading="saving" :disabled="!canSave" :label="actionLabel(action)" />
       </form>
@@ -53,7 +54,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { Button, Dialog, FormControl, call } from 'frappe-ui'
+import { Button, Dialog, FormControl, call, toast } from 'frappe-ui'
 import Link from '@/components/Controls/Link.vue'
 import { newZaloRequestId } from '@/utils/zaloInbox'
 
@@ -61,6 +62,7 @@ const props = defineProps({ conversation: { type: Object, required: true } })
 const emit = defineEmits(['changed'])
 const dialogOpen = ref(false)
 const action = ref('')
+const activeAction = ref('')
 const assignee = ref('')
 const assignees = ref([])
 const customerType = ref('DoubleT Lead')
@@ -99,9 +101,14 @@ function actionLabel(value) {
 
 async function open(value) {
   action.value = value
+  activeAction.value = value
   version = props.conversation.version
   assignee.value = customerName.value = leadName.value = reason.value = error.value = ''
   customerType.value = 'DoubleT Lead'
+  if (value === 'Accept') {
+    await save()
+    return
+  }
   dialogOpen.value = true
   if (value !== 'Assign') return
   loading.value = true
@@ -140,8 +147,10 @@ async function save() {
     emit('changed')
   } catch (e) {
     error.value = e?.messages?.[0] || __('Could not update the conversation. Refresh or try again.')
+    if (!dialogOpen.value) toast.error(error.value)
   } finally {
     saving.value = false
+    activeAction.value = ''
   }
 }
 </script>

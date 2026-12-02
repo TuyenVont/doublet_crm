@@ -42,16 +42,13 @@
 			{{ __("Loading {0}...", [kind]) }}
 		</div>
 
-		<div
-			v-else-if="error && !doc && !isNew"
-			class="flex flex-1 flex-col items-center justify-center gap-3 px-5 text-center"
-		>
-			<div class="text-lg font-medium text-ink-gray-9">
-				{{ __("Unable to load {0}", [kind]) }}
-			</div>
-			<p class="text-sm text-red-600">{{ error }}</p>
-			<Button :label="__('Retry')" @click="load" />
-		</div>
+		<RecordLoadError
+			v-else-if="loadError && !doc && !isNew"
+			:error="loadError"
+			:entity="kind"
+			:list-route="listRoute"
+			@retry="load"
+		/>
 
 		<div v-else-if="isNew" class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
 			<section
@@ -311,6 +308,7 @@ import LayoutHeader from "@/components/LayoutHeader.vue";
 import Activities from "@/components/Activities/Activities.vue";
 import SharedNotes from "@/components/Notes/SharedNotes.vue";
 import ZaloRecordChat from "@/components/Zalo/ZaloRecordChat.vue";
+import RecordLoadError from "@/components/RecordLoadError.vue";
 import TaskIcon from "@/components/Icons/TaskIcon.vue";
 import NoteIcon from "@/components/Icons/NoteIcon.vue";
 import WhatsAppIcon from "@/components/Icons/WhatsAppIcon.vue";
@@ -367,6 +365,7 @@ const loading = ref(false);
 const saving = ref(false);
 const editing = ref(false);
 const error = ref("");
+const loadError = ref(null);
 const canWrite = ref(false);
 const canDelete = ref(false);
 
@@ -634,6 +633,7 @@ function relatedRoute(group, entry) {
 
 async function load() {
 	error.value = "";
+	loadError.value = null;
 	loading.value = true;
 	editing.value = isNew.value;
 	doc.value = null;
@@ -665,6 +665,7 @@ async function load() {
 		fillForm(doc.value || {});
 	} catch (exception) {
 		error.value = apiError(exception);
+		loadError.value = exception;
 	} finally {
 		loading.value = false;
 	}

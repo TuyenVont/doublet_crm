@@ -48,7 +48,7 @@ Tài liệu này quản lý contract chuyển tiếp dữ liệu và điều hư
 | Exception | Không đủ identity, nhiều match, link sai khách, permission denied, stale version, external identity xung đột. |
 | Acceptance | [ID-01…ID-06](../testing/CROSS_MODULE_ACCEPTANCE.md#customer-identity-and-conversion). |
 
-**AS-IS (T01):** `receive_mock_text` khóa Conversation theo tuple nguồn/OA/user, insert Message và gọi identity resolver trong cùng savepoint. Identity mới tạo đúng một Lead và event `Customer auto-linked`; link Lead/Contact có sẵn được giữ; cả Lead và Contact cùng tồn tại chuyển `Conflict` và không lộ customer qua Inbox. Manual relink chuyển `Confirmed` và cần reason khi đổi/conflict. Backend kiểm quyền tạo Lead; lỗi rollback Conversation/Message/Lead. Inbox hiển thị trạng thái identity và route hồ sơ có quyền.
+**AS-IS (T01 + B01 fix):** `receive_mock_text` khóa Conversation theo tuple nguồn/OA/user, insert Message và gọi identity resolver trong cùng savepoint. Identity mới tạo đúng một Lead và event `Customer auto-linked`; link Lead/Contact có sẵn được giữ; cả Lead và Contact cùng tồn tại chuyển `Conflict` và không lộ customer qua Inbox. Manual relink chuyển `Confirmed` và cần reason khi đổi/conflict. Backend kiểm quyền tạo Lead; lỗi rollback Conversation/Message/Lead. Sales User được giao Conversation có record access hẹp tới customer chain tương ứng; transfer đổi source assignment nên thu hồi user cũ và cấp user mới, không tạo blanket CRM access. Inbox chỉ hiển thị trạng thái và route hồ sơ còn quyền.
 
 **TO-BE còn lại:** hàng chờ ambiguity dùng chung đa kênh, approved match policy cho identity ngoài durable Zalo tuple và OA LIVE. Sau conversion tiếp tục mở Contact/Company và xem cùng conversation theo quyền.
 
@@ -69,9 +69,11 @@ Tài liệu này quản lý contract chuyển tiếp dữ liệu và điều hư
 | Exception | Convert lặp bị từ chối khi Lead đã converted; không tạo bản ghi thứ hai. Existing customer conflict, thiếu Company, Contact thuộc Company khác, permission denied. |
 | Acceptance | Personal, Company, existing customer, retry và denied-role trong [Cross-module acceptance](../testing/CROSS_MODULE_ACCEPTANCE.md). |
 
-**AS-IS:** controller và converted links có; Deal là tùy chọn (`create_deal=0` mặc định); UI có link mở Contact/Company/Deal nếu tồn tại. Quan hệ Contact chỉ có một `company`.
+**AS-IS (B01):** controller khóa Lead và rollback cùng savepoint; các conversion khác Lead được serialize qua DB lock giữ đến commit, rồi identity check dùng locking read. Controller kiểm quyền source/destination; exact Contact email/phone hoặc Company name trùng phải được chọn rõ thay vì tự reuse; Company default chỉ tự chọn khi backend xác nhận đúng một global exact match còn quyền đọc, không suy từ 200 options UI; existing Contact phải nhất quán với Company. Deal là tùy chọn trên UI; converted links mở độc lập Contact/Company/Deal. Contact/Company/Deal mới kế thừa technical owner và business owner có thẩm quyền từ Lead; assignee khác owner chỉ truy cập qua Conversation đang được giao, nên transfer thu hồi/cấp lại scope này. Owner và converted links được bảo vệ ở backend; Sales Manager/System Manager có scope quản lý. Quan hệ Contact vẫn chỉ có một `company`.
 
 **T01 continuity:** Conversation vẫn giữ link Lead ban đầu; projection trả `converted_contact` có quyền mà không copy Message hoặc tự tạo Lead khác. Focused test xác minh inbound sau conversion dùng lại Lead và Contact; full browser conversion flow không chạy lại trong T01.
+
+**B01 evidence:** focused backend conversion/permission/rollback và regression T01 PASS trên QA; frontend focused/build PASS. Browser E2E NOT RUN — pending manual verification theo [manual guide](../testing/B01_CUSTOMER_LIFECYCLE_MANUAL.md).
 
 <a id="bf-03--contactcompany--deal"></a>
 ## BF-03 — Contact/Company → Deal

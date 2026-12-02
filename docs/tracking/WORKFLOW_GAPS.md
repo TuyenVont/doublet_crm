@@ -9,7 +9,7 @@
 | Gap | Ưu tiên đề xuất | Checklist / Proposed ID | Source evidence | AS-IS | TO-BE | Module ảnh hưởng | Acceptance |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Durable channel identity map | P0 | `CRM-06`, `R2-03`, `NEW-03`; Proposed `WF-ID-01` | deterministic Conversation tuple, `identity_status`, `ensure_customer_identity` | T01 hoàn tất map/auto Lead/conflict guard cho Zalo MOCK | Mở rộng approved match policy và review queue cho đa kênh/OA LIVE | Contact Center, CRM, Reports | ID-01, ID-03–ID-05 |
-| Preserve conversion continuity | P0 | `CRM-02`, `CRM-05`, `EXT-03` | converted fields; `get_customer_details`; record chat lookup | Manual link + converted-chain projection có một phần | mở converted record và giữ Conversation/provenance | CRM, Contact Center, Activities | ID-01/02, HIST-03 |
+| Preserve conversion continuity | P0 | `CRM-02`, `CRM-05`, `EXT-03` | converted fields; `get_customer_details`; record chat lookup; B01 converted links | Backend conversion/rollback và converted-chain projection có focused PASS | manual browser xác minh reload/navigation và cùng Conversation/provenance | CRM, Contact Center, Activities | ID-01/02, NAV-02, HIST-03 |
 | Company representative rule | P1 | `EXT-01`, `EXT-02`; Proposed `WF-ID-02` | one `Contact.company`; Deal validates membership | Một Contact–Company, một Deal Contact | explicit primary/role/multiple-company decision | CRM, Sales, Calls | ID-02, NAV-03, CALL-02 |
 
 ## Context Navigation
@@ -46,6 +46,7 @@
 | Gap | Ưu tiên đề xuất | Checklist / Proposed ID | Source evidence | AS-IS | TO-BE | Module ảnh hưởng | Acceptance |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Realtime authorization parity | P0 | `CRM-07`, `EXT-27`, `CC-03`; Proposed `WF-PERM-01` | HTTP hooks exist; no event channel contract | HTTP permission-scoped | event/list/detail/export same population | Platform, Contact Center | RT-05, HIST-05 |
+| CRM owner/team scope | P0 | `CRM-07`, `EXT-27` | B01 permission query + record hooks for Lead/Contact/Company/Deal | Owner/business-owner/share MVP có focused backend PASS | manual UI role matrix; team hierarchy và aggregate/export parity | CRM, Sales, Reports | ID-06, HIST-05 |
 | Call participant/customer model | P1 | `CALL-01`, `CC-10`; Proposed `WF-CALL-01` | allowlist Lead/Contact; number + agent | No customer type/Company/Deal context fields | decide participant, customer, Company/Deal relationships | Calls, CRM, Activities | CALL-01/02/04 |
 | Same message ID, changed payload | P0 | `R2-06`; Proposed `WF-IDEMP-01` | duplicate checks conversation/direction only | content/timestamp conflict not compared | reject/audit approved payload conflict policy | Contact Center, Integration | RT-02 plus changed-payload negative case |
 
