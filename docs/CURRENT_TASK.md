@@ -16,6 +16,49 @@
 
 ## Previous completed task — T01 Automatic Lead from first inbound message
 
+## B04 · FINALIZE / ACCEPTED · 02/12/2026
+
+- Thư duyệt scoped diff cuối và phê duyệt FINALIZE, commit/push và Draft PR của fix/call-customer-context. Baseline main 7b02203. [Review nghiệm thu](reviews/B04_REVIEW.md).
+- QA :18085 bundle B04: nhãn, WAV DEMO, lưu/mở lại Note **PASS 3/3**; Callback Task và bốn role **PASS**. Evidence Calls 7/7, AI Note 4/4, frontend 9/9 và Recovery 4/4 giữ theo revision đã kiểm.
+- Cutover :8000 theo phê duyệt riêng. QA0 tiếp tục giữ bản evidence và phương án một lần sau merge.
+
+## B04 · Manual tích hợp đã xác nhận · 02/12/2026
+
+- Thư xác nhận Administrator trên QA :18085, bundle b04-7b02203. **PASS** Linked record type, phát WAV DEMO, lưu và mở lại đúng Note. Kiểm chỉ đọc sau manual xác minh mỗi Call DEMO có một Note gắn với đúng Call nguồn và hồ sơ. Giữ Calls 7/7, AI Note 4/4, frontend 9/9, Recovery 4/4, Callback Task và các role đã xác nhận.
+- Implementation diff giữ b460783d487444a5504533448dcc5f16a14d541a89fbd9d16f5ae2fe7e5e999d. Manual gate đạt, review độc lập của diff cuối đang chờ. FINALIZE, commit, push và Draft PR theo phê duyệt.
+
+## B04 · Preview candidate tích hợp · 02/12/2026
+
+- qa-pr42.localhost:18085 đang phục vụ b04-7b02203 từ archive đã kiểm SHA và 63 tệp, gồm entrypoint. HTTP hash của JS/CSS chính và CallLogDetails-Cf3Fl8cc.js **PASS**. Chunk có Linked record type. Fixture đang mở có selector, Administrator có thể cập nhật Note DEMO hiện có qua candidate. Kiểm chuẩn bị là chỉ đọc.
+- Giữ Calls 7/7, AI Note 4/4, frontend 9/9, nhãn Recovery 4/4 và manual QA0 theo build đã nghiệm thu. Lượt manual nhãn/WAV/lưu mở lại Note trên bundle tích hợp đang chờ Thư.
+- Hướng dẫn và scoped diff review độc lập tại ~/frappe-crm/handoffs/2026-12-02-b04-qa0. Gate còn thiếu là manual tích hợp và review trước FINALIZE, commit/push/Draft PR.
+
+## B04 · Xác nhận manual và review · 02/12/2026
+
+- Branch fix/call-customer-context, baseline 7b02203. Thư xác nhận PASS trên :18085 cho selector Lead/Contact, mở lại đúng Callback Task, thông tin khách hàng/người phụ trách và bốn vai trò. Bundle B04 có manual Recovery PASS 4/4 cho nhãn Linked record type, diff nhãn và checksum bundle khớp. Asset candidate main ở :18085 vẫn mang nhãn Customer type.
+- Giữ focused Calls 7/7, AI Note 4/4 và frontend 9/9. Báo cáo mới chưa tách kết quả manual phát WAV hoặc lưu/deny AI Note. [Review B04](reviews/B04_REVIEW.md).
+- Scoped diff cuối và xác nhận manual tại ~/frappe-crm/handoffs/2026-12-02-b04-qa0. Sau review mới FINALIZE và chuẩn bị Draft PR. QA0 dùng cùng site, cutover :8000 cần phê duyệt riêng.
+
+## B04 · Handoff runtime QA · 02/12/2026
+
+- Branch fix/call-customer-context, main 7b02203. QA cô lập qa-pr42.localhost:18085, runtime main đã migrate. Scoped test process chạy patch B04 từ release riêng, kiểm đường dẫn import.
+- PASS 7/7 Calls và 4/4 AI Note. Sửa fixture test AI dùng tên manifest riêng để tránh ghi đè manifest DEMO đã restore. QA đã phục hồi manifest và hash tệp, DB sau test khớp trước test. Diff nhãn giữ nguyên, dùng lại frontend 9/9 và manual Recovery 4/4.
+- Review diff cập nhật và manual role/callback/AI Note trên runtime mới còn chờ. [Review B04](reviews/B04_REVIEW.md). Hướng dẫn chung và evidence tại ~/frappe-crm/handoffs/2026-12-02-b04-qa0.
+
+## B04 · Handoff sau PR #42 · 02/12/2026
+
+- Chủ nhiệm Thư. `fix/call-customer-context` đã fast-forward lên `7b02203c5e5503abf0aaec2b2ac7d6049353d80d`, giữ cả checkpoint Recovery và tài liệu B01.
+- Dùng lại Recovery frontend 9/9 và manual 4/4 với diff nhãn đã duyệt. Vite build cô lập trên baseline mới **PASS**. Compile hai file test và `git diff --check` **PASS**. Runtime backend và manual sau tích hợp **NOT RUN**. [Review B04](reviews/B04_REVIEW.md).
+- Đã cập nhật test manager link Lead, customer search theo quyền, callback transfer và deny Sales lưu AI Note. Hai Docker QA cũ không còn bench/site config ở bind mount. Backup preflight của `:8000` đã xác minh, runtime chính vẫn ở `fc9c6db`. Chờ phê duyệt môi trường QA cô lập mới để chạy focused và manual.
+- Diff, artifact build và kịch bản test tại `~/frappe-crm/handoffs/2026-12-02-b04-qa0`. Chờ review và manual kết quả mới trước FINALIZE, commit và Draft PR.
+
+## B04 T02a Recovery checkpoint — 02/12/2026
+
+- Chủ nhiệm Thư. Branch `fix/call-customer-context`, baseline GitHub main `9efacf4ec4b656d659ec5756b17149807849b92b`, worktree `~/frappe-crm/doublet-t02a-recovery`. Checklist `CALL-01`, `CALL-02`, `CC-10`.
+- Tái lập một dòng nhãn `Linked record type` ở `CallLogDetails.vue` cho cả Calls và Call Logs. Source check **PASS**, focused frontend **9/9 PASS**, Vite build **PASS**, preview HTTP **PASS**. Generated assets và dependency ở bản sao QA riêng.
+- Browser manual **4/4 PASS** trên preview chỉ đọc `127.0.0.1:18084` với fixture tổng hợp. Thư đã duyệt diff một dòng. Chốt phạm vi Recovery theo [review B04](reviews/B04_REVIEW.md). Frappe runtime mới và LIVE **NOT RUN**.
+- [Kết quả B04 và bước kiểm manual](testing/T02A_ACCEPTANCE_EVIDENCE.md#b04-recovery). Hồ sơ [T02a lịch sử](testing/T02A_ACCEPTANCE_EVIDENCE.md) và [QA0](batches/QA0_BASELINE_QA.md) giữ riêng kết quả từng revision. Checkpoint T01 giữ nguyên bên dưới.
+
 ## Active objective
 
 Triển khai `CRM-06` và `R2-03`: inbound Zalo OA MOCK dùng identity `source + oa_id + external_user_id` để tái sử dụng customer đã liên kết hoặc tự tạo đúng một `DoubleT Lead` khi identity mới đủ rõ. Thiếu identity, ambiguous hoặc conflict phải giữ conversation chưa liên kết để nhân viên xác nhận.
