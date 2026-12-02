@@ -303,7 +303,7 @@ const sources = ref([])
 const users = ref([])
 const companies = ref([])
 
-const statuses = [
+const editableStatuses = [
   'NEW',
   'CONTACTED',
   'NURTURE',
@@ -320,6 +320,12 @@ const isConverted = computed(() => {
     Boolean(props.lead?.converted_deal)
   )
 })
+
+const statuses = computed(() => (
+  isConverted.value
+    ? [...editableStatuses, 'CONVERTED']
+    : editableStatuses
+))
 
 const form = reactive({
   first_name: '',

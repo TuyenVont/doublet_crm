@@ -75,39 +75,50 @@
 
         <!-- DEAL -->
         <div class="border-t border-outline-gray-2 pt-5">
-          <div class="mb-2 text-sm font-medium text-ink-gray-8">
-            {{ __('Deal') }}
-          </div>
-
-          <FormControl
-            v-model="dealTitle"
-            type="text"
-            :label="__('Deal Title')"
-            :placeholder="__('Deal Title')"
-          />
-
-          <div class="mt-3">
-            <div class="mb-1.5 text-sm text-ink-gray-5">
-              {{ __('Stage') }}
+          <div class="mb-3 flex items-center justify-between">
+            <div>
+              <div class="text-sm font-medium text-ink-gray-8">
+                {{ __('Deal') }}
+              </div>
+              <div class="mt-1 text-xs text-ink-gray-5">
+                {{ __('A Deal is optional and can be created later from the converted customer.') }}
+              </div>
             </div>
 
-            <Link
-              :value="stage"
-              doctype="DoubleT Deal Stage"
-              :placeholder="__('Select Stage')"
-              @change="(value) => (stage = value)"
-            />
+            <Switch v-model="createDeal" />
           </div>
 
-          <FormControl
-            v-model="amount"
-            class="mt-3"
-            type="number"
-            min="0"
-            step="0.01"
-            :label="__('Amount (USD)')"
-            :placeholder="__('0.00')"
-          />
+          <div v-if="createDeal">
+            <FormControl
+              v-model="dealTitle"
+              type="text"
+              :label="__('Deal Title')"
+              :placeholder="__('Deal Title')"
+            />
+
+            <div class="mt-3">
+              <div class="mb-1.5 text-sm text-ink-gray-5">
+                {{ __('Stage') }}
+              </div>
+
+              <Link
+                :value="stage"
+                doctype="DoubleT Deal Stage"
+                :placeholder="__('Select Stage')"
+                @change="(value) => (stage = value)"
+              />
+            </div>
+
+            <FormControl
+              v-model="amount"
+              class="mt-3"
+              type="number"
+              min="0"
+              step="0.01"
+              :label="__('Amount (USD)')"
+              :placeholder="__('0.00')"
+            />
+          </div>
         </div>
 
         <!-- SUMMARY -->
@@ -145,7 +156,7 @@
             <div>
               {{ __('Deal') }}:
               <span class="font-medium text-ink-gray-8">
-                {{ dealTitle || __('Not entered') }}
+                {{ createDeal ? (dealTitle || __('Not entered')) : __('Create later') }}
               </span>
             </div>
           </div>
@@ -219,12 +230,17 @@ const companyMode = ref('none')
 const existingCompany = ref('')
 const companyName = ref('')
 
+const createDeal = ref(true)
 const dealTitle = ref('')
 const stage = ref('')
 const amount = ref(0)
 
 const error = ref('')
 const companies = ref([])
+const companyDefault = ref({
+  status: 'unresolved',
+  company: null,
+})
 
 const companyOptions = [
   {
@@ -298,6 +314,37 @@ async function loadCompanies() {
   }
 }
 
+async function loadCompanyDefault() {
+  const leadCompany = String(
+    props.lead?.company_name || ''
+  ).trim()
+
+  if (!leadCompany) {
+    companyDefault.value = {
+      status: 'missing',
+      company: null,
+    }
+    return
+  }
+
+  try {
+    const result = await frappeCall(
+      'doublet_crm.doublet_crm.doctype.doublet_lead.doublet_lead.resolve_company_default',
+      { company_name: leadCompany }
+    )
+    companyDefault.value =
+      result && typeof result === 'object'
+        ? result
+        : { status: 'unresolved', company: null }
+  } catch (e) {
+    console.error('Resolve Company default failed:', e)
+    companyDefault.value = {
+      status: 'unresolved',
+      company: null,
+    }
+  }
+}
+
 function applyLeadCompanyDefault() {
   const leadCompany = String(
     props.lead?.company_name || ''
@@ -310,17 +357,19 @@ function applyLeadCompanyDefault() {
     return
   }
 
-  const matched = companies.value.find(
-    item =>
-      String(
-        item.company_name || item.name || ''
-      ).trim().toLowerCase() ===
-      leadCompany.toLowerCase()
-  )
-
-  if (matched) {
+  if (
+    companyDefault.value.status === 'unique' &&
+    companyDefault.value.company
+  ) {
     companyMode.value = 'existing'
-    existingCompany.value = matched.name
+    existingCompany.value = companyDefault.value.company
+    companyName.value = ''
+    return
+  }
+
+  if (companyDefault.value.status !== 'missing') {
+    companyMode.value = 'existing'
+    existingCompany.value = ''
     companyName.value = ''
     return
   }
@@ -336,15 +385,17 @@ function resetForm() {
 
   applyLeadCompanyDefault()
 
-  dealTitle.value =
-    props.lead?.company_name
-      ? `${props.lead.company_name} Deal`
-      : leadDisplayName.value
-        ? `${leadDisplayName.value} Deal`
-        : ''
+  const customerParts = [
+    String(props.lead?.company_name || '').trim(),
+    leadDisplayName.value,
+  ].filter(Boolean)
+  dealTitle.value = customerParts.length
+    ? `${customerParts.join(' - ')} Deal`
+    : ''
 
   stage.value = ''
   amount.value = 0
+  createDeal.value = true
 
   error.value = ''
 }
@@ -377,13 +428,13 @@ function validateForm() {
     )
   }
 
-  if (!dealTitle.value?.trim()) {
+  if (createDeal.value && !dealTitle.value?.trim()) {
     return __(
       'Deal Title is required'
     )
   }
 
-  if (!stage.value) {
+  if (createDeal.value && !stage.value) {
     return __(
       'Deal Stage is required'
     )
@@ -428,16 +479,25 @@ function convertLead() {
           ? companyName.value.trim()
           : '',
 
-      create_deal: 1,
+      create_deal:
+        createDeal.value
+          ? 1
+          : 0,
 
       deal_title:
-        dealTitle.value.trim(),
+        createDeal.value
+          ? dealTitle.value.trim()
+          : '',
 
       stage:
-        stage.value,
+        createDeal.value
+          ? stage.value
+          : '',
 
       amount:
-        Number(amount.value || 0),
+        createDeal.value
+          ? Number(amount.value || 0)
+          : 0,
     },
 
     {
@@ -505,7 +565,10 @@ watch(
 )
 
 onMounted(async () => {
-  await loadCompanies()
+  await Promise.all([
+    loadCompanies(),
+    loadCompanyDefault(),
+  ])
 
   if (show.value) {
     resetForm()
@@ -514,8 +577,9 @@ onMounted(async () => {
 
 watch(
   show,
-  (value) => {
+  async (value) => {
     if (value) {
+      await loadCompanyDefault()
       resetForm()
     }
   }

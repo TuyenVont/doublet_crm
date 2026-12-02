@@ -27,6 +27,14 @@
       <Button :label="__('Refresh')" :loading="loading" @click="loadConversations" />
     </div>
 
+    <div v-if="selected" class="space-y-2 border-b border-outline-gray-2 px-4 py-2">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-gray-7">
+        <span>{{ __(selected.handling_status) }}</span>
+        <span>{{ selected.assigned_to || __('Unassigned') }}</span>
+      </div>
+      <ZaloConversationActions :conversation="selected" @changed="refreshConversation" />
+    </div>
+
     <p v-if="loading && !conversations.length" class="m-auto p-5 text-sm text-ink-gray-5">
       {{ __('Loading conversations…') }}
     </p>
@@ -42,7 +50,7 @@
     </p>
     <ZaloConversationThread
       v-else
-      :key="`${referenceDoctype}:${referenceName}:${selected.name}`"
+      :key="`${referenceDoctype}:${referenceName}:${selected.name}:${selected.version}`"
       :conversation="selected"
       message-method="doublet_crm.zalo_inbox.get_record_messages"
       reply-method="doublet_crm.zalo_inbox.save_record_mock_reply"
@@ -55,10 +63,13 @@
 import { computed, ref, watch } from 'vue'
 import { Button, call } from 'frappe-ui'
 import ZaloConversationThread from './ZaloConversationThread.vue'
+import ZaloConversationActions from './ZaloConversationActions.vue'
+import { selectZaloRecordConversation } from '@/utils/zaloInbox'
 
 const props = defineProps({
   referenceDoctype: { type: String, required: true },
   referenceName: { type: String, required: true },
+  conversationName: { type: String, default: '' },
 })
 
 const conversations = ref([])
@@ -71,7 +82,7 @@ let listRequest = 0
 const selected = computed(() =>
   conversations.value.find((item) => item.name === selectedName.value) || null,
 )
-const referenceKey = computed(() => `${props.referenceDoctype}:${props.referenceName}`)
+const referenceKey = computed(() => `${props.referenceDoctype}:${props.referenceName}:${props.conversationName}`)
 const requestContext = computed(() => ({
   reference_doctype: props.referenceDoctype,
   reference_name: props.referenceName,
@@ -80,6 +91,7 @@ const requestContext = computed(() => ({
 async function loadConversations() {
   const request = ++listRequest
   const referenceName = props.referenceName
+  const preferredName = selectedName.value
   conversations.value = []
   selectedName.value = ''
   restricted.value = false
@@ -90,7 +102,16 @@ async function loadConversations() {
     if (request !== listRequest || referenceName !== props.referenceName) return
     restricted.value = !result.can_read
     conversations.value = result.conversations || []
-    selectedName.value = conversations.value[0]?.name || ''
+    const selection = selectZaloRecordConversation(
+      conversations.value,
+      props.conversationName,
+      preferredName,
+    )
+    if (selection.requestedUnavailable) {
+      conversations.value = []
+      error.value = __('The requested conversation is unavailable or you do not have access.')
+    }
+    selectedName.value = selection.selectedName
   } catch {
     if (request === listRequest) {
       error.value = __('Could not load Zalo OA conversations. You may not have access to this record.')
@@ -98,6 +119,10 @@ async function loadConversations() {
   } finally {
     if (request === listRequest) loading.value = false
   }
+}
+
+async function refreshConversation() {
+  await loadConversations()
 }
 
 watch(referenceKey, loadConversations, { immediate: true })

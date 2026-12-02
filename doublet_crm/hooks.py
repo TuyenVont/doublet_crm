@@ -139,6 +139,10 @@ after_migrate = [
 
 
 permission_query_conditions = {
+	"DoubleT Lead": "doublet_crm.permissions.get_crm_permission_query_conditions",
+	"DoubleT Contact": "doublet_crm.permissions.get_crm_permission_query_conditions",
+	"DoubleT Company": "doublet_crm.permissions.get_crm_permission_query_conditions",
+	"DoubleT Deal": "doublet_crm.permissions.get_crm_permission_query_conditions",
         "DoubleT Conversation": "doublet_crm.zalo_workflow.conversation_query",
         "DoubleT Message": "doublet_crm.zalo_workflow.message_query",
         "DoubleT Call Log": "doublet_crm.permissions.get_doublet_call_log_permission_query_conditions",
@@ -148,6 +152,10 @@ permission_query_conditions = {
 }
 
 has_permission = {
+	"DoubleT Lead": "doublet_crm.permissions.has_crm_permission",
+	"DoubleT Contact": "doublet_crm.permissions.has_crm_permission",
+	"DoubleT Company": "doublet_crm.permissions.has_crm_permission",
+	"DoubleT Deal": "doublet_crm.permissions.has_crm_permission",
         "DoubleT Conversation": "doublet_crm.zalo_workflow.conversation_permission",
         "DoubleT Message": "doublet_crm.zalo_workflow.message_permission",
         "DoubleT Call Log": "doublet_crm.permissions.has_doublet_call_log_permission",
@@ -186,6 +194,18 @@ has_permission = {
 # }
 
 doc_events = {
+	"DoubleT Lead": {
+		"validate": "doublet_crm.permissions.validate_crm_protected_fields",
+	},
+	"DoubleT Contact": {
+		"validate": "doublet_crm.permissions.validate_crm_protected_fields",
+	},
+	"DoubleT Company": {
+		"validate": "doublet_crm.permissions.validate_crm_protected_fields",
+	},
+	"DoubleT Deal": {
+		"validate": "doublet_crm.permissions.validate_crm_protected_fields",
+	},
 	"DoubleT Call Log": {
 		"on_trash": "doublet_crm.call_log.ai_summary.remove_call_summary",
 	},

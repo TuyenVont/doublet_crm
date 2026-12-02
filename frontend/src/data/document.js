@@ -26,6 +26,11 @@ export function useDocument(doctype, docname, resourceOverrides = {}) {
   documentsCache[doctype] = documentsCache[doctype] || {}
 
   const error = ref('')
+  const suppressPermissionErrorToast = Boolean(
+    resourceOverrides.suppressPermissionErrorToast,
+  )
+  const documentResourceOverrides = { ...resourceOverrides }
+  delete documentResourceOverrides.suppressPermissionErrorToast
 
   if (!documentsCache[doctype][docname || '']) {
     if (docname) {
@@ -40,7 +45,10 @@ export function useDocument(doctype, docname, resourceOverrides = {}) {
             if (err.exc_type === 'DoesNotExistError') {
               toast.error(__(err.messages[0] || 'Document does not exist'))
             }
-            if (err.exc_type === 'PermissionError') {
+            if (
+              err.exc_type === 'PermissionError'
+              && !suppressPermissionErrorToast
+            ) {
               toast.error(
                 __(
                   err.messages[0] ||
@@ -80,7 +88,7 @@ export function useDocument(doctype, docname, resourceOverrides = {}) {
               console.error(err)
             },
           },
-          ...resourceOverrides,
+          ...documentResourceOverrides,
         },
         vm,
       )

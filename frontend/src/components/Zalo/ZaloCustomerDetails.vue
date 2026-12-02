@@ -90,7 +90,13 @@ const recordLinks = computed(() => {
   ]
   return definitions.flatMap(([kind, key, route, param]) => {
     const record = details.value[key]
-    return record ? [{ kind: __(kind), record, to: { name: route, params: { [param]: record.name } } }] : []
+    if (!record) return []
+    const to = { name: route, params: { [param]: record.name } }
+    if (key === 'contact') {
+      to.query = { from: 'zalo', conversation: conversationName.value }
+      to.hash = '#zalo oa'
+    }
+    return [{ kind: __(kind), record, to }]
   })
 })
 

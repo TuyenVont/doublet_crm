@@ -70,7 +70,7 @@
   <!-- CHƯA CONVERT -->
   <Button
     v-if="!isConverted"
-    :label="__('Convert to Deal')"
+    :label="__('Convert Lead')"
     variant="solid"
     @click="openConvertToDeal"
   />
@@ -81,6 +81,22 @@
       label="Converted"
       variant="subtle"
       disabled
+    />
+
+    <Button
+      v-if="doc.converted_contact"
+      :label="__('Open Contact')"
+      variant="subtle"
+      iconRight="arrow-up-right"
+      @click="openConvertedContact"
+    />
+
+    <Button
+      v-if="doc.converted_company"
+      :label="__('Open Company')"
+      variant="subtle"
+      iconRight="arrow-up-right"
+      @click="openConvertedCompany"
     />
 
     <Button
@@ -378,10 +394,12 @@
   </div>
 
   <!-- ERROR -->
-  <ErrorPage
+  <RecordLoadError
     v-else-if="errorTitle"
-    :errorTitle="errorTitle"
-    :errorMessage="errorMessage"
+    :error="error"
+    entity="Lead"
+    list-route="Leads"
+    @retry="document.reload"
   />
 
   <!-- CONVERT MODAL -->
@@ -460,7 +478,7 @@ import {
 } from 'frappe-ui'
 
 import DeleteLinkedDocModal from '@/components/DeleteLinkedDocModal.vue'
-import ErrorPage from '@/components/ErrorPage.vue'
+import RecordLoadError from '@/components/RecordLoadError.vue'
 import Icon from '@/components/Icon.vue'
 import Resizer from '@/components/Resizer.vue'
 
@@ -547,6 +565,22 @@ function openConvertedDeal() {
   })
 }
 
+function openConvertedContact() {
+  if (!doc.value?.converted_contact) return
+  router.push({
+    name: 'ContactDetail',
+    params: { contactId: doc.value.converted_contact },
+  })
+}
+
+function openConvertedCompany() {
+  if (!doc.value?.converted_company) return
+  router.push({
+    name: 'CompanyDetail',
+    params: { companyId: doc.value.converted_company },
+  })
+}
+
 const reload = ref(false)
 const activities = ref(null)
 
@@ -578,7 +612,8 @@ const {
   error,
 } = useDocument(
   'DoubleT Lead',
-  props.leadId
+  props.leadId,
+  { suppressPermissionErrorToast: true },
 )
 
 

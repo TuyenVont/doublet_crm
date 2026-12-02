@@ -159,7 +159,7 @@ def _reference_leads(reference_doc):
     if reference_doc.doctype == DEAL:
         lead_names = {reference_doc.source_lead} if reference_doc.source_lead else set()
         lead_names.update(
-            frappe.get_list(
+            frappe.db.get_all(
                 LEAD,
                 filters={"converted_deal": reference_doc.name},
                 pluck="name",
@@ -170,7 +170,7 @@ def _reference_leads(reference_doc):
 
     link_field = "converted_contact" if reference_doc.doctype == CONTACT else "converted_company"
     return set(
-        frappe.get_list(
+        frappe.db.get_all(
             LEAD,
             filters={link_field: reference_doc.name},
             pluck="name",
@@ -393,15 +393,16 @@ def list_record_conversations(reference_doctype, reference_name):
         return {"can_read": True, "conversations": []}
     rows = frappe.get_list(
         CONVERSATION, filters=filters, or_filters=alternatives,
-        fields=["name", "oa_id", "external_user_id", "lead", "contact"],
+        fields=CONVERSATION_FIELDS,
         order_by="creation desc, name desc", page_length=0,
     )
+    conversations = _conversation_rows(rows)
+    for row, doc in zip(conversations, rows):
+        row["actions"] = workflow.available_actions(doc)
+        row["history"] = workflow.history(doc)
     return {
         "can_read": True,
-        "conversations": [
-            {"name": row.name, "oa_id": row.oa_id, "external_user_id": row.external_user_id, **_linked_records(row)}
-            for row in rows
-        ],
+        "conversations": conversations,
     }
 
 

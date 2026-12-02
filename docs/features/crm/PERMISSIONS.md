@@ -38,7 +38,7 @@ Chi tiết end-to-end nằm ở mục Related Workflows; state không được s
 
 ## Permissions
 
-DocPerm và backend read/write checks; owner/assignee field không tự tạo record scope nếu thiếu permission hook.
+DocPerm và backend read/write checks. B01 thêm permission query/record hooks cho Lead, Contact, Company và Deal: Sales User chỉ thấy record do mình tạo, phụ trách hoặc được share; Sales Manager/System Manager có scope quản lý. Sales User không được delete các customer master trong policy này.
 
 Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 
@@ -46,8 +46,8 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 
 | ID | Source reference | Bằng chứng mới trong checklist |
 | --- | --- | --- |
-| CRM-07 | ContactDetailView.vue | 19/11 · PR #25 → main c2edcb6. Build và test frontend PASS. Chờ Chrome retest bằng role Sales và kiểm phạm vi hồ sơ. |
-| EXT-27 | doublet_deal.json | 18/11 · 7105984 · Schema kiểm theo DocType. Phạm vi owner/team trên site chưa kiểm. |
+| CRM-07 | `permissions.py`; `hooks.py`; CRM DocType permission JSON | B01 01/12 · focused backend xác minh Sales User own-scope, cross-user denial và Sales Manager conversion; quotation permission regression PASS 24/24. Browser role matrix NOT RUN — pending manual verification. |
+| EXT-27 | `permissions.py`; CRM owner fields | B01 triển khai own/business-owner/share scope. Team hierarchy và KPI/export parity vẫn cần acceptance riêng. |
 
 ## Upstream Dependencies
 
@@ -68,8 +68,8 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 
 | ID | Checklist assessment | Checklist progress | Baseline/source finding |
 | --- | --- | --- | --- |
-| CRM-07 | Có một phần | Cần kiểm | Checklist: Có một phần; Cần kiểm. Không suy ra runtime PASS. |
-| EXT-27 | Cần xác minh | Cần kiểm | Checklist: Cần xác minh; Cần kiểm. Không suy ra runtime PASS. |
+| CRM-07 | Có một phần | Cần kiểm manual | Backend role/record scope PASS; browser UI gating và hai-session role matrix còn chờ manual verification. |
+| EXT-27 | Có một phần | Cần kiểm | Owner/share MVP có source và focused evidence; team hierarchy, export/KPI parity chưa hoàn tất. |
 
 ## Acceptance Criteria
 
@@ -85,7 +85,7 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 
 ## Known Limitations
 
-- **CRM-07:** Đã sửa tên phiên ở sidebar và kiểm quyền hiện nút Create/Edit/Delete trên Contact, New Task và Add Note trên Lead. Phạm vi đọc/ghi hồ sơ theo Sales và owner còn cần xác nhận.
-- **EXT-27:** Có quyền DocType và giao hồ sơ. Quyền theo owner/team trên site cần kiểm. Bảng dự án xếp quyền quản lý theo nhóm vào Future.
+- **CRM-07:** Backend own/business-owner/share scope đã có; browser UI gating chưa được chạy tự động trong B01.
+- **EXT-27:** Team hierarchy và permission parity cho aggregate/export/realtime vẫn là gap; B01 không mở rộng khỏi owner/share MVP.
 
 Không tự nâng trạng thái checklist hoặc acceptance khi chưa có bằng chứng tương ứng.

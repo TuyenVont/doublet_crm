@@ -38,16 +38,32 @@
 
       <div class="space-y-5 px-5 pb-5">
         <div>
-          <div class="mb-2 text-xs text-ink-gray-5">{{ __('Source Lead') }}</div>
-          <button
-            v-if="sourceLead"
-            type="button"
-            class="text-left text-sm font-medium text-blue-600 hover:underline"
-            @click="openLead(sourceLead.name)"
-          >
-            {{ sourceLead.label }}
-          </button>
-          <div v-else class="text-sm text-ink-gray-8">-</div>
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-xs text-ink-gray-5">{{ __('Source Leads') }}</span>
+            <span
+              v-if="!sourceLeadsError"
+              class="rounded-full bg-surface-gray-2 px-2 py-0.5 text-xs text-ink-gray-6"
+            >{{ sourceLeads.length }}</span>
+          </div>
+          <div v-if="sourceLeadsError" class="flex items-center justify-between gap-2 text-sm text-red-700">
+            <span>{{ __('Unable to load Source Leads.') }}</span>
+            <button type="button" class="text-blue-600 hover:underline" @click="loadRelated">
+              {{ __('Retry') }}
+            </button>
+          </div>
+          <div v-if="sourceLeads.length" class="space-y-2">
+            <button
+              v-for="lead in sourceLeads"
+              :key="lead.name"
+              type="button"
+              class="block w-full rounded-lg border border-outline-gray-2 bg-white px-3 py-2 text-left hover:bg-surface-gray-1"
+              @click="openLead(lead.name)"
+            >
+              <span class="block truncate text-sm font-medium text-blue-600">{{ lead.label }}</span>
+              <span class="mt-1 block text-xs text-ink-gray-5">{{ lead.status }}<template v-if="lead.source"> · {{ lead.source }}</template></span>
+            </button>
+          </div>
+          <div v-else-if="!sourceLeadsError" class="text-sm text-ink-gray-8">-</div>
         </div>
 
         <div>
@@ -103,7 +119,7 @@
 <script setup>
 import { computed, defineComponent, h, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { call } from 'frappe-ui'
+import { call, frappeRequest } from 'frappe-ui'
 import { formatCurrency } from '@/utils'
 
 const props = defineProps({
@@ -113,7 +129,8 @@ const props = defineProps({
 const router = useRouter()
 const labels = reactive({ company: '', owner: '' })
 const deals = ref([])
-const sourceLead = ref(null)
+const sourceLeads = ref([])
+const sourceLeadsError = ref(false)
 const dealStages = ref([])
 
 const stageMap = computed(() => {
@@ -175,7 +192,8 @@ async function loadRelated() {
   labels.company = ''
   labels.owner = ''
   deals.value = []
-  sourceLead.value = null
+  sourceLeads.value = []
+  sourceLeadsError.value = false
 
   const tasks = []
 
@@ -212,23 +230,20 @@ async function loadRelated() {
   )
 
   tasks.push(
-    call('frappe.client.get_list', {
-      doctype: 'DoubleT Lead',
-      filters: { converted_contact: props.contact.name },
-      fields: ['name', 'first_name', 'last_name', 'modified'],
-      order_by: 'modified desc',
-      limit_page_length: 1,
+    frappeRequest({
+      url: 'doublet_crm.doublet_crm.doctype.doublet_lead.doublet_lead.get_converted_source_leads',
+      method: 'GET',
+      params: { contact_name: props.contact.name },
     })
       .then(rows => {
-        const lead = rows?.[0]
-        if (!lead) return
-        sourceLead.value = {
-          name: lead.name,
+        sourceLeads.value = (rows || []).map(lead => ({
+          ...lead,
           label: [lead.first_name, lead.last_name].filter(Boolean).join(' ') || lead.name,
-        }
+        }))
       })
       .catch(() => {
-        sourceLead.value = null
+        sourceLeads.value = []
+        sourceLeadsError.value = true
       }),
   )
 

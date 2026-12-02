@@ -209,10 +209,11 @@ import {
 } from 'frappe-ui'
 import { useTelemetry } from 'frappe-ui/frappe'
 import { useDocument } from '@/data/document'
+import { sessionStore } from '@/stores/session'
 import { validateEmail } from '@/utils'
 import Paragraph from '@tiptap/extension-paragraph'
 import { EditorContent } from '@tiptap/vue-3'
-import { ref, computed, nextTick, inject, watch } from 'vue'
+import { ref, computed, nextTick, watch } from 'vue'
 
 const props = defineProps({
   placeholder: { type: String, default: null },
@@ -250,7 +251,7 @@ const attachments = defineModel('attachments', {
 const content = defineModel('content', { type: String, default: '' })
 
 const { capture } = useTelemetry()
-const { user: sessionUser } = inject('session')
+const { user: sessionUser } = sessionStore()
 const { document: user } = useDocument('User', sessionUser)
 
 const textEditor = ref(null)
