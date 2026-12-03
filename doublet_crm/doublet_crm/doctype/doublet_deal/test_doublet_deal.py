@@ -28,15 +28,28 @@ class TestDoubleTDealLifecycle(FrappeTestCase):
 			"enabled": 1,
 		}).insert()
 
-	def make_deal(self, stage=None, **values):
+	def make_sales_user(self):
 		return frappe.get_doc({
+			"doctype": "User",
+			"email": f"deal-sales-{frappe.generate_hash(length=10)}@example.invalid",
+			"first_name": "Deal Sales User",
+			"enabled": 1,
+			"send_welcome_email": 0,
+			"roles": [{"role": "Sales User"}],
+		}).insert()
+
+	def make_deal(self, stage=None, **values):
+		data = {
 			"doctype": "DoubleT Deal",
 			"deal_title": self.title,
 			"deal_type": "PERSONAL",
 			"contact": self.contact.name,
 			"stage": stage or self.open_stage.name,
-			**values,
-		}).insert()
+		}
+		if values.get("deal_type") == "COMPANY" and "contact" not in values:
+			data["contact"] = None
+		data.update(values)
+		return frappe.get_doc(data).insert()
 
 	def test_valid_personal_deal(self):
 		deal = self.make_deal()
@@ -47,13 +60,69 @@ class TestDoubleTDealLifecycle(FrappeTestCase):
 		self.assertFalse(deal.probability_configured)
 
 	def test_valid_company_deal_with_optional_contact(self):
-		for contact in (None, self.contact.name):
+		company_contact = frappe.get_doc({
+			"doctype": "DoubleT Contact",
+			"first_name": f"Company-Contact-{frappe.generate_hash(length=6)}",
+			"company": self.company.name,
+		}).insert()
+		for contact in (None, company_contact.name):
 			with self.subTest(contact=contact):
 				deal = self.make_deal(deal_type="COMPANY", company=self.company.name, contact=contact)
 				deal.reload()
 				self.assertEqual(deal.deal_type, "COMPANY")
 				self.assertEqual(deal.company, self.company.name)
 				self.assertEqual(deal.contact or None, contact)
+
+	def test_company_deal_rejects_contact_from_another_company(self):
+		other_company = frappe.get_doc({
+			"doctype": "DoubleT Company",
+			"company_name": f"Other-{frappe.generate_hash(length=8)}",
+		}).insert()
+		self.contact.company = other_company.name
+		self.contact.save()
+
+		with self.assertRaisesRegex(frappe.ValidationError, "Contact must belong to the selected Company"):
+			self.make_deal(
+				deal_type="COMPANY",
+				company=self.company.name,
+				contact=self.contact.name,
+			)
+
+	def test_sales_user_cannot_create_deal_for_unreadable_customer(self):
+		user = self.make_sales_user()
+		try:
+			frappe.set_user(user.name)
+			with self.assertRaisesRegex(frappe.PermissionError, "permission to use this Contact"):
+				self.make_deal()
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_sales_user_can_update_owned_existing_deal_and_stage(self):
+		user = self.make_sales_user()
+		frappe.db.set_value(
+			"DoubleT Contact",
+			self.contact.name,
+			"contact_owner",
+			user.name,
+			update_modified=False,
+		)
+		deal = self.make_deal(deal_owner=user.name)
+		other_open_stage = self.make_stage(
+			f"Other-Open-{frappe.generate_hash(length=8)}",
+			"OPEN",
+		)
+
+		try:
+			frappe.set_user(user.name)
+			deal.reload()
+			deal.deal_title = f"Updated-{self.title}"
+			deal.stage = other_open_stage.name
+			deal.save()
+			deal.reload()
+			self.assertEqual(deal.deal_title, f"Updated-{self.title}")
+			self.assertEqual(deal.stage, other_open_stage.name)
+		finally:
+			frappe.set_user("Administrator")
 
 	def test_personal_requires_contact(self):
 		with self.assertRaisesRegex(frappe.ValidationError, "Contact is required for a PERSONAL deal"):
@@ -88,7 +157,16 @@ class TestDoubleTDealLifecycle(FrappeTestCase):
 			deal.insert()
 
 	def test_company_to_personal_rejects_stale_company(self):
-		deal = self.make_deal(deal_type="COMPANY", company=self.company.name)
+		company_contact = frappe.get_doc({
+			"doctype": "DoubleT Contact",
+			"first_name": f"Company-Contact-{frappe.generate_hash(length=6)}",
+			"company": self.company.name,
+		}).insert()
+		deal = self.make_deal(
+			deal_type="COMPANY",
+			company=self.company.name,
+			contact=company_contact.name,
+		)
 		deal.deal_type = "PERSONAL"
 		with self.assertRaisesRegex(frappe.ValidationError, "Company must be empty for a PERSONAL deal"):
 			deal.save()

@@ -318,6 +318,20 @@ class TestPricing(FrappeTestCase):
             }
         ).insert()
         try:
+            frappe.db.set_value(
+                "DoubleT Contact",
+                self.contact.name,
+                "contact_owner",
+                user.name,
+                update_modified=False,
+            )
+            frappe.db.set_value(
+                "DoubleT Company",
+                self.company.name,
+                "company_owner",
+                user.name,
+                update_modified=False,
+            )
             frappe.set_user(user.name)
             self.assertTrue(frappe.has_permission("DoubleT Price List", "read", self.retail.name))
             priced = get_product_price(

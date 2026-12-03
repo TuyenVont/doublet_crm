@@ -600,9 +600,6 @@ function finishDealMove(confirmed) {
  * Create Deal
  */
 function openDeskCreate() {
-  window.open(
-    '/app/doublet-deal/new',
-    '_blank',
-  )
+  router.push({ name: 'DealCreate' })
 }
 </script>

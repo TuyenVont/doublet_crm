@@ -49,6 +49,8 @@ class DoubleTDeal(Document):
 		elif not self.company:
 			frappe.throw(_("Company is required for a COMPANY deal."), frappe.ValidationError)
 
+		self._validate_customer_context()
+
 		if not self.stage:
 			frappe.throw(_("Deal Stage is required."), frappe.ValidationError)
 		stage_type = frappe.db.get_value("DoubleT Deal Stage", self.stage, "stage_type")
@@ -86,6 +88,26 @@ class DoubleTDeal(Document):
 			self.won_on = None
 
 		self.validate_interested_products()
+
+	def _validate_customer_context(self):
+		"""Keep Deal customer links permission-scoped and internally consistent."""
+		allow_conversion_context = self.flags.get("allow_conversion_customer_context")
+		contact = None
+		if self.contact:
+			contact = frappe.get_doc("DoubleT Contact", self.contact)
+			if not allow_conversion_context and not frappe.has_permission("DoubleT Contact", "read", doc=contact):
+				frappe.throw(_("You do not have permission to use this Contact."), frappe.PermissionError)
+
+		if self.company:
+			company = frappe.get_doc("DoubleT Company", self.company)
+			if not allow_conversion_context and not frappe.has_permission("DoubleT Company", "read", doc=company):
+				frappe.throw(_("You do not have permission to use this Company."), frappe.PermissionError)
+
+		if self.deal_type == "COMPANY" and contact and contact.company != self.company:
+			frappe.throw(
+				_("Contact must belong to the selected Company."),
+				frappe.ValidationError,
+			)
 
 	def validate_interested_products(self):
 		seen_products = set()
