@@ -152,20 +152,30 @@ def _get_reference(reference_doctype, reference_name):
     return doc
 
 
+def _deal_for_lead(lead):
+    if lead.converted_deal:
+        return lead.converted_deal
+
+    # Determine provenance across all Deals, including ones the current user cannot see.
+    candidate = frappe.db.get_value(DEAL, {"source_lead": lead.name}, "name")
+    if candidate and not frappe.db.exists(DEAL, {"source_lead": lead.name, "name": ["!=", candidate]}):
+        return candidate
+    return None
+
+
 def _reference_leads(reference_doc):
     if reference_doc.doctype == LEAD:
         return {reference_doc.name}
 
     if reference_doc.doctype == DEAL:
-        lead_names = {reference_doc.source_lead} if reference_doc.source_lead else set()
-        lead_names.update(
-            frappe.db.get_all(
-                LEAD,
-                filters={"converted_deal": reference_doc.name},
-                pluck="name",
-                page_length=0,
-            )
-        )
+        lead_names = set(frappe.db.get_all(
+            LEAD, filters={"converted_deal": reference_doc.name}, pluck="name", page_length=0,
+        ))
+        source = reference_doc.source_lead
+        if source and source not in lead_names:
+            lead = frappe.db.get_value(LEAD, source, ["name", "converted_deal"], as_dict=True)
+            if lead and _deal_for_lead(lead) == reference_doc.name:
+                lead_names.add(source)
         return lead_names
 
     link_field = "converted_contact" if reference_doc.doctype == CONTACT else "converted_company"
@@ -362,17 +372,7 @@ def get_customer_details(conversation):
     }
     result["contact"] = _readable_link(CONTACT, lead.converted_contact, ["first_name", "last_name"])
     result["company"] = _readable_link(COMPANY, lead.converted_company, ["company_name"])
-    result["deal"] = _readable_link(DEAL, lead.converted_deal, ["deal_title"])
-    if not result["deal"]:
-        deals = frappe.get_list(
-            DEAL,
-            filters={"source_lead": lead.name},
-            fields=["name", "deal_title"],
-            order_by="modified desc, name desc",
-            page_length=1,
-        )
-        if deals:
-            result["deal"] = {"name": deals[0].name, "label": deals[0].deal_title or deals[0].name}
+    result["deal"] = _readable_link(DEAL, _deal_for_lead(lead), ["deal_title"])
     return result
 
 

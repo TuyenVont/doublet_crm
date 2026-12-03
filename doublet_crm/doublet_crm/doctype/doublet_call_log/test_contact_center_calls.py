@@ -60,6 +60,55 @@ class TestContactCenterCalls(FrappeTestCase):
 					[log.name])
 				self.assertEqual(calls.get_record_calls(doctype, other.name)["rows"], [])
 
+	def test_record_calls_include_pre_conversion_calls_without_relinking(self):
+		lead = self.customer("DoubleT Lead")
+		contact = self.customer("DoubleT Contact")
+		unrelated = self.customer("DoubleT Lead")
+		before = self.log(reference_doctype=lead.doctype, reference_name=lead.name)
+		after = self.log(
+			reference_doctype=contact.doctype, reference_name=contact.name,
+			start_time=now_datetime() + timedelta(minutes=1),
+		)
+		self.log(reference_doctype=unrelated.doctype, reference_name=unrelated.name)
+		frappe.db.set_value(lead.doctype, lead.name, "converted_contact", contact.name)
+
+		with patch.object(calls, "PAGE_SIZE", 1):
+			page1 = calls.get_record_calls(contact.doctype, contact.name)
+			page2 = calls.get_record_calls(contact.doctype, contact.name, start=1)
+			self.assertEqual([row["name"] for row in page1["rows"]], [after.name])
+			self.assertTrue(page1["has_more"])
+			self.assertEqual([row["name"] for row in page2["rows"]], [before.name])
+			self.assertFalse(page2["has_more"])
+			self.assertEqual(page2["rows"][0]["customer"]["name"], lead.name)
+		self.assertEqual(frappe.db.get_value(calls.CALL_LOG, before.name, "reference_name"), lead.name)
+
+		with patch.object(frappe, "get_list", wraps=frappe.get_list) as get_list:
+			self.assertEqual(calls.get_record_calls(contact.doctype, contact.name, start=100_000),
+				{"rows": [], "has_more": False})
+		call_queries = [query for query in get_list.call_args_list if query.args[0] == calls.CALL_LOG]
+		self.assertEqual(len(call_queries), 2)
+		self.assertTrue(all(query.kwargs.get("run") is False for query in call_queries))
+
+
+	def test_converted_call_history_requires_both_lead_and_call_read_access(self):
+		sales = self.user("history-sales", "Sales User")
+		lead = self.customer("DoubleT Lead")
+		contact = self.customer("DoubleT Contact")
+		frappe.db.set_value(lead.doctype, lead.name, "converted_contact", contact.name)
+		readable_call = self.log(reference_doctype=lead.doctype, reference_name=lead.name, agent=sales)
+		self.log(reference_doctype=lead.doctype, reference_name=lead.name)
+		direct = self.log(reference_doctype=contact.doctype, reference_name=contact.name, agent=sales)
+		frappe.share.add(contact.doctype, contact.name, sales, read=1)
+
+		frappe.set_user(sales)
+		self.assertEqual([r["name"] for r in calls.get_record_calls(contact.doctype, contact.name)["rows"]], [direct.name])
+
+		frappe.set_user("Administrator")
+		frappe.share.add(lead.doctype, lead.name, sales, read=1)
+		frappe.set_user(sales)
+		names = [r["name"] for r in calls.get_record_calls(contact.doctype, contact.name)["rows"]]
+		self.assertCountEqual(names, [readable_call.name, direct.name])
+
 	def test_unmatched_and_ambiguous_calls_can_be_linked_manually(self):
 		phone = "+12025550113"
 		lead = self.customer("DoubleT Lead", phone)
