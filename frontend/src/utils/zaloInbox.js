@@ -34,3 +34,37 @@ export function zaloIdentityLabel(status, customerLinked = false) {
   if (status === 'Conflict') return 'Identity conflict'
   return customerLinked ? 'Linked customer' : 'Needs identity review'
 }
+
+export function mergeZaloRows(older, newer) {
+  const rows = new Map()
+  for (const row of older) rows.set(row.name, row)
+  for (const row of newer) rows.set(row.name, row)
+  return [...rows.values()]
+}
+
+export async function loadZaloHistory(fetchPage, oldestLoaded) {
+  const newest = await fetchPage()
+  const pages = [newest.messages]
+  let page = newest
+  // Backfill to the loaded boundary even when the newest page no longer
+  // overlaps it, or messages arrived with older delivery timestamps.
+  while (oldestLoaded && page.has_more && !page.messages.some(row => row.name === oldestLoaded)) {
+    const before = page.messages[0]?.name
+    if (!before) break
+    page = await fetchPage(before)
+    if (page.messages[0]?.name === before) throw new Error('Zalo history cursor did not advance')
+    pages.push(page.messages)
+  }
+  return {
+    messages: mergeZaloRows([], pages.reverse().flat()),
+    has_more: page.has_more,
+    can_reply: page.can_reply,
+  }
+}
+
+export function isZaloAccessError(error) {
+  const status = Number(error?.httpStatusCode ?? error?.status)
+  if (status >= 500) return false
+  return [401, 403, 404].includes(status)
+    || ['PermissionError', 'DoesNotExistError', 'AuthenticationError'].includes(error?.exc_type)
+}

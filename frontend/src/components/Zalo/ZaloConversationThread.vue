@@ -1,10 +1,15 @@
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
-    <p v-if="threadError" class="bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-      {{ threadError }}
-    </p>
-    <div ref="history" class="min-h-0 flex-1 overflow-y-auto bg-surface-gray-1 px-4 py-4 md:px-6">
-      <div v-if="moreMessages" class="mb-4 text-center">
+    <div v-if="threadError" class="flex flex-wrap items-center gap-2 border-b border-outline-gray-2 px-4 py-2">
+      <p class="flex-1 text-sm text-red-700" role="alert">{{ threadError }}</p>
+      <Button :label="__('Retry')" :loading="threadPending" @click="loadThread()" />
+    </div>
+    <div
+      ref="history"
+      class="min-h-0 flex-1 overflow-y-auto bg-surface-gray-1 px-4 py-4 md:px-6"
+      :aria-busy="threadPending"
+    >
+      <div v-if="moreMessages && !threadError" class="mb-4 text-center">
         <Button
           :label="__('Load older messages')"
           :loading="threadPending"
@@ -12,17 +17,17 @@
           @click="loadThread(true)"
         />
       </div>
-      <p v-if="threadPending && !messages.length" class="text-center text-sm text-ink-gray-5">
+      <p v-if="threadPending && !messages.length && !threadError" role="status" class="text-center text-sm text-ink-gray-5">
         {{ __('Loading messages…') }}
       </p>
       <p v-else-if="!threadError && !messages.length" class="text-center text-sm text-ink-gray-5">
         {{ __('No messages yet.') }}
       </p>
-      <ol class="space-y-3" :aria-label="__('Message history')">
+      <ol v-if="!threadError" class="space-y-3" :aria-label="__('Message history')">
         <li
           v-for="message in messages"
           :key="message.name"
-          class="w-fit max-w-[85%] rounded-xl border px-4 py-2 shadow-sm md:max-w-[70%]"
+          class="w-fit max-w-[90%] rounded-xl border px-3 py-2 sm:max-w-[80%] lg:max-w-[70%]"
           :class="message.direction === 'outbound' ? 'ml-auto border-blue-200 bg-blue-50' : 'border-outline-gray-2 bg-white'"
         >
           <p class="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{{ message.content }}</p>
@@ -37,21 +42,21 @@
       </ol>
     </div>
 
-    <form v-if="canReply" class="space-y-2 border-t border-outline-gray-2 p-4" @submit.prevent="saveReply">
+    <form v-if="canReply && !threadError" class="shrink-0 space-y-2 border-t border-outline-gray-2 p-3 sm:p-4" @submit.prevent="saveReply">
       <label :for="replyId" class="block text-sm font-medium">{{ __('Simulated reply') }}</label>
       <textarea
         :id="replyId"
         v-model="draft"
         rows="2"
         maxlength="10000"
-        class="block w-full resize-y rounded-md border border-outline-gray-3 px-3 py-2 text-sm focus:border-outline-gray-5"
+        class="block w-full max-h-[25dvh] resize-y rounded-md border border-outline-gray-3 px-3 py-2 text-sm focus:border-outline-gray-5"
         :placeholder="__('Write a reply…')"
         @compositionstart="isComposing = true"
         @compositionend="isComposing = false"
         @keydown="onComposerKeydown"
       />
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="text-xs text-ink-gray-5">{{ __('This reply is simulated and saved to the shared conversation history.') }}</p>
+        <p class="text-xs text-ink-gray-5">{{ __('Saved to history as MOCK.') }}</p>
         <Button
           type="submit"
           variant="solid"
@@ -69,9 +74,9 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { Button, call } from 'frappe-ui'
-import { newZaloRequestId } from '@/utils/zaloInbox'
+import { isZaloAccessError, loadZaloHistory, mergeZaloRows, newZaloRequestId } from '@/utils/zaloInbox'
 
 const props = defineProps({
   conversation: { type: Object, required: true },
@@ -79,7 +84,7 @@ const props = defineProps({
   replyMethod: { type: String, default: 'doublet_crm.zalo_inbox.save_mock_reply' },
   requestContext: { type: Object, default: () => ({}) },
 })
-const emit = defineEmits(['reply-saved'])
+const emit = defineEmits(['reply-saved', 'access-lost'])
 
 const messages = ref([])
 const history = ref(null)
@@ -91,20 +96,24 @@ const draft = ref('')
 const threadError = ref('')
 const replyError = ref('')
 const isComposing = ref(false)
-let threadRequest = 0
+let currentLoad
+let initialLoad
 let replyRequest
+let lastScrollTop
 
 const conversationName = computed(() => props.conversation?.name || '')
 const contextKey = computed(() => JSON.stringify(props.requestContext || {}))
 const replyId = computed(() => `zalo-reply-${conversationName.value}`)
 
 function resetThread() {
-  ++threadRequest
+  currentLoad = undefined
   messages.value = []
   canReply.value = false
   moreMessages.value = false
   draft.value = ''
   replyRequest = undefined
+  lastScrollTop = undefined
+  isComposing.value = false
   threadError.value = ''
   replyError.value = ''
   threadPending.value = false
@@ -114,38 +123,80 @@ function resetThread() {
 async function loadThread(prepend = false) {
   const conversation = conversationName.value
   if (!conversation) return
-  const request = ++threadRequest
-  const oldHeight = history.value?.scrollHeight || 0
-  threadPending.value = true
-  threadError.value = ''
+  if (currentLoad) {
+    if (!prepend) currentLoad.refreshPending = true
+    return currentLoad.promise
+  }
+
+  const load = { conversation, context: contextKey.value, refreshPending: false }
+  currentLoad = load
+  load.promise = runThreadLoad(load, prepend)
+  return load.promise
+}
+
+function isCurrentLoad(load) {
+  return currentLoad === load && load.conversation === conversationName.value && load.context === contextKey.value
+}
+
+async function runThreadLoad(load, prepend) {
   try {
-    const before = prepend ? messages.value[0]?.name : undefined
-    const result = await call(props.messageMethod, {
-      ...props.requestContext,
-      conversation,
-      before,
-    })
-    if (request !== threadRequest || conversation !== conversationName.value) return
+    let result = await fetchThread(load, prepend)
+    // A snapshot requested before an invalidation may not contain the new message.
+    while (load.refreshPending && isCurrentLoad(load)) {
+      load.refreshPending = false
+      result = await fetchThread(load, false)
+    }
+    return result
+  } finally {
+    if (currentLoad === load) {
+      currentLoad = undefined
+      threadPending.value = false
+    }
+  }
+}
+
+async function fetchThread(load, prepend) {
+  const { conversation } = load
+  const requestContext = props.requestContext
+  const fetchPage = before => call(props.messageMethod, { ...requestContext, conversation, before })
+  const oldest = messages.value[0]?.name
+  if (prepend && (!moreMessages.value || !oldest)) return
+  threadPending.value = true
+  try {
+    const result = prepend ? await fetchPage(oldest) : await loadZaloHistory(fetchPage, oldest)
+    if (!isCurrentLoad(load)) return
+    const oldHeight = history.value?.scrollHeight || 0
+    const oldTop = history.value?.scrollTop || 0
+    const atBottom = oldHeight - oldTop - (history.value?.clientHeight || 0) < 48
+    const restoreTop = lastScrollTop
+    lastScrollTop = undefined
+    threadError.value = ''
     canReply.value = result.can_reply
     moreMessages.value = result.has_more
-    messages.value = prepend ? [...result.messages, ...messages.value] : result.messages
+    messages.value = prepend ? mergeZaloRows(result.messages, messages.value) : result.messages
     await nextTick()
-    if (request === threadRequest && history.value) {
+    if (isCurrentLoad(load) && history.value) {
       const newHeight = history.value.scrollHeight
-      history.value.scrollTop = prepend ? newHeight - oldHeight : newHeight
+      if (restoreTop != null) history.value.scrollTop = restoreTop
+      else if (prepend) history.value.scrollTop = oldTop + newHeight - oldHeight
+      else if (atBottom) history.value.scrollTop = newHeight
     }
-  } catch {
-    if (request === threadRequest) {
-      canReply.value = false
-      threadError.value = __('Could not load messages. You may not have access to this conversation.')
+  } catch (error) {
+    if (!isCurrentLoad(load)) return
+    if (isZaloAccessError(error)) {
+      resetThread()
+      threadError.value = __('This conversation is unavailable or you do not have access.')
+      emit('access-lost', conversation)
+      return
     }
-  } finally {
-    if (request === threadRequest) threadPending.value = false
+    lastScrollTop ??= history.value?.scrollTop
+    threadError.value = __('Could not load messages. Try again.')
+    return false
   }
 }
 
 async function saveReply() {
-  if (!conversationName.value || !canReply.value || sending.value || threadPending.value || !draft.value.trim()) return
+  if (!conversationName.value || !canReply.value || threadError.value || sending.value || threadPending.value || !draft.value.trim()) return
   const conversation = conversationName.value
   const content = draft.value
   if (replyRequest?.content !== content) replyRequest = { content, id: newZaloRequestId() }
@@ -164,9 +215,10 @@ async function saveReply() {
       emit('reply-saved', message)
       await loadThread()
     }
-  } catch {
+  } catch (error) {
     if (request === replyRequest) {
       replyError.value = __('Could not save the mock reply. Your draft has been kept.')
+      if (isZaloAccessError(error)) await loadThread()
     }
   } finally {
     if (request === replyRequest) {
@@ -191,8 +243,10 @@ function onComposerKeydown(event) {
 
 watch([conversationName, contextKey], () => {
   resetThread()
-  loadThread()
+  initialLoad = loadThread()
 }, { immediate: true })
 
-defineExpose({ loadThread })
+onScopeDispose(resetThread)
+
+defineExpose({ loadThread, initialLoad: () => initialLoad })
 </script>

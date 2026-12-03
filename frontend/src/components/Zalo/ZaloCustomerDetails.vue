@@ -1,9 +1,9 @@
 <template>
-  <aside class="flex min-h-0 w-full shrink-0 flex-col bg-surface-white md:w-80 md:border-l md:border-outline-gray-2">
+  <aside class="flex min-h-0 w-full shrink-0 flex-col bg-surface-white xl:w-64 xl:border-l xl:border-outline-gray-2 2xl:w-72">
     <header class="flex min-h-[52px] items-center gap-3 border-b border-outline-gray-2 px-4 py-3">
-      <Button class="md:hidden" :label="__('Back to chat')" @click="emit('close')" />
+      <Button class="xl:hidden" :label="__('Back to chat')" @click="emit('close')" />
       <h2 class="min-w-0 flex-1 truncate text-sm font-semibold">{{ __('Customer details') }}</h2>
-      <Button class="hidden md:inline-flex" icon="x" variant="ghost" :aria-label="__('Close customer details')" @click="emit('close')" />
+      <Button class="hidden xl:inline-flex" icon="x" variant="ghost" :aria-label="__('Close customer details')" @click="emit('close')" />
     </header>
 
     <p v-if="loading" class="p-5 text-sm text-ink-gray-5">{{ __('Loading customer details…') }}</p>
@@ -18,10 +18,6 @@
           {{ conversation.display_name || __(conversation.customer_linked ? 'Linked customer' : 'Unidentified Customer') }}
         </p>
         <dl class="mt-3 space-y-2 text-sm">
-          <div class="flex justify-between gap-3">
-            <dt class="text-ink-gray-5">{{ __('Zalo user ID') }}</dt>
-            <dd class="break-all text-right">{{ details.external_user_id }}</dd>
-          </div>
           <div class="flex justify-between gap-3">
             <dt class="text-ink-gray-5">{{ __('OA') }}</dt>
             <dd class="break-all text-right">{{ details.oa_id }}</dd>
@@ -65,14 +61,14 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { Button, call } from 'frappe-ui'
-import { zaloIdentityLabel } from '@/utils/zaloInbox'
+import { isZaloAccessError, zaloIdentityLabel } from '@/utils/zaloInbox'
 
 const props = defineProps({
   conversation: { type: Object, required: true },
 })
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close', 'access-lost'])
 
 const details = ref(null)
 const loading = ref(false)
@@ -110,14 +106,21 @@ async function load() {
   try {
     const result = await call('doublet_crm.zalo_inbox.get_customer_details', { conversation })
     if (request === requestId && conversation === conversationName.value) details.value = result
-  } catch {
-    if (request === requestId) {
-      error.value = __('Could not load customer details. Some records may not be accessible.')
+  } catch (reason) {
+    if (request !== requestId || conversation !== conversationName.value) return
+    if (isZaloAccessError(reason)) {
+      emit('access-lost', conversation)
+      return
     }
+    error.value = __('Could not load customer details. Try again.')
+    return false
   } finally {
     if (request === requestId) loading.value = false
   }
 }
 
-watch([conversationName, () => props.conversation.version], load, { immediate: true })
+watch(conversationName, load, { immediate: true })
+onScopeDispose(() => { ++requestId })
+
+defineExpose({ load })
 </script>

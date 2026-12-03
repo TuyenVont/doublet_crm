@@ -20,18 +20,20 @@ Tài liệu này quản lý contract chuyển tiếp dữ liệu và điều hư
 | Source | Authenticated MOCK inbound `zalo_oa.receive_mock_text`; tương lai là verified Zalo OA LIVE webhook. |
 | Trigger | Inbound Message được insert hoặc replay; reconnect/tải thêm lịch sử ở client. |
 | Destination | `/contact-center/inbox`; conversation list và thread đang mở. |
-| Context | `conversation`, deterministic `message.name`, `external_message_id`, direction, `sent_at`; event chỉ được gửi tới user còn quyền đọc thread. |
+| Context | HTTP vẫn dùng thread và deterministic message ID. Sau commit, Frappe gửi doublet_zalo_changed với payload rỗng đến room riêng của người còn quyền hoặc assignee vừa bị thu hồi quyền. |
 | Prefill | Không áp dụng; client merge theo `message.name`, không append mù. |
 | Validation | Backend permission hook cho Conversation/Message; event không được làm lộ ID/preview thread ngoài scope. Sau reconnect phải fetch lại permission-scoped state. |
 | Persistence | `DoubleT Conversation` + `DoubleT Message` là nguồn chuẩn. UI dedupe giữa event, reconnect, refresh và load-older bằng stable ID. |
 | Exception | Event lặp, event đến trước response, mất socket, quyền bị thu hồi, thread resolved/reopened, same message identity khác payload. |
 | Acceptance | [RT-01…RT-06](../testing/CROSS_MODULE_ACCEPTANCE.md#realtime-and-duplicate-inbound). |
 
-**AS-IS:** Frappe socket được khởi tạo toàn app, nhưng Zalo backend không `publish_realtime` và `ZaloInbox.vue`/`ZaloConversationThread.vue` không subscribe/poll. Inbox chỉ reload khi mở trang, bấm Refresh hoặc sau thao tác local. Pagination prepend dùng message `name` làm key nhưng chưa có merge-dedupe cho realtime/reconnect. MOCK persistence và deterministic IDs đã có; Zalo LIVE chưa có.
+**AS-IS trước B05:** Frappe socket được khởi tạo toàn app, nhưng Zalo backend không `publish_realtime` và `ZaloInbox.vue`/`ZaloConversationThread.vue` không subscribe/poll. Inbox chỉ reload khi mở trang, bấm Refresh hoặc sau thao tác local. Pagination prepend dùng message `name` làm key nhưng chưa có merge-dedupe cho realtime/reconnect. MOCK persistence và deterministic IDs đã có; Zalo LIVE chưa có.
 
 **TO-BE:** ưu tiên Frappe realtime sau transaction commit với payload tối thiểu (`conversation`, `message`, change type), rồi client refetch qua API permission-scoped. Có bounded polling/focus refresh làm fallback khi socket mất; không coi polling là Zalo LIVE.
 
-**GAP:** chưa có event contract, permission-safe publish/subscription, reconnect cursor/refresh hoặc client merge-dedupe. Map: `R2-01`, `R2-02`, `R2-06`, `EXT-19`, `CC-03`; xem [Workflow Gaps](../tracking/WORKFLOW_GAPS.md#realtime-communication).
+**GAP trước B05:** chưa có event contract, permission-safe publish/subscription, reconnect/focus refresh hoặc client merge-dedupe. Map: `R2-01`, `R2-02`, `R2-06`, `EXT-19`, `CC-03`; xem [Workflow Gaps](../tracking/WORKFLOW_GAPS.md#realtime-communication).
+
+**Implementation B05 đã kiểm trên QA, chờ review:** signal có payload rỗng, kể cả khi báo cho người vừa bị transfer. Thread và list lấy lại trạng thái qua API đã check quyền. Client khóa luồng load-older/refetch, lấp qua các trang tới biên đã tải rồi dedupe theo message name. Reconnect/focus tải lại. Khi socket mất, tab đang hiển thị thử lại mỗi 15 giây.
 
 <a id="bf-01--inbox--leadcontact-và-customer-record"></a>
 ## BF-01 — Inbox → Lead/Contact và customer record
