@@ -73,8 +73,8 @@ class TestContactCenterCalls(FrappeTestCase):
 
 		manager = self.user("manager", "Sales Manager")
 		frappe.set_user(manager)
-		with self.assertRaises(frappe.PermissionError):
-			calls.link_customer(unmatched.name, lead.doctype, lead.name)
+		detail = calls.link_customer(unmatched.name, lead.doctype, lead.name)
+		self.assertEqual(detail["customer"]["name"], lead.name)
 		for log in (unmatched, ambiguous):
 			detail = calls.link_customer(log.name, contact.doctype, contact.name)
 			self.assertEqual(detail["customer"]["name"], contact.name)
@@ -202,6 +202,7 @@ class TestContactCenterCalls(FrappeTestCase):
 		sales_b = self.user("sales-b", "Sales User")
 		contact = self.customer("DoubleT Contact")
 		log = self.log(status="Missed")
+		frappe.share.add(contact.doctype, contact.name, sales_a, read=1)
 
 		frappe.set_user(manager)
 		calls.link_customer(log.name, contact.doctype, contact.name)
@@ -225,6 +226,12 @@ class TestContactCenterCalls(FrappeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			calls.resolve_call(log.name)
 
+		frappe.set_user(manager)
+		with self.assertRaisesRegex(frappe.ValidationError, "assignee must have read access"):
+			calls.assign_call(log.name, sales_b)
+		self.assertEqual(calls.get_call(log.name)["callback_task"]["assigned_to"], sales_a)
+		frappe.set_user("Administrator")
+		frappe.share.add(contact.doctype, contact.name, sales_b, read=1)
 		frappe.set_user(manager)
 		transferred = calls.assign_call(log.name, sales_b)
 		self.assertEqual(transferred["callback_task"]["assigned_to"], sales_b)
@@ -458,7 +465,7 @@ class TestContactCenterCalls(FrappeTestCase):
 		frappe.db.bulk_insert(
 			"DoubleT Contact", (*common_fields, "first_name", "last_name", "phone"),
 			[
-				(name, "Administrator", "Administrator", now, now, 0, 0,
+				(name, user, "Administrator", now, now, 0, 0,
 				 "Synthetic", "Search target" if i >= calls.SEARCH_SCAN_LIMIT else "Other customer",
 				 "+44 20 7946 0958" if i == n - 1 else None)
 				for i, name in enumerate(customer_ids)

@@ -16,10 +16,11 @@ def _require_create_permission(doctype):
 	frappe.has_permission(doctype, "create", throw=True)
 
 
-def _insert_conversion_destination(values, owner):
+def _insert_conversion_destination(values, owner, allow_conversion_customer_context=False):
 	"""Create one conversion destination with the Lead's authoritative owner."""
 	doc = frappe.get_doc(values)
 	doc.flags.allow_crm_owner_assignment = True
+	doc.flags.allow_conversion_customer_context = allow_conversion_customer_context
 	doc.insert()
 	# Frappe always assigns technical owner to the session user on insert.
 	# Conversion must not leave permanent creator access after handover.
@@ -483,7 +484,7 @@ def convert_lead(
 					if company
 					else None
 				),
-			}, conversion_owner)
+			}, conversion_owner, allow_conversion_customer_context=True)
 
 		# --------------------------------
 		# UPDATE LEAD

@@ -12,6 +12,7 @@ Tài liệu này là entry point cho đặc tả DoubleT CRM tại baseline `a75
 - [Permission Model](architecture/PERMISSION_MODEL.md)
 - [Cross-module Dependency Map](architecture/DEPENDENCY_MAP.md)
 - [End-to-End Business Flow Contract](architecture/BUSINESS_FLOW_CONTRACT.md)
+- [UI/UX Design Standard — quy chuẩn bắt buộc cho frontend](architecture/UI_DESIGN_STANDARD.md)
 
 ## Feature specifications
 
@@ -37,6 +38,8 @@ Tài liệu này là entry point cho đặc tả DoubleT CRM tại baseline `a75
 - [Source policy](batches/SOURCE_POLICY.md)
 - [Spec gaps](batches/SPEC_GAPS.md)
 - [Review records](reviews/README.md)
+- [Agent working agreement](../AGENTS.md)
+- [DoubleT workflow skill — Graphify-first, UI compliance, verification và quota](../.agents/skills/doublet-workflow/SKILL.md)
 
 ## Theo dõi
 

@@ -16,7 +16,7 @@
     .totals { width: 46%; margin: 20px 0 0 auto; }
     .totals td { padding: 5px 4px; border: 0; }
     .grand td { border-top: 1px solid #aaa; font-weight: bold; }
-    .notes { white-space: pre-wrap; word-wrap: break-word; }
+    .long-text { white-space: pre-wrap; word-wrap: break-word; }
     .footer { border-top: 1px solid #aaa; margin-top: 28px; padding-top: 10px; color: #555; }
   </style>
 </head>
@@ -36,7 +36,8 @@
     {% endfor %}</tbody>
   </table>
   <table class="totals"><tr><td>Subtotal</td><td class="number">{{ currency(doc.get('subtotal')) }}</td></tr><tr><td>Total Discount</td><td class="number">{{ currency(doc.get('total_discount')) }}</td></tr><tr class="grand"><td>Grand Total</td><td class="number">{{ currency(doc.get('grand_total')) }}</td></tr></table>
-  {% if doc.get('notes') %}<h2>Notes</h2><div class="notes">{{ doc.get('notes') | e }}</div>{% endif %}
+  {% if doc.get('terms') %}<h2>Terms &amp; Conditions</h2><div class="long-text">{{ doc.get('terms') | e }}</div>{% endif %}
+  {% if doc.get('notes') %}<h2>Notes</h2><div class="long-text">{{ doc.get('notes') | e }}</div>{% endif %}
   <div class="footer">Thank you.</div>
 </body>
 </html>

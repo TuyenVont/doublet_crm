@@ -73,6 +73,13 @@ class TestDoubleTCallAISummary(FrappeTestCase):
 		file = save_file(f"AI {self.unique}-{key}.wav", audio, call.doctype, call.name, is_private=1)
 		return file, audio
 
+	def attach_demo_manifest(self, call, recording, sample):
+		manifest_stem = RECORDING_DEMO_MANIFEST_NAME.removesuffix(".json")
+		save_file(
+			f"{manifest_stem} {self.unique}.json", _demo_manifest_bytes(sample, recording.content_hash),
+			call.doctype, call.name, is_private=1,
+		)
+
 	def past_cooldown(self, name):
 		frappe.db.set_value(
 			ai.SUMMARY, name, "requested_at",
@@ -134,10 +141,7 @@ class TestDoubleTCallAISummary(FrappeTestCase):
 			"customer_needs_demo": [],
 			"next_steps_demo": [],
 		}
-		save_file(
-			RECORDING_DEMO_MANIFEST_NAME, _demo_manifest_bytes(sample, recording.content_hash),
-			log.doctype, log.name, is_private=1,
-		)
+		self.attach_demo_manifest(log, recording, sample)
 		with patch.object(ai, "_authorized_call", return_value=log):
 			view = ai.get_call_summary(log.name)
 			self.assertTrue(view["demo_only"])
@@ -161,8 +165,7 @@ class TestDoubleTCallAISummary(FrappeTestCase):
 			"customer_needs_demo": [],
 			"next_steps_demo": ["Follow up"],
 		}
-		save_file(RECORDING_DEMO_MANIFEST_NAME, _demo_manifest_bytes(sample, recording.content_hash),
-			log.doctype, log.name, is_private=1)
+		self.attach_demo_manifest(log, recording, sample)
 		with patch.object(ai, "is_recording_demo", return_value=True):
 			before = ai.get_call_summary(log.name)
 			self.assertTrue(before["next_steps_note"]["can_save"])
@@ -213,11 +216,14 @@ class TestDoubleTCallAISummary(FrappeTestCase):
 
 	def test_next_steps_cannot_bypass_notes_permissions(self):
 		sales = self.user("next-steps")
-		contact = frappe.get_doc({"doctype": "DoubleT Contact", "first_name": f"Contact {self.unique}"}).insert()
+		contact = frappe.get_doc({
+			"doctype": "DoubleT Contact", "first_name": f"Contact {self.unique}", "contact_owner": sales,
+		}).insert()
 		log = self.call(agent=sales, reference_doctype=contact.doctype, reference_name=contact.name)
 		frappe.set_user(sales)
 		self.assertTrue(calls.get_call(log.name)["can_use_ai_summary"])
-		with self.assertRaises(frappe.PermissionError):
+		self.assertTrue(frappe.has_permission(contact.doctype, "read", doc=contact.name))
+		with self.assertRaisesRegex(frappe.PermissionError, "permission to save next steps in Notes"):
 			ai.save_next_steps(log.name, "Denied")
 		frappe.set_user("Guest")
 		with self.assertRaises(frappe.PermissionError):

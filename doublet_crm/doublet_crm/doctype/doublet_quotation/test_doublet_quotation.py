@@ -87,7 +87,7 @@ class TestDoubleTQuotation(FrappeTestCase):
 		)
 
 	def test_pdf_html_uses_usd_cents_and_sent_totals_remain_historical(self):
-		from doublet_crm.doublet_crm.doctype.doublet_quotation.quotation_pdf import quotation_html
+		from doublet_crm.doublet_crm.doctype.doublet_quotation.quotation_pdf import _pdf_content, quotation_html
 
 		quote = self.quotation(items=[{
 			"product": self.product.name,
@@ -96,11 +96,20 @@ class TestDoubleTQuotation(FrappeTestCase):
 			"discount_type": "Amount",
 			"discount_percent": 0,
 			"discount_amount": 5,
-		}]).insert()
+		}], terms="Thanh toán trong 15 ngày.\nBảo hành <12 tháng>.").insert()
 		totals = (quote.subtotal, quote.total_discount, quote.grand_total)
 		html = quotation_html(quote.name)
-		for text in ("Unit Price", "(USD)", "$19.99", "$5.00", "$34.98"):
+		for text in (
+			"Unit Price",
+			"(USD)",
+			"$19.99",
+			"$5.00",
+			"$34.98",
+			"Terms &amp; Conditions",
+			"Thanh toán trong 15 ngày.\nBảo hành &lt;12 tháng&gt;.",
+		):
 			self.assertIn(text, html)
+		self.assertTrue(_pdf_content(html).startswith(b"%PDF"))
 
 		quote.status = "Sent"
 		quote.save()
@@ -110,6 +119,12 @@ class TestDoubleTQuotation(FrappeTestCase):
 			totals,
 		)
 		self.assertIn("$34.98", quotation_html(quote.name))
+
+	def test_pdf_html_omits_empty_terms_section(self):
+		from doublet_crm.doublet_crm.doctype.doublet_quotation.quotation_pdf import quotation_html
+
+		quote = self.quotation(items=[{"product": self.product.name, "quantity": 1}], terms="").insert()
+		self.assertNotIn("Terms &amp; Conditions", quotation_html(quote.name))
 
 	def test_default_price_from_product(self):
 		quote = self.quotation(items=[{"product": self.product.name, "quantity": 1}]).insert()

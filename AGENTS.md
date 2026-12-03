@@ -44,13 +44,22 @@
 
 ## Graphify và quota-saving
 
-- Graphify-first khi điều tra code: ưu tiên graph query/path/explain và `graphify-out/wiki/index.md` nếu có.
-- Graphify có thể stale; dùng nó để định vị rồi xác minh source liên quan.
+- **Graphify-first bắt buộc** cho IMPLEMENT, RESUME, FIX, VERIFY và mọi điều tra source khác khi cần định vị code mới hoặc dependency chưa biết. Đọc spec/checkpoint/review diff trước là hợp lệ; sau đó thực hiện truy vấn Graphify có scope trước khi tìm kiếm source chưa xác định. Dùng `graphify-out/` (root) và `frontend/graphify-out/` (frontend) theo phạm vi; UI hoặc luồng xuyên module cần xét cả hai khi liên quan. Ưu tiên graph query/path/explain và `graphify-out/wiki/index.md` nếu có. Quy trình cụ thể: mục **Mandatory Graphify-first protocol** trong skill.
+- Kiểm tra đúng checkout/worktree và khả năng truy vấn snapshot; chỉ kiểm tra file tồn tại, đọc report hoặc liệt kê node không tính là đã query. Không đọc toàn bộ `graph.json` vào context. Không dùng `rg`/`grep`/`find` diện rộng thay cho Graphify đang khả dụng; tìm kiếm hẹp trong file/thư mục đã định vị vẫn hợp lệ.
+- Graphify chỉ dùng định vị, không thay source thực tế. Nếu thiếu/không truy vấn được/stale ở phạm vi liên quan, ghi nguyên nhân và bằng chứng, rồi fallback tìm source có giới hạn. Không tự kết luận stale chỉ vì snapshot không chứa HEAD mới nhất; đối chiếu diff liên quan. Được reuse kết quả query còn hợp lệ hoặc đọc thẳng file đã xác định từ checkpoint/review diff; không query lại máy móc.
+- Mỗi HANDOFF hoặc checkpoint có điều tra code ghi `Graphify: USED / REUSED / FALLBACK / NOT REQUIRED` (theo từng phạm vi nếu khác nhau), snapshot/worktree, query thật hoặc tham chiếu evidence tái sử dụng, path định vị và lý do fallback/không cần. Không tuyên bố USED nếu chưa thực hiện truy vấn.
 - Không tự update/rebuild Graphify hoặc chạy post-update query.
 - Không quét lại repository, đọc toàn bộ tài liệu, gọi subagent, build hoặc chạy broad test nếu task hẹp không cần. Dùng lệnh/script có sẵn đã xác minh; chỉ đọc phần log cần chẩn đoán và lưu evidence đầy đủ ngoài context. Không tạo thêm script/skill trong task nghiệp vụ nếu không được giao.
 - Quy trình tiết kiệm quota chi tiết nằm tại mục **Context, verification and stop budget** của [doublet-workflow](.agents/skills/doublet-workflow/SKILL.md). Không lặp đọc/tìm kiếm/test/build khi evidence vẫn hợp lệ; khi đã đủ acceptance tự động, HANDOFF ngay, không tự mở thêm vòng audit hoặc FINALIZE.
 - Quota chỉ lấy từ thông tin người dùng cung cấp; không suy đoán số % còn lại. Khi người dùng yêu cầu dừng hoặc báo gần hết quota, ưu tiên checkpoint an toàn và bàn giao phần còn thiếu; không bỏ qua test bắt buộc rồi báo PASS.
 - Documentation-only: chỉ sửa Markdown được yêu cầu; không migration, build, runtime test, generated assets, database hoặc dependency install.
+
+## Quy chuẩn UI/UX (bắt buộc với task frontend)
+
+- Trước khi thiết kế hoặc sửa UI, đọc [UI Design Standard](docs/architecture/UI_DESIGN_STANDARD.md), ít nhất mục 0 và các mục áp dụng cho task. Nếu thiếu file hoặc xung đột spec nghiệp vụ, ghi blocker/SPEC_GAP; không tự đặt quy tắc nghiệp vụ mới.
+- Reuse component/form/route/theme hiện có; không tạo UI song song cho cùng nghiệp vụ. Áp dụng quy chuẩn điều hướng, search/select, list/detail, dialog, action, error/empty/loading states, quyền hiển thị và responsive theo phạm vi liên quan.
+- Tiêu chí UI bị ảnh hưởng phải được đưa vào acceptance/verification và manual guide; kiểm tra khả năng thao tác ở Chrome zoom 100% và các kích thước quy chuẩn liên quan. Không tự chạy browser khi chưa được phép, không báo browser PASS từ build hoặc static review.
+- Handoff ghi mục quy chuẩn áp dụng, evidence và ngoại lệ/chỗ chưa đạt. Ghi backlog cho vấn đề ngoài scope; không refactor toàn hệ thống hoặc thay contract chỉ để đồng bộ UI.
 
 ## Branch, test và review
 

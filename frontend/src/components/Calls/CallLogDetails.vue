@@ -24,7 +24,7 @@
         <FormControl
           v-model="customerType"
           type="select"
-          :label="__('Customer type')"
+          :label="__('Linked record type')"
           :options="customerTypes"
           :disabled="saving"
         />
