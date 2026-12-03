@@ -226,7 +226,7 @@ class TestQuotationEmail(FrappeTestCase):
 		self.assertIsNone(get_quotation_email_context(quotation.name)["suggested"])
 
 	def test_send_creates_one_linked_communication_with_pdf(self):
-		quotation = self.quotation()
+		quotation = self.quotation(terms="Thanh toán trong 15 ngày.\nKhông hoàn tiền.")
 		user = frappe.get_doc({
 			"doctype": "User",
 			"email": f"quotation-sales-{self.tag}@example.invalid",
@@ -254,7 +254,7 @@ class TestQuotationEmail(FrappeTestCase):
 				patch(
 					"doublet_crm.doublet_crm.doctype.doublet_quotation.quotation_email._pdf_content",
 					return_value=b"quotation-pdf",
-				),
+				) as pdf_content,
 				patch(
 					"doublet_crm.doublet_crm.doctype.doublet_quotation.quotation_email._crm_email_accounts",
 					return_value=self.email_accounts(),
@@ -278,6 +278,9 @@ class TestQuotationEmail(FrappeTestCase):
 		self.assertEqual(calls[0]["sender"], "crm@example.com")
 		self.assertEqual(calls[0]["sender_full_name"], "DoubleT CRM")
 		self.assertEqual(calls[0]["attachments"][0]["fcontent"], b"quotation-pdf")
+		pdf_html = pdf_content.call_args.args[0]
+		self.assertIn("Terms &amp; Conditions", pdf_html)
+		self.assertIn("Thanh toán trong 15 ngày.\nKhông hoàn tiền.", pdf_html)
 		enqueue_doc.assert_called_once_with(
 			"doublet_crm.doublet_crm.doctype.doublet_quotation.quotation_email._send_email_queue",
 			queue="short",

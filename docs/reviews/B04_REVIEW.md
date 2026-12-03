@@ -59,3 +59,18 @@ Thư đã review, duyệt scoped diff cuối SHA-256 5180481793630e30f3431d9516f
 | Quyền | Bốn role **PASS 4/4** manual. Vẫn áp dụng Note DocPerm hiện tại. |
 
 SIP/PBX và provider LIVE **NOT RUN**, thuộc phạm vi nghiệm thu riêng. Production cutover chờ phê duyệt riêng.
+
+## B04 + B02 · Manual PASS 4/4 · 03/12/2026
+
+Thư xác nhận **PASS 4/4** trên qa-pr42.localhost:18085, release b04-b02-9bc6cec.I3JrUGhL. Tree được nghiệm thu 9bc6cecb204509a3e43c29d225fdf95474b36b2e. Main 4fd41de6177f53ba2d966be377a9dfeef7c74cfd, HEAD PR #43 fc0714ddcf407bd53fb226b248a765621a90f608.
+
+| Case | Kết quả Thư xác nhận |
+| --- | --- |
+| B04-01 · Linked record type | **PASS** |
+| B04-02 · Callback Task | **PASS** |
+| B04-03 · AI Call Assistant | **PASS** |
+| B04-04 · Tương thích B02 | **PASS** |
+
+Thư không ghi nhận lỗi trong lượt manual. Scoped diff đã test khớp SHA-256 f2914d662e5c66d2f55df225091fff096c0f7ad41305c10ae1ed48e40da5020e. Áp diff lên main tái tạo chính xác tree 9bc6cec. Đối chiếu 509 blob thuộc backend, frontend source/tests và cấu hình build với release QA đều đạt. Các asset sinh từ build có evidence hash riêng.
+
+Giữ Calls 7/7, conversion/transfer permission 1/1, frontend 3/3 file, Vite build và HTTP asset 3/3 trên candidate. AI Note 4/4, frontend B04 9/9, role matrix và manual 3/3 ngày 02/12 giữ theo revision cũ. Review diff tích hợp và cập nhật PR #43 chờ phê duyệt theo revision. Gate QA0 cutover theo dõi riêng.

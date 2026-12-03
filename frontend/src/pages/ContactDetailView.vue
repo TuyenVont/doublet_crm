@@ -17,6 +17,13 @@
 
       <template #right-header>
         <div v-if="!isNew && contact" class="flex items-center gap-2">
+          <Button
+            v-if="canCreateDeal"
+            variant="solid"
+            icon-left="plus"
+            :label="__('Create Deal')"
+            @click="createDeal"
+          />
           <AssignTo
             v-if="canWrite"
             v-model="assignees"
@@ -186,6 +193,7 @@ const assignees = ref([])
 const companyLabel = ref('')
 const canWrite = ref(false)
 const canDelete = ref(false)
+const canCreateDeal = ref(false)
 
 const title = computed(() => {
   if (!contact.value) return __('Contact')
@@ -257,6 +265,14 @@ function openCompany() {
   router.push({ name: 'CompanyDetail', params: { companyId: contact.value.company } })
 }
 
+function createDeal() {
+  if (!contact.value?.name) return
+  router.push({
+    name: 'DealCreate',
+    query: { contact: contact.value.name, source: 'contact' },
+  })
+}
+
 async function loadContact() {
   loading.value = true
   error.value = ''
@@ -284,10 +300,16 @@ async function loadContact() {
       'DoubleT Contact',
       contactId.value,
     )
-    const [result, permissions] = await Promise.all([documentRequest, permissionRequest])
+    const dealPermissionRequest = getCreatePermission(call, 'DoubleT Deal')
+    const [result, permissions, dealPermission] = await Promise.all([
+      documentRequest,
+      permissionRequest,
+      dealPermissionRequest,
+    ])
     contact.value = result
     canWrite.value = permissions.write
     canDelete.value = permissions.delete
+    canCreateDeal.value = dealPermission.allowed
     if (permissions.error) console.error('Load Contact permissions failed:', permissions.error)
     assignees.value = parseAssignees(result?._assign)
     await loadCompanyLabel()
