@@ -1,6 +1,20 @@
-# CURRENT TASK — B01 Customer Identity Lifecycle
+# CURRENT TASK — B02 Sales Workflow
 
-## Active checkpoint — 2026-12-02
+## Active checkpoint — 2026-12-03
+
+- **Batch / owner / mode:** B02 · Sales Workflow / Tuyền / FIX round 2 → HANDOFF.
+- **Baseline / branch / worktree:** B01 dependency verified merged in `main`/`origin/main` at `7b02203` (PR #42, contains `ece4773`); branch `feat/b02-sales-workflow`; worktree `/home/tuyen/frappe-crm/worktrees/b02-sales-workflow` at `7b02203`. Existing B02 diff and generated assets were preserved.
+- **Scope:** `CRM-09/04`, `SALE-01–07/10/11`, `ORD-02/03/05`, `QA-01`; BF-03/04/05; NAV-03–05 and SALE-01–07. B02b navigation regression and multi-company Contact model remain out of scope.
+- **Round 2 fix:** B02-R02-01 renders saved Terms & Conditions in the shared Quotation PDF template with multiline preservation and HTML escaping. Download and email attachment keep the same `_render_quotation` path. Empty terms omit the section. No pricing, discount, notes or snapshot logic changed.
+- **Changed in round 2:** `doublet_crm/templates/quotation_pdf.html`, `test_doublet_quotation.py`, `test_quotation_email.py`, `docs/reviews/B02_REVIEW.md`, and this checkpoint. Prior B02 changes remain intact.
+- **Round 2 verification:** focused backend PASS 3/3 on `baseline-qa-v2.localhost` using an isolated `/tmp/b02-r2-verify-20261203` overlay; covers Vietnamese/multiline/escaped Terms, empty Terms, real `%PDF` generation, and email attachment HTML consistency. Python compile and scoped `git diff --check` PASS. No frontend source changed, so no new build was required.
+- **Graphify / UI:** root and frontend Graphify queries USED; located `quotation_pdf.py`, `quotation_email.py`, tests, `QuotationForm.vue` and `LayoutHeader.vue`; snapshot revision unknown and current source verified. UI standard DATA-03 covered. B02-UI-13 remains OPEN — REPRODUCTION REQUIRED; BTN-03 and RES-01/02/03 manual evidence NOT RUN, so no speculative UI change was made.
+- **Round 1 retained evidence:** assigned conversion permission matrix PASS 1/1; Deal backend PASS 29/29; frontend affected regression PASS 3/3 test files; production build PASS (2,493 modules). Prior unchanged Quotation 24/24, Pricing 15/15 and Order 21/21 evidence remains valid except the round-2 PDF behavior is now separately covered above.
+- **Email evidence:** the history-projection test FAILS on exact baseline `7b02203` as well as the B02 worktree, so it is confirmed pre-existing and deferred to B03. No email/history code changed.
+- **Browser/manual:** Round-2 PDF visual and B02-UI-13 reproduction NOT RUN by policy. No schema/patch/DocPerm change; migrate not required. Existing build-generated hashed assets remain excluded and must not be committed.
+- **Next:** reviewer checks the round-2 scoped diff and visually confirms Terms on downloaded/emailed PDF. Reproduce B02-UI-13 with the same role, record status and viewport at Chrome 100%; fix only if an authorized action is inaccessible. FINALIZE only after review/manual evidence or approved deferral.
+
+## Previous checkpoint — B01 · 2026-12-02
 
 - **Batch / owner / mode:** B01 · Customer Lifecycle / Tuyền / FIX → HANDOFF.
 - **Baseline / branch / worktree:** reviewed implementation baseline `fc9c6db`; current branch `feat/customer-identity-lifecycle` at `9efacf4`. Worktree remains dirty with the existing B01 diff plus generated frontend and Graphify artifacts; generated/Graphify files are excluded from review evidence.

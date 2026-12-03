@@ -26,6 +26,13 @@
 
 			<template #right-header>
 				<Button
+					v-if="!isNew && !isContact && canCreateDeal"
+					variant="solid"
+					icon-left="plus"
+					:label="__('Create Deal')"
+					@click="createDeal"
+				/>
+				<Button
 					v-if="!isNew"
 					:tooltip="__('Refresh')"
 					icon="refresh-cw"
@@ -313,6 +320,7 @@ import TaskIcon from "@/components/Icons/TaskIcon.vue";
 import NoteIcon from "@/components/Icons/NoteIcon.vue";
 import WhatsAppIcon from "@/components/Icons/WhatsAppIcon.vue";
 import Link from "@/components/Controls/Link.vue";
+import { getCreatePermission } from "@/utils/permissions";
 
 const props = defineProps({ kind: { type: String, required: true } });
 const router = useRouter();
@@ -368,6 +376,7 @@ const error = ref("");
 const loadError = ref(null);
 const canWrite = ref(false);
 const canDelete = ref(false);
+const canCreateDeal = ref(false);
 
 const title = computed(() => {
 	if (!doc.value) return __(props.kind);
@@ -631,6 +640,14 @@ function relatedRoute(group, entry) {
 	return { name: group.route, params: { [group.param]: entry.name } };
 }
 
+function createDeal() {
+	if (!recordName.value || isContact.value) return;
+	router.push({
+		name: "DealCreate",
+		query: { company: recordName.value, source: "company" },
+	});
+}
+
 async function load() {
 	error.value = "";
 	loadError.value = null;
@@ -650,16 +667,18 @@ async function load() {
 			});
 			canWrite.value = Boolean(permission?.has_permission);
 		} else {
-			const [document, permissions] = await Promise.all([
+			const [document, permissions, dealPermission] = await Promise.all([
 				call("frappe.client.get", { doctype: doctype.value, name: recordName.value }),
 				call("frappe.client.get_doc_permissions", {
 					doctype: doctype.value,
 					docname: recordName.value,
 				}),
+				getCreatePermission(call, "DoubleT Deal"),
 			]);
 			doc.value = document;
 			canWrite.value = Boolean(permissions?.permissions?.write);
 			canDelete.value = Boolean(permissions?.permissions?.delete);
+			canCreateDeal.value = dealPermission.allowed;
 			await loadRelated();
 		}
 		fillForm(doc.value || {});

@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import DealsView from '@/pages/DealsView.vue'
 const DealDetailView = () => import('@/pages/DealDetailView.vue')
+const DealCreateView = () => import('@/pages/DealCreateView.vue')
 import LeadsView from '@/pages/LeadsView.vue'
 const FrappeLead = () => import('@/pages/FrappeLead.vue')
 import ContactsView from '@/pages/ContactsView.vue'
@@ -38,6 +39,11 @@ const routes = [
     path: '/deals',
     name: 'Deals',
     component: DealsView,
+  },
+  {
+    path: '/deals/new',
+    name: 'DealCreate',
+    component: DealCreateView,
   },
   {
     path: '/deals/:dealId',
