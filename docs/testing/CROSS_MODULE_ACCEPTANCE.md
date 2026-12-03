@@ -50,6 +50,14 @@ Tất cả scenario dưới đây là test specification. Không scenario nào �
 | RT-05 | Thread được transfer khi Sales User đang mở | User cũ mất access sau refetch/event; nội dung nhạy cảm bị đóng, không tiếp tục nhận preview. |
 | RT-06 | Zalo LIVE chưa cấu hình | MOCK realtime (nếu có) vẫn mang nhãn MOCK; không tuyên bố provider delivery. |
 
+### RT-03 · Manual bổ sung trên QA
+
+1. Phiên A là Administrator gửi MOCK, phiên B là Sales 1 đang mở cuộc trò chuyện MOCK có nút **Load older messages**. Dùng một hội thoại khác mà Sales 1 cũng đọc được cho lượt đổi hội thoại.
+2. Làm chậm mạng ở phiên B, bấm **Load older messages** trong hội thoại A và đợi Network báo request lịch sử đang pending. Từ phiên A gửi một tin có dấu hiệu nhận biết và ID mới vào hội thoại A. Kỳ vọng trang lịch sử cũ về đầy đủ, tin mới xuất hiện đúng một lần và hội thoại A giữ nguyên.
+3. Lặp với ID mới. Khi request của hội thoại A còn pending, chuyển phiên B sang hội thoại B. Kỳ vọng B giữ nguyên, không xuất hiện dòng của A. Mở lại A và kiểm đủ các tin đã gửi, mỗi tin một lần.
+
+Ghi kết quả riêng cho hai lượt. Dùng dữ liệu MOCK trên QA.
+
 ## Context-aware navigation
 
 | ID | Scenario | Expected result |

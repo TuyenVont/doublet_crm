@@ -6,6 +6,7 @@ from frappe.utils import get_datetime, now_datetime
 
 from doublet_crm.permissions import can_manage_calls
 from doublet_crm.zalo_oa import CONTACT, CONVERSATION, LEAD, LEAD_SOURCE, SOURCE, _required_text, external_key
+from doublet_crm.zalo_realtime import schedule_refresh
 
 WAITING = "Waiting"
 IN_PROGRESS = "In Progress"
@@ -150,6 +151,7 @@ def _save_event(doc, action, *, reason=None, previous_assignee=None, previous_cu
             "handling_status", "assigned_to", "resolved_at", "lead", "contact", "identity_status",
         )
     })
+    schedule_refresh(doc.name, previous_assignee)
 
 
 def ensure_customer_identity(doc):

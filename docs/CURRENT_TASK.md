@@ -1,4 +1,29 @@
-# CURRENT TASK — B01 Customer Identity Lifecycle
+# CURRENT TASK — B05 Chat realtime
+
+## B05 · FINALIZED / ACCEPTED
+
+- Review F01–F05 ACCEPTED. Manual preview 8/8 và retest F04 2/2 PASS trên source tree `fb24ec8`. Giữ regression 7/7, Vite build và checksum 112/112. [Evidence B05](reviews/B05_REVIEW.md).
+- B05 tích hợp main `dd26cd7` với một PR trên feat/chat-realtime. Merge và QA0 cutover chờ phê duyệt theo revision.
+
+## B05 · F04/F05 FIX / HANDOFF
+
+- F04 giữ trailing refresh theo lượt tải hiện tại, coalesce nhiều invalidation và bỏ hàng đợi khi đổi conversation/context hoặc mất quyền. Focused component regression **PASS 7/7**. Browser retest F04 chờ trên candidate mới.
+- F05 sửa mã manual QA 03/12: RT05 Retry khi API lỗi, RT06 Transfer và thu hồi quyền. Manual **PASS 8/8** thuộc preview đã nghiệm thu. Xem [review B05](reviews/B05_REVIEW.md). Chờ review revision mới trước FINALIZE và Draft PR.
+
+## B05 · FIX / HANDOFF · 03/12/2026
+
+- F01–F03 và UI Inbox/record Chat đã cập nhật trong `feat/chat-realtime`. Manual preview ngày 03/12 **PASS 8/8** do Thư xác nhận; review độc lập đang chờ. Xem [review B05](reviews/B05_REVIEW.md).
+- Tree đã test `5ba45b8988b45ea5f7fc7a7473450488253d1681`, release QA b05-b04-b02.TJH7UNOW. Xác minh checksum và evidence xem [review B05](reviews/B05_REVIEW.md).
+- Branch giữ baseline `7b02203`. Kiểm tương thích riêng trên candidate B04 + B02, lấy từ main `4fd41de`. Không suy ra trạng thái MERGED/FINALIZED từ evidence thử nghiệm.
+
+## B05 · IMPLEMENTED / HANDOFF · 02/12/2026
+
+- Owner Thư, feat/chat-realtime từ main 7b02203. B01 merged, B04 FINALIZED tại fc0714d / Draft PR #43, QA0 đã đạt scope trên candidate main. QA :18085 dùng lại cùng môi trường.
+- After-commit Redis/Socket.IO invalidation rỗng theo user room, gửi tới người đọc được hiện tại và người vừa bị thu hồi. Inbox và record chat tải lại qua API permission-scoped, dedupe theo message name. Reconnect, focus, 15 giây fallback khi socket không kết nối.
+- Backend **PASS 15/15** gồm event 3/3, Message 7/7, Inbox/record/permissions 5/5. Frontend **PASS 5/5** và Vite build **PASS**. QA :18085 hash HTTP PASS, Socket.IO :19085 handshake transport PASS. Thư xác nhận manual hai phiên **PASS 6/6**. RT-03 component **PASS 2/2**: giữ đủ tin qua load older/realtime và bỏ response cũ khi chuyển A sang B. Manual riêng RT-03 **NOT RUN**.
+- Scope giữ MOCK, schema và policy hiện tại. Review scoped diff chờ Thư sau manual. [Review B05](reviews/B05_REVIEW.md). Checkpoint, diff, hướng dẫn và infra delta tại ~/frappe-crm/handoffs/2026-12-02-b05-realtime.
+
+## Checkpoint kế thừa — B01 đã merge
 
 ## Active checkpoint — 2026-12-02
 
