@@ -174,20 +174,49 @@ def _call_details(call, task):
 	return row
 
 
+def _record_call_rows(filters, *, start=0, limit=0, run=True):
+	return frappe.get_list(
+		CALL_LOG,
+		filters=filters,
+		fields=CALL_SUMMARY_FIELDS,
+		order_by="start_time desc, name desc",
+		limit_start=start,
+		limit_page_length=limit,
+		run=run,
+	)
+
+
 @frappe.whitelist(methods=["GET", "POST"])
 def get_record_calls(doctype: str, name: str, start: int = 0):
 	_read_customer(doctype, name)
 	frappe.has_permission(CALL_LOG, "read", throw=True)
-	rows = frappe.get_list(
-		CALL_LOG,
-		filters={"reference_doctype": doctype, "reference_name": name},
-		fields=CALL_SUMMARY_FIELDS,
-		order_by="start_time desc, name desc",
-		limit_start=max(0, cint(start)),
-		limit_page_length=PAGE_SIZE + 1,
-	)
+	start = max(0, cint(start))
+	limit = PAGE_SIZE + 1
+	direct_filters = {"reference_doctype": doctype, "reference_name": name}
+	if doctype == "DoubleT Contact" and frappe.has_permission("DoubleT Lead", "read"):
+		# Compile permission-aware queries, and page their disjoint union in the database.
+		leads = frappe.get_list(
+			"DoubleT Lead", filters={"converted_contact": name}, fields=["name"],
+			limit_page_length=0, run=False,
+		)
+		direct = _record_call_rows(direct_filters, run=False)
+		historical = _record_call_rows({"reference_doctype": "DoubleT Lead"}, run=False)
+		rows = frappe.db.sql(
+			f"""select * from (
+				({direct})
+				union all
+				(select * from ({historical}) as lead_calls where reference_name in ({leads}))
+			) as record_calls
+			order by start_time desc, name desc
+			limit {limit} offset {start}""",
+			as_dict=True,
+		)
+	else:
+		rows = _record_call_rows(direct_filters, start=start, limit=limit)
+	page = rows[:PAGE_SIZE]
+	customers = _customer_links(page)
 	return {
-		"rows": [_call_summary(row, {}) for row in rows[:PAGE_SIZE]],
+		"rows": [_call_summary(row, customers) for row in page],
 		"has_more": len(rows) > PAGE_SIZE,
 	}
 

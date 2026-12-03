@@ -33,7 +33,10 @@
     <div v-if="selected && !error && !restricted" class="space-y-2 border-b border-outline-gray-2 px-4 py-2">
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-gray-7">
         <span>{{ __(selected.handling_status) }}</span>
-        <span>{{ selected.assigned_to || __('Unassigned') }}</span>
+        <span>{{ __('Handled by {0}', [selected.assigned_to || __('Unassigned')]) }}</span>
+        <span v-if="selected.last_message_sent_at">
+          {{ __('Last message') }} · <time :datetime="selected.last_message_sent_at">{{ formatDate(selected.last_message_sent_at) }}</time>
+        </span>
       </div>
       <ZaloConversationActions :conversation="selected" @changed="retry" />
     </div>
@@ -72,6 +75,7 @@ import ZaloConversationThread from './ZaloConversationThread.vue'
 import ZaloConversationActions from './ZaloConversationActions.vue'
 import { isZaloAccessError, selectZaloRecordConversation } from '@/utils/zaloInbox'
 import { useZaloRealtime } from '@/composables/useZaloRealtime'
+import { formatDate } from '@/utils'
 
 const props = defineProps({
   referenceDoctype: { type: String, required: true },

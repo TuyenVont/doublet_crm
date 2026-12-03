@@ -309,6 +309,51 @@ class TestZaloInbox(FrappeTestCase):
                 with self.assertRaises(frappe.PermissionError):
                     get_record_messages(reference_doctype, reference_name, other["conversation"])
 
+        second_deal = frappe.get_doc({
+            "doctype": "DoubleT Deal",
+            "deal_title": f"Other Deal {unique}",
+            "deal_type": "PERSONAL",
+            "contact": contact.name,
+            "stage": stage.name,
+            "source_lead": lead,
+        }).insert()
+        self.assertEqual(list_record_conversations("DoubleT Deal", second_deal.name)["conversations"], [])
+        with self.assertRaises(frappe.PermissionError):
+            get_record_messages("DoubleT Deal", second_deal.name, inbound["conversation"])
+        self.assertEqual(
+            get_record_messages("DoubleT Contact", contact.name, inbound["conversation"]),
+            get_messages(inbound["conversation"]),
+        )
+
+        has_permission = frappe.has_permission
+
+        def deny_converted_deal(doctype, *args, **kwargs):
+            if doctype == "DoubleT Deal" and kwargs.get("doc") == deal.name:
+                return False
+            return has_permission(doctype, *args, **kwargs)
+
+        with patch.object(frappe, "has_permission", side_effect=deny_converted_deal):
+            self.assertTrue(frappe.has_permission("DoubleT Deal", "read", doc=second_deal.name))
+            self.assertIsNone(get_customer_details(inbound["conversation"])["deal"])
+
+        frappe.db.set_value(LEAD, lead, "converted_deal", "")
+        self.assertIsNone(get_customer_details(inbound["conversation"])["deal"])
+        for candidate in (deal, second_deal):
+            self.assertEqual(list_record_conversations(candidate.doctype, candidate.name)["conversations"], [])
+            with self.assertRaises(frappe.PermissionError):
+                get_record_messages(candidate.doctype, candidate.name, inbound["conversation"])
+            with self.assertRaises(frappe.PermissionError):
+                save_record_mock_reply(candidate.doctype, candidate.name, inbound["conversation"], "Out of scope")
+
+        frappe.db.set_value("DoubleT Deal", second_deal.name, "source_lead", "")
+        self.assertEqual(get_customer_details(inbound["conversation"])["deal"]["name"], deal.name)
+        self.assertEqual(
+            get_record_messages(deal.doctype, deal.name, inbound["conversation"]),
+            get_messages(inbound["conversation"]),
+        )
+        with patch.object(frappe, "has_permission", side_effect=deny_converted_deal):
+            self.assertIsNone(get_customer_details(inbound["conversation"])["deal"])
+
         reply = save_record_mock_reply("DoubleT Contact", contact.name, inbound["conversation"], "Record reply")
         self.assertEqual(reply["direction"], "outbound")
         self.assertEqual(
