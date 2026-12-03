@@ -47,6 +47,9 @@ Inbound/outbound event → link customer → assign/handle → resolve; derived 
 
 ### Customer context AS-IS
 
+- 02/12 · B04 ACCEPTED trên QA :18085, main 7b02203 + scoped diff. Calls 7/7, AI Note 4/4, manual nhãn/WAV/Note 3/3 và callback/role đã xác nhận. [Evidence nghiệm thu B04](../../reviews/B04_REVIEW.md).
+
+- Trong diff B04 đã duyệt, Calls và Call Logs dùng nhãn `Linked record type` ở selector Lead/Contact. [Review B04](../../reviews/B04_REVIEW.md).
 - `reference_doctype`/`reference_name` chỉ nhận `DoubleT Lead` hoặc `DoubleT Contact`; auto-match phone cũng chỉ quét hai loại này.
 - Loại khách hàng Personal/Company không phải field của Call Log. Người tham gia thực tế chỉ được biểu diễn bằng direction, `from_number`/`to_number`, agent và optional Lead/Contact link.
 - Company có thể được suy ra từ Contact để hiển thị, nhưng chưa phải persisted call context; Deal không được liên kết trực tiếp. Mở rộng loại hồ sơ là quyết định TO-BE, không phải implementation.
