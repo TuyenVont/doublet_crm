@@ -951,3 +951,19 @@ def get_call_logs_page(page=1, page_size=25, search=None, status=None, call_type
         )
 
     return {"rows": rows, "total": total, "page": page, "page_size": page_size}
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def contact_owner_query(doctype, txt, searchfield, start, page_len, filters=None, **kwargs):
+    """CRM ownership lookup uses assignable CRM users, not generic User read scope."""
+    _require_crm_user()
+    if frappe.session.user != "Administrator" and not set(frappe.get_roles()) & {"System Manager", "Sales Manager"}:
+        frappe.throw(_("Only a CRM manager can assign a Primary Owner."), frappe.PermissionError)
+    frappe.has_permission("DoubleT Contact", "write", throw=True)
+    query = str(txt or "").strip().casefold()
+    users = [user for user in _user_profiles(_assignable_user_names())
+             if user.name not in {"Administrator", "Guest"}
+             and (not query or query in user.name.casefold() or query in (user.full_name or "").casefold())]
+    offset, size = max(0, cint(start)), min(50, max(1, cint(page_len)))
+    return [[user.name, user.full_name or user.name] for user in users[offset:offset + size]]

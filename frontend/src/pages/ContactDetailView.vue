@@ -90,6 +90,11 @@
             :conversation-name="String(route.query.conversation || '')"
           />
 
+          <ContactOrders
+            v-else-if="activeTabName === 'Orders'"
+            :contact="contactId"
+          />
+
           <Activities
             v-else
             ref="activities"
@@ -160,6 +165,7 @@ import Resizer from '@/components/Resizer.vue'
 import AssignTo from '@/components/AssignTo.vue'
 import DoubleTContactDataPanel from '@/components/Contact/DoubleTContactDataPanel.vue'
 import DoubleTContactInfoPanel from '@/components/Contact/DoubleTContactInfoPanel.vue'
+import ContactOrders from '@/components/Contact/ContactOrders.vue'
 import RecordLoadError from '@/components/RecordLoadError.vue'
 
 import ActivityIcon from '@/components/Icons/ActivityIcon.vue'
@@ -208,6 +214,7 @@ const tabs = computed(() => [
   { name: 'Comments', label: __('Comments'), icon: CommentIcon },
   { name: 'Data', label: __('Data'), icon: DetailsIcon },
   { name: 'Calls', label: __('Calls'), icon: PhoneIcon },
+  { name: 'Orders', label: __('Orders'), icon: DetailsIcon },
   { name: 'Zalo OA', label: __('Zalo OA'), icon: WhatsAppIcon },
   { name: 'Tasks', label: __('Tasks'), icon: TaskIcon },
   { name: 'Notes', label: __('Notes'), icon: NoteIcon },

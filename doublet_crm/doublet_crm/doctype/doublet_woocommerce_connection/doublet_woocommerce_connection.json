@@ -1,0 +1,168 @@
+{
+  "doctype": "DocType",
+  "name": "DoubleT WooCommerce Connection",
+  "module": "DoubleT CRM",
+  "autoname": "field:connection_key",
+  "engine": "InnoDB",
+  "track_changes": 1,
+  "allow_rename": 0,
+  "field_order": [
+    "connection_name",
+    "connection_key",
+    "store_url",
+    "rest_base_url",
+    "rest_consumer_key",
+    "rest_consumer_secret",
+    "catalog_default_category",
+    "delivery_base_url",
+    "enabled",
+    "default_owner",
+    "execution_user",
+    "webhook_secret",
+    "last_delivery_at",
+    "last_delivery_status",
+    "last_delivery_error",
+    "webhook_verified_at",
+    "rest_probe_at",
+    "rest_probe_status",
+    "rest_probe_error"
+  ],
+  "fields": [
+    {
+      "fieldname": "connection_name",
+      "fieldtype": "Data",
+      "label": "Connection Name",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "connection_key",
+      "fieldtype": "Data",
+      "label": "Connection Key",
+      "reqd": 1,
+      "unique": 1,
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "store_url",
+      "fieldtype": "Data",
+      "label": "Store URL",
+      "reqd": 1,
+      "unique": 1,
+      "length": 500,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "delivery_base_url",
+      "fieldtype": "Data",
+      "label": "Delivery Base URL",
+      "length": 500,
+      "description": "Optional origin reachable by WooCommerce; defaults to the canonical site URL."
+    },
+    {
+      "fieldname": "rest_base_url",
+      "fieldtype": "Data",
+      "label": "REST Transport Base URL",
+      "length": 500,
+      "description": "Optional WooCommerce transport origin; defaults to Store URL. HTTPS is required outside approved QA sites."
+    },
+    {
+      "fieldname": "rest_consumer_key",
+      "fieldtype": "Password",
+      "label": "REST Consumer Key",
+      "hidden": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "rest_consumer_secret",
+      "fieldtype": "Password",
+      "label": "REST Consumer Secret",
+      "hidden": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "catalog_default_category",
+      "fieldtype": "Link",
+      "label": "Catalog Default Category",
+      "options": "DoubleT Product Category"
+    },
+    {
+      "fieldname": "enabled",
+      "fieldtype": "Check",
+      "label": "Enabled",
+      "default": "0",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "default_owner",
+      "fieldtype": "Link",
+      "label": "Default CRM Owner",
+      "options": "User"
+    },
+    {
+      "fieldname": "execution_user",
+      "fieldtype": "Link",
+      "label": "Integration Execution User",
+      "options": "User"
+    },
+    {
+      "fieldname": "webhook_secret",
+      "fieldtype": "Password",
+      "label": "Webhook Secret",
+      "hidden": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "last_delivery_at",
+      "fieldtype": "Datetime",
+      "label": "Last Delivery At",
+      "read_only": 1
+    },
+    {
+      "fieldname": "last_delivery_status",
+      "fieldtype": "Select",
+      "label": "Last Delivery Status",
+      "options": "\nSuccess\nFailed",
+      "read_only": 1
+    },
+    {
+      "fieldname": "last_delivery_error",
+      "fieldtype": "Small Text",
+      "label": "Last Delivery Error",
+      "read_only": 1
+    },
+    {
+      "fieldname": "webhook_verified_at",
+      "fieldtype": "Datetime",
+      "label": "Webhook Verified At",
+      "read_only": 1
+    },
+    {
+      "fieldname": "rest_probe_at",
+      "fieldtype": "Datetime",
+      "label": "REST Probe At",
+      "read_only": 1
+    },
+    {
+      "fieldname": "rest_probe_status",
+      "fieldtype": "Data",
+      "label": "REST Probe Status",
+      "read_only": 1
+    },
+    {
+      "fieldname": "rest_probe_error",
+      "fieldtype": "Small Text",
+      "label": "REST Probe Error",
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "create": 1,
+      "write": 1
+    }
+  ]
+}

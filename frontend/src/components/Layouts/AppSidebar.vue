@@ -134,6 +134,7 @@ function toggleCollapse() {
 
 const canReadOrders = ref(true)
 const canReadAppointments = ref(true)
+const canManageIntegrations = ref(false)
 onMounted(() => {
   call('frappe.client.has_permission', { doctype: 'DoubleT Order', docname: '', perm_type: 'read' })
     .then((res) => { canReadOrders.value = Boolean(res?.has_permission) })
@@ -141,6 +142,9 @@ onMounted(() => {
   call('frappe.client.has_permission', { doctype: 'DoubleT Appointment', docname: '', perm_type: 'read' })
     .then((res) => { canReadAppointments.value = Boolean(res?.has_permission) })
     .catch(() => { canReadAppointments.value = false })
+  call('frappe.client.has_permission', { doctype: 'DoubleT WooCommerce Connection', docname: '', perm_type: 'read' })
+    .then((res) => { canManageIntegrations.value = Boolean(res?.has_permission) })
+    .catch(() => { canManageIntegrations.value = false })
 })
 
 const links = computed(() => [
@@ -158,6 +162,7 @@ const links = computed(() => [
   ...(canReadAppointments.value ? [{ label: 'Appointments', icon: 'calendar', to: 'Appointments' }] : []),
   { label: 'Notes', icon: NoteIcon, to: 'Notes' },
   { label: 'Tasks', icon: TaskIcon, to: 'Tasks' },
+  ...(canManageIntegrations.value ? [{ label: 'Integrations', icon: 'plug', to: 'Integrations' }] : []),
 ])
 
 const contactCenterLinks = [

@@ -28,7 +28,7 @@ Không tự đặt mã. B04b không xuất hiện trong bảng kế hoạch hi�
 | B10 | Tuyền | 08/12 | B18+B02b ổn; còn quota. | [Sales Target & Audit Log](B10_SALES_TARGET_AUDIT_LOG.md) | BLOCKED_SPEC |
 | B11 | Tuyền | 08/12 | B01+B03 ổn; policy merge đã chốt. | [Duplicate Merge & Team Scope](B11_DUPLICATE_MERGE_TEAM_SCOPE.md) | BLOCKED_SPEC |
 | B19 | Thư | 08/12 | B05b + OA test được phép. | [Zalo OA LIVE](B19_ZALO_OA_LIVE.md) | WAIT_DEPENDENCY |
-| B12 | Tuyền | 09/12 | B01+B02 + WooCommerce test được phép. | [WooCommerce Customer & Order](B12_WOOCOMMERCE_CUSTOMER_ORDER.md) | BLOCKED_SPEC |
+| B12 | Tuyền | 09/12 | B01+B02 + WooCommerce test được phép. | [WooCommerce Customer & Order](B12_WOOCOMMERCE_CUSTOMER_ORDER.md) | RESUME / VERIFY |
 | B20 | Thư | 09/12 | B04 + tổng đài test được phép. | [LIVE Telephony](B20_LIVE_TELEPHONY.md) | WAIT_DEPENDENCY |
 | B13 | Tuyền | 09/12 | B18 + Chat ổn; AI test key được phép. | [AI Reporting & Deal/Chat Assistance](B13_AI_REPORTING_DEAL_CHAT_ASSISTANCE.md) | WAIT_DEPENDENCY |
 | B14 | Tuyền | 10/12 | B18 đạt; phối hợp reports. | [Period comparison & report digest](B14_PERIOD_COMPARISON_REPORT_DIGEST.md) | BLOCKED_SPEC |

@@ -28,6 +28,8 @@ const ZaloInbox = () => import('@/pages/ZaloInbox.vue')
 import CallLogs from '@/pages/CallLogs.vue'
 const ContactCenterCalls = () => import('@/pages/ContactCenterCalls.vue')
 const CallLogDetails = () => import('@/components/Calls/CallLogDetails.vue')
+const WooCommerceSettings = () => import('@/pages/WooCommerceSettings.vue')
+const IntegrationsHub = () => import('@/pages/IntegrationsHub.vue')
 import NotesView from './pages/Notes.vue'
 import TasksView from './pages/Tasks.vue'
 const routes = [
@@ -206,6 +208,16 @@ const routes = [
       title: 'Call Logs',
       description: 'DoubleT CRM Call Logs Management',
     },
+  },
+  {
+    path: '/settings/integrations',
+    name: 'Integrations',
+    component: IntegrationsHub,
+  },
+  {
+    path: '/settings/integrations/woocommerce',
+    name: 'WooCommerceSettings',
+    component: WooCommerceSettings,
   },
 ]
 

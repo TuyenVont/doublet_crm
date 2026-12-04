@@ -164,6 +164,7 @@
             <Link
               :value="form.contact_owner"
               doctype="User"
+              query="doublet_crm.api.contact_owner_query"
               :disabled="!canWrite"
               :hide-me="true"
               :placeholder="__('Select Primary Owner')"

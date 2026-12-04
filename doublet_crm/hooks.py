@@ -12,7 +12,7 @@ fixtures = [
         {
                 "doctype": "Role",
                 "filters": [
-                        ["name", "in", ["Call Log Viewer", "Call Log API"]],
+                        ["name", "in", ["Call Log Viewer", "Call Log API", "WooCommerce Integration"]],
                 ],
         },
 ]
@@ -226,6 +226,7 @@ scheduler_events = {
 	"cron": {
 		"* * * * *": ["doublet_crm.reminders.send_due_reminders"],
 	},
+	"daily": ["doublet_crm.woocommerce.purge_expired_retry_payloads"],
 # 	"all": [
 # 		"doublet_crm.tasks.all"
 # 	],

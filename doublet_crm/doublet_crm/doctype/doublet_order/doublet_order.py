@@ -17,6 +17,12 @@ from doublet_crm.doublet_crm.doctype.doublet_quotation.doublet_quotation import 
 
 CUSTOMER_FIELDS = ("customer_type", "contact", "company", "deal")
 LOCKED_FIELDS = (*CUSTOMER_FIELDS, "quotation", "currency", "order_date", "notes")
+WOO_PROVENANCE_FIELDS = (
+    "order_source", "woocommerce_connection", "external_order_id",
+    "billing_name", "billing_email", "billing_phone", "billing_address",
+    "shipping_name", "shipping_phone", "shipping_address",
+    "payment_method_code", "payment_method_title",
+)
 TRANSITIONS = {
     "Draft": {"Draft", "Confirmed", "Cancelled"},
     "Confirmed": {"Confirmed", "Completed", "Cancelled"},
@@ -28,8 +34,10 @@ TRANSITIONS = {
 class DoubleTOrder(Document):
     def validate(self):
         self.quotation = self.quotation or None
+        self.order_source = self.get("order_source") or "Manual"
         previous = self.get_doc_before_save()
         self.validate_lifecycle(previous)
+        self.validate_source_snapshot(previous)
         # Reuse the existing Contact/Company/Deal permission and consistency rules.
         DoubleTQuotation.validate_customer(self)
         if not self.order_date:
@@ -46,6 +54,53 @@ class DoubleTOrder(Document):
                 row.subtotal = old.subtotal
             return
         self.calculate_items(previous, quotation)
+
+    def validate_source_snapshot(self, previous):
+        if self.order_source not in {"Manual", "WooCommerce"}:
+            frappe.throw(_("Order Source must be Manual or WooCommerce."))
+        if self.order_source == "WooCommerce":
+            if not previous and frappe.session.user != "Administrator" and not self.flags.allow_woocommerce_write:
+                frappe.throw(_("WooCommerce Orders can only be created by verified webhook processing."), frappe.PermissionError)
+            if not self.get("woocommerce_connection") or not self.get("external_order_id"):
+                frappe.throw(_("WooCommerce Orders require connection provenance and an external Order ID."))
+        elif self.get("woocommerce_connection") or self.get("external_order_id"):
+            frappe.throw(_("Manual Orders cannot declare WooCommerce provenance."))
+        if not previous:
+            return
+        provenance_changed = any(self.has_value_changed(field) for field in WOO_PROVENANCE_FIELDS)
+        if provenance_changed and self.flags.allow_woocommerce_reconcile:
+            self.validate_woocommerce_reconcile(previous)
+        elif provenance_changed:
+            frappe.throw(_("Order source and customer snapshot cannot be changed after creation."))
+        if (
+            self.has_value_changed("source_order_status")
+            or self.has_value_changed("source_order_updated_at")
+        ) and not self.flags.allow_source_status_update:
+            frappe.throw(_("Source Order Status can only be updated by the verified integration."))
+
+    def validate_woocommerce_reconcile(self, previous):
+        if previous.order_source != "Manual" or self.order_source != "WooCommerce":
+            frappe.throw(_("Only a legacy Manual Order can receive WooCommerce provenance."))
+        if previous.get("woocommerce_connection") or previous.get("external_order_id"):
+            frappe.throw(_("Legacy WooCommerce provenance is already assigned."))
+        for field in WOO_PROVENANCE_FIELDS:
+            if field in {"order_source", "woocommerce_connection", "external_order_id"}:
+                continue
+            old_value = previous.get(field)
+            if old_value not in (None, "") and self.get(field) != old_value:
+                frappe.throw(_("Existing Order snapshot metadata cannot be overwritten."))
+        mapping = frappe.db.get_value(
+            "DoubleT WooCommerce Order",
+            {
+                "connection": self.woocommerce_connection,
+                "external_order_id": self.external_order_id,
+                "order": self.name,
+            },
+            ["contact"],
+            as_dict=True,
+        )
+        if not mapping or mapping.contact != self.contact:
+            frappe.throw(_("A matching WooCommerce Order mapping is required for legacy reconciliation."))
 
     def validate_lifecycle(self, previous):
         if not previous:
@@ -210,7 +265,7 @@ def create_order_from_quotation(quotation):
 
 
 @frappe.whitelist()
-def list_orders(search=None, status=None, limit_start=0, limit_page_length=20):
+def list_orders(search=None, status=None, source=None, limit_start=0, limit_page_length=20):
     """Permission-scoped Order search across number, Customer and Deal labels."""
     frappe.has_permission("DoubleT Order", "read", throw=True)
     filters = []
@@ -233,8 +288,28 @@ def list_orders(search=None, status=None, limit_start=0, limit_page_length=20):
         filters.append(["name", "in", names])
     if status:
         filters.append(["status", "=", status])
+    if source:
+        filters.append(["order_source", "=", source])
     return frappe.get_list(
-        "DoubleT Order", fields=["name", "contact", "company", "deal", "quotation", "order_date", "status", "total"],
+        "DoubleT Order", fields=["name", "contact", "company", "deal", "quotation", "order_date", "status", "total", "order_source", "external_order_id", "source_order_status"],
         filters=filters, order_by="modified desc", limit_start=max(0, cint(limit_start)),
+        limit_page_length=min(100, max(1, cint(limit_page_length) or 20)),
+    )
+
+
+@frappe.whitelist()
+def list_contact_orders(contact, limit_start=0, limit_page_length=20):
+    """Return only Orders readable by the caller and linked to one readable Contact."""
+    readable_doc("DoubleT Contact", contact)
+    frappe.has_permission("DoubleT Order", "read", throw=True)
+    return frappe.get_list(
+        "DoubleT Order",
+        filters={"contact": contact},
+        fields=[
+            "name", "order_date", "status", "total", "order_source",
+            "external_order_id", "source_order_status",
+        ],
+        order_by="order_date desc, modified desc",
+        limit_start=max(0, cint(limit_start)),
         limit_page_length=min(100, max(1, cint(limit_page_length) or 20)),
     )

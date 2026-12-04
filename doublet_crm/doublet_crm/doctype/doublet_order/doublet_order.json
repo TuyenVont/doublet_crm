@@ -15,6 +15,20 @@
     "quotation",
     "currency",
     "status",
+    "order_source",
+    "woocommerce_connection",
+    "external_order_id",
+    "source_order_status",
+    "source_order_updated_at",
+    "billing_name",
+    "billing_email",
+    "billing_phone",
+    "billing_address",
+    "shipping_name",
+    "shipping_phone",
+    "shipping_address",
+    "payment_method_code",
+    "payment_method_title",
     "items",
     "subtotal",
     "total_discount",
@@ -88,6 +102,49 @@
       "reqd": 1,
       "in_list_view": 1
     },
+    {
+      "fieldname": "order_source",
+      "fieldtype": "Select",
+      "label": "Order Source",
+      "options": "Manual\nWooCommerce",
+      "default": "Manual",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "woocommerce_connection",
+      "fieldtype": "Link",
+      "label": "WooCommerce Connection",
+      "options": "DoubleT WooCommerce Connection",
+      "read_only": 1
+    },
+    {
+      "fieldname": "external_order_id",
+      "fieldtype": "Data",
+      "label": "WooCommerce Order ID",
+      "read_only": 1
+    },
+    {
+      "fieldname": "source_order_status",
+      "fieldtype": "Data",
+      "label": "Source Order Status",
+      "read_only": 1
+    },
+    {
+      "fieldname": "source_order_updated_at",
+      "fieldtype": "Datetime",
+      "label": "Source Status Updated At",
+      "read_only": 1
+    },
+    {"fieldname": "billing_name", "fieldtype": "Data", "label": "Billing Name", "read_only": 1},
+    {"fieldname": "billing_email", "fieldtype": "Data", "label": "Billing Email", "options": "Email", "read_only": 1},
+    {"fieldname": "billing_phone", "fieldtype": "Data", "label": "Billing Phone", "read_only": 1},
+    {"fieldname": "billing_address", "fieldtype": "Small Text", "label": "Billing Address", "read_only": 1},
+    {"fieldname": "shipping_name", "fieldtype": "Data", "label": "Shipping Name", "read_only": 1},
+    {"fieldname": "shipping_phone", "fieldtype": "Data", "label": "Shipping Phone", "read_only": 1},
+    {"fieldname": "shipping_address", "fieldtype": "Small Text", "label": "Shipping Address", "read_only": 1},
+    {"fieldname": "payment_method_code", "fieldtype": "Data", "label": "Payment Method Code", "read_only": 1},
+    {"fieldname": "payment_method_title", "fieldtype": "Data", "label": "Payment Method", "read_only": 1},
     {
       "fieldname": "items",
       "fieldtype": "Table",

@@ -1,0 +1,20 @@
+{
+  "doctype": "DocType",
+  "name": "DoubleT WooCommerce Product",
+  "module": "DoubleT CRM",
+  "autoname": "hash",
+  "engine": "InnoDB",
+  "field_order": ["connection", "external_product_id", "external_variation_id", "product", "source_type", "source_name", "source_sku", "last_synced_at"],
+  "fields": [
+    {"fieldname": "connection", "fieldtype": "Link", "label": "Connection", "options": "DoubleT WooCommerce Connection", "reqd": 1},
+    {"fieldname": "external_product_id", "fieldtype": "Data", "label": "WooCommerce Product ID", "reqd": 1},
+    {"fieldname": "external_variation_id", "fieldtype": "Data", "label": "WooCommerce Variation ID", "default": "0", "reqd": 1},
+    {"fieldname": "product", "fieldtype": "Link", "label": "CRM Product", "options": "DoubleT Product", "reqd": 1},
+    {"fieldname": "source_type", "fieldtype": "Select", "label": "Source Type", "options": "simple\nvariable\nvariation", "reqd": 1},
+    {"fieldname": "source_name", "fieldtype": "Data", "label": "Source Name"},
+    {"fieldname": "source_sku", "fieldtype": "Data", "label": "Source SKU"},
+    {"fieldname": "last_synced_at", "fieldtype": "Datetime", "label": "Last Synced At", "read_only": 1}
+  ],
+  "permissions": [{"role": "System Manager", "read": 1}],
+  "track_changes": 1
+}

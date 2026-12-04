@@ -10,5 +10,11 @@
     "role_name": "Call Log API",
     "desk_access": 0,
     "name": "Call Log API"
+  },
+  {
+    "doctype": "Role",
+    "role_name": "WooCommerce Integration",
+    "desk_access": 0,
+    "name": "WooCommerce Integration"
   }
 ]

@@ -27,6 +27,19 @@
             {{ __('Source Quotation') }}:
             <RouterLink class="text-ink-blue-2 hover:underline" :to="{ name: 'QuotationDetail', params: { quotationId: doc.quotation } }">{{ doc.quotation }}</RouterLink>
           </div>
+          <section v-if="!isNew && doc.order_source === 'WooCommerce'" class="space-y-3 rounded border p-4 text-sm">
+            <div class="flex flex-wrap items-center gap-2">
+              <strong>WooCommerce</strong>
+              <span class="rounded-full bg-surface-gray-2 px-2 py-0.5">#{{ doc.external_order_id }}</span>
+              <span class="rounded-full bg-surface-gray-2 px-2 py-0.5">{{ doc.source_order_status || __('Unknown source status') }}</span>
+              <span v-if="doc.source_order_updated_at" class="text-ink-gray-5">{{ doc.source_order_updated_at }}</span>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-3">
+              <div><strong class="block">{{ __('Billing') }}</strong><span>{{ doc.billing_name || '—' }}</span><span v-if="doc.billing_email" class="block">{{ doc.billing_email }}</span><span v-if="doc.billing_phone" class="block">{{ doc.billing_phone }}</span><span v-if="doc.billing_address" class="block whitespace-pre-wrap text-ink-gray-6">{{ doc.billing_address }}</span></div>
+              <div><strong class="block">{{ __('Shipping') }}</strong><span>{{ doc.shipping_name || '—' }}</span><span v-if="doc.shipping_phone" class="block">{{ doc.shipping_phone }}</span><span v-if="doc.shipping_address" class="block whitespace-pre-wrap text-ink-gray-6">{{ doc.shipping_address }}</span></div>
+              <div><strong class="block">{{ __('Payment') }}</strong><span>{{ doc.payment_method_title || doc.payment_method_code || '—' }}</span><span v-if="doc.payment_method_title && doc.payment_method_code" class="block text-ink-gray-5">{{ doc.payment_method_code }}</span></div>
+            </div>
+          </section>
           <div v-if="!editable" class="grid gap-4 rounded border p-4 text-sm sm:grid-cols-2">
             <div>{{ __('Customer Type') }}: {{ doc.customer_type }}</div>
             <div>{{ __('Order Date') }}: {{ doc.order_date }}</div>

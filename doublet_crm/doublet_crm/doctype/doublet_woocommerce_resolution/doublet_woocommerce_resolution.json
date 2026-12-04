@@ -1,0 +1,23 @@
+{
+  "doctype": "DocType",
+  "name": "DoubleT WooCommerce Resolution",
+  "module": "DoubleT CRM",
+  "autoname": "hash",
+  "engine": "InnoDB",
+  "field_order": ["log", "connection", "delivery_id", "external_customer_id", "action", "candidate_contact", "selected_contact", "reason", "decided_by", "decided_at", "result"],
+  "fields": [
+    {"fieldname": "log", "fieldtype": "Link", "label": "Delivery Log", "options": "DoubleT WooCommerce Log", "reqd": 1, "unique": 1},
+    {"fieldname": "connection", "fieldtype": "Link", "label": "Connection", "options": "DoubleT WooCommerce Connection", "reqd": 1},
+    {"fieldname": "delivery_id", "fieldtype": "Data", "label": "Delivery ID"},
+    {"fieldname": "external_customer_id", "fieldtype": "Data", "label": "WooCommerce Customer ID"},
+    {"fieldname": "action", "fieldtype": "Select", "label": "Action", "options": "Link Contact\nKeep Separate", "reqd": 1},
+    {"fieldname": "candidate_contact", "fieldtype": "Link", "label": "Candidate Contact", "options": "DoubleT Contact"},
+    {"fieldname": "selected_contact", "fieldtype": "Link", "label": "Selected Contact", "options": "DoubleT Contact"},
+    {"fieldname": "reason", "fieldtype": "Small Text", "label": "Reason", "reqd": 1},
+    {"fieldname": "decided_by", "fieldtype": "Link", "label": "Decided By", "options": "User", "read_only": 1},
+    {"fieldname": "decided_at", "fieldtype": "Datetime", "label": "Decided At", "read_only": 1},
+    {"fieldname": "result", "fieldtype": "Small Text", "label": "Result", "read_only": 1}
+  ],
+  "permissions": [{"role": "System Manager", "read": 1}],
+  "track_changes": 1
+}

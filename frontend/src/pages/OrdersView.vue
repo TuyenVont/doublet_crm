@@ -9,6 +9,9 @@
       <select v-model="status" class="rounded border px-2 py-1 text-sm" @change="load(true)">
         <option value="">{{ __('All statuses') }}</option><option v-for="s in statuses" :key="s">{{ s }}</option>
       </select>
+      <select v-model="source" class="rounded border px-2 py-1 text-sm" @change="load(true)">
+        <option value="">{{ __('All sources') }}</option><option value="Manual">{{ __('Manual') }}</option><option value="WooCommerce">WooCommerce</option>
+      </select>
       <Button :label="__('Search')" @click="load(true)" /><Button :label="__('Refresh')" :loading="loading" @click="load(true)" />
     </div>
     <div class="flex-1 overflow-auto p-5">
@@ -17,8 +20,8 @@
       <div v-else-if="!rows.length && !error" class="p-8 text-center text-ink-gray-5">{{ __('No orders found.') }}</div>
       <div v-else-if="rows.length" class="overflow-x-auto rounded border">
         <table class="w-full min-w-[760px] text-left text-sm">
-          <thead><tr><th class="p-3">{{ __('Order') }}</th><th>{{ __('Customer') }}</th><th>{{ __('Deal') }}</th><th>{{ __('Date') }}</th><th>{{ __('Status') }}</th><th class="p-3 text-right">{{ __('Total') }}</th></tr></thead>
-          <tbody><tr v-for="row in rows" :key="row.name" class="cursor-pointer border-t hover:bg-surface-gray-1" @click="router.push({ name: 'OrderDetail', params: { orderId: row.name } })"><td class="p-3"><button class="hover:underline">{{ row.name }}</button></td><td><RouterLink v-if="row.company || row.contact" class="hover:underline" :to="customerRoute(row)" @click.stop>{{ customerLabels[row.company || row.contact] || row.company || row.contact }}</RouterLink><span v-else>—</span></td><td><button v-if="dealLabels[row.deal]" class="hover:underline" @click.stop="openDeal(row.deal)">{{ dealLabels[row.deal] }}</button><span v-else>—</span></td><td>{{ row.order_date }}</td><td><span class="rounded-full px-2 py-0.5 text-xs font-medium" :class="statusClass(row.status)">{{ __(row.status) }}</span></td><td class="p-3 text-right">{{ money(row.total) }}</td></tr></tbody>
+          <thead><tr><th class="p-3">{{ __('Order') }}</th><th>{{ __('Customer') }}</th><th>{{ __('Source') }}</th><th>{{ __('Date') }}</th><th>{{ __('CRM Status') }}</th><th>{{ __('Source Status') }}</th><th class="p-3 text-right">{{ __('Total') }}</th></tr></thead>
+          <tbody><tr v-for="row in rows" :key="row.name" class="cursor-pointer border-t hover:bg-surface-gray-1" @click="router.push({ name: 'OrderDetail', params: { orderId: row.name } })"><td class="p-3"><button class="hover:underline">{{ row.name }}</button><div v-if="row.external_order_id" class="text-xs text-ink-gray-5">#{{ row.external_order_id }}</div></td><td><RouterLink v-if="row.company || row.contact" class="hover:underline" :to="customerRoute(row)" @click.stop>{{ customerLabels[row.company || row.contact] || row.company || row.contact }}</RouterLink><span v-else>—</span></td><td><span class="rounded-full bg-surface-gray-2 px-2 py-0.5 text-xs">{{ row.order_source || __('Manual') }}</span></td><td>{{ row.order_date }}</td><td><span class="rounded-full px-2 py-0.5 text-xs font-medium" :class="statusClass(row.status)">{{ __(row.status) }}</span></td><td>{{ row.source_order_status || '—' }}</td><td class="p-3 text-right">{{ money(row.total) }}</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -35,7 +38,7 @@ import { money, message } from '@/utils/quotation'
 
 const router = useRouter()
 const statuses = ['Draft', 'Confirmed', 'Completed', 'Cancelled']
-const search = ref(''), status = ref(''), rows = ref([]), error = ref('')
+const search = ref(''), status = ref(''), source = ref(''), rows = ref([]), error = ref('')
 const customerLabels = ref({})
 const dealLabels = ref({})
 const loading = ref(false), hasMore = ref(false), canCreate = ref(false)
@@ -67,7 +70,7 @@ async function load(reset) {
   error.value = ''
   if (reset) { rows.value = []; hasMore.value = false; dealLabels.value = {} }
   try {
-    const data = await call('doublet_crm.doublet_crm.doctype.doublet_order.doublet_order.list_orders', { search: search.value.trim(), status: status.value, limit_start: rows.value.length, limit_page_length: 20 })
+    const data = await call('doublet_crm.doublet_crm.doctype.doublet_order.doublet_order.list_orders', { search: search.value.trim(), status: status.value, source: source.value, limit_start: rows.value.length, limit_page_length: 20 })
     if (version !== requestVersion) return
     rows.value.push(...(data || [])); hasMore.value = data?.length === 20
     await Promise.allSettled([loadCustomerLabels(data || []), loadDealLabels(data || [])])
