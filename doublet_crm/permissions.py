@@ -116,6 +116,14 @@ def validate_crm_protected_fields(doc, method=None):
     elevated = user == "Administrator" or bool(roles & CRM_MANAGER_ROLES)
     previous = doc.get_doc_before_save()
 
+    if doc.doctype == "DoubleT Contact" and (not previous or doc.get(owner_field) != previous.get(owner_field)):
+        requested = doc.get(owner_field)
+        if requested:
+            enabled, user_type = frappe.db.get_value("User", requested, ["enabled", "user_type"]) or (0, None)
+            eligible_roles = CRM_MANAGER_ROLES | {"Sales User"}
+            if not enabled or user_type != "System User" or not set(frappe.get_roles(requested)) & eligible_roles:
+                frappe.throw("Primary Owner must be an active CRM System User.", frappe.ValidationError)
+
     if not previous:
         if not elevated:
             requested_owner = doc.get(owner_field)

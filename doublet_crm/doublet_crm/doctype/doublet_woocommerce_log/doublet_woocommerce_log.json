@@ -1,0 +1,31 @@
+{
+  "doctype": "DocType",
+  "name": "DoubleT WooCommerce Log",
+  "module": "DoubleT CRM",
+  "autoname": "hash",
+  "engine": "InnoDB",
+  "track_changes": 1,
+  "field_order": ["connection", "delivery_id", "topic", "payload_fingerprint", "first_received_at", "retry_deadline", "external_order_id", "status", "error_code", "error_message", "contact", "order", "retry_count", "last_attempt_at", "retry_expires_at", "retry_payload"],
+  "fields": [
+    {"fieldname": "connection", "fieldtype": "Link", "label": "Connection", "options": "DoubleT WooCommerce Connection", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "delivery_id", "fieldtype": "Data", "label": "Delivery ID", "in_list_view": 1},
+    {"fieldname": "topic", "fieldtype": "Data", "label": "Topic"},
+    {"fieldname": "payload_fingerprint", "fieldtype": "Data", "label": "Payload Fingerprint", "read_only": 1, "hidden": 1},
+    {"fieldname": "first_received_at", "fieldtype": "Datetime", "label": "First Received At", "read_only": 1},
+    {"fieldname": "retry_deadline", "fieldtype": "Datetime", "label": "Retry Deadline", "read_only": 1},
+    {"fieldname": "external_order_id", "fieldtype": "Data", "label": "External Order ID", "in_list_view": 1},
+    {"fieldname": "status", "fieldtype": "Select", "label": "Status", "options": "Success\nFailed\nNeeds Review", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "error_code", "fieldtype": "Data", "label": "Error Code"},
+    {"fieldname": "error_message", "fieldtype": "Small Text", "label": "Error Message"},
+    {"fieldname": "contact", "fieldtype": "Link", "label": "Contact", "options": "DoubleT Contact"},
+    {"fieldname": "order", "fieldtype": "Link", "label": "Order", "options": "DoubleT Order"},
+    {"fieldname": "retry_count", "fieldtype": "Int", "label": "Retry Count", "default": "0"},
+    {"fieldname": "last_attempt_at", "fieldtype": "Datetime", "label": "Last Attempt At"},
+    {"fieldname": "retry_expires_at", "fieldtype": "Datetime", "label": "Retry Payload Expires At"},
+    {"fieldname": "retry_payload", "fieldtype": "Password", "label": "Protected Retry Payload", "hidden": 1, "no_copy": 1}
+  ],
+  "permissions": [
+    {"role": "System Manager", "read": 1, "create": 1, "write": 1},
+    {"role": "WooCommerce Integration", "read": 1, "create": 1, "write": 1}
+  ]
+}

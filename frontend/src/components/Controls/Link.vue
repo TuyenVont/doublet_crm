@@ -78,6 +78,7 @@ const props = defineProps({
   filters: { type: [Array, Object, String], default: () => [] },
   modelValue: { type: String, default: '' },
   hideMe: { type: Boolean, default: false },
+  query: { type: String, default: '' },
 })
 
 const emit = defineEmits(['update:modelValue', 'change'])
@@ -131,11 +132,12 @@ watchDebounced(
 
 const options = createResource({
   url: 'frappe.desk.search.search_link',
-  cache: [props.doctype, text.value, props.hideMe, props.filters],
+  cache: [props.doctype, text.value, props.hideMe, props.filters, props.query],
   method: 'POST',
   params: {
     txt: text.value,
     doctype: props.doctype,
+    query: props.query || undefined,
     filters: props.filters,
   },
   transform: (data) => {
@@ -179,6 +181,7 @@ function reload(val, force = false) {
     params: {
       txt: val,
       doctype: props.doctype,
+      query: props.query || undefined,
       filters: props.filters,
     },
   })

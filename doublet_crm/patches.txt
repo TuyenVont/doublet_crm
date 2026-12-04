@@ -12,3 +12,4 @@ doublet_crm.patches.protect_call_case_history # archive private revisions
 doublet_crm.patches.archive_legacy_call_ai_notes
 doublet_crm.patches.recover_legacy_call_ai_notes
 doublet_crm.patches.backfill_conversation_identity_status
+doublet_crm.patches.setup_woocommerce_lead_source

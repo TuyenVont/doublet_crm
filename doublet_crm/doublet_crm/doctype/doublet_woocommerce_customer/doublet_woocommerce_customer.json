@@ -1,0 +1,18 @@
+{
+  "doctype": "DocType",
+  "name": "DoubleT WooCommerce Customer",
+  "module": "DoubleT CRM",
+  "autoname": "hash",
+  "engine": "InnoDB",
+  "field_order": ["connection", "external_customer_id", "contact", "normalized_email"],
+  "fields": [
+    {"fieldname": "connection", "fieldtype": "Link", "label": "Connection", "options": "DoubleT WooCommerce Connection", "reqd": 1},
+    {"fieldname": "external_customer_id", "fieldtype": "Data", "label": "WooCommerce Customer ID", "reqd": 1},
+    {"fieldname": "contact", "fieldtype": "Link", "label": "Contact", "options": "DoubleT Contact", "reqd": 1},
+    {"fieldname": "normalized_email", "fieldtype": "Data", "label": "Normalized Email", "read_only": 1}
+  ],
+  "permissions": [
+    {"role": "System Manager", "read": 1, "create": 1, "write": 1},
+    {"role": "WooCommerce Integration", "read": 1, "create": 1}
+  ]
+}
