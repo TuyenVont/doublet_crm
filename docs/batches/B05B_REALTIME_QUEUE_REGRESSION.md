@@ -3,8 +3,8 @@
 [Batch Registry](INDEX.md) · [Quy ước nguồn và thực thi](SOURCE_POLICY.md) · [Đối chiếu đặc tả](SPEC_GAPS.md)
 
 - **Owner:** Thư
-- **Mốc dự kiến:** 07/12 (dependency quan trọng hơn ngày)
-- **Nguồn kế hoạch:** [Master Checklist](https://docs.google.com/spreadsheets/d/1AUoShXeEPWlCWDEuDI5dPzPZUmnzmdzSPkT8NIzlVt4/edit), tab CHẠY THEO BATCH và KẾ HOẠCH 30.11–15.12, dòng 52.
+- **Mốc dự kiến:** 08/12; UI hồi quy 09/12 (dependency quan trọng hơn ngày)
+- **Nguồn mốc hiện hành:** [Registry](INDEX.md) theo tab KẾ HOẠCH 05–10.12; dòng 52 của CHẠY THEO BATCH/KẾ HOẠCH 30.11–15.12 là nguồn ID/lịch sử, không phải mốc hiện hành.
 - **Điều kiện đặc tả:** `WAIT_DEPENDENCY` (không phải trạng thái runtime).
 - **Dependency / điều kiện bắt đầu:** B05 merge; test sớm, phần queue sau B17.
 - **Baseline:** xác minh main/branch/checkpoint thực tế trước làm; không dùng SHA kiểm kê OPT-01 như baseline vĩnh viễn.
@@ -39,5 +39,7 @@ Reconnect/dedupe → quyền queue/transfer theo dependency → regression.
 Chờ dependency tương ứng; không làm lại B05 hoặc tự mở rộng queue policy.
 
 ## Verification & handoff
+
+Mốc 08–09/12: Thư kiểm reconnect/quyền, queue/status, transfer và UI chat ở viewport hẹp. Chỉ đánh PASS các ca có evidence hai phiên/role; phối hợp Tuyền nếu đụng lookup/dialog chung.
 
 Theo [SOURCE_POLICY](SOURCE_POLICY.md). Không browser automation; manual browser do người dùng thực hiện. Không tự commit/push/merge. Chỉ focused tests bị ảnh hưởng; build/migrate khi cần và QA được phép. Trạng thái nghiệm thu chỉ thay đổi khi có evidence thực tế.

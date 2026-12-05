@@ -3,8 +3,8 @@
 [Batch Registry](INDEX.md) · [Quy ước nguồn và thực thi](SOURCE_POLICY.md) · [Đối chiếu đặc tả](SPEC_GAPS.md)
 
 - **Owner:** Thư
-- **Mốc dự kiến:** 08/12 (dependency quan trọng hơn ngày)
-- **Nguồn kế hoạch:** [Master Checklist](https://docs.google.com/spreadsheets/d/1AUoShXeEPWlCWDEuDI5dPzPZUmnzmdzSPkT8NIzlVt4/edit), tab CHẠY THEO BATCH và KẾ HOẠCH 30.11–15.12, dòng 53.
+- **Mốc dự kiến:** 05/12 kiểm điều kiện; 08/12 LIVE có điều kiện (dependency quan trọng hơn ngày)
+- **Nguồn mốc hiện hành:** [Registry](INDEX.md) theo tab KẾ HOẠCH 05–10.12; dòng 53 của CHẠY THEO BATCH/KẾ HOẠCH 30.11–15.12 là nguồn ID/lịch sử, không phải mốc hiện hành.
 - **Điều kiện đặc tả:** `WAIT_DEPENDENCY` (không phải trạng thái runtime).
 - **Dependency / điều kiện bắt đầu:** B05b + OA test được phép.
 - **Baseline:** xác minh main/branch/checkpoint thực tế trước làm; không dùng SHA kiểm kê OPT-01 như baseline vĩnh viễn.
@@ -40,5 +40,7 @@ Provider contract/auth → inbound → outbound delivery/token refresh → dedup
 Chờ LIVE credentials/approval và provider contract; R2-03 chỉ auto Lead, không đại diện toàn bộ LIVE.
 
 ## Verification & handoff
+
+Mốc 08/12 có điều kiện: chỉ thử OA LIVE khi B05b scope cần thiết đạt, có OA/tài khoản và môi trường được phép. Thiếu điều kiện thì BLOCKED; giữ evidence MOCK riêng, không nâng LIVE.
 
 Theo [SOURCE_POLICY](SOURCE_POLICY.md). Không browser automation; manual browser do người dùng thực hiện. Không tự commit/push/merge. Chỉ focused tests bị ảnh hưởng; build/migrate khi cần và QA được phép. Trạng thái nghiệm thu chỉ thay đổi khi có evidence thực tế.

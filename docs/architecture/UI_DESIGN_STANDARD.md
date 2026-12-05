@@ -70,6 +70,7 @@ Form nhỏ, ít bước nên dùng Dialog nếu pattern của module đã đư�
 | FORM-02 | Form cùng nghiệp vụ dùng cùng field definitions, default, validation và submit. Prefill từ hồ sơ nguồn chính xác; field khóa phải đọc được và có giải thích nếu cần. |
 | FORM-03 | Lỗi xuất hiện sát trường hoặc vùng liên quan; giữ dữ liệu đã nhập khi save fail; focus tới lỗi đầu tiên. Không để success toast nếu API thất bại. |
 | FORM-04 | Ngày dùng định dạng hiển thị thống nhất của app/locale (QA hiện dùng dd/mm/yyyy), payload theo API. Số lượng/giá/chiết khấu chấp nhận nhập hợp lệ, không để số 0 đầu gây khó sửa; backend tính tổng. |
+| FORM-05 | Guided Deal/Quotation/Order trình bày thứ tự loại khách → khách/đại diện → Deal nếu phù hợp → sản phẩm/giá → kiểm tra/lưu. Trường phụ thuộc có hướng dẫn và validation theo context; đổi Company/Deal không âm thầm ghi đè Contact, nguồn hoặc snapshot. |
 | LOOK-01 | **Một ô search cho một lựa chọn.** Combobox đã cho gõ tìm kiếm thì không thêm search thứ hai trong popup; nếu trigger chỉ để mở, popup có một search là đủ. |
 | LOOK-02 | Dropdown lookup/search rộng theo field; khi field hẹp và nội dung cần rộng hơn, trong modal có thể mở tới khoảng **80% chiều rộng nội dung modal** (tỷ lệ 8:10), giới hạn theo viewport. Search bên trong dùng 100% chiều rộng popup. Không ép rộng 80% cho select đơn giản như Status. |
 | LOOK-03 | Hiển thị tên nghiệp vụ chính, metadata phụ có ích để phân biệt. Không hiển thị hash/internal ID dưới tên Company/Contact/Lead mặc định; chỉ dùng ID nếu cần phân biệt và không có thông tin tốt hơn, hoặc vùng kỹ thuật/copy ID được phép. Mã báo giá/đơn/SKU có ý nghĩa nghiệp vụ vẫn hiển thị. |
@@ -77,6 +78,7 @@ Form nhỏ, ít bước nên dùng Dialog nếu pattern của module đã đư�
 | LOOK-05 | Lookup có loading, empty, error + Retry, selected state, keyboard navigation. Search server-side khi dữ liệu lớn; debounce khoảng 250–350ms, bỏ response cũ, không giới hạn âm thầm vào trang đầu. |
 | LOOK-06 | Chỉ trả hồ sơ được phép đọc. Company nhiều Contact: hiển thị đúng danh sách thuộc Company, không tự chọn ngẫu nhiên; một Contact hợp lệ: prefill theo spec. Khi đổi Company, xóa Contact không còn hợp lệ. |
 | LOOK-07 | Nếu dữ liệu tham chiếu chưa có, hiển thị empty state và Create/Manage liên quan khi có quyền; ưu tiên tạo ngay hoặc quay lại giữ draft. Không ép tạo Category giả để vượt validation; việc Category optional cần nghiệp vụ duyệt. |
+| LOOK-08 | Với tập lớn, server search và pagination 20–30 mục/trang; Load more phải hiển thị được trang 2/3 qua component thật, không bị maxOptions/slice cắt. Giữ selection khi tải thêm; đổi query/context hủy hoặc bỏ response cũ; cursor/next_start theo offset backend, không theo số mục sau lọc. Backend kiểm quyền ở mỗi trang. |
 
 **Ví dụ:** chọn `Hòa Ký Comp` hiển thị tên, không cần `mskv2bqb8v` dưới tên; chọn `Tư vấn KH` hiển thị tên trước, `PRD-00003` sau. ID vẫn giữ nguyên trong model, API, route và liên kết database.
 

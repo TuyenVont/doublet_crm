@@ -35,6 +35,8 @@ Với Zalo MOCK, Conversation dùng identity `source + oa_id + external_user_id`
 
 Execution log đa kênh, signed webhook, retry/DLQ và monitoring vẫn là target của platform n8n/Webhook, không được suy ra từ Conversation Event.
 
+**R3-01/R3-05 target/gate 05/12:** [B21](../../batches/B21_N8N_TELEGRAM_WEBHOOK_MONITORING.md)/Thư sở hữu n8n/Telegram, B08b/Tuyền sở hữu CRM scoring/Task và tích hợp API CRM; checkpoint R3-04 AI trong B21 đã duyệt. Workflow scoring/Task/Telegram cần signed event, scoped API, idempotency, log/retry/loop guard theo [WF-10](../../workflows/WF_10_N8N_AUTOMATION.md). Event schema/version, endpoint/credential QA, retention và file/API list còn chờ xác minh; không suy ra LIVE từ Zalo MOCK hoặc checklist #29–30.
+
 ## Workflow và State Transitions
 
 Authenticate/verify → deduplicate → map identity → upsert/action → log/retry/DLQ.

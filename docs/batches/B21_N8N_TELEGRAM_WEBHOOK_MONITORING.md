@@ -3,15 +3,15 @@
 [Batch Registry](INDEX.md) · [Quy ước nguồn và thực thi](SOURCE_POLICY.md) · [Đối chiếu đặc tả](SPEC_GAPS.md)
 
 - **Owner:** Thư
-- **Mốc dự kiến:** 10/12 (dependency quan trọng hơn ngày)
-- **Nguồn kế hoạch:** [Master Checklist](https://docs.google.com/spreadsheets/d/1AUoShXeEPWlCWDEuDI5dPzPZUmnzmdzSPkT8NIzlVt4/edit), tab CHẠY THEO BATCH và KẾ HOẠCH 30.11–15.12, dòng 55.
+- **Mốc dự kiến:** 07–08/12; 10/12 retest (dependency quan trọng hơn ngày)
+- **Nguồn mốc hiện hành:** [Registry](INDEX.md) theo tab KẾ HOẠCH 05–10.12, owner approval 05/12; dòng 55 của CHẠY THEO BATCH/KẾ HOẠCH 30.11–15.12 là nguồn ID/lịch sử.
 - **Điều kiện đặc tả:** `WAIT_DEPENDENCY` (không phải trạng thái runtime).
-- **Dependency / điều kiện bắt đầu:** B01 + n8n/Telegram test được phép.
+- **Dependency / điều kiện bắt đầu:** B01 liên quan; checkpoint n8n/Telegram và R3-04 AI trong B21 đã duyệt. Cần shared event/API contract, endpoint/credential QA được phép và AI provider/budget/timeout/retention trước LIVE; không đợi toàn B08b ACCEPTED.
 - **Baseline:** xác minh main/branch/checkpoint thực tế trước làm; không dùng SHA kiểm kê OPT-01 như baseline vĩnh viễn.
 
 ## Phạm vi
 
-Webhook Lead, notification, execution log, retry.
+Owner duyệt 05/12: Thư sở hữu n8n/Telegram workflow, Tuyền sở hữu API nghiệp vụ CRM và scoring/Task B08b. Signed Lead webhook, scoped API, event schema/version, idempotency, notification, execution log, retry/loop guard và secret. R3-04 là checkpoint AI Agent tối thiểu trong B21 (Tuyền nghiệp vụ AI, Thư workflow), không phụ thuộc B13 mở rộng; CRM context tối thiểu đúng quyền, nhân viên duyệt trước gửi. BA SCP-13 R3 ưu tiên thấp/optional, không chặn lõi nếu thiếu key.
 
 **Out of scope:** Ngoài phạm vi đã ghi ở trên: không tự mở rộng sang batch khác, không tự chốt policy/schema chưa duyệt.
 
@@ -26,19 +26,24 @@ Webhook Lead, notification, execution log, retry.
 
 ## Thứ tự thực hiện
 
-Webhook contract → event/dispatch → n8n/Telegram → log/retry/security.
+Tuyền/Thư xác minh file/API list, shared event/API contract, QA endpoint → webhook/n8n/Telegram độc lập → Tuyền tích hợp API CRM với B08b → log/retry/security/retest. R3-04 checkpoint riêng: chốt provider/model/key/budget/timeout/retention trước LIVE; thiếu key chỉ mock/error có nhãn rõ.
 
 ## Acceptance gate
 
-1. Lead event tạo webhook có idempotency và authentication.
-2. n8n gửi Telegram test thành công theo config được phép.
-3. Execution log ghi đúng attempt/status; retry an toàn và đúng quyền.
-4. Secret không lộ, không gửi ra ngoài ngoài scope; manual test có evidence.
+1. Lead event đúng schema/version, authentication và idempotency.
+2. Workflow scoring/Task/Telegram chạy ca QA được phép sau tích hợp B08b.
+3. Execution log ghi attempt/status; retry không lặp/loop.
+4. API quyền tối thiểu, secret không lộ và dữ liệu không ra ngoài scope.
+5. Có evidence workflow và ca lỗi/lặp, phân biệt MOCK/LIVE; R3-04 nếu chạy phải gợi ý đúng context, được nhân viên duyệt trước gửi, provider failure có log, không lộ secret.
 
 ## Blocker / quyết định / evidence đầu vào
 
-Chờ LIVE credentials/approval; security/retention/retry policy và allowed endpoints phải chốt. Không sửa Frappe core.
+Ownership đã duyệt: Tuyền API CRM, Thư workflow. Còn event schema/trigger/version, idempotency/signed auth/scope, retry/retention, endpoint/credential/QA được phép. R3-04 còn provider/model/key, budget/timeout, data/retention; thiếu key chỉ mock/error, không AI LIVE. Không sửa Frappe core hoặc chờ toàn B08b ACCEPTED.
 
 ## Verification & handoff
 
 Theo [SOURCE_POLICY](SOURCE_POLICY.md). Không browser automation; manual browser do người dùng thực hiện. Không tự commit/push/merge. Chỉ focused tests bị ảnh hưởng; build/migrate khi cần và QA được phép. Trạng thái nghiệm thu chỉ thay đổi khi có evidence thực tế.
+
+## Lịch sử đối chiếu 05/12
+
+Hướng ba luồng ưu tiên đã duyệt; acceptance hiện hành ở mục phía trên. Xem [WF-10](../workflows/WF_10_N8N_AUTOMATION.md).

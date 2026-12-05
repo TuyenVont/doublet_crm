@@ -23,6 +23,8 @@ Thông báo Telegram từ workflow; AI hỗ trợ một tình huống tư vấn/
 | R3-04 | AI hỗ trợ một tình huống tư vấn/chăm sóc | R3 · AI Agent | P1 | Đề cương và BA phạm vi đưa AI Agent vào hướng tích hợp. BA phần ưu tiên ghi mức thấp/tùy chọn. Chưa thấy luồng AI có thể xác minh trên main. | Đề cương · BA SCP-13, R3, mục 8.3 |
 | EXT-24 | Nhận Lead từ form website | Nâng cấp · Nguồn Lead | P2 | Có Lead Source và form trong CRM. Chưa thấy web form ghi Lead website trong snapshot. | Odoo · CRM CORE &APP A14 · Future |
 
+**R3-03/R3-04 target/gate 05/12:** Telegram thuộc [B21/WF-10](../../workflows/WF_10_N8N_AUTOMATION.md). Owner đã duyệt checkpoint R3-04 AI Agent tối thiểu trong B21 (Tuyền nghiệp vụ AI, Thư workflow), B13 mở rộng riêng. CRM context tối thiểu đúng quyền, nhân viên duyệt trước gửi. Provider/model/key/budget/timeout/data/retention và QA LIVE còn pending; thiếu key chỉ mock/error, không gọi AI LIVE. BA SCP-13 R3 ưu tiên thấp/optional, không chặn lõi. Không đổi ID hoặc AS-IS ở bảng.
+
 ## Data Model
 
 Target/source IDs, signed request/event envelope, idempotency key và execution/audit record; business entity vẫn là source of truth.

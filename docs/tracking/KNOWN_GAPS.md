@@ -25,6 +25,8 @@
 | Localization | translation boot exists, UI mixed English/Vietnamese | Confirm language scope and browser/PDF verification. |
 | Team/report attribution | no Deal team schema; Email/Zalo employee attribution incomplete | Keep unknown/unavailable explicit or add approved model. |
 
+Owner duyệt 05/12: B16 Inbox/Incoming checkpoint độc lập và email identity dựa trên địa chỉ chuẩn hóa, đáng tin cậy; Email projection B03 tích hợp sau shared contract. Rule owner fallback cụ thể và mailbox QA vẫn pending. Không dùng Zalo identity tuple làm email match. Xem [B16](../batches/B16_EMAIL_INBOX_QUICK_REPLIES.md) và [SPEC_GAPS](../batches/SPEC_GAPS.md). B08b scoring MVP và R3-04 checkpoint B21 đã duyệt về scope; event contract, credential/QA và runtime evidence vẫn thiếu. Các AS-IS trong bảng không tự thay đổi.
+
 Chi tiết ưu tiên, checklist mapping và proposed IDs nằm tại [WORKFLOW_GAPS](WORKFLOW_GAPS.md).
 
 ## Checklist IDs chưa có implementation contract phù hợp

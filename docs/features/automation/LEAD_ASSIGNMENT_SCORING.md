@@ -34,6 +34,8 @@ Các validation riêng được xác định từ source/checklist trong bảng 
 
 Event → rule evaluation → authorized action → execution result/retry.
 
+**R3-02 target/gate 05/12:** Owner duyệt [B08b](../../batches/B08B_LEAD_SCORING_TASK.md) CRM scoring 0–100: email hợp lệ 20, phone hợp lệ 20, nhu cầu rõ 30, inbound hợp lệ 30; ngưỡng mặc định 60 cấu hình được. Tuyền sở hữu scoring/Task và API CRM; [B21](../../batches/B21_N8N_TELEGRAM_WEBHOOK_MONITORING.md)/Thư sở hữu n8n/Telegram theo [WF-10](../../workflows/WF_10_N8N_AUTOMATION.md). Trigger, Task lifecycle/owner fallback, shared event/API contract, file list và QA còn xác minh trước code; B08 pipeline không mặc định là dependency. Đây là MVP owner duyệt, không phải công thức BA. AS-IS ở bảng trên giữ nguyên cho tới runtime review.
+
 Chi tiết end-to-end nằm ở mục Related Workflows; state không được suy ra từ nhãn UI nếu controller/schema quy định khác.
 
 ## Permissions

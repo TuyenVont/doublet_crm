@@ -22,3 +22,7 @@ sequenceDiagram
   N-->>H: completion/failure
   H->>L: attempt, result, retry state
 ```
+
+## Scope ưu tiên 05/12 — target, chưa phải workflow LIVE
+
+B08b/Tuyền sở hữu scoring/Task và API CRM; owner duyệt 0–100 (email 20, phone 20, nhu cầu 30, inbound 30), ngưỡng mặc định 60 cấu hình được. B21/Thư sở hữu workflow n8n/Telegram, signed webhook, scoped action API, log/retry và loop guard. Ba luồng ưu tiên: Lead scoring → tạo/giao Task → Telegram. Chốt shared event/API contract và file/API list trước; checkpoint độc lập theo gate riêng, tích hợp/retest sau. Trigger, Task lifecycle/owner fallback, event schema/version/idempotency/auth, retry/retention, endpoint/credential QA còn cần xác minh; không hard-code credential. Evidence phân biệt MOCK/LIVE và ca lỗi/lặp. Owner đã duyệt checkpoint R3-04 AI Agent trong B21 (Tuyền nghiệp vụ AI, Thư workflow), B13 reporting mở rộng riêng; gợi ý từ CRM context tối thiểu đúng quyền, nhân viên duyệt trước gửi. Provider/model/key, budget, timeout, dữ liệu gửi/retention và LIVE QA còn pending; thiếu key chỉ mock/error. Không dùng AI Reporting nội bộ thay thế.

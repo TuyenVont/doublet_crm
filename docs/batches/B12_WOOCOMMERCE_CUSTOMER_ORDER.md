@@ -1,4 +1,18 @@
-# B12 R08 — Final implementation: WooCommerce UX, catalog images & identity
+# B12 — WooCommerce Customer & Order: manual/smoke sau merge #47
+
+**Mốc hiện hành:** 05/12 manual/smoke trên main `ea1832bed921cf22b18750c9bbba6fc8d75ea13a`.
+**Owner:** Tuyền
+**Gate:** `RESUME / VERIFY`; merge không đồng nghĩa ACCEPTED. R08 implementation dưới đây là lịch sử của branch B12, không phải lệnh triển khai lại. Chỉ sửa finding thật sau review; quyền QA/manual cần xác nhận.
+
+## Acceptance hiện hành — 5 nhóm manual/smoke
+
+1. Wizard, Verified delivery và rotation được kiểm bằng actor/connection được phép; không lộ credential.
+2. Catalog Apply/repeat, SKU/variant/ảnh đại diện đúng mapping; giá CRM và Order snapshot được giữ, không tạo trùng.
+3. Identity Link/Keep Separate đúng Contact, owner và permission; #38 chỉ Retry sau khi quyền hợp lệ, không xóa audit.
+4. Order đúng khách, nguồn/status/snapshot; retry/concurrent không nhân đôi.
+5. Smoke main ghi SHA/site/role, PASS/FAIL/NOT RUN và evidence manual; chỉ review/FINALIZE khi đủ gate hoặc có deferral được owner duyệt.
+
+## Lịch sử R08 implementation — 04/12
 
 **Model đề xuất:** GPT-6.2 (hoặc model coding mạnh tương đương có sẵn trong Codex). **Reasoning:** High. Thực hiện một lượt triển khai + focused tests + HANDOFF; ưu tiên hoàn tất B12, không mở rộng batch.
 
@@ -37,7 +51,7 @@ Mục tiêu: cổng kết nối dễ dùng cho System Manager, giữ khả năng
 - **Delivery Logs / Nhật ký:** filter status/event/order khi có thể trong scope bounded pagination; action Retry/Resolve luôn thao tác được ở 1440×900, 1366×768, 1024×768 tại Chrome 100% (sticky action hoặc layout phù hợp); không crop nút, empty/error/loading states, mở đúng order nếu quyền cho phép; không hiển thị protected payload/secret. Clear reason, xử lý Identity theo nhóm A.
 - **Settings / Cài đặt:** nhóm Store, REST, Webhook, ownership và Advanced; giữ nguyên capabilities cũ, không kéo dài trang Overview; password replace/rotate chỉ hiện khi cần, xác nhận nguy cơ mất verification. Tái sử dụng UI pattern app, font/khoảng cách/button/badge nhất quán, accessible labels/focus/keyboard, responsive; không redesign toàn CRM hay sửa B02b.
 
-## 5. Acceptance — 5 nhóm cụ thể
+## 5. Acceptance lịch sử R08 — 5 nhóm implementation
 1. **Identity & RBAC:** fixture trùng email → Needs Review; candidate không đủ execution scope không chọn/lưu được, stale/denied retry vẫn fail closed. Link hợp lệ → đúng Contact và một Order, Keep Separate → đúng Contact mới, audit giữ nguyên. Dropdown tìm được integration user hợp lệ theo quyền, unauthorized không gán được. #38 giữ nguyên để user tái hiện/fix bằng UI, không force.
 2. **Catalog & images:** validate giá trước apply, missing SKU review, template không sellable; create simple/template/variant đúng mapping. Ảnh simple/template/variant riêng/fallback, no-overwrite ảnh cũ, no duplicates khi repeat, lỗi media không làm mất product; test unsafe URL/redirect/MIME/size và cleanup. Repeat không đổi CRM price/Order snapshot, không tạo trùng; #34 negative và #28/35/36/37 invariants giữ nguyên.
 3. **Wizard & status:** new connection flow có 3 trường chính khi cấu hình mặc định hợp lệ, webhook-only vẫn chạy; thiếu owner/URL hiển thị hướng dẫn thay vì auto-grant. REST probe thật phân biệt fail/pass; webhook verification chỉ theo evidence đúng contract. Existing connection mở/sửa không mất credential, mapping hoặc owner, rotate reset và old signature bị từ chối. Không lộ credential qua UI/API/log.
@@ -57,3 +71,7 @@ Không thêm đồng bộ hai chiều CRM→Woo, inventory, shipping, coupon, th
 - Changing a saved Link decision is **BLOCKED_SPEC** with current immutable audit/schema. Repair valid owner/share access then Retry within the original deadline; no automatic grant, supersession or audit overwrite. No user secret was rotated.
 - Browser/visual at the three required sizes, Link/Keep Separate UI, wizard/copy, Verified delivery and real catalog/image/repeat remain **NOT RUN**. Follow [manual section K](../testing/B12_WOOCOMMERCE_MANUAL.md#k-r08--user-controlled-acceptance-2026-12-04); evidence matrix: [traceability R08](../testing/B12_WOOCOMMERCE_TRACEABILITY.md#review-r08--2026-12-04--review_pending--manual_pending).
 - Full R01–R08 diff: `/tmp/b12-r08-full-review.diff`; explicit 55-file manifest `/tmp/b12-r08-manifest.txt`, SHA256/size sidecar `/tmp/b12-r08-full-review.diff.meta.json`. Generated assets/build HTML/components.d.ts/Graphify caches excluded; pre-existing scoped R01–R07 changes included and preserved. Verified latest origin/main remains `04762fd` (8 commits ahead); no backend/frontend source overlap, CURRENT_TASK semantic integration required separately. No commit/push/merge/rebase, Graphify rebuild or browser automation.
+
+## Kế hoạch 05/12 sau merge — giữ lịch sử R08
+
+PR #47 đã merge vào main `ea1832bed921cf22b18750c9bbba6fc8d75ea13a` (head `e3ffb589`); phần trên là handoff lịch sử trước merge. Merge không xác nhận acceptance. Mốc 05/12 dành cho manual smoke: (1) wizard/Verified delivery/rotation; (2) catalog Apply/repeat, SKU/variant/ảnh và giá; (3) identity Link/Keep Separate, owner và permission; (4) Order đúng khách, nguồn/status/snapshot, retry không trùng; (5) smoke main với actor/revision và manual evidence. Giữ mapping R2-05/R2-06 và policy MVP 03/12; đối chiếu R2-07/FR-13–16 với BA, không tự đổi ID. Các ca chưa chạy vẫn MANUAL_PENDING.

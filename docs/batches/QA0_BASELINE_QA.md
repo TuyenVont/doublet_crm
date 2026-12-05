@@ -5,7 +5,7 @@
 - **Owner:** Tuyền + Thư
 - **Mốc dự kiến:** 30/11 (dependency quan trọng hơn ngày)
 - **Nguồn kế hoạch:** [Master Checklist](https://docs.google.com/spreadsheets/d/1AUoShXeEPWlCWDEuDI5dPzPZUmnzmdzSPkT8NIzlVt4/edit), tab CHẠY THEO BATCH và KẾ HOẠCH 30.11–15.12, dòng 5, 42.
-- **Điều kiện đặc tả:** `RESUME` (không phải trạng thái runtime).
+- **Điều kiện đặc tả:** `RESUME / VERIFY` (không phải trạng thái runtime).
 - **Dependency / điều kiện bắt đầu:** Main đúng SHA; QA riêng được phép
 - **Baseline:** xác minh main/branch/checkpoint thực tế trước làm; không dùng SHA kiểm kê OPT-01 như baseline vĩnh viễn.
 

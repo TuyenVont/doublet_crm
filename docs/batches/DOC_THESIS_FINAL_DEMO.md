@@ -3,8 +3,8 @@
 [Batch Registry](INDEX.md) · [Quy ước nguồn và thực thi](SOURCE_POLICY.md) · [Đối chiếu đặc tả](SPEC_GAPS.md)
 
 - **Owner:** Tuyền + Thư
-- **Mốc dự kiến:** 13–15/12 (dependency quan trọng hơn ngày)
-- **Nguồn kế hoạch:** [Master Checklist](https://docs.google.com/spreadsheets/d/1AUoShXeEPWlCWDEuDI5dPzPZUmnzmdzSPkT8NIzlVt4/edit), tab CHẠY THEO BATCH và KẾ HOẠCH 30.11–15.12, dòng 34, 36, 59, 60, 62.
+- **Mốc dự kiến:** 21–26/12; có thể chuẩn bị sớm (dependency quan trọng hơn ngày)
+- **Nguồn mốc hiện hành:** [Registry](INDEX.md) theo tab KẾ HOẠCH 05–10.12; dòng 34, 36, 59, 60, 62 của CHẠY THEO BATCH/KẾ HOẠCH 30.11–15.12 là nguồn ID/lịch sử.
 - **Điều kiện đặc tả:** `WAIT_DEPENDENCY` (không phải trạng thái runtime).
 - **Dependency / điều kiện bắt đầu:** Evidence đã xác minh.
 - **Baseline:** xác minh main/branch/checkpoint thực tế trước làm; không dùng SHA kiểm kê OPT-01 như baseline vĩnh viễn.
@@ -26,7 +26,7 @@ Khóa luận, bảng test, demo, hướng dẫn cài; phân biệt MOCK/LIVE. Kh
 
 ## Thứ tự thực hiện
 
-Chốt dependency/spec → triển khai hoặc kiểm tra phần đúng scope theo thứ tự phụ thuộc → focused verification → handoff.
+Tập hợp evidence đã xác minh → phân biệt AS-IS/TO-BE và MOCK/LIVE → viết báo cáo/sơ đồ/hướng dẫn → review demo và handoff. Không tự chạy QA/site mutation.
 
 ## Acceptance gate
 
