@@ -4,6 +4,8 @@
 
 Đây là backlog review theo workflow, không thay Master Checklist và không tự nâng trạng thái. `Proposed ID` chỉ là nhãn tạm để thảo luận.
 
+Owner duyệt 05/12: [B03/B16](../batches/SPEC_GAPS.md) tách Inbox/Incoming độc lập với Email projection sau shared contract; [B08b/B21](../workflows/WF_10_N8N_AUTOMATION.md) tách CRM scoring/Task với n8n/Telegram, tích hợp sau contract. R3-04 checkpoint B21 đã duyệt; trigger/event/QA/credential và runtime còn gap. Đây là TO-BE, không chứng minh AS-IS hay đổi ID.
+
 ## Customer Identity & Conversion
 
 | Gap | Ưu tiên đề xuất | Checklist / Proposed ID | Source evidence | AS-IS | TO-BE | Module ảnh hưởng | Acceptance |

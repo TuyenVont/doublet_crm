@@ -3,15 +3,15 @@
 [Batch Registry](INDEX.md) · [Quy ước nguồn và thực thi](SOURCE_POLICY.md) · [Đối chiếu đặc tả](SPEC_GAPS.md)
 
 - **Owner:** Tuyền
-- **Mốc dự kiến:** 10/12 (dependency quan trọng hơn ngày)
-- **Nguồn kế hoạch:** [Master Checklist](https://docs.google.com/spreadsheets/d/1AUoShXeEPWlCWDEuDI5dPzPZUmnzmdzSPkT8NIzlVt4/edit), tab CHẠY THEO BATCH và KẾ HOẠCH 30.11–15.12, dòng 30.
+- **Mốc dự kiến:** 07/12 phối hợp B21; 08/12 retest (dependency quan trọng hơn ngày)
+- **Nguồn mốc hiện hành:** [Registry](INDEX.md) theo tab KẾ HOẠCH 05–10.12, owner approval 05/12; dòng 30 của CHẠY THEO BATCH/KẾ HOẠCH 30.11–15.12 là nguồn ID/lịch sử.
 - **Điều kiện đặc tả:** `WAIT_DEPENDENCY` (không phải trạng thái runtime).
-- **Dependency / điều kiện bắt đầu:** B08/Task contract nếu phụ thuộc.
+- **Dependency / điều kiện bắt đầu:** Scoring MVP đã duyệt 05/12; còn xác minh trigger/evidence, Task lifecycle/owner fallback, shared event/API contract và QA trước code. B08 pipeline không là dependency mặc định.
 - **Baseline:** xác minh main/branch/checkpoint thực tế trước làm; không dùng SHA kiểm kê OPT-01 như baseline vĩnh viễn.
 
 ## Phạm vi
 
-Chấm điểm Lead và tạo Task đúng owner, chống trùng.
+Tuyền sở hữu CRM scoring/Task và tích hợp API nghiệp vụ; Thư sở hữu n8n/Telegram ở B21. Owner duyệt MVP 05/12: điểm 0–100 gồm email hợp lệ 20, phone hợp lệ 20, nhu cầu rõ đã ghi nhận 30, tương tác inbound hợp lệ 30; ngưỡng mặc định 60 và cấu hình được. Task đúng business owner hợp lệ, không trùng; thiếu owner đưa review theo contract sẽ chốt. Đây là quyết định MVP của owner, không phải công thức BA. Scoring nội bộ không thay workflow n8n R3-02/SM-06.
 
 **Out of scope:** Ngoài phạm vi đã ghi ở trên: không tự mở rộng sang batch khác, không tự chốt policy/schema chưa duyệt.
 
@@ -26,18 +26,23 @@ Chấm điểm Lead và tạo Task đúng owner, chống trùng.
 
 ## Thứ tự thực hiện
 
-Chốt dependency/spec → triển khai hoặc kiểm tra phần đúng scope theo thứ tự phụ thuộc → focused verification → handoff.
+Xác minh trigger, Task lifecycle/owner fallback, file/API list và shared event/API contract → CRM scoring/Task độc lập, B21 workflow độc lập theo gate riêng → Tuyền tích hợp API CRM, Thư workflow → retest/handoff.
 
 ## Acceptance gate
 
-1. Lead đạt ngưỡng theo cấu hình tạo Task đúng owner/reference.
-2. Retry và cập nhật không tạo Task lặp.
-3. Role, validation và lịch sử thao tác đúng.
+1. Input Lead hợp lệ cho điểm 0–100 đúng bốn thành phần 20/20/30/30; ngưỡng mặc định 60 có thể cấu hình, ca đạt/không đạt đúng.
+2. Đạt ngưỡng tạo Task đúng owner/reference; không đạt không tạo.
+3. Retry/cập nhật không tạo Task lặp.
+4. Role, validation, log và workflow n8n QA có evidence sau tích hợp B21.
 
 ## Blocker / quyết định / evidence đầu vào
 
-Chờ policy scoring/threshold đã duyệt; không tự hard-code ngưỡng.
+Weights/ngưỡng/ownership API đã duyệt. Còn trigger theo evidence, Task lifecycle, owner fallback cụ thể, file/API list, event schema/version/idempotency/auth/retention và QA; một Task follow-up đang mở cho Lead/rule là hướng đề xuất cần xác nhận trước code. Không hard-code credential hoặc mặc định B08 chặn.
 
 ## Verification & handoff
 
 Theo [SOURCE_POLICY](SOURCE_POLICY.md). Không browser automation; manual browser do người dùng thực hiện. Không tự commit/push/merge. Chỉ focused tests bị ảnh hưởng; build/migrate khi cần và QA được phép. Trạng thái nghiệm thu chỉ thay đổi khi có evidence thực tế.
+
+## Lịch sử đối chiếu 05/12
+
+Hướng phối hợp đã duyệt; điều kiện checkpoint triển khai vẫn cần owner xác nhận. Acceptance hiện hành ở mục phía trên.

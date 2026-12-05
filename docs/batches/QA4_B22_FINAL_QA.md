@@ -3,15 +3,15 @@
 [Batch Registry](INDEX.md) · [Quy ước nguồn và thực thi](SOURCE_POLICY.md) · [Đối chiếu đặc tả](SPEC_GAPS.md)
 
 - **Owner:** Tuyền + Thư
-- **Mốc dự kiến:** 12–14/12 (dependency quan trọng hơn ngày)
-- **Nguồn kế hoạch:** [Master Checklist](https://docs.google.com/spreadsheets/d/1AUoShXeEPWlCWDEuDI5dPzPZUmnzmdzSPkT8NIzlVt4/edit), tab CHẠY THEO BATCH và KẾ HOẠCH 30.11–15.12, dòng 33, 35, 57, 58, 61.
+- **Mốc dự kiến:** 11–20/12 sau freeze (dependency quan trọng hơn ngày)
+- **Nguồn mốc hiện hành:** [Registry](INDEX.md) theo tab KẾ HOẠCH 05–10.12; dòng 33, 35, 57, 58, 61 của CHẠY THEO BATCH/KẾ HOẠCH 30.11–15.12 là nguồn ID/lịch sử. Acceptance FR/SM theo tab ĐỐI CHIẾU BA · NGHIỆM THU.
 - **Điều kiện đặc tả:** `WAIT_DEPENDENCY` (không phải trạng thái runtime).
 - **Dependency / điều kiện bắt đầu:** Sau freeze; không thêm feature.
 - **Baseline:** xác minh main/branch/checkpoint thực tế trước làm; không dùng SHA kiểm kê OPT-01 như baseline vĩnh viễn.
 
 ## Phạm vi
 
-Fix blocker, UI 360px/Việt hóa lỗi chặn, role/E2E cuối; Việt hóa mở rộng hoãn hoặc trước freeze.
+Regression và đo SM sau freeze, fix blocker trên branch gốc, UI 360px/Việt hóa lỗi chặn, role/E2E cuối; Việt hóa mở rộng hoãn hoặc trước freeze. Giữ QA4 + B22 cùng một dòng, không mở feature mới.
 
 **Out of scope:** Ngoài phạm vi đã ghi ở trên: không tự mở rộng sang batch khác, không tự chốt policy/schema chưa duyệt. Không thêm feature; ưu tiên công việc QA/tài liệu theo plan.
 
@@ -33,7 +33,7 @@ Freeze scope → blocker triage → fix trên branch gốc → focused regressio
 1. Lỗi chặn trong scope release đã sửa và regression có evidence.
 2. Manual 360px/modal/bảng tiền và tiếng Việt màn hình ưu tiên.
 3. Manual role/E2E CRM/CC và kênh LIVE được phép; phần hoãn ghi riêng.
-4. Bảng PASS/FAIL/NOT RUN và số đo QA-04, không báo 100% khi chưa test.
+4. Rà 32 FR và đo 6 SM theo tab [ĐỐI CHIẾU BA · NGHIỆM THU](https://docs.google.com/spreadsheets/d/1AUoShXeEPWlCWDEuDI5dPzPZUmnzmdzSPkT8NIzlVt4/edit?gid=5122027#gid=5122027); ghi tử số/mẫu số từng SM và PASS/FAIL/NOT RUN. SM-06 là 100% valid test cases workflow automation theo BA: ghi số case hợp lệ đạt / tổng case hợp lệ, không báo PASS/100% nếu chưa chạy. Giữ QA-04 evidence riêng.
 
 ## Blocker / quyết định / evidence đầu vào
 

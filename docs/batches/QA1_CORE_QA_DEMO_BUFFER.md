@@ -3,8 +3,8 @@
 [Batch Registry](INDEX.md) · [Quy ước nguồn và thực thi](SOURCE_POLICY.md) · [Đối chiếu đặc tả](SPEC_GAPS.md)
 
 - **Owner:** Tuyền + Thư
-- **Mốc dự kiến:** 04/12 (dependency quan trọng hơn ngày)
-- **Nguồn kế hoạch:** [Master Checklist](https://docs.google.com/spreadsheets/d/1AUoShXeEPWlCWDEuDI5dPzPZUmnzmdzSPkT8NIzlVt4/edit), tab CHẠY THEO BATCH và KẾ HOẠCH 30.11–15.12, dòng 17; 47 (dự phòng).
+- **Mốc dự kiến:** 05–10/12 xen kẽ; 10/12 liên thông (dependency quan trọng hơn ngày)
+- **Nguồn mốc hiện hành:** [Registry](INDEX.md) theo tab KẾ HOẠCH 05–10.12; dòng 17; 47 (dự phòng) của CHẠY THEO BATCH/KẾ HOẠCH 30.11–15.12 là nguồn ID/lịch sử, không phải mốc hiện hành.
 - **Điều kiện đặc tả:** `WAIT_DEPENDENCY` (không phải trạng thái runtime).
 - **Dependency / điều kiện bắt đầu:** Ưu tiên batch lõi chưa đạt.
 - **Baseline:** xác minh main/branch/checkpoint thực tế trước làm; không dùng SHA kiểm kê OPT-01 như baseline vĩnh viễn.
@@ -39,5 +39,7 @@ Chốt dependency/spec → triển khai hoặc kiểm tra phần đúng scope th
 Chờ; demo thủ công do người dùng thực hiện.
 
 ## Verification & handoff
+
+Mốc 10/12: hồi quy liên thông CRM/WooCommerce/Email/Zalo/Calls/n8n/Telegram; ghi SHA, site, role, PASS/FAIL/NOT RUN/BLOCKED và phân biệt MOCK/LIVE. Không tự cấp phép chạy QA/site mutation từ mốc kế hoạch.
 
 Theo [SOURCE_POLICY](SOURCE_POLICY.md). Không browser automation; manual browser do người dùng thực hiện. Không tự commit/push/merge. Chỉ focused tests bị ảnh hưởng; build/migrate khi cần và QA được phép. Trạng thái nghiệm thu chỉ thay đổi khi có evidence thực tế.

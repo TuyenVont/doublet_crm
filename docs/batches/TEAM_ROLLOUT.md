@@ -4,6 +4,8 @@
 
 ## Phân công và dependency
 
+Snapshot điều phối 05–10/12 nằm tại [Registry](INDEX.md). B02b đang dở ở `feat/b02b-ui-ux`: giữ local diff/checkpoint; tài liệu 05/12 dùng checkout riêng từ main và review/merge riêng, rồi hai thành viên mới đồng bộ an toàn vào checkout đúng batch. Owner duyệt 05/12: B03 Tuyền Sales/Activity và tích hợp API chung, Thư Chat/Calls/Email; cần xác minh file/API list, quyền/test contract trước code. B16 Inbox độc lập sau shared contract/QA gate. B08b Tuyền scoring/Task/API CRM, B21 Thư n8n/Telegram; R3-04 checkpoint B21 có Tuyền nghiệp vụ AI/Thư workflow. QA/DOC là điều phối, không cấp phép site mutation.
+
 - Registry chứa owner và dependency theo kế hoạch đã chốt. Không tự đổi người hoặc nhận batch đang có người khác xử lý. Batch chung (B03, QA) phải thống nhất phạm vi file, contract và người tích hợp trước khi sửa.
 - Một batch một branch/worktree. Kiểm Git/HEAD, local changes, checkpoint cùng batch và bằng chứng dependency trước khi triển khai. Main đã merge code không tự đồng nghĩa acceptance đầy đủ.
 - Giữ các checkpoint đang dở trên worktree tương ứng, đặc biệt B01/B04; không ghi đè CURRENT_TASK.md bằng checkpoint từ main hoặc từ branch quy trình. Không stash/reset/rebase/merge tự động. Sau khi quy trình được review và merge, người dùng kiểm tra và đồng bộ các MD/skill mới vào đúng checkout theo cách không làm mất local changes; review conflict trước khi tiếp tục. Không áp dụng patch nghiệp vụ sang worktree tài liệu.

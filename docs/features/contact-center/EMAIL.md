@@ -46,6 +46,8 @@ Inbound/outbound event → link customer → assign/handle → resolve; derived 
 
 Email history giữ exact Communication reference/thread; customer-wide view không được trộn email của hai Deal chỉ vì cùng customer. Xem [Customer history continuity](../../architecture/BUSINESS_FLOW_CONTRACT.md#customer-history-continuity).
 
+**B16 target/gate 05/12:** Owner đã duyệt Inbox/Incoming checkpoint độc lập và email identity theo địa chỉ chuẩn hóa có căn cứ đáng tin cậy: một hồ sơ hợp lệ/được phép thì link, mơ hồ thì review, khách mới đủ điều kiện tạo một Lead; spam/bounce/auto-reply không tự gắn, retry/concurrent không trùng. Email projection B03 sau shared contract. Mapping EXT-22 Email Template, CC-06 Quick Reply đã duyệt; EXT-24 vẫn Website Lead. Owner fallback cụ thể, mailbox QA và template deployment gate còn pending. Reply QUO-00002 tới Gmail nhưng chưa thấy Communication QA theo handoff 03/12, root cause chưa rõ. Đây là TO-BE, không thay AS-IS ở bảng. Xem [B16](../../batches/B16_EMAIL_INBOX_QUICK_REPLIES.md) và [BF-01](../../architecture/BUSINESS_FLOW_CONTRACT.md#bf-01--inbox--leadcontact-và-customer-record).
+
 Chi tiết end-to-end nằm ở mục Related Workflows; state không được suy ra từ nhãn UI nếu controller/schema quy định khác.
 
 ## Permissions

@@ -3,15 +3,15 @@
 [Batch Registry](INDEX.md) · [Quy ước nguồn và thực thi](SOURCE_POLICY.md) · [Đối chiếu đặc tả](SPEC_GAPS.md)
 
 - **Owner:** Tuyền + Thư
-- **Mốc dự kiến:** 03–04/12 (dependency quan trọng hơn ngày)
-- **Nguồn kế hoạch:** [Master Checklist](https://docs.google.com/spreadsheets/d/1AUoShXeEPWlCWDEuDI5dPzPZUmnzmdzSPkT8NIzlVt4/edit), tab CHẠY THEO BATCH và KẾ HOẠCH 30.11–15.12, dòng 16, 46.
+- **Mốc dự kiến:** 05–06/12 (dependency quan trọng hơn ngày)
+- **Nguồn mốc hiện hành:** [Registry](INDEX.md) theo tab KẾ HOẠCH 05–10.12, owner approval 05/12; dòng 16, 46 của CHẠY THEO BATCH/KẾ HOẠCH 30.11–15.12 là nguồn ID/lịch sử, không phải mốc hiện hành.
 - **Điều kiện đặc tả:** `WAIT_DEPENDENCY` (không phải trạng thái runtime).
-- **Dependency / điều kiện bắt đầu:** B01+B02+B04+B05 ổn; thống nhất contract và file ownership.
+- **Dependency / điều kiện bắt đầu:** B01+B02+B04+B05 liên quan; Tuyền tích hợp shared API, cùng Thư xác minh file/API list và quyền trước code. Email projection sau B16 Inbox contract; không đợi toàn B16 ACCEPTED cho Sales/Activity độc lập.
 - **Baseline:** xác minh main/branch/checkpoint thực tế trước làm; không dùng SHA kiểm kê OPT-01 như baseline vĩnh viễn.
 
 ## Phạm vi
 
-Tuyền sales history; Thư Chat/Calls; tích hợp projection và activity theo quyền; không copy source records.
+Contact/Company là lịch sử tổng thể đúng quyền; Deal chỉ dữ liệu thuộc Deal. Owner duyệt 05/12: Tuyền Sales/Activity và tích hợp shared API; Thư Chat/Calls/Email. Projection từ source records, không copy. Chat/Calls merge #46 là evidence lịch sử, chỉ hồi quy phần tích hợp thay đổi.
 
 **Out of scope:** Ngoài phạm vi đã ghi ở trên: không tự mở rộng sang batch khác, không tự chốt policy/schema chưa duyệt.
 
@@ -26,19 +26,24 @@ Tuyền sales history; Thư Chat/Calls; tích hợp projection và activity theo
 
 ## Thứ tự thực hiện
 
-Chốt file ownership/contract → Sales projection và Chat/Calls projection riêng → tích hợp → permission regression.
+Tuyền/Thư xác minh file/API list, shared contract, quyền/test contract → Sales/Activity projection và B16 Inbox/Incoming độc lập theo gate riêng → Email projection tích hợp sau contract → permission regression. Không chạy lại Chat/Calls đã merge nếu không có thay đổi ảnh hưởng.
 
 ## Acceptance gate
 
-1. Customer view hiện đúng Deal/Quote/Order/Activities readable.
-2. Chat/Call trước và sau conversion cùng dữ liệu nguồn.
-3. Deal A không trộn với Deal B; scope hiển thị rõ.
-4. History/list/detail/attachment cùng permission population; unknown không phải zero.
+1. Contact/Company hiện Deal/Quotation/Order/Activity đúng quyền và mở đúng nguồn.
+2. Chat/Calls/Email trước và sau conversion liên tục, không trùng; regression Chat/Calls #46 chỉ khi ảnh hưởng.
+3. Hai Deal cùng Lead không lẫn lịch sử; Deal chỉ hiện dữ liệu của Deal đó.
+4. History list/detail/attachment cùng permission population; thiếu dữ liệu không thành zero.
+5. Email History projection và E2E/role theo shared contract đã chốt; chưa đạt khi baseline Email History chưa phân loại.
 
 ## Blocker / quyết định / evidence đầu vào
 
-Chờ dependency và chốt history scope; phân công file trước khi code.
+Hướng history scope và người tích hợp API (Tuyền) đã duyệt. Còn xác minh file/API list, quyền/test contract và Email History baseline; B16 mailbox/rule owner cụ thể là gate riêng, không tạo vòng chờ toàn batch.
 
 ## Verification & handoff
 
 Theo [SOURCE_POLICY](SOURCE_POLICY.md). Không browser automation; manual browser do người dùng thực hiện. Không tự commit/push/merge. Chỉ focused tests bị ảnh hưởng; build/migrate khi cần và QA được phép. Trạng thái nghiệm thu chỉ thay đổi khi có evidence thực tế.
+
+## Lịch sử đối chiếu 05/12
+
+Chat/Calls đã merge #46; handoff báo manual 6/6 và backend 4/4, owner miễn review độc lập bản sửa cuối, không ghi REVIEW PASS. Không thay checkpoint của các worktree nghiệp vụ.

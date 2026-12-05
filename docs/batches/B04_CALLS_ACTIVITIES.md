@@ -5,7 +5,7 @@
 - **Owner:** Thư
 - **Mốc dự kiến:** 30/11–01/12 (dependency quan trọng hơn ngày)
 - **Nguồn kế hoạch:** [Master Checklist](https://docs.google.com/spreadsheets/d/1AUoShXeEPWlCWDEuDI5dPzPZUmnzmdzSPkT8NIzlVt4/edit), tab CHẠY THEO BATCH và KẾ HOẠCH 30.11–15.12, dòng 43, 44.
-- **Điều kiện đặc tả:** `RESUME` (không phải trạng thái runtime).
+- **Điều kiện đặc tả:** `RESUME / VERIFY` (không phải trạng thái runtime).
 - **Dependency / điều kiện bắt đầu:** QA0 smoke main; không sửa Inbox chung.
 - **Baseline:** xác minh main/branch/checkpoint thực tế trước làm; không dùng SHA kiểm kê OPT-01 như baseline vĩnh viễn.
 
@@ -40,5 +40,7 @@ Call context → callback/relink → AI Note → role regression → handoff.
 T02a QA giới hạn được báo PASS; branch fix/call-customer-context @ f5caa6c chưa push/PR theo sheet. Sales lưu Notes chờ chốt quyền; xác minh runtime mới.
 
 ## Verification & handoff
+
+Mốc 09/12: Thư kiểm UI Calls/Activities, callback, role và viewport hẹp theo [UI standard](../architecture/UI_DESIGN_STANDARD.md); giữ gate SIP/PBX LIVE riêng. Finding thực tế mới sửa trong B04, không mở batch UI khác.
 
 Theo [SOURCE_POLICY](SOURCE_POLICY.md). Không browser automation; manual browser do người dùng thực hiện. Không tự commit/push/merge. Chỉ focused tests bị ảnh hưởng; build/migrate khi cần và QA được phép. Trạng thái nghiệm thu chỉ thay đổi khi có evidence thực tế.
