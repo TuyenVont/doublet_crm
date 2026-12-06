@@ -53,6 +53,7 @@ class TestDoubleTDealLifecycle(FrappeTestCase):
 
 	def test_valid_personal_deal(self):
 		deal = self.make_deal()
+		self.assertEqual(deal.deal_owner, frappe.session.user)
 		deal.reload()
 		self.assertEqual(deal.deal_type, "PERSONAL")
 		self.assertEqual(deal.contact, self.contact.name)

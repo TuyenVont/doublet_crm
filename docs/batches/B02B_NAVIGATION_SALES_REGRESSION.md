@@ -13,6 +13,18 @@
 
 Điều hướng hai chiều, Company pagination; regression expiry, duyệt giảm giá, variant, Order permission, lịch hẹn. Chỉ fix lỗi thật.
 
+### B02b UI/UX finding addendum · 04/12/2026
+
+Theo yêu cầu owner trên main `ea1832b`, phạm vi triển khai lần này gồm đúng 17 finding trong `B02_REVIEW.md` và `B01_REVIEW.md`: B02-UI-01–15, cộng B01-UI-08/09. UI-13 vẫn cần manual reproduction để xác nhận hành động từng bị khuất. Quyết định đã duyệt: Deal độc lập mặc định Primary Owner là current user, conversion giữ owner kế thừa; Product Category optional; Contact có Company ưu tiên Company context và có thể chọn Personal. Đổi DocType `DoubleT Product.category` cần backup + phê duyệt migrate riêng trên QA trước runtime acceptance. Không đổi quyền gán owner hoặc contract snapshot.
+
+Acceptance cho addendum: (1) ba điểm vào Deal dùng chung form/prefill; (2) Owner mặc định và quyền giữ đúng; (3) Product không Category lưu được sau migrate; (4) đổi Company/Personal không giữ liên kết sai; (5) focused regression + production build, browser manual 100% theo UI standard. Evidence và trạng thái từng finding ở `docs/reviews/B02B_UI_HANDOFF.md`.
+
+### Round 2 · Scalable lookup và guided UI/UX · 04/12/2026
+
+Owner duyệt mở rộng phạm vi trong các form CRM/bán hàng: Contact, Company, Lead, Deal, Product, User, Price List, Quotation Template và tham chiếu liên quan. Lookup dữ liệu lớn phải tìm trên server theo tên/metadata, phân trang khoảng 20–30 kết quả, debounce khoảng 300ms, loại response cũ, giữ lựa chọn hiện tại và giữ quyền backend. Native select còn dùng cho tập giá trị nhỏ/cố định. Form Deal → Quotation → Order cần thứ tự loại khách hàng, khách hàng, Deal, sản phẩm/giá, kiểm tra/lưu; không đổi snapshot hay nghiệp vụ. Rà lại race Deal label, quyền link chứng từ, lỗi/reset Dialog và tạo Category. Không sửa Contact Center do Thư sở hữu; mọi ảnh hưởng của Controls/Link dùng chung cần ghi trong handoff.
+
+Acceptance Round 2: (1) fixture QA cô lập ≥1.000 Contact tìm được Contact ngoài 500 đầu theo tên/email/điện thoại mà không lộ record của Sales User khác; (2) Company >200 Contact chọn đúng đại diện và Contact nguồn; (3) form phụ thuộc/context/snapshot đúng; (4) focused frontend/backend search, pagination, permission, stale response, Dialog và build PASS; (5) manual Chrome 100%, desktop/360px, keyboard/focus, ảnh trước/sau, PASS/FAIL/NOT RUN từng màn hình. Product Category migrate vẫn cần phê duyệt riêng sau backup.
+
 **Out of scope:** Ngoài phạm vi đã ghi ở trên: không tự mở rộng sang batch khác, không tự chốt policy/schema chưa duyệt.
 
 ## Required context

@@ -7,12 +7,12 @@
         <div class="grid gap-4 md:grid-cols-2">
           <FormControl v-model="form.starts_on" type="datetime-local" :label="__('Starts On')" required />
           <FormControl v-model="form.ends_on" type="datetime-local" :label="__('Ends On')" required />
-          <FormControl v-model="form.assigned_to" type="select" :label="__('Assigned To')" :options="userOptions" required />
+          <label class="space-y-1 text-sm">{{ __('Assigned To') }} *<Link paged v-model="form.assigned_to" doctype="User" :filters="[['enabled', '=', 1], ['name', '!=', 'Guest']]" :placeholder="__('Select a user')" /></label>
           <FormControl v-model="form.status" type="select" :label="__('Status')" :options="statusOptions" />
           <FormControl v-model="form.meeting_type" type="select" :label="__('Meeting Type')" :options="meetingOptions" />
           <FormControl v-model="form.location" :label="__('Location or Meeting Link')" />
           <FormControl v-model="form.reference_doctype" type="select" :label="__('Related Type')" :options="referenceTypeOptions" @update:model-value="referenceTypeChanged" />
-          <div v-if="form.reference_doctype" class="space-y-2"><TextInput v-model="recordSearch" type="search" :placeholder="__('Search related records...')" /><FormControl v-model="form.reference_docname" type="select" :label="__('Related Record')" :options="recordOptions" required /></div>
+          <label v-if="form.reference_doctype" class="space-y-1 text-sm">{{ __('Related Record') }} *<Link paged v-model="form.reference_docname" :doctype="form.reference_doctype" :placeholder="__('Select related record')" /></label>
           <FormControl v-model="form.reminder_type" type="select" :label="__('Reminder')" :options="reminderOptions" />
           <FormControl v-if="form.reminder_type === 'Custom'" v-model="form.reminder_at" type="datetime-local" :label="__('Custom reminder date and time')" required />
           <div v-else-if="form.reminder_at" class="rounded bg-surface-gray-1 px-3 py-2 text-sm text-ink-gray-6">{{ __('Reminder at {0}', [displayDate(form.reminder_at)]) }}</div>
@@ -37,12 +37,13 @@ import { call } from 'frappe-ui'
 import { computed, ref, watch } from 'vue'
 import { sessionStore } from '@/stores/session'
 import { message } from '@/utils/quotation'
+import Link from '@/components/Controls/Link.vue'
 
 const props = defineProps({ name: { type: String, default: '' }, defaults: { type: Object, default: () => ({}) } })
 const emit = defineEmits(['saved', 'deleted'])
 const show = defineModel({ type: Boolean, default: false })
 const { user } = sessionStore()
-const saving = ref(false), error = ref(''), users = ref([]), records = ref([]), canDelete = ref(false)
+const saving = ref(false), error = ref(''), canDelete = ref(false)
 const form = ref({})
 const referenceTitleField = { 'DoubleT Lead': 'first_name', 'DoubleT Deal': 'deal_title', 'DoubleT Contact': 'first_name', 'DoubleT Company': 'company_name' }
 const optionize = values => values.map(value => ({ label: __(value), value }))
@@ -51,8 +52,6 @@ const meetingOptions = optionize(['In Person', 'Phone', 'Video', 'Other'])
 const reminderOptions = optionize(['No Reminder', '15 Minutes Before', '30 Minutes Before', '1 Hour Before', '1 Day Before', 'Custom'])
 const reminderOffsets = { '15 Minutes Before': 15, '30 Minutes Before': 30, '1 Hour Before': 60, '1 Day Before': 1440 }
 const referenceTypeOptions = [{ label: __('None'), value: '' }, ...Object.keys(referenceTitleField).map(value => ({ label: __(value.replace('DoubleT ', '')), value }))]
-const userOptions = computed(() => users.value.map(item => ({ label: item.full_name || item.name, value: item.name })))
-const recordOptions = computed(() => [{ label: __('Select record'), value: '' }, ...records.value.map(item => ({ label: `${item.label || item.name} (${item.name})`, value: item.name }))])
 const toInput = value => value ? String(value).replace(' ', 'T').slice(0, 16) : ''
 const toServer = value => value ? `${String(value).replace('T', ' ').slice(0, 16)}:00` : null
 const displayDate = value => value ? new Date(value).toLocaleString() : '—'
@@ -60,24 +59,11 @@ const toLocalInput = date => {
   const pad = value => String(value).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
-const recordSearch = ref('')
 
 function blank() {
   return { title: '', description: '', starts_on: '', ends_on: '', assigned_to: user?.value || '', status: 'Scheduled', meeting_type: 'In Person', location: '', reference_doctype: '', reference_docname: '', reminder_type: 'No Reminder', reminder_at: '', ...props.defaults }
 }
-async function loadUsers() {
-  users.value = await call('frappe.client.get_list', { doctype: 'User', fields: ['name', 'full_name'], filters: [['enabled', '=', 1], ['name', '!=', 'Guest']], limit_page_length: 500 }) || []
-}
-async function loadRecords(doctype, search = '') {
-  records.value = []
-  if (!doctype) return
-  const title = referenceTitleField[doctype]
-  const pattern = `%${search.trim()}%`
-  const rows = await call('frappe.client.get_list', { doctype, fields: ['name', title], or_filters: search.trim() ? [['name', 'like', pattern], [title, 'like', pattern]] : [], order_by: 'modified desc', limit_page_length: 20 }) || []
-  records.value = rows.map(row => ({ name: row.name, label: row[title] || row.name }))
-  if (form.value.reference_docname && !records.value.some(row => row.name === form.value.reference_docname)) records.value.unshift({ name: form.value.reference_docname, label: form.value.reference_docname })
-}
-function referenceTypeChanged() { form.value.reference_docname = ''; recordSearch.value = ''; loadRecords(form.value.reference_doctype) }
+function referenceTypeChanged() { form.value.reference_docname = '' }
 function updateRelativeReminder() {
   const offset = reminderOffsets[form.value.reminder_type]
   if (form.value.reminder_type === 'No Reminder') { form.value.reminder_at = ''; return }
@@ -87,8 +73,7 @@ function updateRelativeReminder() {
   form.value.reminder_at = toLocalInput(date)
 }
 async function open() {
-  error.value = ''; canDelete.value = false; recordSearch.value = ''; form.value = blank()
-  await loadUsers()
+  error.value = ''; canDelete.value = false; form.value = blank()
   if (props.name) {
     const [doc, access] = await Promise.all([
       call('frappe.client.get', { doctype: 'DoubleT Appointment', name: props.name }),
@@ -101,7 +86,6 @@ async function open() {
     if (!props.defaults.starts_on) form.value.starts_on = toInput(defaults.starts_on)
     if (!props.defaults.ends_on) form.value.ends_on = toInput(defaults.ends_on)
   }
-  await loadRecords(form.value.reference_doctype)
 }
 async function save() {
   if (saving.value) return
@@ -124,7 +108,5 @@ async function remove() {
   catch (e) { error.value = message(e) } finally { saving.value = false }
 }
 watch(show, value => { if (value) open().catch(e => { error.value = message(e) }) })
-let recordTimer
-watch(recordSearch, value => { if (!show.value || !form.value.reference_doctype) return; clearTimeout(recordTimer); recordTimer = setTimeout(() => loadRecords(form.value.reference_doctype, value), 250) })
 watch(() => [form.value.starts_on, form.value.reminder_type], updateRelativeReminder)
 </script>

@@ -225,6 +225,26 @@ class TestQuotationEmail(FrappeTestCase):
 		self.company.save()
 		self.assertIsNone(get_quotation_email_context(quotation.name)["suggested"])
 
+	def test_company_contact_email_context_pages_and_searches(self):
+		quotation = self.quotation()
+		for index in range(21):
+			frappe.get_doc({
+				"doctype": "DoubleT Contact",
+				"first_name": f"Email Contact {index:02d}",
+				"email": f"contact-{index:02d}-{self.tag}@example.com",
+				"company": self.company.name,
+			}).insert()
+
+		first = get_quotation_email_context(quotation.name)
+		second = get_quotation_email_context(quotation.name, start=20)
+		self.assertEqual(len(first["company_contacts"]), 20)
+		self.assertTrue(first["has_more_contacts"])
+		self.assertEqual(len(second["company_contacts"]), 1)
+		self.assertFalse(second["has_more_contacts"])
+		self.assertNotEqual(first["company_contacts"][0]["name"], second["company_contacts"][0]["name"])
+		found = get_quotation_email_context(quotation.name, f"contact-20-{self.tag}@")
+		self.assertEqual(len(found["company_contacts"]), 1)
+
 	def test_send_creates_one_linked_communication_with_pdf(self):
 		quotation = self.quotation(terms="Thanh toán trong 15 ngày.\nKhông hoàn tiền.")
 		user = frappe.get_doc({

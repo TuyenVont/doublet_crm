@@ -1,4 +1,24 @@
-# CURRENT TASK — B12 WooCommerce Customer & Order
+# CURRENT TASK — B02b UI/UX polish (`feat/b02b-ui-ux`)
+
+## Active checkpoint — B02b Round 2 IMPLEMENT → HANDOFF · 2026-12-04
+
+- **Baseline/preservation:** same checkout switched safely from dirty `main` to `feat/b02b-ui-ux`, HEAD/origin-main `ea1832bed921cf22b18750c9bbba6fc8d75ea13a`; Round 1 diff retained. `stash@{0}` backup untouched. Historical B12 checkpoint below remains untouched; other worktrees unchanged. No commit/push/merge.
+- **Approved Round 2:** paged permission-scoped Link lookup for Contact, Company, Deal, Product, User, Price List, Template and Category; email Contact pagination; guided Deal/Quotation/Order fields; exact Deal label/read links; dialogs/category permission. Details and per-finding statuses: `docs/reviews/B02B_UI_HANDOFF.md` Round 2 section. Existing Contact Center callers remain on Link legacy mode; Thư contract review pending.
+- **Graphify:** USED frontend scoped Link/Autocomplete and FrappeLead/Appointment queries; root lookup query broad, bounded source fallback. Snapshot revision unknown. Exact commands and verified paths in handoff. No rebuild.
+- **Verification:** frontend focused 4/4 files PASS; Python compile/diff check PASS; production build PASS. Backend Quotation Email module 8/9 PASS with history-link FAIL outside the new pagination path; broad app run 263/265 PASS, same history FAIL plus Product Category mandatory ERROR due QA metadata still required. New email pagination test had no assertion failure. Isolated ≥1,000 Contact fixture, Sales User permission matrix, >200 Company Contact browser check and screenshots NOT RUN. No browser automation.
+- **Runtime/migration:** `crm-frappe-1` bind mount still B12, B02b source accessible via `/workspace/frappe-bench/apps/doublet_crm`; QA `DoubleT Product.category` metadata `reqd=1` while source optional. Backup/migrate requires separately approved isolated site/source preflight. Commands, impact and rollback in handoff. No backup/migrate executed this round.
+- **Diff/next:** scoped full B02b diff from `ea1832b` including Round 1 and Round 2 new files is `/tmp/b02b-r2-full-review-final.diff`, with SHA256 in the matching `.sha256` sidecar; generated assets and Graphify cache excluded. Next: owner review, isolated QA/migration approval, backend failure triage, manual Chrome 100% desktop/360px screenshots, Thư contract check. Wait for review before FINALIZE.
+
+## Active checkpoint — B02b IMPLEMENT → HANDOFF · 2026-12-04
+
+- **Scope / identity:** user-approved 17 findings B02-UI-01–15 and B01-UI-08/09; main HEAD and origin/main `ea1832bed921cf22b18750c9bbba6fc8d75ea13a`; B02 merged as `4fd41de`. Initial main clean. Stash `stash@{0}` backup preserved, no apply/pop/drop; other worktrees untouched. Prior B12 checkpoint/history follows below unchanged.
+- **Implementation:** shared DealCreate route confirmed at Deals/Contact/Company; default Activity/deep link, Contact Company/Personal context, owner default backend, Product Category optional metadata/form and inline Category create, Quotation/Order dialogs/actions/links, Contact row click, lookup width/technical ID polish. Per-finding evidence and manual checklist: `docs/reviews/B02B_UI_HANDOFF.md`.
+- **Graphify:** USED root/frontend scoped queries and confirmed source paths; exact commands/snapshot limits in review handoff. No graph rebuild. Graphify query created untracked `graphify-out/cache/` and `frontend/graphify-out/cache/`; excluded from diff, not removed.
+- **Verification:** frontend focused PASS 3/3 files; Deal backend PASS 29/29 on `baseline-qa-v2.localhost` with `PYTHONPATH=/workspace/frappe-bench/apps/doublet_crm` pointing to main inside Docker. Python/JSON parse and diff check PASS. Final build on frozen source PASS (2,500 modules, 43.24s). QA DocField Category `reqd=1` confirmed read-only. Product backend test NOT RUN pending migration; browser NOT RUN by user instruction.
+- **Runtime/migration:** `crm-frappe-1` app bind mount points at B12 worktree, not main. `DoubleT Product.category` `reqd: 1 → 0` requires backup and separately approved migrate on isolated QA; no site backup/migrate done. Need reconcile runtime source before category acceptance. No commit/push/merge/FINALIZE.
+- **Next:** reviewer/manual browser QA, obtain explicit backup/migration approval for QA, run Product suite after migration, then review before FINALIZE. Scoped diff `/tmp/b02b-ui-review-final.diff` includes new MD and excludes generated assets/cache.
+
+## Previous checkpoint — B12 WooCommerce Customer & Order
 
 ## Active checkpoint — B12 Review R08 · HANDOFF · 2026-12-04
 

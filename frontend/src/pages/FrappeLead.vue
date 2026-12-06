@@ -414,10 +414,7 @@
     <template #body-content>
       <label class="flex flex-col gap-2 text-sm">
         <span>{{ __('This Lead has multiple eligible Deals. Select one for the quotation.') }}</span>
-        <select v-model="quotationDeal" class="rounded border px-3 py-2">
-          <option value="">{{ __('Select Deal') }}</option>
-          <option v-for="deal in quotationDeals" :key="deal.name" :value="deal.name">{{ deal.label }}</option>
-        </select>
+        <Link paged v-model="quotationDeal" doctype="DoubleT Deal" :filters="{ source_lead: props.leadId }" :selected-label="quotationDeals.find(deal => deal.name === quotationDeal)?.label || ''" :placeholder="__('Select Deal')" />
       </label>
     </template>
     <template #actions>
@@ -497,6 +494,7 @@ import LinkIcon from '@/components/Icons/LinkIcon.vue'
 import AttachmentIcon from '@/components/Icons/AttachmentIcon.vue'
 
 import DoubleTConvertToDealModal from '@/components/Modals/DoubleTConvertToDealModal.vue'
+import Link from '@/components/Controls/Link.vue'
 
 import DoubleTLeadInfoPanel from '@/components/Lead/DoubleTLeadInfoPanel.vue'
 import DoubleTLeadDataPanel from '@/components/Lead/DoubleTLeadDataPanel.vue'

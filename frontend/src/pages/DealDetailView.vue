@@ -183,13 +183,10 @@
 
         <!-- RECORD ID -->
         <div
-          class="flex h-[45px] shrink-0 cursor-copy items-center border-b px-5 py-2.5 text-lg-medium text-ink-gray-9"
-          :title="__('Click to copy Deal ID')"
-          @click="copyDealId"
+          class="flex h-[45px] shrink-0 items-center justify-between gap-2 border-b px-5 py-2.5 text-lg-medium text-ink-gray-9"
         >
-          <span class="truncate">
-            {{ dealId }}
-          </span>
+          <span class="truncate">{{ title }}</span>
+          <Button variant="ghost" icon="copy" :aria-label="__('Copy Deal ID')" :tooltip="__('Copy Deal ID')" @click="copyDealId" />
         </div>
 
         <!-- PROFILE -->
@@ -599,6 +596,7 @@ const tabs = computed(() => {
 
 const {
   tabIndex,
+  changeTabTo,
 } = useActiveTabManager(
   tabs,
   'lastDealTab'
@@ -1068,6 +1066,8 @@ watch(
 
     deal.value = null
     error.value = ''
+    const requestedTab = decodeURIComponent(route.hash || '').replace(/^#/, '').toLowerCase()
+    changeTabTo(tabs.value.find(tab => tab.name.toLowerCase() === requestedTab)?.name || 'Activity')
 
     await Promise.all([
       loadStages(),

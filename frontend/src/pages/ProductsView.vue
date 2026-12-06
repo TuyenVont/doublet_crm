@@ -148,7 +148,7 @@
       <Button variant="subtle" :label="__('Load More')" :loading="productsResource.loading" @click="loadMore" />
     </div>
 
-    <ProductModal v-model="showProductModal" :product="selectedProduct" :categories="categories" :templates="templates" :can-edit-image="canEditSelectedProduct" @saved="handleSaved" @reload-latest="openEditByName" />
+    <ProductModal v-model="showProductModal" :product="selectedProduct" :categories="categories" :templates="templates" :can-edit-image="canEditSelectedProduct" @saved="handleSaved" @reload-latest="openEditByName" @category-created="reloadCategories" />
   </div>
 </template>
 
@@ -166,7 +166,7 @@ import { useDoubleTProducts } from '@/composables/useDoubleTProducts'
 import { formatCurrency } from '@/utils'
 import { hasProductWritePermission, productDetailLocation, resolveProductImage } from '@/utils/productCatalog'
 
-const { productsResource, categoriesResource, templatesResource, categoryAssignmentsResource, reload, loadMore, reloadTemplates, setFilters } = useDoubleTProducts()
+const { productsResource, categoriesResource, templatesResource, categoryAssignmentsResource, reload, loadMore, reloadTemplates, reloadCategories, setFilters } = useDoubleTProducts()
 const router = useRouter()
 const searchQuery = ref('')
 const selectedCategory = ref('')

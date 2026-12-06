@@ -1,13 +1,14 @@
 <template>
   <div class="flex h-full flex-col overflow-hidden bg-surface-white">
-    <LayoutHeader>
+    <LayoutHeader stack-on-mobile>
       <template #left-header>
         <Button variant="subtle" :label="__('Orders')" @click="router.push({ name: 'Orders' })" />
         <span class="ml-2 text-base font-semibold">{{ isNew ? __('New Order') : (doc?.name || __('Order')) }}</span>
       </template>
       <template #right-header>
+        <Button v-if="doc?.quotation && !isNew && canReadQuotation" variant="subtle" :label="__('Back to Quotation')" @click="router.push({ name: 'QuotationDetail', params: { quotationId: doc.quotation } })" />
         <Button v-if="doc && !isNew && !editing && canWrite && doc.status === 'Draft'" :label="__('Edit')" :disabled="saving" @click="editing = true" />
-        <Button v-if="doc && !isNew && !editing && canDelete && doc.status === 'Draft'" :label="__('Delete')" :loading="saving" @click="remove" />
+        <Button v-if="doc && !isNew && !editing && canDelete && doc.status === 'Draft'" variant="subtle" theme="red" :label="__('Delete')" :loading="saving" @click="pendingConfirmation = 'delete'" />
         <Button v-if="editable" variant="solid" :label="isNew ? __('Create') : __('Save')" :loading="saving" :disabled="dealLoading || pricingPending" @click="save" />
         <Button v-if="editing" :label="__('Cancel editing')" :disabled="saving" @click="loadDocument" />
       </template>
@@ -21,11 +22,11 @@
           <div class="flex flex-wrap items-center gap-3">
             <span class="rounded bg-surface-gray-2 px-3 py-1 text-sm">{{ doc.status }}</span>
             <span class="text-sm text-ink-gray-6">{{ doc.currency }}</span>
-            <Button v-for="action in statusActions" :key="action.status" :label="__(action.label)" :loading="saving" @click="changeStatus(action.status)" />
+            <Button v-for="action in statusActions" :key="action.status" :label="__(action.label)" :variant="action.status === 'Confirmed' ? 'solid' : 'subtle'" :theme="action.status === 'Cancelled' ? 'red' : 'gray'" :loading="saving" @click="action.status === 'Cancelled' ? pendingConfirmation = 'cancel' : changeStatus(action.status)" />
           </div>
           <div v-if="doc.quotation" class="text-sm">
             {{ __('Source Quotation') }}:
-            <RouterLink class="text-ink-blue-2 hover:underline" :to="{ name: 'QuotationDetail', params: { quotationId: doc.quotation } }">{{ doc.quotation }}</RouterLink>
+            <RouterLink v-if="canReadQuotation" class="font-medium text-ink-gray-9 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-gray-9" :to="{ name: 'QuotationDetail', params: { quotationId: doc.quotation } }">{{ doc.quotation }}</RouterLink><span v-else>{{ __('Restricted quotation') }}</span>
           </div>
           <section v-if="!isNew && doc.order_source === 'WooCommerce'" class="space-y-3 rounded border p-4 text-sm">
             <div class="flex flex-wrap items-center gap-2">
@@ -43,34 +44,46 @@
           <div v-if="!editable" class="grid gap-4 rounded border p-4 text-sm sm:grid-cols-2">
             <div>{{ __('Customer Type') }}: {{ doc.customer_type }}</div>
             <div>{{ __('Order Date') }}: {{ doc.order_date }}</div>
-            <div v-if="doc.company">{{ __('Company') }}: <RouterLink class="hover:underline" :to="{ name: 'CompanyDetail', params: { companyId: doc.company } }">{{ companyLabel }}</RouterLink></div>
-            <div v-if="doc.contact">{{ __('Contact') }}: <RouterLink class="hover:underline" :to="{ name: 'ContactDetail', params: { contactId: doc.contact } }">{{ contactLabel }}</RouterLink></div>
-            <div v-if="doc.deal">{{ __('Deal') }}: <RouterLink class="hover:underline" :to="{ name: 'DealDetail', params: { dealId: doc.deal } }">{{ dealLabel || doc.deal }}</RouterLink></div>
+            <div v-if="doc.company">{{ __('Company') }}: <RouterLink v-if="companies.some(row => row.name === doc.company)" class="hover:underline" :to="{ name: 'CompanyDetail', params: { companyId: doc.company } }">{{ companyLabel }}</RouterLink><span v-else>{{ __('Restricted company') }}</span></div>
+            <div v-if="doc.contact">{{ __('Contact') }}: <RouterLink v-if="contacts.some(row => row.name === doc.contact)" class="hover:underline" :to="{ name: 'ContactDetail', params: { contactId: doc.contact } }">{{ contactLabel }}</RouterLink><span v-else>{{ __('Restricted contact') }}</span></div>
+            <div v-if="doc.deal">{{ __('Deal') }}: <RouterLink v-if="dealLabel" class="font-medium text-ink-gray-9 hover:underline" :to="{ name: 'DealDetail', params: { dealId: doc.deal } }">{{ dealLabel }}</RouterLink><span v-else>{{ __('Restricted Deal') }}</span></div>
           </div>
-          <fieldset v-else :disabled="saving" class="grid gap-4 sm:grid-cols-2">
-            <label class="field">{{ __('Customer Type') }} *
-              <select v-model="doc.customer_type" :disabled="customerLocked" @change="customerTypeChanged"><option value="">{{ __('Select') }}</option><option value="PERSONAL">Personal</option><option value="COMPANY">Company</option></select>
-            </label>
-            <label class="field">{{ __('Order Date') }} *<TextInput v-model="doc.order_date" type="date" /></label>
-            <label v-if="doc.customer_type === 'COMPANY'" class="field">{{ __('Company') }} *
-              <select v-model="doc.company" :disabled="customerLocked" @change="companyChanged"><option value="">{{ __('Select') }}</option><option v-if="doc.company && !companies.some(c => c.name === doc.company)" :value="doc.company">{{ doc.company }}</option><option v-for="company in companies" :key="company.name" :value="company.name">{{ company.company_name || company.name }}</option></select>
-            </label>
-            <label class="field">{{ __('Contact') }} {{ doc.customer_type === 'PERSONAL' ? '*' : '' }}
-              <select v-model="doc.contact" :disabled="customerLocked" @change="contactChanged"><option value="">{{ __('None') }}</option><option v-if="doc.contact && !availableContacts.some(c => c.name === doc.contact)" :value="doc.contact">{{ doc.contact }}</option><option v-for="contact in availableContacts" :key="contact.name" :value="contact.name">{{ contactName(contact) }}</option></select>
-            </label>
-            <label class="field">{{ __('Deal') }}
-              <select v-model="doc.deal" :disabled="!!doc.quotation || dealLoading" @change="selectDeal"><option value="">{{ __('None') }}</option><option v-if="doc.deal && !matchingDeals.some(d => d.name === doc.deal)" :value="doc.deal">{{ dealLabel || doc.deal }}</option><option v-for="deal in matchingDeals" :key="deal.name" :value="deal.name">{{ deal.deal_title || deal.name }}</option></select>
-              <span v-if="dealLoading" class="text-xs text-ink-gray-5">{{ __('Loading Deal customer...') }}</span>
-              <span v-if="dealError" class="text-xs text-red-600">{{ dealError }}</span>
-            </label>
+          <fieldset v-else :disabled="saving" class="grid gap-3 lg:grid-cols-2">
+            <section class="space-y-2 rounded border border-outline-gray-2 p-3">
+              <h2 class="text-sm font-semibold">1. {{ __('Customer Type') }} *</h2>
+              <label class="field"><span class="sr-only">{{ __('Customer Type') }}</span>
+                <select v-model="doc.customer_type" :disabled="customerLocked" @change="customerTypeChanged"><option value="">{{ __('Select') }}</option><option value="PERSONAL">Personal</option><option value="COMPANY">Company</option></select>
+              </label>
+              <p v-if="customerLocked" class="text-xs text-ink-gray-5">{{ __('The source Quotation determines the customer.') }}</p>
+            </section>
+            <section class="space-y-2 rounded border border-outline-gray-2 p-3">
+              <h2 class="text-sm font-semibold">2. {{ __('Contact / Company') }}</h2>
+              <p v-if="!doc.customer_type" class="text-xs text-ink-gray-5">{{ __('Select a customer type first.') }}</p>
+              <template v-else>
+                <label v-if="doc.customer_type === 'COMPANY'" class="field">{{ __('Company') }} *
+                  <Link paged :value="doc.company" doctype="DoubleT Company" :disabled="customerLocked" :placeholder="__('Select Company')" @change="value => { doc.company = value || ''; companyChanged() }" />
+                </label>
+                <label class="field">{{ __('Contact') }} {{ doc.customer_type === 'PERSONAL' ? '*' : `(${__('optional')})` }}
+                  <Link paged :value="doc.contact" doctype="DoubleT Contact" :filters="doc.customer_type === 'COMPANY' ? { company: doc.company } : {}" :disabled="customerLocked || (doc.customer_type === 'COMPANY' && !doc.company)" :placeholder="doc.customer_type === 'COMPANY' && !doc.company ? __('Select a Company first') : __('Select Contact')" @change="value => { doc.contact = value || ''; contactChanged() }" />
+                </label>
+              </template>
+            </section>
+            <section class="space-y-2 rounded border border-outline-gray-2 p-3">
+              <h2 class="text-sm font-semibold">3. {{ __('Deal') }} <span class="font-normal text-ink-gray-5">({{ __('optional') }})</span></h2>
+              <p v-if="!dealContextReady" class="text-xs text-ink-gray-5">{{ __('Select a customer first.') }}</p>
+              <label v-else class="field"><span class="sr-only">{{ __('Deal') }}</span>
+                <Link paged :value="doc.deal" doctype="DoubleT Deal" :filters="dealFilters" :selected-label="dealLabel" :disabled="!!doc.quotation || dealLoading" :placeholder="__('Select Deal')" @change="value => { doc.deal = value || ''; selectDeal() }" />
+                <span v-if="dealLoading" class="text-xs text-ink-gray-5">{{ __('Loading Deal customer...') }}</span>
+                <span v-if="dealError" class="text-xs text-red-600">{{ dealError }}</span>
+              </label>
+            </section>
+            <section class="space-y-2 rounded border border-outline-gray-2 p-3">
+              <h2 class="text-sm font-semibold">4. {{ __('Order Details') }}</h2>
+              <label class="field">{{ __('Order Date') }} *<TextInput v-model="doc.order_date" type="date" /></label>
+              <p class="text-xs text-ink-gray-5">{{ __('Add products below, review prices, then save.') }}</p>
+            </section>
           </fieldset>
           <ErrorMessage v-if="optionsError" :message="optionsError" />
-          <div v-if="editable" class="flex flex-wrap items-end gap-2 rounded border p-3">
-            <label class="min-w-64 flex-1 text-sm">{{ __('Search sellable products') }}<TextInput v-model="productSearch" type="search" :placeholder="__('Search name or SKU...')" /></label>
-            <Button v-if="productHasNextPage" variant="subtle" :label="__('Load more products')" :loading="productsLoading" @click="loadProducts({ append: true })" />
-            <span class="text-xs text-ink-gray-5">{{ __('Only active Standard Products and Variants are available.') }}</span>
-          </div>
-          <ErrorMessage v-if="editable && productPickerError" :message="productPickerError" />
           <div class="overflow-x-auto rounded border">
             <table class="w-full min-w-[760px] table-fixed text-left text-sm">
               <colgroup><col class="w-[26%]" /><col class="w-[15%]" /><col class="w-[10%]" /><col class="w-[16%]" /><col class="w-[14%]" /><col class="w-[14%]" /><col class="w-[5%]" /></colgroup>
@@ -78,7 +91,7 @@
               <tbody>
                 <tr v-for="(item, index) in doc.items" :key="item.name || index" class="border-t align-top">
                   <td class="min-w-0 p-2.5">
-                    <select v-if="editable && !item.name" v-model="item.product" :disabled="saving" @change="selectProduct(item)"><option value="">{{ __('Select product') }}</option><option v-if="item.product && !products.some(p => p.name === item.product)" :value="item.product">{{ item.product_name || item.product }}</option><option v-for="product in products" :key="product.name" :value="product.name">{{ productPickerLabel(product) }}</option></select>
+                    <Link v-if="editable && !item.name" paged :value="item.product" doctype="DoubleT Product" :filters="[['is_active', '=', 1], ['product_kind', 'in', ['Standard', 'Variant']]]" :selected-label="item.product_name" :disabled="saving" :placeholder="__('Select product by name or SKU')" @change="value => { item.product = value || ''; selectProduct(item) }" />
                     <span v-else class="break-words">{{ item.product_name || item.product }}</span>
                     <div v-if="item.sku" class="mt-1 text-xs text-ink-gray-5">{{ item.sku }}</div>
                   </td>
@@ -89,7 +102,7 @@
                   <td class="p-2.5 text-right">{{ money(editable ? lineAmounts(item).total : item.subtotal) }}</td>
                   <td class="p-2.5"><Button v-if="editable" icon="trash-2" variant="ghost" :tooltip="__('Remove')" :disabled="saving" @click="doc.items.splice(index, 1)" /></td>
                 </tr>
-                <tr v-if="!doc.items.length"><td colspan="7" class="p-8 text-center text-ink-gray-5">{{ __('No products added yet.') }}</td></tr>
+                <tr v-if="!doc.items.length"><td colspan="7" class="p-8 text-center text-ink-gray-5">{{ editable ? __('No products added yet. Choose Add item below to continue.') : __('No products on this Order.') }}</td></tr>
               </tbody>
             </table>
           </div>
@@ -104,30 +117,46 @@
         </div>
       </template>
     </div>
+    <Dialog v-model:open="showConfirmation" :title="pendingConfirmation === 'delete' ? __('Delete Draft Order') : __('Cancel Order')" size="md" :dismissible="!saving" :showCloseButton="!saving">
+      <div class="space-y-4">
+        <p class="text-sm text-ink-gray-7">{{ pendingConfirmation === 'delete' ? __('Delete this draft Order? This cannot be undone.') : __('Cancel this Order?') }}</p>
+        <ErrorMessage v-if="error" :message="error" />
+        <div class="flex flex-wrap justify-end gap-2 border-t border-outline-gray-2 pt-3">
+          <Button variant="subtle" :label="__('Keep Order')" :disabled="saving" @click="pendingConfirmation = ''" />
+          <Button variant="solid" theme="red" :label="pendingConfirmation === 'delete' ? __('Delete Order') : __('Cancel Order')" :loading="saving" @click="confirmOrderAction" />
+        </div>
+      </div>
+    </Dialog>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Button, TextInput, call } from 'frappe-ui'
+import { Button, Dialog, TextInput, call } from 'frappe-ui'
 import LayoutHeader from '@/components/LayoutHeader.vue'
-import { useSellableProducts } from '@/composables/useSellableProducts'
+import Link from '@/components/Controls/Link.vue'
 import { contactsForCustomer, dealsForCustomer, lineAmounts, message, money } from '@/utils/quotation'
 
 const route = useRoute(), router = useRouter()
 const isNew = computed(() => route.name === 'OrderCreate')
 const doc = ref(null), loading = ref(true), saving = ref(false), editing = ref(false)
+const pendingConfirmation = ref('')
+const showConfirmation = computed({ get: () => Boolean(pendingConfirmation.value), set: value => { if (!value && !saving.value) pendingConfirmation.value = '' } })
 const canWrite = ref(false), canDelete = ref(false), error = ref(''), conflict = ref(false)
+const canReadQuotation = ref(false)
 const contacts = ref([]), companies = ref([]), deals = ref([]), optionsError = ref('')
 const dealLoading = ref(false), dealError = ref(''), dealLabel = ref('')
-const { products, productSearch, productsLoading, productHasNextPage, productPickerError, loadProducts, productPickerLabel } = useSellableProducts()
 const pricingStates = new WeakMap()
-let loadVersion = 0, dealVersion = 0
+let loadVersion = 0, dealVersion = 0, optionsVersion = 0
 const editable = computed(() => canWrite.value && !!doc.value && (isNew.value || (editing.value && doc.value.status === 'Draft')))
 const customerLocked = computed(() => !!doc.value?.quotation)
 const availableContacts = computed(() => contactsForCustomer(contacts.value, doc.value))
 const matchingDeals = computed(() => dealsForCustomer(deals.value, doc.value))
+const dealContextReady = computed(() => doc.value?.customer_type === 'PERSONAL' ? !!doc.value.contact : doc.value?.customer_type === 'COMPANY' ? !!doc.value.company : false)
+const dealFilters = computed(() => doc.value?.customer_type === 'PERSONAL'
+  ? { deal_type: 'PERSONAL', contact: doc.value.contact || '' }
+  : { deal_type: 'COMPANY', company: doc.value?.company || '' })
 const contactName = contact => [contact.first_name, contact.last_name].filter(Boolean).join(' ') || contact.name
 const companyLabel = computed(() => companies.value.find(c => c.name === doc.value?.company)?.company_name || doc.value?.company)
 const contactLabel = computed(() => { const contact = contacts.value.find(c => c.name === doc.value?.contact); return contact ? contactName(contact) : doc.value?.contact })
@@ -144,19 +173,24 @@ const transitions = {
 const statusActions = computed(() => !isNew.value && canWrite.value && !editing.value ? transitions[doc.value?.status] || [] : [])
 
 async function loadOptions() {
+  if (!doc.value) return
+  const current = doc.value, version = loadVersion, optionsRequest = ++optionsVersion
   const results = await Promise.allSettled([
-    ['DoubleT Contact', ['name', 'first_name', 'last_name', 'company']],
-    ['DoubleT Company', ['name', 'company_name']],
-    ['DoubleT Deal', ['name', 'deal_title', 'deal_type', 'contact', 'company']],
-  ].map(([doctype, fields]) => call('frappe.client.get_list', { doctype, fields, limit_page_length: 500 })))
-  ;[contacts, companies, deals].forEach((target, index) => { if (results[index].status === 'fulfilled') target.value = results[index].value || [] })
+    ['DoubleT Contact', current.contact], ['DoubleT Company', current.company], ['DoubleT Deal', current.deal], ['DoubleT Quotation', current.quotation],
+  ].map(([doctype, name]) => name ? call('frappe.client.get', { doctype, name }) : Promise.resolve(null)))
+  if (version !== loadVersion || optionsRequest !== optionsVersion || doc.value !== current) return
+  ;[contacts, companies, deals].forEach((target, index) => { target.value = results[index].status === 'fulfilled' && results[index].value ? [results[index].value] : [] })
+  canReadQuotation.value = Boolean(results[3].status === 'fulfilled' && results[3].value)
   optionsError.value = results.some(result => result.status === 'rejected') ? __('Some linked records could not be loaded. Check your access and refresh.') : ''
 }
 async function loadDocument() {
   const version = ++loadVersion
+  optionsVersion += 1
   dealVersion += 1
+  pendingConfirmation.value = ''
   loading.value = true; doc.value = null; error.value = ''; conflict.value = false
-  canWrite.value = false; editing.value = false; dealError.value = ''; dealLoading.value = false; dealLabel.value = ''
+  canWrite.value = false; canReadQuotation.value = false; editing.value = false; dealError.value = ''; dealLoading.value = false; dealLabel.value = ''
+  contacts.value = []; companies.value = []; deals.value = []; optionsError.value = ''
   try {
     if (isNew.value) {
       const permission = await call('frappe.client.has_permission', { doctype: 'DoubleT Order', docname: '', perm_type: 'create' })
@@ -172,6 +206,15 @@ async function loadDocument() {
       ])
       if (version !== loadVersion) return
       doc.value = data
+      void loadOptions()
+      dealLabel.value = deals.value.find(deal => deal.name === data.deal)?.deal_title || ''
+      if (data.deal && !dealLabel.value) {
+        try {
+          const readableDeal = await call('frappe.client.get', { doctype: 'DoubleT Deal', name: data.deal })
+          if (version !== loadVersion) return
+          dealLabel.value = readableDeal?.deal_title || ''
+        } catch { /* A restricted Deal is not exposed from the Order. */ }
+      }
       canWrite.value = Boolean(access?.permissions?.write)
       canDelete.value = Boolean(access?.permissions?.delete)
       // Saved rows, including converted Quotation rows, keep their stored prices.
@@ -187,28 +230,40 @@ function clearIneligibleDeal() {
   }
 }
 function customerTypeChanged() {
+  optionsVersion += 1
   doc.value.contact = ''; doc.value.company = ''
   clearIneligibleDeal()
   pricingContextChanged()
 }
 function companyChanged() {
+  optionsVersion += 1
   if (!availableContacts.value.some(c => c.name === doc.value.contact)) doc.value.contact = ''
   clearIneligibleDeal()
   pricingContextChanged()
 }
 function contactChanged() {
+  optionsVersion += 1
   clearIneligibleDeal()
   pricingContextChanged()
 }
 async function selectDeal() {
-  const name = doc.value.deal
+  optionsVersion += 1
+  const name = doc.value.deal, version = ++dealVersion
   dealError.value = ''; dealLabel.value = ''
   if (!name) return
-  const matched = matchingDeals.value.find(d => d.name === name)
-  if (matched) dealLabel.value = matched.deal_title || matched.name
+  dealLoading.value = true
+  try {
+    const deal = await call('frappe.client.get', { doctype: 'DoubleT Deal', name })
+    if (version !== dealVersion || doc.value.deal !== name) return
+    if (!dealsForCustomer([deal], doc.value).length) throw new Error(__('Deal does not match this customer.'))
+    deals.value = [deal]
+    dealLabel.value = deal.deal_title || __('Unnamed Deal')
+  } catch (exception) {
+    if (version === dealVersion) { doc.value.deal = ''; dealError.value = message(exception) }
+  } finally { if (version === dealVersion) dealLoading.value = false }
 }
 async function remove() {
-  if (saving.value || !canDelete.value || doc.value?.status !== 'Draft' || !window.confirm(__('Delete this draft order?'))) return
+  if (saving.value || !canDelete.value || doc.value?.status !== 'Draft' || pendingConfirmation.value !== 'delete') return
   saving.value = true
   try {
     await call('frappe.client.delete', { doctype: 'DoubleT Order', name: doc.value.name })
@@ -228,11 +283,19 @@ function markManualPrice(item) {
 }
 async function selectProduct(item) {
   const state = itemPricing(item)
-  state.requestId += 1; state.manual = false; state.loading = false; state.error = ''
+  const version = ++state.requestId; state.manual = false; state.loading = true; state.error = ''
   item.unit_price = ''
-  const product = products.value.find(product => product.name === item.product)
-  item.product_name = product?.product_name || ''; item.sku = product?.sku || ''
-  if (product) await resolveItemPrice(item)
+  const name = item.product
+  item.product_name = ''; item.sku = ''
+  if (!name) { state.loading = false; return }
+  try {
+    const product = await call('frappe.client.get', { doctype: 'DoubleT Product', name })
+    if (version !== state.requestId || item.product !== name) return
+    if (!product.is_active || !['Standard', 'Variant'].includes(product.product_kind)) throw new Error(__('Select an active sellable Product.'))
+    item.product_name = product.product_name || ''; item.sku = product.sku || ''
+    state.loading = false
+    await resolveItemPrice(item)
+  } catch (exception) { if (version === state.requestId) { state.loading = false; state.error = message(exception) } }
 }
 async function resolveItemPrice(item) {
   const state = itemPricing(item)
@@ -288,15 +351,19 @@ async function save() {
 }
 async function changeStatus(status) {
   if (saving.value || !statusActions.value.some(action => action.status === status)) return
-  if (status === 'Cancelled' && !window.confirm(__('Cancel this Order?'))) return
+  if (status === 'Cancelled' && pendingConfirmation.value !== 'cancel') return
   saving.value = true; error.value = ''
   try {
     await call('frappe.client.save', { doc: { ...doc.value, status } })
+    pendingConfirmation.value = ''
     await loadDocument()
   } catch (e) { setError(e) } finally { saving.value = false }
 }
+async function confirmOrderAction() {
+  if (pendingConfirmation.value === 'delete') await remove()
+  else if (pendingConfirmation.value === 'cancel') await changeStatus('Cancelled')
+}
 watch(() => [route.name, route.params.orderId], loadDocument, { immediate: true })
-onMounted(() => { loadOptions(); loadProducts() })
 </script>
 
 <style scoped>
