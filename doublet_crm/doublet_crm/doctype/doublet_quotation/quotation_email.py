@@ -285,7 +285,7 @@ def _queue_email(quotation, recipient, subject, content, attachments=None, in_re
 
 
 @frappe.whitelist()
-def get_quotation_email_context(name: str, search: str | None = None):
+def get_quotation_email_context(name: str, search: str | None = None, start: int = 0):
 	quotation = _quotation(name)
 	contact = _party("DoubleT Contact", quotation.contact, ("first_name", "last_name"))
 	company = _party("DoubleT Company", quotation.company, ("company_name",))
@@ -296,7 +296,9 @@ def get_quotation_email_context(name: str, search: str | None = None):
 		suggested = {**company, "source": "Quotation Company"}
 
 	company_contacts = []
+	has_more_contacts = False
 	term = (search or "").strip()[:100]
+	start = max(0, min(cint(start), 100000))
 	if company:
 		filters = [["company", "=", company["name"]], ["email", "!=", ""]]
 		or_filters = None
@@ -313,9 +315,11 @@ def get_quotation_email_context(name: str, search: str | None = None):
 			or_filters=or_filters,
 			fields=["name", "first_name", "last_name", "email"],
 			order_by="first_name asc, last_name asc, name asc",
-			limit_page_length=20,
+			limit_start=start,
+			limit_page_length=21,
 		)
-		for row in rows:
+		has_more_contacts = len(rows) > 20
+		for row in rows[:20]:
 			email = _optional_email(row.email)
 			if not email:
 				continue
@@ -330,6 +334,7 @@ def get_quotation_email_context(name: str, search: str | None = None):
 		"suggested": suggested,
 		"company": company,
 		"company_contacts": company_contacts,
+		"has_more_contacts": has_more_contacts,
 		"valid_until": quotation.valid_until,
 		"is_expired": _is_expired(quotation),
 	}

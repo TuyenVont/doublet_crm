@@ -28,6 +28,11 @@ def variant_attributes_label(product):
 
 
 class DoubleTDeal(Document):
+	def before_insert(self):
+		# Conversion supplies the inherited business owner explicitly.
+		if not self.deal_owner:
+			self.deal_owner = frappe.session.user
+
 	def _set_defaults(self):
 		# Frappe otherwise fills a missing Select with its first option before validate.
 		deal_type = self.get("deal_type")

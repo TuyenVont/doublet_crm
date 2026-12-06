@@ -101,6 +101,7 @@
         doctype="DoubleT Contact"
         detailRoute="ContactDetail"
         detailParam="contactId"
+        rowClickable
         :rows="rows"
         :columns="columns"
         :rowCount="rows.length"

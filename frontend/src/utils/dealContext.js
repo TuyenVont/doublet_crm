@@ -17,6 +17,13 @@ export function customerContextFromSource({ contact = null, company = null } = {
   return { deal_type: '', company: '', contact: '' }
 }
 
+export function contactCompanyDealContext(contact, readableCompany, dealType = 'COMPANY') {
+  if (contact && readableCompany && contact.company === readableCompany.name && dealType === 'COMPANY') {
+    return { deal_type: 'COMPANY', company: readableCompany.name, contact: contact.name }
+  }
+  return customerContextFromSource({ contact })
+}
+
 export function emptyDealForm() {
   return {
     deal_title: '',

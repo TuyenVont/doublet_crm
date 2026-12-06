@@ -8,7 +8,7 @@
       <div class="mb-4 flex flex-wrap items-end gap-3">
         <div class="w-full sm:max-w-xs"><TextInput v-model="search" type="search" :placeholder="__('Search appointments...')" /></div>
         <select v-model="status" class="rounded border px-3"><option value="">{{ __('All statuses') }}</option><option v-for="value in ['Scheduled', 'Completed', 'Cancelled']" :key="value" :value="value">{{ __(value) }}</option></select>
-        <select v-model="assignee" class="rounded border px-3"><option value="">{{ __('All assignees') }}</option><option v-for="item in users" :key="item.name" :value="item.name">{{ item.full_name || item.name }}</option></select>
+        <div class="w-full sm:w-64"><Link paged v-model="assignee" doctype="User" :placeholder="__('All assignees')" /></div>
         <select v-model="timeFilter" class="rounded border px-3"><option value="all">{{ __('All dates') }}</option><option value="upcoming">{{ __('Upcoming') }}</option><option value="past">{{ __('Past') }}</option></select>
       </div>
       <ErrorMessage v-if="error" class="mb-4" :message="error" />
@@ -34,6 +34,7 @@ import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import AppointmentModal from '@/components/Modals/AppointmentModal.vue'
+import Link from '@/components/Controls/Link.vue'
 import { message } from '@/utils/quotation'
 
 const route = useRoute(), router = useRouter()
@@ -47,12 +48,11 @@ const reminderLabel = item => !item.reminder_at ? __('Reminder: Not set') : item
 async function load() {
   loading.value = true; error.value = ''
   try {
-    const [appointments, userRows, permission] = await Promise.all([
+    const [appointments, permission] = await Promise.all([
       call('doublet_crm.doublet_crm.doctype.doublet_appointment.doublet_appointment.list_appointments', { search: search.value.trim(), status: status.value, assigned_to: assignee.value, time_filter: timeFilter.value, limit_start: pageStart.value, limit_page_length: pageSize }),
-      call('frappe.client.get_list', { doctype: 'User', fields: ['name', 'full_name'], filters: [['enabled', '=', 1]], limit_page_length: 500 }),
       call('frappe.client.has_permission', { doctype: 'DoubleT Appointment', docname: '', perm_type: 'create' }),
     ])
-    rows.value = appointments?.rows || []; total.value = appointments?.total || 0; users.value = userRows || []; canCreate.value = Boolean(permission?.has_permission)
+    rows.value = appointments?.rows || []; total.value = appointments?.total || 0; canCreate.value = Boolean(permission?.has_permission)
   } catch (e) { error.value = message(e) } finally { loading.value = false }
 }
 function openNew() { editingName.value = ''; defaults.value = { reference_doctype: route.query.reference_doctype || '', reference_docname: route.query.reference_docname || '' }; modalOpen.value = true }

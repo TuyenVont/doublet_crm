@@ -67,22 +67,19 @@
               <div v-if="form.deal_type === 'PERSONAL'" class="space-y-1 sm:col-span-2">
                 <span class="text-sm font-medium text-ink-gray-8">{{ __('Contact') }} *</span>
                 <p v-if="sourceContact" class="rounded-lg bg-surface-gray-1 px-3 py-2 text-sm text-ink-gray-8">{{ contactLabel(sourceContact) }}</p>
-                <Link v-else :value="form.contact" doctype="DoubleT Contact" :placeholder="__('Select Contact')" @change="value => (form.contact = value || '')" />
+                <Link v-else paged :value="form.contact" doctype="DoubleT Contact" :placeholder="__('Select Contact')" @change="value => (form.contact = value || '')" />
               </div>
 
               <template v-if="form.deal_type === 'COMPANY'">
                 <div class="space-y-1">
                   <span class="text-sm font-medium text-ink-gray-8">{{ __('Company') }} *</span>
-                  <p v-if="sourceCompany" class="rounded-lg bg-surface-gray-1 px-3 py-2 text-sm text-ink-gray-8">{{ sourceCompany.company_name || sourceCompany.name }}</p>
-                  <Link v-else :value="form.company" doctype="DoubleT Company" :placeholder="__('Select Company')" @change="companyChanged" />
+                  <p v-if="sourceCompany || linkedCompany" class="rounded-lg bg-surface-gray-1 px-3 py-2 text-sm text-ink-gray-8">{{ (sourceCompany || linkedCompany).company_name || (sourceCompany || linkedCompany).name }}</p>
+                  <Link v-else paged :value="form.company" doctype="DoubleT Company" :placeholder="__('Select Company')" @change="companyChanged" />
                 </div>
 
                 <label class="block space-y-1">
                   <span class="text-sm font-medium text-ink-gray-8">{{ __('Representative Contact') }}</span>
-                  <select v-model="form.contact" :disabled="!form.company || contactsLoading" class="w-full rounded-lg border border-outline-gray-2 bg-white px-3 py-2 text-sm">
-                    <option value="">{{ companyContacts.length > 1 ? __('Select a representative') : __('No representative') }}</option>
-                    <option v-for="contact in companyContacts" :key="contact.name" :value="contact.name">{{ contactLabel(contact) }}</option>
-                  </select>
+                  <Link paged :value="form.contact" doctype="DoubleT Contact" :filters="{ company: form.company }" :disabled="!form.company || contactsLoading" :selected-label="form.contact === sourceContact?.name ? contactLabel(sourceContact) : ''" :placeholder="form.company ? __('Select a representative') : __('Select a Company first')" @change="value => (form.contact = value || '')" />
                   <span v-if="companyContacts.length > 1" class="block text-xs text-ink-gray-5">{{ __('Choose the representative for this Deal.') }}</span>
                   <div v-if="contactsError" role="alert" class="flex items-center justify-between gap-2 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">
                     <span>{{ contactsError }}</span>
@@ -120,6 +117,7 @@ import RecordLoadError from '@/components/RecordLoadError.vue'
 import { getCreatePermission } from '@/utils/permissions'
 import {
   createLatestRequestGate,
+  contactCompanyDealContext,
   customerContextFromSource,
   emptyDealForm,
   representativeDefault,
@@ -136,13 +134,14 @@ const loadError = ref(null)
 const stages = ref([])
 const sourceContact = ref(null)
 const sourceCompany = ref(null)
+const linkedCompany = ref(null)
 const companyContacts = ref([])
 
 const form = reactive(emptyDealForm())
 const contextRequests = createLatestRequestGate()
 const contactRequests = createLatestRequestGate()
 
-const contextLocked = computed(() => Boolean(sourceContact.value || sourceCompany.value))
+const contextLocked = computed(() => Boolean(sourceCompany.value || (sourceContact.value && !linkedCompany.value)))
 
 function apiError(exception) {
   return exception?.messages?.join?.('; ') || exception?.message || __('Request failed')
@@ -152,7 +151,7 @@ function contactLabel(contact) {
   return [contact?.first_name, contact?.last_name].filter(Boolean).join(' ') || contact?.name || ''
 }
 
-async function loadCompanyContacts(company) {
+async function loadCompanyContacts(company, preferredContact = '') {
   const request = contactRequests.next()
   companyContacts.value = []
   form.contact = ''
@@ -168,11 +167,12 @@ async function loadCompanyContacts(company) {
       filters: { company },
       fields: ['name', 'first_name', 'last_name', 'company'],
       order_by: 'first_name asc, last_name asc',
-      limit_page_length: 200,
+      limit_page_length: 2,
     })
     if (!contactRequests.isCurrent(request) || form.company !== company) return
     companyContacts.value = rows || []
-    form.contact = representativeDefault(companyContacts.value)
+    form.contact = (sourceContact.value?.name === preferredContact && sourceContact.value?.company === company) || companyContacts.value.some(row => row.name === preferredContact)
+      ? preferredContact : representativeDefault(companyContacts.value)
   } catch (exception) {
     if (!contactRequests.isCurrent(request) || form.company !== company) return
     companyContacts.value = []
@@ -191,6 +191,7 @@ async function load() {
   loadError.value = null
   sourceContact.value = null
   sourceCompany.value = null
+  linkedCompany.value = null
   companyContacts.value = []
   contactsLoading.value = false
   contactsError.value = ''
@@ -217,16 +218,26 @@ async function load() {
 
     let loadedContact = null
     let loadedCompany = null
+    let loadedLinkedCompany = null
     if (contactName) {
       loadedContact = await call('frappe.client.get', { doctype: 'DoubleT Contact', name: contactName })
+      if (loadedContact.company) {
+        try {
+          loadedLinkedCompany = await call('frappe.client.get', { doctype: 'DoubleT Company', name: loadedContact.company })
+        } catch { /* Personal Deal remains available when Company is unreadable. */ }
+      }
     } else if (companyName) {
       loadedCompany = await call('frappe.client.get', { doctype: 'DoubleT Company', name: companyName })
     }
     if (!contextRequests.isCurrent(request)) return
     sourceContact.value = loadedContact
     sourceCompany.value = loadedCompany
+    linkedCompany.value = loadedLinkedCompany
     Object.assign(form, customerContextFromSource({ contact: sourceContact.value, company: sourceCompany.value }))
-    if (form.company) await loadCompanyContacts(form.company)
+    if (sourceContact.value && linkedCompany.value) {
+      Object.assign(form, contactCompanyDealContext(sourceContact.value, linkedCompany.value))
+      await loadCompanyContacts(form.company, sourceContact.value.name)
+    } else if (form.company) await loadCompanyContacts(form.company)
   } catch (exception) {
     if (contextRequests.isCurrent(request)) loadError.value = exception
   } finally {
@@ -241,6 +252,14 @@ function customerTypeChanged() {
   companyContacts.value = []
   contactsLoading.value = false
   contactsError.value = ''
+  if (sourceContact.value && linkedCompany.value) {
+    const context = contactCompanyDealContext(sourceContact.value, linkedCompany.value, form.deal_type)
+    form.company = context.company
+    form.contact = context.contact
+  } else if (sourceContact.value && form.deal_type === 'PERSONAL') form.contact = sourceContact.value.name
+  if (linkedCompany.value && form.deal_type === 'COMPANY') {
+    void loadCompanyContacts(form.company, sourceContact.value.name)
+  }
 }
 
 async function companyChanged(value) {
@@ -260,9 +279,7 @@ function validate() {
   if (!['PERSONAL', 'COMPANY'].includes(form.deal_type)) return __('Customer Type is required.')
   if (form.deal_type === 'PERSONAL' && !form.contact) return __('Contact is required for a Personal Deal.')
   if (form.deal_type === 'COMPANY' && !form.company) return __('Company is required for a Company Deal.')
-  if (form.deal_type === 'COMPANY' && form.contact && !companyContacts.value.some(row => row.name === form.contact)) {
-    return __('Contact must belong to the selected Company.')
-  }
+  // The server validates Contact–Company membership; lookup results are paged.
   if (form.amount !== '' && (!Number.isFinite(Number(form.amount)) || Number(form.amount) < 0)) return __('Amount must be a non-negative number.')
   return ''
 }

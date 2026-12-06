@@ -45,7 +45,7 @@
       <template #body="{ isOpen }">
         <div v-show="isOpen">
           <div
-            class="relative mt-1 rounded-lg bg-surface-elevation-2 text-base shadow-2xl max-w-[350px]"
+            class="relative mt-1 w-[min(80vw,36rem)] max-w-[calc(100vw-2rem)] rounded-lg bg-surface-elevation-2 text-base shadow-2xl"
           >
             <div class="relative px-1.5 pt-1.5">
               <ComboboxInput

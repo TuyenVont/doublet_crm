@@ -133,6 +133,7 @@
     <ProductModal
       v-if="product"
       v-model="showProductModal"
+      @category-created="loadSupportingOptions"
       :product="product"
       :categories="categories"
       :templates="templates"

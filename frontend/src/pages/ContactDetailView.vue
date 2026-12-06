@@ -109,11 +109,10 @@
 
       <Resizer side="right" class="flex flex-col border-l">
         <div
-          class="flex h-[45px] shrink-0 cursor-copy items-center border-b px-5 py-2.5 text-lg-medium text-ink-gray-9"
-          :title="__('Click to copy Contact ID')"
-          @click="copyContactId"
+          class="flex h-[45px] shrink-0 items-center justify-between gap-2 border-b px-5 py-2.5 text-lg-medium text-ink-gray-9"
         >
-          <span class="truncate">{{ contactId }}</span>
+          <span class="truncate">{{ title }}</span>
+          <Button variant="ghost" icon="copy" :aria-label="__('Copy Contact ID')" :tooltip="__('Copy Contact ID')" @click="copyContactId" />
         </div>
 
         <div class="flex shrink-0 items-center gap-4 border-b p-5">
@@ -229,9 +228,8 @@ function applyContactEntryTab() {
   const context = String(route.query.from || route.query.context || '').toLowerCase()
   const hash = decodeURIComponent(route.hash || '').replace(/^#/, '').toLowerCase()
   const fromZalo = Boolean(route.query.conversation) || ['zalo', 'zalo-oa', 'inbox'].includes(context)
-  changeTabTo(hash === 'zalo oa' || ['zalo', 'zalo-oa'].includes(requestedTab) || fromZalo
-    ? 'zalo oa'
-    : 'activity')
+  const explicitTab = tabs.value.find(tab => tab.name.toLowerCase() === hash || tab.name.toLowerCase() === requestedTab)
+  changeTabTo(explicitTab?.name || (['zalo', 'zalo-oa'].includes(requestedTab) || fromZalo ? 'Zalo OA' : 'Activity'))
 }
 
 function apiError(e) {

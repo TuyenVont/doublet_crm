@@ -4,6 +4,7 @@ import test from 'node:test'
 
 import {
   createLatestRequestGate,
+  contactCompanyDealContext,
   contactsForCompany,
   customerContextFromSource,
   emptyDealForm,
@@ -16,6 +17,20 @@ test('customer source produces an exact Deal context', () => {
   })
   assert.deepEqual(customerContextFromSource({ company: { name: 'COMPANY-1' } }), {
     deal_type: 'COMPANY', company: 'COMPANY-1', contact: '',
+  })
+})
+
+test('Contact with readable Company can switch customer type without stale links', () => {
+  const contact = { name: 'CONTACT-1', company: 'COMPANY-1' }
+  const company = { name: 'COMPANY-1' }
+  assert.deepEqual(contactCompanyDealContext(contact, company), {
+    deal_type: 'COMPANY', company: 'COMPANY-1', contact: 'CONTACT-1',
+  })
+  assert.deepEqual(contactCompanyDealContext(contact, company, 'PERSONAL'), {
+    deal_type: 'PERSONAL', company: '', contact: 'CONTACT-1',
+  })
+  assert.deepEqual(contactCompanyDealContext(contact, { name: 'COMPANY-2' }), {
+    deal_type: 'PERSONAL', company: '', contact: 'CONTACT-1',
   })
 })
 

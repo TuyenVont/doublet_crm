@@ -56,6 +56,12 @@ class TestDoubleTProduct(FrappeTestCase):
 		self.assertEqual(product.product_kind, "Standard")
 		self.assertEqual([row.category for row in product.categories], [self.category.name])
 
+	def test_product_without_category_remains_sellable(self):
+		product = self.make_product(category=None, categories=[]).insert()
+		self.assertFalse(product.category)
+		self.assertEqual(len(product.categories), 0)
+		self.assertTrue(product.is_sellable())
+
 	def test_allows_multiple_category_assignments(self):
 		product = self.make_product(categories=[
 			{"category": self.category.name},

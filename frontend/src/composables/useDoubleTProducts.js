@@ -222,5 +222,6 @@ export function useDoubleTProducts() {
     reload: () => fetchProducts(),
     loadMore: () => fetchProducts({ append: true }),
     reloadTemplates,
+    reloadCategories,
   }
 }

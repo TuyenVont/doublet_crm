@@ -63,15 +63,23 @@
             <span v-if="form.product_kind === 'Template'" class="block text-xs text-amber-700">{{ __('Templates organize variants and cannot be sold directly.') }}</span>
           </label>
           <label class="space-y-1">
-            <span class="text-sm text-ink-gray-7">{{ __('Primary Category') }} *</span>
-            <select v-model="form.category" class="h-8 w-full rounded border border-outline-gray-2 bg-surface-white px-2 text-sm" @change="ensurePrimaryCategory">
-              <option value="" disabled>{{ __('Select a category') }}</option>
-              <option v-for="category in categories" :key="category.name" :value="category.name">
-                {{ category.category_name || category.name }}
-              </option>
-            </select>
+            <span class="text-sm text-ink-gray-7">{{ __('Primary Category') }} ({{ __('optional') }})</span>
+            <Link paged :value="form.category" doctype="DoubleT Product Category" :placeholder="__('No category')" @change="value => { form.category = value || ''; ensurePrimaryCategory() }" />
             <span v-if="fieldErrors.category" class="block text-xs text-red-600">{{ fieldErrors.category }}</span>
           </label>
+          <div class="sm:col-span-2 rounded-lg border border-outline-gray-2 p-3">
+            <Button v-if="canCreateCategory && !creatingCategory" variant="subtle" :label="__('Create Category')" @click="creatingCategory = true" />
+            <div v-else class="space-y-2">
+              <label class="block text-sm text-ink-gray-7">{{ __('Category Name') }} *
+                <TextInput v-model="newCategoryName" :disabled="savingCategory" />
+              </label>
+              <p v-if="categoryError" role="alert" class="text-xs text-red-700">{{ categoryError }}</p>
+              <div class="flex flex-wrap gap-2">
+                <Button variant="subtle" :label="__('Cancel')" :disabled="savingCategory" @click="creatingCategory = false" />
+                <Button variant="solid" :label="__('Create Category')" :loading="savingCategory" @click="createCategory" />
+              </div>
+            </div>
+          </div>
           <div class="space-y-2 sm:col-span-2">
             <span class="text-sm text-ink-gray-7">{{ __('Categories') }}</span>
             <div v-if="selectedCategories.length" class="flex flex-wrap gap-1.5">
@@ -89,35 +97,7 @@
                 </button>
               </span>
             </div>
-            <Popover side="bottom" align="start" :collision-padding="16">
-              <template #target="{ togglePopover }">
-                <button
-                  type="button"
-                  class="flex h-8 w-full items-center justify-between rounded border border-outline-gray-2 bg-surface-white px-2 text-left text-sm text-ink-gray-7 hover:border-outline-gray-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
-                  @click="togglePopover"
-                >
-                  <span>{{ selectedCategories.length ? __('Manage {0} categories', [selectedCategories.length]) : __('Select categories') }}</span>
-                  <span class="lucide-chevron-down h-4 w-4" aria-hidden="true" />
-                </button>
-              </template>
-              <template #body>
-                <div class="z-[200] w-72 rounded-lg border border-outline-gray-3 bg-white p-1 text-ink-gray-8 shadow-xl">
-                  <div class="max-h-[min(16rem,calc(100vh-8rem))] overflow-y-auto overscroll-contain py-1">
-                    <label v-for="category in categories" :key="category.name" class="flex cursor-pointer items-center gap-2 rounded px-2 py-2 text-sm text-ink-gray-7 hover:bg-surface-gray-1">
-                      <input
-                        type="checkbox"
-                        class="rounded border-outline-gray-3"
-                        :checked="isCategorySelected(category.name)"
-                        :disabled="category.name === form.category"
-                        @change="toggleCategory(category.name, $event.target.checked)"
-                      />
-                      <span class="min-w-0 flex-1 truncate">{{ category.category_name || category.name }}</span>
-                      <span v-if="category.name === form.category" class="text-xs text-ink-gray-5">{{ __('Primary') }}</span>
-                    </label>
-                  </div>
-                </div>
-              </template>
-            </Popover>
+            <Link paged doctype="DoubleT Product Category" :placeholder="__('Add another Category')" @change="addCategory" />
             <span class="block text-xs text-ink-gray-5">{{ __('The primary category is always included. Choose any additional categories below.') }}</span>
           </div>
           <label class="space-y-1">
@@ -132,12 +112,7 @@
           <div v-if="form.product_kind === 'Variant'" class="space-y-4 sm:col-span-2">
             <label class="block space-y-1">
               <span class="text-sm text-ink-gray-7">{{ __('Template') }} *</span>
-              <select v-model="form.variant_of" :disabled="isExistingVariant" class="h-8 w-full rounded border border-outline-gray-2 bg-surface-white px-2 text-sm">
-                <option value="" disabled>{{ __('Select a template') }}</option>
-                <option v-for="template in availableTemplates" :key="template.name" :value="template.name">
-                  {{ template.product_name || template.name }} — {{ template.sku }}{{ isActive(template.is_active) ? '' : ` (${__('Inactive')})` }}
-                </option>
-              </select>
+              <Link paged :value="form.variant_of" doctype="DoubleT Product" :filters="{ product_kind: 'Template' }" :disabled="isExistingVariant" :placeholder="__('Select a template')" @change="value => (form.variant_of = value || '')" />
               <span v-if="fieldErrors.variant_of" class="block text-xs text-red-600">{{ fieldErrors.variant_of }}</span>
             </label>
             <div class="space-y-2">
@@ -181,9 +156,10 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { Button, Dialog, Popover, TextInput, call } from 'frappe-ui'
+import { Button, Dialog, TextInput, call } from 'frappe-ui'
 import FilesUploader from '@/components/FilesUploader/FilesUploader.vue'
 import ProductThumbnail from '@/components/ProductThumbnail.vue'
+import Link from '@/components/Controls/Link.vue'
 import { resolveProductImage } from '@/utils/productCatalog'
 
 const props = defineProps({
@@ -192,13 +168,23 @@ const props = defineProps({
   templates: { type: Array, default: () => [] },
   canEditImage: { type: Boolean, default: true },
 })
-const emit = defineEmits(['saved', 'reload-latest'])
+const emit = defineEmits(['saved', 'reload-latest', 'category-created'])
 const show = defineModel({ type: Boolean })
 const submitting = ref(false)
 const error = ref('')
 const fieldErrors = reactive({})
 const needsReload = ref(false)
 const showImageUploader = ref(false)
+const creatingCategory = ref(false)
+const canCreateCategory = ref(false)
+let categoryPermissionVersion = 0
+const savingCategory = ref(false)
+const newCategoryName = ref('')
+const categoryError = ref('')
+const categoryNames = reactive({})
+const selectedTemplate = ref(null)
+let templateVersion = 0
+const previousPrimaryCategory = ref('')
 const imageUploadOptions = {
   folder: 'Home/Attachments',
   allowMultiple: false,
@@ -225,7 +211,18 @@ const displayImage = computed(() => resolveProductImage({
   image: form.image,
   product_kind: form.product_kind,
   variant_of: form.variant_of,
-}, props.templates))
+}, selectedTemplate.value ? [selectedTemplate.value, ...props.templates] : props.templates))
+watch(() => form.variant_of, async name => {
+  const version = ++templateVersion
+  selectedTemplate.value = null
+  if (!name) return
+  const cached = props.templates.find(row => row.name === name)
+  if (cached) { selectedTemplate.value = cached; return }
+  try {
+    const row = await call('frappe.client.get', { doctype: 'DoubleT Product', name })
+    if (version === templateVersion && form.variant_of === name) selectedTemplate.value = row
+  } catch { /* The linked Template image is not available to this user. */ }
+})
 const imageSourceDescription = computed(() => {
   if (displayImage.value.source === 'product') return __('This Product uses its own image.')
   if (displayImage.value.source === 'template') return __('Previewing the linked Template image. Add an image to override it for this Variant.')
@@ -233,21 +230,63 @@ const imageSourceDescription = computed(() => {
 })
 const selectedCategories = computed(() => uniqueCategories([form.category, ...form.categories]).map((name) => {
   const category = props.categories.find((item) => item.name === name)
-  return { name, label: category?.category_name || name }
+  return { name, label: category?.category_name || categoryNames[name] || __('Category') }
 }))
+async function resolveCategoryName(name) {
+  if (!name || categoryNames[name] || props.categories.some(row => row.name === name)) return
+  try {
+    const row = await call('frappe.client.get', { doctype: 'DoubleT Product Category', name })
+    if (row?.name === name) categoryNames[name] = row.category_name || __('Category')
+  } catch { /* Restricted category metadata is not shown. */ }
+}
 
 watch(show, (isOpen) => {
+  const version = ++categoryPermissionVersion
   if (!isOpen) return
   populateForm()
+  canCreateCategory.value = false
+  call('frappe.client.has_permission', { doctype: 'DoubleT Product Category', docname: '', perm_type: 'create' })
+    .then(result => { if (show.value && version === categoryPermissionVersion) canCreateCategory.value = Boolean(result?.has_permission) })
+    .catch(() => { if (version === categoryPermissionVersion) canCreateCategory.value = false })
 })
 
 watch(() => props.product, () => {
   if (show.value) populateForm()
 })
 
+async function createCategory() {
+  if (!canCreateCategory.value) return
+  const categoryName = newCategoryName.value.trim()
+  if (!categoryName || savingCategory.value) {
+    categoryError.value = __('Category Name is required.')
+    return
+  }
+  savingCategory.value = true
+  categoryError.value = ''
+  try {
+    const category = await call('frappe.client.insert', {
+      doc: { doctype: 'DoubleT Product Category', category_name: categoryName },
+    })
+    form.category = category.name
+    categoryNames[category.name] = category.category_name || categoryName
+    ensurePrimaryCategory()
+    emit('category-created', category)
+    creatingCategory.value = false
+    newCategoryName.value = ''
+  } catch (exception) {
+    categoryError.value = exception?.messages?.[0] || exception?.message || __('Unable to create category.')
+  } finally {
+    savingCategory.value = false
+  }
+}
+
 function populateForm() {
   error.value = ''
   clearFieldErrors()
+  creatingCategory.value = false
+  newCategoryName.value = ''
+  categoryError.value = ''
+  previousPrimaryCategory.value = props.product?.category || ''
   needsReload.value = false
   showImageUploader.value = false
   Object.assign(form, {
@@ -269,6 +308,7 @@ function populateForm() {
     description: props.product?.description || '',
     is_active: props.product ? isActive(props.product.is_active) : true,
   })
+  uniqueCategories([form.category, ...form.categories]).forEach(resolveCategoryName)
 }
 
 function isActive(value) {
@@ -278,7 +318,6 @@ function isActive(value) {
 function validate() {
   clearFieldErrors()
   if (!form.product_name.trim()) fieldErrors.product_name = __('Product Name is required.')
-  if (!form.category) fieldErrors.category = __('Primary Category is required.')
   if (form.price === '' || Number.isNaN(Number(form.price)) || Number(form.price) < 0) {
     fieldErrors.price = __('Price must be a nonnegative number.')
   }
@@ -358,11 +397,18 @@ function uniqueCategories(categories) {
 }
 
 function ensurePrimaryCategory() {
-  form.categories = uniqueCategories([...form.categories, form.category])
+  form.categories = uniqueCategories([
+    ...form.categories.filter(name => form.category || name !== previousPrimaryCategory.value),
+    form.category,
+  ])
+  previousPrimaryCategory.value = form.category
 }
 
 function isCategorySelected(category) {
   return form.categories.includes(category) || form.category === category
+}
+function addCategory(name) {
+  if (name) { form.categories = uniqueCategories([...form.categories, name]); void resolveCategoryName(name) }
 }
 
 function toggleCategory(category, selected) {
