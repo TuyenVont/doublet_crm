@@ -56,7 +56,14 @@ Tài liệu này quản lý contract chuyển tiếp dữ liệu và điều hư
 
 **GAP:** durable map và automatic Lead đã có cho Zalo MOCK. Chưa có match engine đa nguồn, merge, unified ambiguous queue hoặc OA LIVE. Map: `R2-03`, `NEW-03`, `CRM-06`, `EXT-03`, `EXT-04`.
 
-**Email boundary (B16/B03, TO-BE sau owner approval 05/12):** BF-01 tuple `source + oa_id + external_user_id` là identity của Zalo, không phải rule match email. B16 Inbox/Incoming checkpoint độc lập đã duyệt: email chuẩn hóa có căn cứ đáng tin cậy, một hồ sơ hợp lệ/được phép thì link, mơ hồ thì review, khách mới đủ điều kiện tạo một Lead; spam/bounce/auto-reply không tự tạo/gắn. Email projection B03 tích hợp sau shared contract, không copy Communication hoặc suy ra quan hệ từ Zalo tuple. Rule owner fallback cụ thể, mailbox QA và shared API chi tiết còn chốt trước code. Xem [B16](../batches/B16_EMAIL_INBOX_QUICK_REPLIES.md) và [gap](../batches/SPEC_GAPS.md).
+### Email boundary (B16/B03)
+
+| Source | Trigger | Destination | Context | Validation | Persistence |
+| --- | --- | --- | --- | --- | --- |
+| Email Account được bật cho B16 | Frappe lưu Communication Received, enqueue sau commit | Lead/Contact/Deal, Quotation đã xác minh hoặc Needs Review | Mailbox, email người gửi chuẩn hóa, Message-ID, In-Reply-To/References và exact CRM link | Lọc spam/bounce/auto-reply, dedupe theo mailbox, xác minh người gửi khi nối chuỗi, review nếu identity mơ hồ | Frappe Communication giữ email, exact reference và projection thread. Lead mới đủ điều kiện có source Email. |
+| B03 / Contact Center Inbox | Mở thread hoặc reply thư Received | Lịch sử scope hồ sơ hoặc Email Queue | Exact doctype/name, thread ID, User/role và UUID khi reply | Quyền read/write hồ sơ hoặc quyền hàng chờ mailbox. Guest nhận 403. | Đọc Communication cùng scope; reply lưu một Communication Sent và một Email Queue với thread headers. |
+
+Tuple `source + oa_id + external_user_id` thuộc luồng Zalo. B03 dùng exact reference của Email, quyền hồ sơ và ID Communication gốc. Cấu hình mailbox, fallback owner và các field API có trong [Contract Email Inbox](../features/contact-center/EMAIL_INBOX_CONTRACT.md).
 
 <a id="bf-02--lead--contactcompanydeal"></a>
 ## BF-02 — Lead → Contact/Company/Deal

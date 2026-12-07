@@ -18,7 +18,7 @@ Không tự đặt mã. B04b không xuất hiện trong bảng kế hoạch hi�
 | B06 | Tuyền | Dự phòng trước freeze | Lõi/UI blocker đạt, còn quota; chốt mapping/policy. | [Campaign & UTM](B06_CAMPAIGN_UTM.md) | BLOCKED_SPEC |
 | QA2 | Tuyền | 06/12 | Main ổn; backup; isolated QA được phép. | [Standalone & migration rehearsal](QA2_STANDALONE_MIGRATION_REHEARSAL.md) | WAIT_DEPENDENCY |
 | B07 | Tuyền | Dự phòng trước freeze | QA2 đạt, lõi/UI blocker đạt; chốt mapping/policy. | [Custom Fields & Tags](B07_CUSTOM_FIELDS_TAGS.md) | BLOCKED_SPEC |
-| B16 | Thư | 05–06/12 | Inbox/Incoming độc lập đã duyệt; cần shared contract, rule owner cụ thể, mailbox QA; Email projection B03 sau. EXT-22/CC-06 mapping duyệt, triển khai còn gate. | [Email Inbox & Quick Replies](B16_EMAIL_INBOX_QUICK_REPLIES.md) | BLOCKED_SPEC |
+| B16 | Thư | 05–06/12 | Inbox/Incoming đã có [contract B03](../features/contact-center/EMAIL_INBOX_CONTRACT.md); còn review fallback owner và mailbox QA. EXT-22/CC-06 giữ gate riêng. | [Email Inbox & Quick Replies](B16_EMAIL_INBOX_QUICK_REPLIES.md) | BLOCKED_SPEC |
 | B02b | Tuyền | 04/12 đang làm; 05/12 review/gate; 09–10/12 hồi quy | FIX R2-F01–04 đã duyệt sau B02 merge + đúng checkout/review; FINALIZE cần review/manual và Product QA migration được duyệt riêng. | [Navigation & Sales regression](B02B_NAVIGATION_SALES_REGRESSION.md) | WAIT_DEPENDENCY |
 | B17 | Thư | Dự phòng trước freeze | B05+B16 liên quan, lõi/UI blocker đạt; chốt policy. | [Queue, SLA & CSAT](B17_QUEUE_SLA_CSAT.md) | BLOCKED_SPEC |
 | B18 | Thư | 09/12 | Sales và Contact Center data ổn, role/report population được xác minh. | [Reports & Smart Insights](B18_REPORTS_SMART_INSIGHTS.md) | WAIT_DEPENDENCY |
@@ -27,7 +27,7 @@ Không tự đặt mã. B04b không xuất hiện trong bảng kế hoạch hi�
 | B09 | Tuyền | Dự phòng trước freeze | B02b+B16 contract; chốt policy và lõi/UI blocker. | [Appointment Reminder & Email Status](B09_APPOINTMENT_REMINDER_EMAIL_STATUS.md) | BLOCKED_SPEC |
 | B10 | Tuyền | Dự phòng trước freeze | B18+B02b ổn; chốt policy và lõi/UI blocker. | [Sales Target & Audit Log](B10_SALES_TARGET_AUDIT_LOG.md) | BLOCKED_SPEC |
 | B11 | Tuyền | Dự phòng trước freeze | B01+B03 ổn; policy merge và lõi/UI blocker đạt. | [Duplicate Merge & Team Scope](B11_DUPLICATE_MERGE_TEAM_SCOPE.md) | BLOCKED_SPEC |
-| B19 | Thư | 05/12 kiểm điều kiện; 08/12 LIVE có điều kiện | B05b scope cần thiết và OA/QA được phép; thiếu thì BLOCKED/MOCK. | [Zalo OA LIVE](B19_ZALO_OA_LIVE.md) | WAIT_DEPENDENCY |
+| B19 | Thư | 05/12 kiểm điều kiện; 08/12 LIVE có điều kiện | B05b scope cần thiết và OA/QA được phép. LIVE BLOCKED tại QA theo kiểm tra 07/12; giữ evidence MOCK riêng. | [Zalo OA LIVE](B19_ZALO_OA_LIVE.md) | WAIT_DEPENDENCY |
 | B12 | Tuyền | 05/12 manual/smoke sau merge #47 | Main `ea1832b`; manual/role/QA smoke còn xác minh, không triển khai lại. | [WooCommerce Customer & Order](B12_WOOCOMMERCE_CUSTOMER_ORDER.md) | RESUME / VERIFY |
 | B20 | Thư | 09/12 khảo sát; LIVE dự phòng (Future) | B04 + tổng đài/QA được phép; khảo sát không mở LIVE. | [LIVE Telephony](B20_LIVE_TELEPHONY.md) | WAIT_DEPENDENCY |
 | B13 | Tuyền | Mở rộng dự phòng trước freeze; R3-04 mục tiêu 08/12 | B18+Chat và AI key được phép cho phần mở rộng; R3-04 checkpoint B21 đã duyệt, không phụ thuộc B13. | [AI Reporting & Deal/Chat Assistance](B13_AI_REPORTING_DEAL_CHAT_ASSISTANCE.md) | WAIT_DEPENDENCY |

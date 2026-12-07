@@ -98,9 +98,10 @@ website_route_rules = [
 # ------------
 
 # before_install = "doublet_crm.install.before_install"
-# after_install = "doublet_crm.install.after_install"
+after_install = "doublet_crm.email_inbox_schema.sync"
 
 after_migrate = [
+	"doublet_crm.email_inbox_schema.sync",
 	"doublet_crm.kanban.sync_deal_kanban_board",
 	"doublet_crm.dashboard.sync_dashboard",
 ]
@@ -193,7 +194,16 @@ has_permission = {
 # 	}
 # }
 
+override_doctype_class = {
+	"Email Account": "doublet_crm.email_inbound.InboxEmailAccount",
+}
+
 doc_events = {
+	"Communication": {
+		"before_insert": "doublet_crm.email_inbound.capture_headers",
+		"validate": "doublet_crm.email_inbound.protect_projection",
+		"after_insert": "doublet_crm.email_inbound.enqueue_inbound",
+	},
 	"DoubleT Lead": {
 		"validate": "doublet_crm.permissions.validate_crm_protected_fields",
 		"after_insert": "doublet_crm.api.n8n.on_lead_after_insert",
