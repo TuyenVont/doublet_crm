@@ -40,6 +40,10 @@ Xác minh shared contract, rule owner/fallback và mailbox QA → Inbox/Incoming
 
 Mapping EXT-22/CC-06 và checkpoint Inbox/Incoming đã duyệt, nhưng gate `BLOCKED_SPEC` toàn batch còn vì rule owner/fallback chi tiết, shared contract, mailbox QA và phần template/quick reply chưa đủ điều kiện triển khai. Đề xuất fallback cần xác nhận trước code: hồ sơ cũ ưu tiên người phụ trách hợp lệ; Lead mới dùng default Sales owner cấu hình được; thiếu owner thì review, không auto-grant. Reply QUO-00002 tới Gmail nhưng chưa vào Communication QA, root cause chưa biết. Sheets tab CHẠY THEO BATCH còn ghi lịch sử “B03 ổn; có Email test”; cần owner đồng bộ điều kiện checkpoint mới ở Sheets riêng, task này không sửa Sheets.
 
+## Checkpoint Inbox/Incoming — 2026-12-07
+
+Worktree B16 đã đồng bộ `ecbb84b` và có shared contract cho B03. Trạng thái checkpoint là triển khai xong, chờ owner review và manual. Thư cần xác nhận fallback Administrator so với phương án 05/12 khi thiếu owner. Cần mailbox thử được phép cho E2E và kiểm lại QUO-00002. Phần Template/Quick Reply tiếp tục theo gate riêng. [Contract Email Inbox](../features/contact-center/EMAIL_INBOX_CONTRACT.md) · [Kết quả và checklist manual](../reviews/B16_REVIEW.md)
+
 ## Verification & handoff
 
 Theo [SOURCE_POLICY](SOURCE_POLICY.md). Không browser automation; manual browser do người dùng thực hiện. Không tự commit/push/merge. Chỉ focused tests bị ảnh hưởng; build/migrate khi cần và QA được phép. Trạng thái nghiệm thu chỉ thay đổi khi có evidence thực tế.

@@ -40,6 +40,10 @@ Tuyền/Thư xác minh file/API list, shared contract, quyền/test contract →
 
 Hướng history scope và người tích hợp API (Tuyền) đã duyệt. Còn xác minh file/API list, quyền/test contract và Email History baseline; B16 mailbox/rule owner cụ thể là gate riêng, không tạo vòng chờ toàn batch.
 
+## Handoff Email từ B16
+
+Tuyền dùng projection `list_threads` với exact `reference_doctype` và `reference_name`, sau đó mở `get_thread` hoặc deep link Inbox bằng thread ID. Deal chỉ gọi scope của Deal. Khi Contact/Company tổng hợp nhiều hồ sơ được phép, giữ nguồn và quyền của mỗi scope, dedupe theo Communication. Việc nhúng Email và kiểm role/browser trên B03 còn pending. [Contract API Email](../features/contact-center/EMAIL_INBOX_CONTRACT.md#api-projection-cho-b03)
+
 ## Verification & handoff
 
 Theo [SOURCE_POLICY](SOURCE_POLICY.md). Không browser automation; manual browser do người dùng thực hiện. Không tự commit/push/merge. Chỉ focused tests bị ảnh hưởng; build/migrate khi cần và QA được phép. Trạng thái nghiệm thu chỉ thay đổi khi có evidence thực tế.

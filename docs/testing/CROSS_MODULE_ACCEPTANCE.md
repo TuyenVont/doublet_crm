@@ -103,7 +103,7 @@ Ghi kết quả riêng cho hai lượt. Dùng dữ liệu MOCK trên QA.
 | HIST-04 | Quotation/Order history | Customer view chỉ hiện readable records và đúng customer link; snapshot không bị reprice. |
 | HIST-05 | Hai Sales User khác scope | Aggregate, list, detail, attachment và realtime event cùng population được phép. |
 
-Đối chiếu target B03/B16: Email Inbox/Incoming và Email projection dùng exact Communication/thread, không gắn nhầm hai Deal cùng Contact (HIST-01/02); permission của list/detail/attachment theo HIST-05. B16 identity/owner/mailbox và shared contract còn pending; các dòng này là tiêu chí TO-BE, không báo test đã chạy. Xem [B03](../batches/B03_CUSTOMER_HISTORY.md) và [B16](../batches/B16_EMAIL_INBOX_QUICK_REPLIES.md).
+B16 đã cung cấp [contract exact Communication/thread và quyền](../features/contact-center/EMAIL_INBOX_CONTRACT.md) cho B03. HIST-01/02 có coverage backend với exact Lead/Contact/Deal scope và thread membership. HIST-05 có coverage API với Sales owner, Sales khác scope, Sales có quyền mailbox, Manager và Guest. Projection Email B03, browser matrix, attachment E2E và mailbox thật còn NOT RUN. [B16 review](../reviews/B16_REVIEW.md)
 
 ## Reports and Smart Insights
 
