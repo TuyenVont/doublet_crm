@@ -34,25 +34,40 @@ import { useRouter } from 'vue-router'
 import { call } from 'frappe-ui'
 import RecordLoadError from '@/components/RecordLoadError.vue'
 import IntegrationProviderCard from '@/components/Integrations/IntegrationProviderCard.vue'
-import { INTEGRATION_PROVIDERS, wooCommerceProviderStatus } from '@/utils/integrations'
+import {
+  INTEGRATION_PROVIDERS,
+  n8nProviderStatus,
+  wooCommerceProviderStatus,
+} from '@/utils/integrations'
 
 const router = useRouter()
 const connections = ref([])
+const n8nSettings = ref(null)
 const loading = ref(true)
 const loadError = ref(null)
 
-const providers = computed(() => INTEGRATION_PROVIDERS.map((provider) => ({
-  ...provider,
-  status: provider.key === 'woocommerce'
-    ? wooCommerceProviderStatus(connections.value)
-    : { label: 'Planned', theme: 'gray' },
-})))
+const providers = computed(() =>
+  INTEGRATION_PROVIDERS.map((provider) => {
+    if (provider.key === 'woocommerce') {
+      return { ...provider, status: wooCommerceProviderStatus(connections.value) }
+    }
+    if (provider.key === 'n8n') {
+      return { ...provider, status: n8nProviderStatus(n8nSettings.value) }
+    }
+    return { ...provider, status: { label: 'Planned', theme: 'gray' } }
+  })
+)
 
 async function loadProviders() {
   loading.value = true
   loadError.value = null
   try {
-    connections.value = (await call('doublet_crm.woocommerce.list_connections')) || []
+    const [wooConnections, n8nConfig] = await Promise.all([
+      call('doublet_crm.woocommerce.list_connections'),
+      call('doublet_crm.api.n8n.get_settings'),
+    ])
+    connections.value = wooConnections || []
+    n8nSettings.value = n8nConfig || null
   } catch (error) {
     loadError.value = error
   } finally {

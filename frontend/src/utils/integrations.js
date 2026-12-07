@@ -9,8 +9,9 @@ export const INTEGRATION_PROVIDERS = [
   {
     key: 'n8n',
     name: 'n8n',
-    description: 'Workflow automation integration.',
-    available: false,
+    description: 'Send DoubleT Lead events to an n8n webhook and monitor delivery logs.',
+    route: { name: 'N8nSettings' },
+    available: true,
   },
   {
     key: 'telephony',
@@ -35,4 +36,11 @@ export function wooCommerceConnectionStatus(connection) {
   if (!connection?.enabled) return { label: 'Disabled', theme: 'gray' }
   if (connection.delivery_verified) return { label: 'Verified', theme: 'green' }
   return { label: 'Enabled — awaiting verification', theme: 'orange' }
+}
+
+export function n8nProviderStatus(settings) {
+  if (settings?.enabled && settings?.webhook_url) {
+    return { label: 'Configured', theme: 'green' }
+  }
+  return { label: 'Not configured', theme: 'gray' }
 }

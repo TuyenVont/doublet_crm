@@ -1,4 +1,30 @@
-# CURRENT TASK — B02b UI/UX polish (`feat/b02b-ui-ux`)
+# CURRENT TASK — B21 n8n Webhook Config, Trigger & Log/Retry (`feat/b21-n8n-integration`)
+
+## Active checkpoint — B21 Minimal Integrations Hub IMPLEMENT → HANDOFF · 2026-12-07
+
+- **Identity / scope:** B21 (Phần tối giản Integrations Hub), Owner Tuyền (phối hợp Thư), Checklist IDs `R3-01`, `R3-05`, Mode `IMPLEMENT + HANDOFF`. Branch `feat/b21-n8n-integration`; baseline/HEAD `808614a` (`Merge pull request #49 from TuyenVont/feat/b02b-ui-ux`). Pre-existing untracked files (`docs/scoring-contract.json`, `n8n/`, `scripts/test_ai_guardrail.js`, `scripts/test_scoring_node.js`) preserved untouched. No commit/push/merge.
+- **Graphify:** USED root query `DoubleT Lead hooks doc_events after_insert on_update WooCommerce integration settings permissions` (`graphify-out/graph.json`, 10178 nodes, budget 3500, depth 2) and frontend query `Integrations Hub settings integrations WooCommerce n8n provider card configure` (`frontend/graphify-out/graph.json`, budget 3500, depth 2); follow-up narrow query `IntegrationsHub WooCommerceSettings` returned no nodes (snapshot stale for newer B12/n8n files). Bounded fallback verified `doublet_crm/hooks.py`, `doublet_crm/api.py`, `doublet_crm/woocommerce.py`, `frontend/src/router.js`, `frontend/src/pages/IntegrationsHub.vue`, `frontend/src/utils/integrations.js`, and `frontend/tests/integrationsHub.test.mjs`. No Graphify rebuild.
+- **Implemented backend:**
+  - Single DocType `DoubleT n8n Settings` (`enabled`, `webhook_url`, `auth_header_name` default `X-DoubleT-Secret`, `auth_secret` Password, `trigger_on_lead_create`, `trigger_on_lead_update`; System Manager permission only; URL validation when enabled).
+  - DocType `DoubleT n8n Log` (`lead_name`, `event`, `status` `Success`/`Failed`, `http_status`, `response_body`, `error_message`, `retry_count`; System Manager permission).
+  - `doublet_crm/api/__init__.py` (preserves `doublet_crm/api.py` namespace and existing tests/patches without modifying `api.py`) + `doublet_crm/api/n8n.py`: whitelisted `get_settings`, `save_settings`, `test_connection`, `get_logs` (20 latest), `retry_log(log_name)` all gated by `_require_system_manager()` (403 for Sales User / Guest).
+  - `doublet_crm/hooks.py`: `DoubleT Lead` `after_insert` (`lead.created`) and `on_update` (`lead.updated`) enqueue `dispatch_lead_event` (`enqueue_after_commit=True`) with `{"lead_name": doc.name, "event": ...}`; exceptions never block Lead save.
+- **Implemented frontend:**
+  - `frontend/src/utils/integrations.js`, `frontend/src/pages/IntegrationsHub.vue`, `frontend/src/router.js`: unlocked `n8n` card from `Planned` to `Configured` / `Not configured` with **Configure** button → `/settings/integrations/n8n`.
+  - `frontend/src/pages/N8nSettings.vue`: `RecordLoadError` (403 handling), webhook config form (enable, URL, auth header/secret with masked preservation, create/update checkboxes, **Save**, **Test Connection**), and 20-row delivery log table with **Retry** on `Failed` rows.
+- **Verification:**
+  - QA backup (`20261207_152440`) + `bench --site baseline-qa-v2.localhost migrate` with `PYTHONPATH=/workspace/worktrees/b21-n8n-integration`: **PASS**.
+  - Backend focused `doublet_crm.test_n8n`: **PASS 6/6** (settings/secret preservation, URL validation, Sales User/Guest 403, test connection success/timeout, Lead insert/update enqueue + non-blocking save, log + retry).
+  - Backend `doublet_crm.api` regression (`test_activity_attachments` 4/4, `test_users_assignments` 4/4): **PASS 8/8**.
+  - Frontend focused (`integrationsHub.test.mjs`, `permissions.test.mjs`, `wooSettings.test.mjs`): **PASS 14/14**.
+  - Production `yarn build` (using existing `node_modules` symlink, removed after build): **PASS** (2502 modules, 70.89s).
+  - Browser manual verification: **NOT RUN** (per policy).
+- **UI compliance (`UI_DESIGN_STANDARD.md`):** NAV-04/05, BTN-01/03, FORM-01/03, LIST-04, ERR-01, DATA-01 applied; Chrome 100% visual/interactive check **NOT RUN** (manual guide in handoff).
+- **Diff / exclusions:** `/tmp/b21-n8n-review.diff` (excludes `doublet_crm/public/frontend/**`, `doublet_crm/www/doublet_crm.html`, `graphify-out/`, `frontend/graphify-out/`, and pre-existing untracked `docs/scoring-contract.json`, `n8n/`, `scripts/test_*.js`). Next: reviewer inspects diff, user runs manual browser QA, then `FINALIZE` when gates pass.
+
+---
+
+# Previous — B02b UI/UX polish (`feat/b02b-ui-ux`)
 
 ## Active checkpoint — B02b Round 2 IMPLEMENT → HANDOFF · 2026-12-04
 
