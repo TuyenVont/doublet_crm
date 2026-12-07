@@ -1,3 +1,15 @@
+# CURRENT TASK — B21 signed webhook, Telegram và QA
+
+## Active checkpoint — 2026-12-08
+
+- **Scope / Git:** Thư phối hợp Tuyền · B21 R3-01, R3-03, R3-05, SCP-08/09, FR-31/32, SM-06 · `feat/b21-telegram-and-qa` trong `/tmp/doublet-b21-worktree` từ `ecbb84b` (PR #50). R3-02 và R3-04 giữ ownership hiện tại. B03, B16 và checkout chính giữ nguyên.
+- **B21:** signed Lead webhook/schema v1, snapshot/key theo revision, callback giữ chỗ và xác nhận Telegram, log/Retry theo quyền. [Contract Tuyền và workflow JSON](integrations/B21_TELEGRAM_CONTRACT.md)
+- **PASS:** migrate Docker `qa-b21.localhost`, test_n8n 9/9, regression API 8/8, frontend focused 16/16, yarn build và HTTP mock với RBAC, hai claim đồng thời, một Telegram send mô phỏng và replay.
+- **BLOCKED:** n8n → Telegram LIVE thiếu endpoint, Bot Token và Chat ID QA được phép. Import runtime, Browser settings/Retry và Telegram LIVE **NOT RUN**. [FINALIZE evidence và manual checklist](reviews/B21_REVIEW.md)
+- **Gate còn lại:** Thư review, import và chạy manual khi có QA LIVE hoặc ghi quyết định hoãn. Sau review commit/push branch B21 và mở PR. B08b ghép scoring/Task bằng shared contract khi sẵn sàng.
+
+---
+
 # CURRENT TASK — B21 n8n Webhook Config, Trigger & Log/Retry (`feat/b21-n8n-integration`)
 
 ## Active checkpoint — B21 Minimal Integrations Hub IMPLEMENT → HANDOFF · 2026-12-07

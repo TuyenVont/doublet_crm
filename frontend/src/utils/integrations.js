@@ -39,7 +39,7 @@ export function wooCommerceConnectionStatus(connection) {
 }
 
 export function n8nProviderStatus(settings) {
-  if (settings?.enabled && settings?.webhook_url) {
+  if (settings?.enabled && settings?.webhook_url && settings?.auth_secret_configured) {
     return { label: 'Configured', theme: 'green' }
   }
   return { label: 'Not configured', theme: 'gray' }

@@ -19,7 +19,7 @@ Thông báo Telegram từ workflow; AI hỗ trợ một tình huống tư vấn/
 
 | ID | Tính năng/việc | Hạng mục | Ưu tiên | Căn cứ và hiện trạng | Nguồn yêu cầu |
 | --- | --- | --- | --- | --- | --- |
-| R3-03 | Thông báo Telegram từ workflow | R3 · Thông báo | P1 | BA xếp trong R3. Chưa thấy triển khai Telegram trong main. | BA SCP-09, R3 |
+| R3-03 | Thông báo Telegram từ workflow | R3 · Thông báo | P1 | B21 có workflow xác thực, claim và callback, với kiểm thử Telegram mô phỏng. LIVE BLOCKED tại QA. | BA SCP-09, R3 |
 | R3-04 | AI hỗ trợ một tình huống tư vấn/chăm sóc | R3 · AI Agent | P1 | Đề cương và BA phạm vi đưa AI Agent vào hướng tích hợp. BA phần ưu tiên ghi mức thấp/tùy chọn. Chưa thấy luồng AI có thể xác minh trên main. | Đề cương · BA SCP-13, R3, mục 8.3 |
 | EXT-24 | Nhận Lead từ form website | Nâng cấp · Nguồn Lead | P2 | Có Lead Source và form trong CRM. Chưa thấy web form ghi Lead website trong snapshot. | Odoo · CRM CORE &APP A14 · Future |
 
@@ -51,7 +51,7 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 
 | ID | Source reference | Bằng chứng mới trong checklist |
 | --- | --- | --- |
-| R3-03 | hooks.py | Chưa có bằng chứng mới |
+| R3-03 | [B21 workflow JSON](../../integrations/b21-telegram.workflow.json) | Mock loopback xác minh một lượt gửi mô phỏng sau claim đồng thời. [B21 review](../../reviews/B21_REVIEW.md) |
 | R3-04 | hooks.py | Chưa có bằng chứng mới |
 | EXT-24 | hooks.py | Chưa có bằng chứng mới |
 
@@ -74,7 +74,7 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 
 | ID | Checklist assessment | Checklist progress | Baseline/source finding |
 | --- | --- | --- | --- |
-| R3-03 | Chưa thấy | Cần làm | Checklist: Chưa thấy; Cần làm. Không suy ra runtime PASS. |
+| R3-03 | Có workflow B21 | LIVE BLOCKED | [Contract và import](../../integrations/B21_TELEGRAM_CONTRACT.md) |
 | R3-04 | Chưa thấy | Cần chốt | Checklist: Chưa thấy; Cần chốt. Không suy ra runtime PASS. |
 | EXT-24 | Chưa thấy | Đề xuất | Checklist: Chưa thấy; Đề xuất. Không suy ra runtime PASS. |
 
@@ -93,7 +93,7 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 
 ## Known Limitations
 
-- **R3-03:** BA xếp trong R3. Chưa thấy triển khai Telegram trong main.
+- **R3-03:** Chờ instance n8n QA, Bot Token và Chat ID được phê duyệt để import và chạy thử thật.
 - **R3-04:** Đề cương và BA phạm vi đưa AI Agent vào hướng tích hợp. BA phần ưu tiên ghi mức thấp/tùy chọn. Chưa thấy luồng AI có thể xác minh trên main.
 - **EXT-24:** Có Lead Source và form trong CRM. Chưa thấy web form ghi Lead website trong snapshot.
 
