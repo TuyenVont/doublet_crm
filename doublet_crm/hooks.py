@@ -196,6 +196,8 @@ has_permission = {
 doc_events = {
 	"DoubleT Lead": {
 		"validate": "doublet_crm.permissions.validate_crm_protected_fields",
+		"after_insert": "doublet_crm.api.n8n.on_lead_after_insert",
+		"on_update": "doublet_crm.api.n8n.on_lead_on_update",
 	},
 	"DoubleT Contact": {
 		"validate": "doublet_crm.permissions.validate_crm_protected_fields",
