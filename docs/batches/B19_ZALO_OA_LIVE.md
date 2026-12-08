@@ -39,6 +39,18 @@ Provider contract/auth → inbound → outbound delivery/token refresh → dedup
 
 Chờ LIVE credentials/approval và provider contract; R2-03 chỉ auto Lead, không đại diện toàn bộ LIVE.
 
+## Kiểm tra QA — 2026-12-07
+
+**B19 LIVE: BLOCKED — thiếu điều kiện môi trường.** Kiểm tra chỉ đọc `site_config.json`, `common_site_config.json`, env container và env tiến trình trên `qa-pr42.localhost` và `qa-b16-inbox.localhost`. Các nguồn kiểm tra không có App ID, App Secret, OA access token hoặc refresh token Zalo. Chưa có OA LIVE được xác nhận cho phép thử. LIVE inbound/outbound, chữ ký webhook, refresh token và delivery provider đều **NOT RUN**.
+
+| Checklist | Evidence MOCK riêng | LIVE |
+| --- | --- | --- |
+| R2-01 / SCP-05 | Evidence lịch sử inbound/replay cùng Message/Conversation. | BLOCKED |
+| R2-02 / SCP-05 | B03 Chat/Calls và Inbox/record chat MOCK có evidence riêng. | BLOCKED |
+| R2-03 / SCP-05 | T01 có evidence MOCK tạo Lead, idempotency và identity. | BLOCKED |
+
+Nguồn MOCK giữ nguyên trong [B03 review](../reviews/B03_REVIEW.md), [T01 acceptance](../testing/CROSS_MODULE_ACCEPTANCE.md#t01-evidence--baseline-f5caa6c9-qa-2026-11-30) và [Feature status](../tracking/FEATURE_STATUS.md). Lượt này kiểm tra điều kiện LIVE. Cần OA được phép test, bộ credential và provider contract để chạy acceptance B19.
+
 ## Verification & handoff
 
 Mốc 08/12 có điều kiện: chỉ thử OA LIVE khi B05b scope cần thiết đạt, có OA/tài khoản và môi trường được phép. Thiếu điều kiện thì BLOCKED; giữ evidence MOCK riêng, không nâng LIVE.

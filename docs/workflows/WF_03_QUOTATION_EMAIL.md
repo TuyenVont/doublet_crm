@@ -24,4 +24,13 @@ sequenceDiagram
   C-->>Sales: Emails tab/thread
 ```
 
+## Email Inbox và projection B03
+
+1. Mailbox CRM được phép nhận thư vào Frappe Communication. Hook sau commit đưa xử lý nhận diện vào worker `short`.
+2. Worker lọc mail tự động, kiểm Message-ID và thread headers, rồi gắn exact CRM record, tạo một Lead nguồn Email hoặc đưa vào Needs Review.
+3. Sales mở Inbox → Email hoặc màn hình chi tiết gọi projection exact record. API kiểm quyền hồ sơ hoặc hàng chờ. Reply nhận User, thread và Communication Received đúng scope, tạo Email Queue giữ header chuỗi.
+4. QA mailbox thật cần kiểm một lần pull lại, QUO-00002, và hành vi Gmail/Outlook. Kết quả fixture về MIME/queue có trong [B16 review](../reviews/B16_REVIEW.md).
+
+[Contract, mailbox và fallback owner](../features/contact-center/EMAIL_INBOX_CONTRACT.md) · [HIST-01/02/05](../testing/CROSS_MODULE_ACCEPTANCE.md#customer-history-continuity)
+
 <a id="wf-04"></a>

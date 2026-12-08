@@ -1,0 +1,293 @@
+<template>
+  <section class="flex flex-col bg-surface-white">
+    <LayoutHeader>
+      <template #left-header>
+        <h1 class="text-lg-medium text-ink-gray-9">{{ __('Email Inbox') }}</h1>
+      </template>
+      <template #right-header>
+        <Button :label="__('Refresh')" :loading="listPending || threadPending" @click="refresh" />
+      </template>
+    </LayoutHeader>
+
+    <p v-if="listError" class="border-b border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+      {{ listError }}
+    </p>
+    <div class="flex min-h-0 flex-1 flex-col md:flex-row">
+      <aside
+        class="min-h-0 w-full shrink-0 flex-col border-outline-gray-2 md:w-80 md:max-w-[40%] md:border-r"
+        :class="activeThread ? 'hidden md:flex' : 'flex'"
+        :aria-label="__('Email threads')"
+      >
+        <form class="flex flex-col gap-2 border-b border-outline-gray-2 p-3" @submit.prevent="loadList()">
+          <input
+            v-model="draftSearch" type="search" :placeholder="__('Search sender or subject')"
+            :aria-label="__('Search email threads')"
+            class="rounded-md border border-outline-gray-3 bg-surface-white px-3 py-2 text-sm"
+            @search="!draftSearch && loadList()"
+          />
+          <div class="flex gap-2">
+            <select
+              v-model="status" :aria-label="__('Identity status')"
+              class="min-w-0 flex-1 rounded-md border border-outline-gray-3 bg-surface-white px-2 py-2 text-sm"
+              @change="loadList()"
+            >
+              <option value="">{{ __('All') }}</option>
+              <option value="Linked">{{ __('Linked') }}</option>
+              <option value="Needs Review">{{ __('Needs Review') }}</option>
+            </select>
+            <Button type="submit" :label="__('Search')" />
+          </div>
+        </form>
+
+        <div class="min-h-0 flex-1 overflow-y-auto">
+          <p v-if="listPending && !threads.length" class="p-4 text-sm text-ink-gray-5">{{ __('Loading email threads…') }}</p>
+          <p v-else-if="!threads.length && !listError" class="p-4 text-sm text-ink-gray-5">{{ __('No email threads match these filters.') }}</p>
+          <button
+            v-for="item in threads" :key="item.name" type="button"
+            class="block w-full border-b border-outline-gray-1 px-4 py-3 text-left hover:bg-surface-gray-1"
+            :class="{ 'bg-surface-gray-2': activeThread === item.name }"
+            :aria-pressed="activeThread === item.name" @click="select(item.name)"
+          >
+            <span class="block truncate text-sm font-medium">{{ item.subject || __('(No subject)') }}</span>
+            <span class="mt-1 block truncate text-xs text-ink-gray-6">{{ item.sender_full_name || item.sender }}</span>
+            <span class="mt-1 flex items-center justify-between gap-2 text-xs text-ink-gray-5">
+              <span>{{ timestamp(item.communication_date) }}</span>
+              <Badge v-if="item.identity_status === 'Needs Review'" :label="__('Needs Review')" theme="orange" />
+            </span>
+          </button>
+          <div v-if="nextList !== null" class="p-3">
+            <Button :label="__('Load more')" :loading="listPending" @click="loadList(nextList)" />
+          </div>
+        </div>
+      </aside>
+
+      <div v-if="activeThread" class="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div class="flex flex-wrap items-start gap-3 border-b border-outline-gray-2 p-3">
+          <Button class="md:hidden" :label="__('Back')" @click="select(null)" />
+          <div v-if="thread" class="min-w-0 flex-1">
+            <h2 class="break-words text-base font-semibold">{{ thread.subject || __('(No subject)') }}</h2>
+            <RouterLink v-if="recordLink" :to="recordLink" class="text-sm text-ink-blue-4 underline">
+              {{ thread.reference_name }}
+            </RouterLink>
+            <Badge v-else-if="thread.identity_status === 'Needs Review'" :label="__('Needs Review')" theme="orange" />
+          </div>
+        </div>
+        <p v-if="threadError" class="p-4 text-sm text-red-700" role="alert">{{ threadError }}</p>
+        <p v-else-if="threadPending && !thread" class="p-4 text-sm text-ink-gray-5">{{ __('Loading messages…') }}</p>
+
+        <div v-if="thread" class="min-h-0 flex-1 divide-y divide-outline-gray-2 overflow-y-auto">
+          <div v-if="nextMessages !== null" class="p-3">
+            <Button :label="__('Load older messages')" :loading="threadPending" @click="loadThread(nextMessages)" />
+          </div>
+          <article v-for="message in messages" :key="message.name" class="space-y-2 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <Badge :label="message.sent_or_received === 'Received' ? __('Received') : __('Outgoing')" />
+                <Badge v-if="message.delivery_status" :label="__(message.delivery_status)" theme="gray" />
+                <span class="text-xs text-ink-gray-5">{{ timestamp(message.communication_date) }}</span>
+              </div>
+              <Button
+                v-if="thread.can_reply && message.reply_to"
+                :label="__('Reply')" :disabled="sending" @click="startReply(message)"
+              />
+            </div>
+            <p class="break-words text-sm text-ink-gray-7">{{ __('From {0}', [message.sender]) }}</p>
+            <p v-if="message.recipients" class="break-words text-sm text-ink-gray-7">{{ __('To {0}', [message.recipients]) }}</p>
+            <EmailContent :content="safeContent(message.content)" />
+            <div v-if="message.attachments?.length" class="flex flex-wrap gap-2">
+              <AttachmentItem
+                v-for="attachment in message.attachments" :key="attachment.name"
+                :label="attachment.file_name" :url="attachment.file_url"
+              />
+            </div>
+          </article>
+        </div>
+
+        <form v-if="thread?.can_reply && replyTo" class="space-y-2 border-t border-outline-gray-2 p-3" @submit.prevent="sendReply">
+          <label class="block text-sm font-medium" for="inbox-email-reply">
+            {{ __('Reply to {0}', [replyTo.reply_to]) }}
+          </label>
+          <textarea
+            id="inbox-email-reply" v-model="body" rows="3" maxlength="10000" required :disabled="sending"
+            class="block w-full rounded-md border border-outline-gray-3 bg-surface-white px-3 py-2 text-sm"
+          />
+          <p v-if="replyError" class="text-sm text-red-700" role="alert">{{ replyError }}</p>
+          <div class="flex justify-end gap-2">
+            <Button :label="__('Cancel')" :disabled="sending" @click="clearReply" />
+            <Button type="submit" variant="solid" :label="__('Send reply')" :loading="sending" :disabled="!body.trim()" />
+          </div>
+        </form>
+      </div>
+      <p v-else class="hidden flex-1 place-content-center text-center text-sm text-ink-gray-5 md:grid">
+        {{ __('Select an email thread to view its messages.') }}
+      </p>
+    </div>
+  </section>
+</template>
+
+<script setup>
+import { computed, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { Badge, Button, call } from 'frappe-ui'
+import DOMPurify from 'dompurify'
+import EmailContent from '@/components/Activities/EmailContent.vue'
+import AttachmentItem from '@/components/AttachmentItem.vue'
+import LayoutHeader from '@/components/LayoutHeader.vue'
+
+const api = 'doublet_crm.email_inbox'
+const route = useRoute()
+const router = useRouter()
+const activeThread = computed(() => typeof route.query.thread === 'string' ? route.query.thread : null)
+const threads = ref([])
+const thread = ref(null)
+const messages = ref([])
+const draftSearch = ref('')
+const status = ref('')
+const nextList = ref(null)
+const nextMessages = ref(null)
+const listPending = ref(false)
+const threadPending = ref(false)
+const listError = ref('')
+const threadError = ref('')
+const replyError = ref('')
+const replyTo = ref(null)
+const body = ref('')
+const sending = ref(false)
+let listRequest = 0
+let threadRequest = 0
+let search = ''
+let replyRequestId = null
+
+const recordRoutes = {
+  'DoubleT Lead': ['LeadDetail', 'leadId'],
+  'DoubleT Deal': ['DealDetail', 'dealId'],
+  'DoubleT Contact': ['ContactDetail', 'contactId'],
+  'DoubleT Quotation': ['QuotationDetail', 'quotationId'],
+}
+const recordLink = computed(() => {
+  const target = thread.value
+  const destination = recordRoutes[target?.reference_doctype]
+  return destination && target.reference_name ? {
+    name: destination[0], params: { [destination[1]]: target.reference_name },
+  } : null
+})
+
+function safeContent(content) {
+  return DOMPurify.sanitize(content || '', {
+    USE_PROFILES: { html: true },
+    FORBID_TAGS: ['img', 'iframe', 'style', 'form', 'video', 'audio', 'source', 'link'],
+    FORBID_ATTR: ['style', 'background', 'srcset'],
+  })
+}
+
+function timestamp(value) {
+  const time = value && new Date(value.replace(' ', 'T'))
+  return time && !Number.isNaN(time.valueOf()) ? time.toLocaleString() : ''
+}
+
+async function loadList(offset = 0) {
+  const request = ++listRequest
+  if (!offset) search = draftSearch.value.trim()
+  listPending.value = true
+  listError.value = ''
+  try {
+    const result = await call(`${api}.list_threads`, { search, status: status.value, offset })
+    if (request !== listRequest) return
+    threads.value = offset ? [...threads.value, ...result.items] : result.items
+    nextList.value = result.next_offset
+  } catch (error) {
+    if (request !== listRequest) return
+    threads.value = []
+    nextList.value = null
+    listError.value = error.messages?.[0] || __('Unable to load email threads.')
+  } finally {
+    if (request === listRequest) listPending.value = false
+  }
+}
+
+function select(name) {
+  const query = { ...route.query }
+  if (name) query.thread = name
+  else delete query.thread
+  router.replace({ name: 'Inbox', query })
+}
+
+async function loadThread(offset = 0) {
+  const request = ++threadRequest
+  const name = activeThread.value
+  if (!name) return
+  threadPending.value = true
+  threadError.value = ''
+  try {
+    const result = await call(`${api}.get_thread`, { thread: name, offset })
+    if (request !== threadRequest) return
+    thread.value = result
+    messages.value = offset ? [
+      ...result.messages.filter((item) => !messages.value.some((previous) => previous.name === item.name)),
+      ...messages.value,
+    ] : result.messages
+    nextMessages.value = result.next_offset
+  } catch (error) {
+    if (request !== threadRequest) return
+    thread.value = null
+    messages.value = []
+    threadError.value = error.messages?.[0] || __('Unable to open this email thread.')
+  } finally {
+    if (request === threadRequest) threadPending.value = false
+  }
+}
+
+function refresh() {
+  loadList()
+  if (activeThread.value) loadThread()
+}
+
+function clearReply() {
+  replyTo.value = null
+  body.value = ''
+  replyError.value = ''
+  replyRequestId = null
+}
+
+function startReply(message) {
+  if (replyTo.value?.name === message.name) return
+  clearReply()
+  replyTo.value = message
+}
+
+async function sendReply() {
+  if (sending.value || !thread.value?.can_reply || !replyTo.value || !body.value.trim()) return
+  const name = activeThread.value
+  const message = replyTo.value.name
+  replyRequestId ||= crypto.randomUUID()
+  sending.value = true
+  replyError.value = ''
+  try {
+    await call(`${api}.reply`, {
+      thread: name, communication: message, body: body.value, request_id: replyRequestId,
+    })
+    if (name === activeThread.value) {
+      clearReply()
+      await loadThread()
+    }
+    await loadList()
+  } catch (error) {
+    if (name === activeThread.value) replyError.value = error.messages?.[0] || __('Unable to send the reply.')
+  } finally {
+    sending.value = false
+  }
+}
+
+watch(activeThread, () => {
+  ++threadRequest
+  threadPending.value = false
+  thread.value = null
+  messages.value = []
+  nextMessages.value = null
+  threadError.value = ''
+  clearReply()
+  if (activeThread.value) loadThread()
+}, { immediate: true })
+
+onMounted(() => loadList())
+</script>
