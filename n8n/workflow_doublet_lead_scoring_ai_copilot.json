@@ -1,0 +1,915 @@
+{
+  "name": "DoubleT CRM - Lead Scoring & AI Sales Copilot (B21, B08b, R3-04)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "doublet-lead-copilot",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "ab700826-f3ee-45e0-8df7-9aa81bd64011",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -2960,
+        288
+      ],
+      "webhookId": "doublet-lead-copilot"
+    },
+    {
+      "parameters": {
+        "jsCode": "function utf8Bytes(str) {\n  const bytes = [];\n  for (let i = 0; i < str.length; i++) {\n    let c = str.charCodeAt(i);\n    if (c < 0x80) bytes.push(c);\n    else if (c < 0x800) bytes.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));\n    else if (c >= 0xd800 && c <= 0xdbff && i + 1 < str.length) {\n      const c2 = str.charCodeAt(++i);\n      const cp = 0x10000 + (((c & 0x3ff) << 10) | (c2 & 0x3ff));\n      bytes.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));\n    } else {\n      bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));\n    }\n  }\n  return bytes;\n}\n\nfunction sha256Bytes(msgBytes) {\n  const K = [\n    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,\n    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,\n    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,\n    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,\n    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,\n    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,\n    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,\n    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,\n  ];\n  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];\n  const bytes = msgBytes.slice();\n  const bitLen = msgBytes.length * 8;\n  bytes.push(0x80);\n  while (bytes.length % 64 !== 56) bytes.push(0);\n  const hi = Math.floor(bitLen / 0x100000000);\n  const lo = bitLen >>> 0;\n  bytes.push((hi >>> 24) & 0xff, (hi >>> 16) & 0xff, (hi >>> 8) & 0xff, hi & 0xff);\n  bytes.push((lo >>> 24) & 0xff, (lo >>> 16) & 0xff, (lo >>> 8) & 0xff, lo & 0xff);\n\n  const rotr = (x, n) => (x >>> n) | (x << (32 - n));\n  const w = new Array(64);\n  for (let i = 0; i < bytes.length; i += 64) {\n    for (let t = 0; t < 16; t++) {\n      const j = i + t * 4;\n      w[t] = ((bytes[j] << 24) | (bytes[j + 1] << 16) | (bytes[j + 2] << 8) | bytes[j + 3]) >>> 0;\n    }\n    for (let t = 16; t < 64; t++) {\n      const s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);\n      const s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >>> 10);\n      w[t] = (w[t - 16] + s0 + w[t - 7] + s1) >>> 0;\n    }\n    let [a, b, c, d, e, f, g, h] = H;\n    for (let t = 0; t < 64; t++) {\n      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);\n      const ch = (e & f) ^ (~e & g);\n      const temp1 = (h + S1 + ch + K[t] + w[t]) >>> 0;\n      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);\n      const maj = (a & b) ^ (a & c) ^ (b & c);\n      const temp2 = (S0 + maj) >>> 0;\n      h = g; g = f; f = e; e = (d + temp1) >>> 0;\n      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;\n    }\n    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;\n    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;\n  }\n  const out = [];\n  for (const v of H) out.push((v >>> 24) & 0xff, (v >>> 16) & 0xff, (v >>> 8) & 0xff, v & 0xff);\n  return out;\n}\n\nfunction hmacSha256Hex(keyStr, msgStr) {\n  let key = utf8Bytes(keyStr);\n  if (key.length > 64) key = sha256Bytes(key);\n  while (key.length < 64) key.push(0);\n  const oPad = key.map((b) => b ^ 0x5c);\n  const iPad = key.map((b) => b ^ 0x36);\n  const digest = sha256Bytes(oPad.concat(sha256Bytes(iPad.concat(utf8Bytes(msgStr)))));\n  return digest.map((b) => b.toString(16).padStart(2, '0')).join('');\n}\n\nconst item = $input.first() || {};\nconst json = item.json || {};\nconst headers = json.headers || {};\nconst lowerHeaders = {};\nfor (const [k, v] of Object.entries(headers)) {\n  lowerHeaders[String(k).toLowerCase()] = Array.isArray(v) ? String(v[0] || '') : String(v || '');\n}\n\nconst timestamp = (lowerHeaders['x-doublet-timestamp'] || '').trim();\nconst signatureRaw = (lowerHeaders['x-doublet-signature'] || '').trim();\nconst signatureHex = signatureRaw.replace(/^sha256=/i, '').trim().toLowerCase();\nconst sharedSecretHeader = (lowerHeaders['x-doublet-secret'] || '').trim();\n\nlet rawBody = '';\nif (item.binary && item.binary.data && item.binary.data.data && typeof Buffer !== 'undefined') {\n  rawBody = Buffer.from(item.binary.data.data, 'base64').toString('utf8');\n} else if (typeof json.rawBody === 'string') {\n  rawBody = json.rawBody;\n} else if (typeof json.body === 'string') {\n  rawBody = json.body;\n} else {\n  rawBody = JSON.stringify(json.body || {});\n}\n\nlet parsedBody = {};\nif (json.body && typeof json.body === 'object') {\n  parsedBody = json.body;\n} else {\n  try {\n    parsedBody = rawBody ? JSON.parse(rawBody) : {};\n  } catch {\n    parsedBody = {};\n  }\n}\n\nconst secret = String($env.DOUBLET_WEBHOOK_SECRET || $env.N8N_WEBHOOK_SECRET || '').trim();\n\nfunction constantTimeEqual(a, b) {\n  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;\n  let diff = 0;\n  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);\n  return diff === 0;\n}\n\nlet authValid = false;\nlet authError = '';\n\nif (!secret) {\n  authError = 'Chưa cấu hình biến môi trường DOUBLET_WEBHOOK_SECRET hoặc N8N_WEBHOOK_SECRET trên n8n.';\n} else if (sharedSecretHeader && constantTimeEqual(sharedSecretHeader, secret)) {\n  authValid = true;\n} else if (!timestamp || !signatureHex) {\n  authError = 'Thiếu header xác thực X-DoubleT-Secret hoặc X-DoubleT-Timestamp/X-DoubleT-Signature.';\n} else {\n  const tsNum = Number(timestamp);\n  const nowSec = Math.floor(Date.now() / 1000);\n  if (!Number.isFinite(tsNum) || Math.abs(nowSec - tsNum) > 300) {\n    authError = 'Timestamp webhook đã quá hạn cho phép (±300 giây).';\n  } else {\n    const expectedHex = hmacSha256Hex(secret, `${timestamp}.${rawBody}`);\n    if (constantTimeEqual(signatureHex, expectedHex)) authValid = true;\n    else authError = 'Chữ ký HMAC-SHA256 không hợp lệ.';\n  }\n}\n\nconst eventName = String(parsedBody.event || '').trim().toLowerCase();\nconst leadName = String(parsedBody.lead_name || parsedBody.docname || parsedBody.data?.name || '').trim();\n\nreturn [\n  {\n    json: {\n      auth_valid: authValid,\n      auth_error: authError,\n      is_test_event: eventName === 'test',\n      event: eventName,\n      lead_name: leadName,\n      force_run: Boolean(parsedBody.force_run),\n      body: parsedBody,\n    },\n  },\n];"
+      },
+      "id": "ff50ec7c-1270-4805-a027-9185c952b8c5",
+      "name": "Verify HMAC & Route Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2736,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-auth-valid",
+              "leftValue": "={{ $json.auth_valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "14c952fa-6ecf-4882-ab59-6e7cabd7b3ae",
+      "name": "IF Signature Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -2528,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'unauthorized', error: $json.auth_error || 'Invalid webhook signature' }) }}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "a52fa8de-2aff-44f6-ab29-d89ce2e1e59c",
+      "name": "Respond Unauthorized",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -2288,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-test-event",
+              "leftValue": "={{ $json.is_test_event }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0280abb2-ccd6-4b96-959f-c419e11aa22c",
+      "name": "IF Test Event",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -2288,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'ready' }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "e35b4226-6737-424d-b5f2-2c3366bfc847",
+      "name": "Respond Test Ready",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -2048,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ ($env.CRM_BASE_URL || 'http://host.docker.internal:8000') + '/api/resource/DoubleT%20Lead/' + encodeURIComponent($json.lead_name || '') }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "={{ $env.CRM_SITE_HOST || 'baseline-qa-v2.localhost' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cfd4a254-85b1-4aa5-b4da-bef31f1dd0e2",
+      "name": "GET DoubleT Lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2048,
+        288
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pXPHjIuCX6On8409",
+          "name": "DoubleT CRM Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ ($env.CRM_BASE_URL || 'http://host.docker.internal:8000') + '/api/resource/DoubleT%20Quotation' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "[\"name\",\"deal\",\"customer_type\",\"quotation_date\",\"valid_until\",\"status\",\"approval_status\",\"subtotal\",\"total_discount\",\"grand_total\",\"notes\"]"
+            },
+            {
+              "name": "filters",
+              "value": "={{ $json.data?.converted_deal ? JSON.stringify([['deal','=',$json.data.converted_deal]]) : JSON.stringify([['name','=','__NONE__']]) }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "={{ $env.CRM_SITE_HOST || 'baseline-qa-v2.localhost' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d2775201-7421-4aea-9b2e-b933c7975775",
+      "name": "GET DoubleT Quotation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1824,
+        288
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pXPHjIuCX6On8409",
+          "name": "DoubleT CRM Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ ($env.CRM_BASE_URL || 'http://host.docker.internal:8000') + '/api/resource/DoubleT%20Task' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "[\"name\",\"title\",\"status\",\"priority\",\"assigned_to\",\"creation\"]"
+            },
+            {
+              "name": "filters",
+              "value": "={{ JSON.stringify([['reference_doctype','=','DoubleT Lead'],['reference_docname','=',$('GET DoubleT Lead').first().json.data?.name || '__NONE__'],['status','in',['Backlog','Todo','In Progress']]]) }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "={{ $env.CRM_SITE_HOST || 'baseline-qa-v2.localhost' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "23bd6777-a497-4233-8a21-0a75afd75911",
+      "name": "GET Open Tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1600,
+        288
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pXPHjIuCX6On8409",
+          "name": "DoubleT CRM Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ ($env.CRM_BASE_URL || 'http://host.docker.internal:8000') + '/api/resource/User' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "[\"name\",\"full_name\"]"
+            },
+            {
+              "name": "filters",
+              "value": "[[\"enabled\",\"=\",1],[\"name\",\"not in\",[\"Guest\",\"woo-integration@example.com\"]]]"
+            },
+            {
+              "name": "limit_page_length",
+              "value": "50"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "={{ $env.CRM_SITE_HOST || 'baseline-qa-v2.localhost' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9e94da7b-8a39-48a4-9834-2d6be29fc6a9",
+      "name": "GET Assignment Users",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1376,
+        288
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pXPHjIuCX6On8409",
+          "name": "DoubleT CRM Header Auth"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "={{ ($env.CRM_BASE_URL || 'http://host.docker.internal:8000') + '/api/resource/Has%20Role' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "[\"parent\",\"role\"]"
+            },
+            {
+              "name": "filters",
+              "value": "[[\"parenttype\",\"=\",\"User\"],[\"role\",\"in\",[\"Sales Manager\",\"Sales User\"]]]"
+            },
+            {
+              "name": "limit_page_length",
+              "value": "200"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "={{ $env.CRM_SITE_HOST || 'baseline-qa-v2.localhost' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "667314f3-608d-4e55-84dd-e925a0a59bea",
+      "name": "GET User Roles",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1168,
+        288
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pXPHjIuCX6On8409",
+          "name": "DoubleT CRM Header Auth"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const routed = $(\"Verify HMAC & Route Event\").first()?.json || {};\nconst forceRun = Boolean(routed.force_run);\nconst POLICY_DEFAULTS = {\n  warm_threshold: 40,\n  hot_threshold: 70,\n  warm_sla_hours: 24,\n  hot_sla_hours: 4,\n  enable_ai_copilot: true,\n  enable_telegram_alert: false\n};\n\nfunction normalizePolicy(rawPolicy) {\n  const raw = rawPolicy && typeof rawPolicy === \"object\" ? rawPolicy : {};\n  const num = (v, fb, min) => {\n    const n = Number(v);\n    return v !== null && v !== \"\" && Number.isFinite(n) && n >= min ? n : fb;\n  };\n  const policy = {\n    warm_threshold: num(raw.warm_threshold, POLICY_DEFAULTS.warm_threshold, 0),\n    hot_threshold: num(raw.hot_threshold, POLICY_DEFAULTS.hot_threshold, 0),\n    warm_sla_hours: num(raw.warm_sla_hours, POLICY_DEFAULTS.warm_sla_hours, 1),\n    hot_sla_hours: num(raw.hot_sla_hours, POLICY_DEFAULTS.hot_sla_hours, 1),\n    enable_ai_copilot: raw.enable_ai_copilot === undefined ? true : Boolean(raw.enable_ai_copilot),\n    enable_telegram_alert: raw.enable_telegram_alert === undefined ? false : Boolean(raw.enable_telegram_alert)\n  };\n  if (policy.warm_threshold >= policy.hot_threshold || policy.hot_threshold > 100) {\n    policy.warm_threshold = POLICY_DEFAULTS.warm_threshold;\n    policy.hot_threshold = POLICY_DEFAULTS.hot_threshold;\n  }\n  return policy;\n}\n\nconst policy = normalizePolicy(routed.body?.policy);\n\nconst lead = $(\"GET DoubleT Lead\").first()?.json?.data || {};\nconst quotations = $(\"GET DoubleT Quotation\").first()?.json?.data || [];\nconst openTasks = $(\"GET Open Tasks\").first()?.json?.data || [];\nconst usersRaw = $(\"GET Assignment Users\").first()?.json?.data || [];\nconst rolesRaw = $(\"GET User Roles\").first()?.json?.data || [];\n\nfunction cleanStr(v) {\n  return typeof v === \"string\" ? v.trim() : \"\";\n}\n\nconst statusUpper = cleanStr(lead.status).toUpperCase() || \"NEW\";\nconst breakdown = [];\nlet score = 0;\n\nif (statusUpper === \"UNQUALIFIED\" || statusUpper === \"JUNK\") {\n  score = 0;\n  breakdown.push(`Trạng thái ${statusUpper}: ép 0đ`);\n} else {\n  // 1. Liên hệ (tối đa 15đ)\n  if (cleanStr(lead.phone)) {\n    score += 10;\n    breakdown.push(\"Có SĐT (+10đ)\");\n  }\n  if (cleanStr(lead.email)) {\n    score += 5;\n    breakdown.push(\"Có Email (+5đ)\");\n  }\n\n  // 2. Thông tin chung (tối đa 20đ)\n  if (cleanStr(lead.company_name)) {\n    score += 10;\n    breakdown.push(\"Có tên công ty (+10đ)\");\n  }\n  if (cleanStr(lead.source)) {\n    score += 10;\n    breakdown.push(`Có nguồn lead '${cleanStr(lead.source)}' (+10đ)`);\n  }\n\n  // 3. Trạng thái Lead (tối đa 30đ)\n  const statusPointsMap = {\n    NEW: 5,\n    NURTURE: 5,\n    CONTACTED: 15,\n    QUALIFIED: 25,\n    CONVERTED: 30\n  };\n  const stPts = statusPointsMap[statusUpper] || 0;\n  if (stPts > 0) {\n    score += stPts;\n    breakdown.push(`Trạng thái ${statusUpper} (+${stPts}đ)`);\n  }\n\n  // 4. Báo giá Quotation (tối đa 35đ - lấy mức cao nhất)\n  let quotePts = 0;\n  let quoteReason = \"\";\n  for (const q of Array.isArray(quotations) ? quotations : []) {\n    if (!q || typeof q !== \"object\") continue;\n    const qStatus = cleanStr(q.status).toLowerCase();\n    const qApproval = cleanStr(q.approval_status).toLowerCase();\n    if (qStatus === \"accepted\" || qApproval === \"approved\") {\n      if (35 > quotePts) {\n        quotePts = 35;\n        quoteReason = `Báo giá ${q.name || \"\"} Accepted/Approved (+35đ)`;\n      }\n    } else if (qStatus === \"sent\") {\n      if (25 > quotePts) {\n        quotePts = 25;\n        quoteReason = `Báo giá ${q.name || \"\"} Sent (+25đ)`;\n      }\n    } else if (qStatus === \"draft\") {\n      if (15 > quotePts) {\n        quotePts = 15;\n        quoteReason = `Báo giá ${q.name || \"\"} Draft (+15đ)`;\n      }\n    }\n  }\n  if (quotePts > 0) {\n    score += quotePts;\n    breakdown.push(quoteReason);\n  }\n}\n\nscore = Math.max(0, Math.min(100, score));\n\nlet tier = \"COLD\";\nlet priority = \"Low\";\nlet slaHours = 0;\n\nif (score >= policy.hot_threshold) {\n  tier = \"HOT\";\n  priority = \"High\";\n  slaHours = policy.hot_sla_hours;\n} else if (score >= policy.warm_threshold) {\n  tier = \"WARM\";\n  priority = \"Medium\";\n  slaHours = policy.warm_sla_hours;\n}\n\n// Tính hạn SLA theo giờ Việt Nam (UTC+7), định dạng Frappe YYYY-MM-DD HH:mm:ss\nlet dueDate = null;\nif (slaHours > 0) {\n  const nowUtcMs = Date.now();\n  const vnOffsetMs = 7 * 60 * 60 * 1000;\n  const targetVn = new Date(nowUtcMs + vnOffsetMs + slaHours * 60 * 60 * 1000);\n  const pad = (n) => String(n).padStart(2, \"0\");\n  dueDate = `${targetVn.getUTCFullYear()}-${pad(targetVn.getUTCMonth() + 1)}-${pad(targetVn.getUTCDate())} ${pad(targetVn.getUTCHours())}:${pad(targetVn.getUTCMinutes())}:${pad(targetVn.getUTCSeconds())}`;\n}\n\n// Quy tắc phân công (assigned_to): lead_owner -> Sales Manager -> Sales User -> Administrator\nconst EXCLUDED_USERS = new Set([\"Guest\", \"woo-integration@example.com\"]);\nlet assignedTo = cleanStr(lead.lead_owner);\nif (EXCLUDED_USERS.has(assignedTo)) assignedTo = \"\";\n\nif (!assignedTo) {\n  const enabledUsers = (Array.isArray(usersRaw) ? usersRaw : [])\n    .map((u) => cleanStr(u?.name))\n    .filter((name) => name && !EXCLUDED_USERS.has(name));\n  const enabledSet = new Set(enabledUsers);\n\n  const roleMap = new Map();\n  for (const r of Array.isArray(rolesRaw) ? rolesRaw : []) {\n    const user = cleanStr(r?.parent);\n    const role = cleanStr(r?.role);\n    if (!user || !role || !enabledSet.has(user)) continue;\n    if (!roleMap.has(user)) roleMap.set(user, new Set());\n    roleMap.get(user).add(role);\n  }\n\n  const salesManager = enabledUsers.find(\n    (u) => u !== \"Administrator\" && roleMap.get(u)?.has(\"Sales Manager\")\n  );\n  const salesUser = enabledUsers.find(\n    (u) => u !== \"Administrator\" && roleMap.get(u)?.has(\"Sales User\")\n  );\n\n  assignedTo = salesManager || salesUser || \"Administrator\";\n}\n\n// Kiểm tra chống tạo Task trùng\nconst openTaskList = Array.isArray(openTasks) ? openTasks : [];\nconst hasOpenTask = openTaskList.length > 0;\n\nlet shouldRunAi = true;\nlet skipReason = \"\";\n\nif (!cleanStr(lead.name)) {\n  shouldRunAi = false;\n  skipReason = \"Không tìm thấy dữ liệu DoubleT Lead hợp lệ.\";\n} else if (score < policy.warm_threshold) {\n  shouldRunAi = false;\n  skipReason = `Lead đạt ${score}/100 điểm (COLD < ${policy.warm_threshold}) — bỏ qua gọi AI & tạo Task để tiết kiệm token.`;\n} else if (hasOpenTask && !forceRun) {\n  shouldRunAi = false;\n  const openNames = openTaskList.map((t) => `${t.name} (${t.status})`).join(\", \");\n  skipReason = `Lead đã có Task đang mở [${openNames}] — bỏ qua để chống tạo trùng. (Truyền force_run: true nếu muốn chạy lại để test).`;\n}\n\nreturn [\n  {\n    json: {\n      should_run_ai: shouldRunAi,\n      skip_reason: skipReason,\n      force_run: forceRun,\n      policy,\n      lead,\n      quotations: Array.isArray(quotations) ? quotations : [],\n      existing_open_tasks: openTaskList,\n      scoring: {\n        score,\n        tier,\n        priority,\n        sla_hours: slaHours,\n        due_date: dueDate,\n        assigned_to: assignedTo,\n        breakdown\n      }\n    }\n  }\n];\n"
+      },
+      "id": "05f5b64a-7670-4300-ab9b-7e64fa6717b6",
+      "name": "Lead Scoring & Dedupe Engine",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -944,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-should-run-ai",
+              "leftValue": "={{ $json.should_run_ai }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "03f25c45-d549-4f66-930e-b34276d38770",
+      "name": "IF Should Run AI & Create Task",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -768,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'skipped', reason: $json.skip_reason, scoring: $json.scoring, existing_open_tasks: $json.existing_open_tasks }) }}",
+        "options": {}
+      },
+      "id": "b2d18c02-1967-4338-8232-71140aa0d2ca",
+      "name": "Respond Skipped",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -480,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const INJECTION_PATTERNS = [\n  /ignore\\s+(all\\s+)?(previous|above|prior)\\s+instructions?/gi,\n  /disregard\\s+(all\\s+)?(previous|above|prior)\\s+instructions?/gi,\n  /forget\\s+(everything|all\\s+rules|previous\\s+instructions?)/gi,\n  /you\\s+are\\s+now\\s+/gi,\n  /\\b(system|assistant|developer)\\s*:\\s*/gi,\n  /<\\|im_start\\|>|<\\|im_end\\|>|<\\|system\\|>/gi,\n  /###\\s*(system|instruction|override)/gi\n];\n\nfunction asCleanString(value) {\n  if (typeof value !== \"string\") return \"\";\n  return value.replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, \" \").trim();\n}\n\nfunction stripPromptInjection(text) {\n  const cleaned = asCleanString(text);\n  if (!cleaned) return { text: \"\", detected: false };\n  let sanitized = cleaned;\n  let detected = false;\n  for (const pattern of INJECTION_PATTERNS) {\n    if (pattern.test(sanitized)) {\n      detected = true;\n      sanitized = sanitized.replace(pattern, \"[FILTERED]\");\n    }\n  }\n  return { text: sanitized.replace(/\\s{2,}/g, \" \").trim(), detected };\n}\n\nconst inputData = $input.first()?.json || {};\nconst rawLead = inputData.lead || {};\nconst rawQuotations = Array.isArray(inputData.quotations) ? inputData.quotations : [];\nconst scoring = inputData.scoring || {};\n\nconst sanitizationWarnings = [];\nconst leadNotesResult = stripPromptInjection(rawLead.notes);\nif (leadNotesResult.detected) {\n  sanitizationWarnings.push(\"Potential prompt injection pattern filtered from lead.notes\");\n}\n\nconst sanitizedLead = {\n  name: asCleanString(rawLead.name),\n  first_name: asCleanString(rawLead.first_name),\n  last_name: asCleanString(rawLead.last_name),\n  phone: asCleanString(rawLead.phone),\n  email: asCleanString(rawLead.email),\n  company_name: asCleanString(rawLead.company_name),\n  source: asCleanString(rawLead.source),\n  status: asCleanString(rawLead.status).toUpperCase() || \"NEW\",\n  lead_owner: asCleanString(rawLead.lead_owner),\n  notes: leadNotesResult.text,\n  converted_deal: asCleanString(rawLead.converted_deal)\n};\n\nconst sanitizedQuotations = rawQuotations\n  .filter((q) => q && typeof q === \"object\")\n  .map((q) => {\n    const qNotesResult = stripPromptInjection(q.notes);\n    if (qNotesResult.detected) {\n      sanitizationWarnings.push(\n        `Potential prompt injection pattern filtered from quotation ${asCleanString(q.name)}.notes`\n      );\n    }\n    return {\n      name: asCleanString(q.name),\n      deal: asCleanString(q.deal),\n      customer_type: asCleanString(q.customer_type),\n      quotation_date: asCleanString(q.quotation_date),\n      valid_until: asCleanString(q.valid_until),\n      status: asCleanString(q.status),\n      approval_status: asCleanString(q.approval_status),\n      subtotal: Number(q.subtotal) || 0,\n      total_discount: Number(q.total_discount) || 0,\n      grand_total: Number(q.grand_total) || 0,\n      notes: qNotesResult.text\n    };\n  });\n\nconst systemPrompt = [\n  \"Bạn là Trợ lý Tư vấn Bán hàng (AI Sales Copilot) của hệ thống DoubleT CRM.\",\n  \"CHỈ sử dụng dữ liệu có thật trong Lead, kết quả chấm điểm (Scoring) và Quotations. TUYỆT ĐỐI KHÔNG bịa đặt giá, chiết khấu, phần trăm giảm giá, tính năng hay cam kết ngoài dữ liệu.\",\n  \"Nếu chưa có quotation thì bắt buộc ghi rõ cụm từ 'Chưa có dữ liệu báo giá' và sinh câu hỏi khai thác nhu cầu trong missing_info_questions.\",\n  \"Mọi nội dung tư vấn đều là bản nháp chờ nhân viên duyệt (Human-in-the-loop), giọng điệu lịch sự, chuyên nghiệp bằng tiếng Việt.\",\n  \"Đầu ra BẮT BUỘC là JSON hợp lệ gồm đúng 5 khóa: summary, next_best_action, draft_message, missing_info_questions (mảng chuỗi), confidence_level (low|medium|high).\"\n].join(\"\\n\");\n\nconst userPrompt = [\n  \"Kết quả chấm điểm Lead (Scoring): \" + JSON.stringify(scoring),\n  \"Dữ liệu Lead: \" + JSON.stringify(sanitizedLead),\n  \"Dữ liệu Quotations: \" +\n    (sanitizedQuotations.length ? JSON.stringify(sanitizedQuotations) : \"Chưa có dữ liệu báo giá\"),\n  \"Chỉ trả về JSON hợp lệ, không kèm markdown hay giải thích ngoài JSON.\"\n].join(\"\\n\");\n\nreturn [\n  {\n    json: {\n      policy: inputData.policy || {},\n      lead: sanitizedLead,\n      quotations: sanitizedQuotations,\n      scoring,\n      has_quotations: sanitizedQuotations.length > 0,\n      injection_detected: sanitizationWarnings.length > 0,\n      sanitization_warnings: sanitizationWarnings,\n      system_prompt: systemPrompt,\n      user_prompt: userPrompt\n    }\n  }\n];\n"
+      },
+      "id": "ec6a120c-4f47-4b33-9346-50891de3b0bd",
+      "name": "Sanitize Context & Build Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -576,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LLM_API_URL || 'https://platform.beeknoee.com/api/v1/chat/completions' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $env.LLM_MODEL || 'deepseek/deepseek-v4-flash-0731', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: $json.system_prompt }, { role: 'user', content: $json.user_prompt }] }) }}",
+        "options": {}
+      },
+      "id": "4f158237-9f3a-4cee-9903-bbf00ea2a704",
+      "name": "Call LLM API (Beeknoee)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -208,
+        192
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "34XDTzVodbfu1MNJ",
+          "name": "Beeknoee API Header Auth"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const errInput = $input.first()?.json || {};\nconst errMsg =\n  errInput.error?.message ||\n  errInput.message ||\n  (typeof errInput.error === 'string' ? errInput.error : 'LLM API request failed');\n\nreturn [\n  {\n    json: {\n      llm_failed: true,\n      llm_error: String(errMsg)\n    }\n  }\n];\n"
+      },
+      "id": "8039ad3f-1611-4a57-b55e-fe2a8ffbbb5e",
+      "name": "Format AI Fallback",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const REQUIRED_AI_KEYS = [\n  \"summary\",\n  \"next_best_action\",\n  \"draft_message\",\n  \"missing_info_questions\",\n  \"confidence_level\"\n];\nconst VALID_CONFIDENCE_LEVELS = new Set([\"low\", \"medium\", \"high\"]);\nconst FORBIDDEN_TASK_FIELDS = new Set([\"callback_call_log\", \"callback_result\", \"callback_notes\"]);\n\nfunction asCleanString(value) {\n  return typeof value === \"string\"\n    ? value.replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, \" \").trim()\n    : \"\";\n}\n\nfunction stripMarkdownJsonFence(rawText) {\n  const text = asCleanString(rawText);\n  if (!text) return \"\";\n  const fencedMatch = text.match(/^```(?:json)?\\s*([\\s\\S]*?)\\s*```$/i);\n  if (fencedMatch) return fencedMatch[1].trim();\n  return text.replace(/^```(?:json)?\\s*/i, \"\").replace(/\\s*```$/i, \"\").trim();\n}\n\nfunction normalizeNumberString(numStr) {\n  const cleaned = String(numStr || \"\").trim();\n  if (!cleaned) return null;\n  let normalized = cleaned;\n  if (/^\\d{1,3}(,\\d{3})+(\\.\\d+)?$/.test(cleaned)) normalized = cleaned.replace(/,/g, \"\");\n  else if (/^\\d{1,3}(\\.\\d{3})+$/.test(cleaned)) normalized = cleaned.replace(/\\./g, \"\");\n  else normalized = cleaned.replace(/,/g, \".\");\n  const val = Number(normalized);\n  return Number.isFinite(val) ? val : null;\n}\n\nfunction collectQuotationNumbers(quotations) {\n  const allowedAmounts = new Set();\n  const allowedPercents = [];\n  const pctRegex = /(\\d+(?:[.,]\\d+)?)\\s*%/g;\n\n  for (const q of Array.isArray(quotations) ? quotations : []) {\n    if (!q || typeof q !== \"object\") continue;\n    for (const f of [\"subtotal\", \"total_discount\", \"grand_total\"]) {\n      const v = Number(q[f]);\n      if (Number.isFinite(v) && v > 0) allowedAmounts.add(v);\n    }\n    const subtotal = Number(q.subtotal) || 0;\n    const totalDiscount = Number(q.total_discount) || 0;\n    if (subtotal > 0 && totalDiscount > 0) {\n      allowedPercents.push((totalDiscount / subtotal) * 100);\n    }\n    for (const pf of [\"discount_percentage\", \"additional_discount_percentage\"]) {\n      const pv = Number(q[pf]);\n      if (Number.isFinite(pv) && pv > 0) allowedPercents.push(pv);\n    }\n    if (typeof q.notes === \"string\" && q.notes) {\n      let pm;\n      while ((pm = pctRegex.exec(q.notes)) !== null) {\n        const pv = normalizeNumberString(pm[1]);\n        if (pv !== null && pv > 0) allowedPercents.push(pv);\n      }\n    }\n  }\n  return { allowedAmounts, allowedPercents };\n}\n\nfunction isAllowedPercent(val, allowedPercents) {\n  return allowedPercents.some((p) => Math.abs(p - val) <= 0.1);\n}\n\nfunction detectFabricatedClaims(aiObj, quotations) {\n  const warnings = [];\n  const textToScan = [aiObj.summary || \"\", aiObj.next_best_action || \"\", aiObj.draft_message || \"\"].join(\"\\n\");\n  const { allowedAmounts, allowedPercents } = collectQuotationNumbers(quotations);\n  const hasQuotations = Array.isArray(quotations) && quotations.length > 0;\n\n  const amountRegex = /(?:\\$\\s*(\\d[\\d.,]*)|(\\d[\\d.,]*)\\s*(?:USD|VND|VNĐ|đ|dong|triệu|tr|k)\\b)/gi;\n  let m;\n  while ((m = amountRegex.exec(textToScan)) !== null) {\n    const parsed = normalizeNumberString(m[1] || m[2]);\n    if (parsed === null || parsed === 0) continue;\n    if (!hasQuotations) {\n      warnings.push(`Fabricated price/amount detected without quotation data: \"${m[0].trim()}\"`);\n    } else if (!allowedAmounts.has(parsed)) {\n      warnings.push(`Unverified price/amount not found in quotations: \"${m[0].trim()}\"`);\n    }\n  }\n\n  const percentRegex = /(\\d+(?:[.,]\\d+)?)\\s*%/g;\n  while ((m = percentRegex.exec(textToScan)) !== null) {\n    const parsed = normalizeNumberString(m[1]);\n    if (parsed === null || parsed === 0) continue;\n    if (!hasQuotations) {\n      warnings.push(`Fabricated discount/percent detected without quotation data: \"${m[0].trim()}\"`);\n    } else if (!isAllowedPercent(parsed, allowedPercents)) {\n      warnings.push(`Unverified discount/percent not found in quotations: \"${m[0].trim()}\"`);\n    }\n  }\n  return warnings;\n}\n\nfunction extractLlmText(responseJson) {\n  if (typeof responseJson === \"string\") return responseJson;\n  if (!responseJson || typeof responseJson !== \"object\") return \"\";\n  if (Array.isArray(responseJson.choices) && responseJson.choices[0]?.message?.content) {\n    return responseJson.choices[0].message.content;\n  }\n  if (Array.isArray(responseJson.candidates) && responseJson.candidates[0]?.content?.parts?.[0]?.text) {\n    return responseJson.candidates[0].content.parts[0].text;\n  }\n  return responseJson.rawAiText || responseJson.text || responseJson.output || \"\";\n}\n\nconst ctx = $(\"Sanitize Context & Build Prompt\").first()?.json || {};\nconst quotations = ctx.quotations || [];\nconst lead = ctx.lead || {};\nconst scoring = ctx.scoring || { score: 0, tier: \"WARM\", priority: \"Medium\", sla_hours: 24, breakdown: [] };\nconst inputPayload = $input.first()?.json || {};\nconst guardrailWarnings = [...(ctx.sanitization_warnings || [])];\nconst fullName = [lead.first_name, lead.last_name].filter(Boolean).join(\" \").trim() || lead.name || \"Lead\";\nconst scoreReasons = Array.isArray(scoring.breakdown) && scoring.breakdown.length\n  ? scoring.breakdown.join(\"; \")\n  : \"Không có chi tiết\";\n\nconst isAiDisabled = Boolean(inputPayload.ai_disabled);\nconst isAiFallback = !isAiDisabled && Boolean(inputPayload.llm_failed || inputPayload.error);\nlet validJson = false;\nlet aiSuggestion;\n\nif (isAiDisabled) {\n  aiSuggestion = {\n    summary: \"AI Sales Copilot đang tắt theo cấu hình Automation Policy; hệ thống đã chấm điểm tự động và tạo Task theo dõi.\",\n    next_best_action: `Liên hệ khách hàng ${fullName} trong hạn SLA +${scoring.sla_hours}h để kiểm tra nhu cầu và tư vấn.`,\n    draft_message: \"\",\n    missing_info_questions: [],\n    confidence_level: \"medium\"\n  };\n} else if (isAiFallback) {\n  const errDetail = asCleanString(inputPayload.llm_error || inputPayload.error?.message || \"Không thể kết nối LLM API\");\n  guardrailWarnings.push(`LLM API lỗi (${errDetail}) — đã chuyển sang nhánh dự phòng tạo Task chấm điểm thủ công.`);\n  aiSuggestion = {\n    summary: \"AI Sales Copilot tạm thời không khả dụng; hệ thống đã chấm điểm tự động và tạo Task theo dõi.\",\n    next_best_action: `Liên hệ khách hàng ${fullName} trong hạn SLA +${scoring.sla_hours}h để kiểm tra nhu cầu và tư vấn thủ công.`,\n    draft_message: \"\",\n    missing_info_questions: [],\n    confidence_level: \"low\"\n  };\n} else {\n  const rawAiText = extractLlmText(inputPayload);\n  let parsed = {};\n  try {\n    const obj = JSON.parse(stripMarkdownJsonFence(rawAiText));\n    if (obj && typeof obj === \"object\" && !Array.isArray(obj)) {\n      parsed = obj;\n      validJson = true;\n    } else {\n      guardrailWarnings.push(\"AI output JSON must be an object\");\n    }\n  } catch (err) {\n    guardrailWarnings.push(`Invalid AI JSON output: ${err.message}`);\n  }\n\n  for (const key of REQUIRED_AI_KEYS) {\n    if (!Object.prototype.hasOwnProperty.call(parsed, key)) {\n      guardrailWarnings.push(`Missing required AI output key: ${key}`);\n    }\n  }\n\n  aiSuggestion = {\n    summary: asCleanString(parsed.summary) || \"Chưa có dữ liệu tóm tắt hợp lệ từ AI.\",\n    next_best_action: asCleanString(parsed.next_best_action) || \"Nhân viên kiểm tra thủ công hồ sơ Lead.\",\n    draft_message: asCleanString(parsed.draft_message),\n    missing_info_questions: Array.isArray(parsed.missing_info_questions)\n      ? parsed.missing_info_questions.map(asCleanString).filter(Boolean)\n      : [],\n    confidence_level: VALID_CONFIDENCE_LEVELS.has(asCleanString(parsed.confidence_level).toLowerCase())\n      ? asCleanString(parsed.confidence_level).toLowerCase()\n      : \"low\"\n  };\n\n  const combinedAiText = `${aiSuggestion.summary} ${aiSuggestion.next_best_action} ${aiSuggestion.draft_message}`.toLowerCase();\n  if (\n    !quotations.length &&\n    !combinedAiText.includes(\"chưa có dữ liệu báo giá\") &&\n    !combinedAiText.includes(\"chưa có báo giá\")\n  ) {\n    guardrailWarnings.push('Missing required phrase \"Chưa có dữ liệu báo giá\" when quotation list is empty');\n  }\n\n  guardrailWarnings.push(...detectFabricatedClaims(aiSuggestion, quotations));\n}\n\nconst questionsText = aiSuggestion.missing_info_questions.length\n  ? aiSuggestion.missing_info_questions.map((q, i) => `${i + 1}. ${q}`).join(\"\\n\")\n  : \"Không có\";\nconst warningText = guardrailWarnings.length\n  ? `\\n\\n[Cảnh báo Guardrail]\\n- ${guardrailWarnings.join(\"\\n- \")}`\n  : \"\";\n\nconst titlePrefix = isAiDisabled ? \"[SCORING]\" : isAiFallback ? \"[SCORING - AI FALLBACK]\" : \"[AI-DRAFT - CHỜ DUYỆT]\";\nconst taskPayload = {\n  title: `${titlePrefix} [${scoring.tier} - ${scoring.score}đ] Tư vấn ${fullName}`,\n  description: [\n    `[Phân loại Lead] ${scoring.tier} (${scoring.score}/100đ) | SLA: +${scoring.sla_hours}h | Chi tiết: ${scoreReasons}`,\n    `[Tóm tắt] ${aiSuggestion.summary}`,\n    `[Bước tiếp theo] ${aiSuggestion.next_best_action}`,\n    `[Tin nhắn nháp chờ duyệt]\\n${aiSuggestion.draft_message || \"(Không có bản nháp AI)\"}`,\n    `[Câu hỏi khai thác thêm]\\n${questionsText}`,\n    `[Độ tin cậy] ${aiSuggestion.confidence_level}${warningText}`\n  ].join(\"\\n\\n\"),\n  status: \"Todo\",\n  priority: scoring.priority || \"Medium\",\n  reference_doctype: \"DoubleT Lead\"\n};\n\nif (lead.name) taskPayload.reference_docname = lead.name;\nif (scoring.assigned_to) taskPayload.assigned_to = scoring.assigned_to;\nif (scoring.due_date) taskPayload.due_date = scoring.due_date;\n\nfor (const forbidden of FORBIDDEN_TASK_FIELDS) delete taskPayload[forbidden];\n\nconst routed = $(\"Verify HMAC & Route Event\").first()?.json || {};\nconst policy = ctx.policy || $(\"Lead Scoring & Dedupe Engine\").first()?.json?.policy || {};\nconst crmLeadUrl = typeof routed.body?.lead?.url === \"string\" ? routed.body.lead.url.trim() : \"\";\nconst shouldSendTelegram = Boolean(policy.enable_telegram_alert && scoring.tier === \"HOT\" && lead.name);\nconst telegramText = shouldSendTelegram\n  ? `🔥 DoubleT CRM - ${scoring.tier} Lead (${scoring.score}/100đ): ${lead.name}${crmLeadUrl ? \"\\n\" + crmLeadUrl : \"\"}`\n  : \"\";\n\nreturn [\n  {\n    json: {\n      valid_json: validJson,\n      ai_fallback: isAiFallback,\n      scoring,\n      ai_suggestion: aiSuggestion,\n      guardrail_warnings: guardrailWarnings,\n      task_payload: taskPayload,\n      should_send_telegram: shouldSendTelegram,\n      telegram_text: telegramText\n    }\n  }\n];\n"
+      },
+      "id": "b0951fc4-f4f3-4b0a-993c-51557ba7371d",
+      "name": "Validate AI Output & Build Task",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CRM_BASE_URL || 'http://host.docker.internal:8000') + '/api/resource/DoubleT%20Task' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "={{ $env.CRM_SITE_HOST || 'baseline-qa-v2.localhost' }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.task_payload) }}",
+        "options": {}
+      },
+      "id": "16cf533e-961a-4f1f-b824-5b573b697b7d",
+      "name": "POST DoubleT Task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        192
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pXPHjIuCX6On8409",
+          "name": "DoubleT CRM Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.telegram.org/bot' + ($env.TELEGRAM_BOT_TOKEN || 'YOUR_BOT_TOKEN') + '/sendMessage' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $env.TELEGRAM_CHAT_ID || 'YOUR_CHAT_ID', text: $('Validate AI Output & Build Task').first().json.telegram_text }) }}",
+        "options": {}
+      },
+      "id": "a36b3c36-ccbf-4b2a-bdda-d482c60a1f5a",
+      "name": "Send Telegram Alert (Optional)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        112
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: $('Validate AI Output & Build Task').first().json.ai_fallback ? 'processed_fallback' : 'processed', scoring: $('Validate AI Output & Build Task').first().json.scoring, ai_suggestion: $('Validate AI Output & Build Task').first().json.ai_suggestion, guardrail_warnings: $('Validate AI Output & Build Task').first().json.guardrail_warnings, task: $('POST DoubleT Task').first().json.data || $('POST DoubleT Task').first().json }) }}",
+        "options": {}
+      },
+      "id": "874ec27b-8ae6-40e2-9f15-988b994a75fa",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-ai-copilot-enabled",
+              "leftValue": "={{ $json.policy?.enable_ai_copilot !== false }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bc714378-0c13-47c0-9db3-a3f4029db993",
+      "name": "IF AI Copilot Enabled",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -384,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { ai_disabled: true } }];\n"
+      },
+      "id": "17f829de-e5e7-4177-b8b8-ddee6c3037ef",
+      "name": "Format AI Disabled",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-telegram-alert-enabled",
+              "leftValue": "={{ ($('Validate AI Output & Build Task').first()?.json?.should_send_telegram ?? $json.should_send_telegram) === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1a9c45a-6388-471a-92d5-7f867ad713a7",
+      "name": "IF Telegram Alert Enabled",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        720,
+        192
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify HMAC & Route Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HMAC & Route Event": {
+      "main": [
+        [
+          {
+            "node": "IF Signature Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Signature Valid": {
+      "main": [
+        [
+          {
+            "node": "IF Test Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Unauthorized",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Test Event": {
+      "main": [
+        [
+          {
+            "node": "Respond Test Ready",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GET DoubleT Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET DoubleT Lead": {
+      "main": [
+        [
+          {
+            "node": "GET DoubleT Quotation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET DoubleT Quotation": {
+      "main": [
+        [
+          {
+            "node": "GET Open Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Open Tasks": {
+      "main": [
+        [
+          {
+            "node": "GET Assignment Users",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Assignment Users": {
+      "main": [
+        [
+          {
+            "node": "GET User Roles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET User Roles": {
+      "main": [
+        [
+          {
+            "node": "Lead Scoring & Dedupe Engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Scoring & Dedupe Engine": {
+      "main": [
+        [
+          {
+            "node": "IF Should Run AI & Create Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Should Run AI & Create Task": {
+      "main": [
+        [
+          {
+            "node": "Sanitize Context & Build Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sanitize Context & Build Prompt": {
+      "main": [
+        [
+          {
+            "node": "IF AI Copilot Enabled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call LLM API (Beeknoee)": {
+      "main": [
+        [
+          {
+            "node": "Validate AI Output & Build Task",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format AI Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format AI Fallback": {
+      "main": [
+        [
+          {
+            "node": "Validate AI Output & Build Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate AI Output & Build Task": {
+      "main": [
+        [
+          {
+            "node": "POST DoubleT Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST DoubleT Task": {
+      "main": [
+        [
+          {
+            "node": "IF Telegram Alert Enabled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram Alert (Optional)": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF AI Copilot Enabled": {
+      "main": [
+        [
+          {
+            "node": "Call LLM API (Beeknoee)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format AI Disabled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format AI Disabled": {
+      "main": [
+        [
+          {
+            "node": "Validate AI Output & Build Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Telegram Alert Enabled": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Alert (Optional)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "6e8ec13c-0e82-43c0-be33-c8169af61baa",
+  "meta": {
+    "instanceId": "19fd24d5029f91aa7f23fc46fa3b71bd8c582603efaaa05b7d68d370e231d814"
+  },
+  "nodeGroups": [],
+  "id": "0JBX8fHx58yaMYto",
+  "tags": []
+}

@@ -16,6 +16,53 @@ RESERVED_HEADERS = {
 }
 
 
+POLICY_DEFAULTS = {
+	"warm_threshold": 40,
+	"hot_threshold": 70,
+	"warm_sla_hours": 24,
+	"hot_sla_hours": 4,
+	"enable_ai_copilot": 1,
+	"enable_telegram_alert": 0,
+}
+
+
+def apply_policy_defaults(settings):
+	"""A Single never saved with a field has no row; its Int/Check value would read as 0."""
+	for field, default in POLICY_DEFAULTS.items():
+		stored = frappe.db.sql(
+			"select 1 from `tabSingles` where doctype=%s and field=%s", (settings.doctype, field),
+		)
+		if not stored:
+			settings.set(field, default)
+
+
+def policy_value(settings, field):
+	value = settings.get(field)
+	return POLICY_DEFAULTS[field] if value is None or value == "" else cint(value)
+
+
+def get_policy(settings):
+	apply_policy_defaults(settings)
+	return {
+		"warm_threshold": policy_value(settings, "warm_threshold"),
+		"hot_threshold": policy_value(settings, "hot_threshold"),
+		"warm_sla_hours": policy_value(settings, "warm_sla_hours"),
+		"hot_sla_hours": policy_value(settings, "hot_sla_hours"),
+		"enable_ai_copilot": bool(policy_value(settings, "enable_ai_copilot")),
+		"enable_telegram_alert": bool(policy_value(settings, "enable_telegram_alert")),
+	}
+
+
+def validate_policy(settings):
+	values = {field: policy_value(settings, field) for field in POLICY_DEFAULTS}
+	if not 0 <= values["warm_threshold"] < values["hot_threshold"] <= 100:
+		frappe.throw(_("Thresholds must satisfy 0 <= Warm < Hot <= 100."), frappe.ValidationError)
+	if values["warm_sla_hours"] <= 0 or values["hot_sla_hours"] <= 0:
+		frappe.throw(_("SLA hours must be greater than 0."), frappe.ValidationError)
+	for field in POLICY_DEFAULTS:
+		settings.set(field, values[field])
+
+
 def validate_webhook_url(url, required=False):
 	cleaned = cstr(url).strip()
 	if not cleaned:
@@ -51,6 +98,7 @@ class DoubleTn8nSettings(Document):
 		if self.auth_mode not in {AUTH_HEADER, AUTH_HMAC}:
 			frappe.throw(_("Select a supported webhook authentication mode."))
 		self.auth_header_name = validate_auth_header(self.auth_header_name)
+		validate_policy(self)
 		if cint(self.enabled) and not self.has_auth_secret():
 			frappe.throw(_("An auth secret is required when n8n is enabled."))
 		if self.auth_secret and re.search(r"[\x00-\x1f\x7f]", self.auth_secret):
