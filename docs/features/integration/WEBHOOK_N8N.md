@@ -20,7 +20,7 @@ Nguồn dữ liệu, sự kiện lặp và lịch sử đồng bộ; Workflow n8
 | ID | Tính năng/việc | Hạng mục | Ưu tiên | Căn cứ và hiện trạng | Nguồn yêu cầu |
 | --- | --- | --- | --- | --- | --- |
 | R2-06 | Nguồn dữ liệu, sự kiện lặp và lịch sử đồng bộ | R2 · Tích hợp chung | P0 | Zalo MOCK có deterministic Conversation/Message identity, Conversation Event, `request_id` + request hash cho thao tác và duplicate handling. Đây là audit/idempotency cục bộ của kênh; chưa có execution log đa kênh, retry/DLQ chung. | BA FR-31–32 · Tài liệu Webhook |
-| R3-01 | Workflow n8n chạy trên DoubleT | R3 · n8n | P0 | Checklist #29–30 ghi đã nối Frappe qua event/webhook và tìm workflow. Main chưa thấy workflow export có thể đối chiếu. | BA SCP-08, SM-06 · CHECKLIST #29–30 |
+| R3-01 | Workflow n8n chạy trên DoubleT | R3 · n8n | P0 | B21 có versioned Lead event, HMAC và workflow JSON. Runtime n8n thật đang BLOCKED. | BA SCP-08, SM-06 · CHECKLIST #29–30 |
 | R3-05 | Custom app cấu hình và giám sát Webhook | R3 · Webhook | P1 | Tài liệu kỹ thuật mô tả app riêng gồm cấu hình, retry, log/monitoring, quản trị và test. Mức bắt buộc của toàn bộ app cần đối chiếu phạm vi BA/đề cương. | Tài liệu Webhook · BA QD-02/QD-06 |
 
 ## Data Model
@@ -54,8 +54,8 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 | ID | Source reference | Bằng chứng mới trong checklist |
 | --- | --- | --- |
 | R2-06 | `doublet_crm/zalo_workflow.py`; `doublet_crm/zalo_oa.py`; `DoubleT Conversation Event`; `test_zalo_inbox.py` | Source verified cho event/idempotency Zalo MOCK; test exists nhưng không chạy lại. Chưa có sync log đa kênh. |
-| R3-01 | hooks.py | Chưa có bằng chứng mới |
-| R3-05 | hooks.py | Chưa có bằng chứng mới |
+| R3-01 | `api/n8n.py`, Lead hooks và workflow JSON | Signed webhook/schema v1 và replay được kiểm với mock loopback. [B21 review](../../reviews/B21_REVIEW.md) |
+| R3-05 | DoubleT n8n Settings/Log, `N8nSettings.vue` | System Manager, log, Retry giữ key, redaction và role 403 có evidence trên QA cô lập. [B21 review](../../reviews/B21_REVIEW.md) |
 
 ## Upstream Dependencies
 
@@ -77,8 +77,8 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 | ID | Checklist assessment | Checklist progress | Baseline/source finding |
 | --- | --- | --- | --- |
 | R2-06 | Có một phần | Cần làm | Có audit/idempotency cho Conversation actions và inbound/message identity; thiếu integration execution log, error trace/replay/retry chung đa kênh. |
-| R3-01 | Bản cũ/ngoài repo | Cần làm | Checklist: Bản cũ/ngoài repo; Cần làm. Không suy ra runtime PASS. |
-| R3-05 | Cần chốt | Cần chốt | Checklist: Cần chốt; Cần chốt. Không suy ra runtime PASS. |
+| R3-01 | Có workflow JSON B21 | Chờ review và runtime LIVE | [Contract](../../integrations/B21_TELEGRAM_CONTRACT.md) |
+| R3-05 | Có checkpoint log/retry B21 | Chờ review/manual | [B21 review](../../reviews/B21_REVIEW.md) |
 
 ## Acceptance Criteria
 
@@ -96,7 +96,7 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 ## Known Limitations
 
 - **R2-06:** `DoubleT Conversation Event` không phải integration log đa kênh; nó chỉ audit workflow của một Conversation. Inbound duplicate chưa so sánh content/timestamp khi identity giữ nguyên. Chưa có signed dispatch, provider result, retry schedule, DLQ hoặc replay console chung.
-- **R3-01:** Checklist #29–30 ghi đã nối Frappe qua event/webhook và tìm workflow. Main chưa thấy workflow export có thể đối chiếu.
+- **R3-01:** QA chưa có n8n/Telegram được phép thử thật. [Workflow và giới hạn runtime](../../integrations/B21_TELEGRAM_CONTRACT.md)
 - **R3-05:** Tài liệu kỹ thuật mô tả app riêng gồm cấu hình, retry, log/monitoring, quản trị và test. Mức bắt buộc của toàn bộ app cần đối chiếu phạm vi BA/đề cương.
 
 Không tự nâng trạng thái checklist hoặc acceptance khi chưa có bằng chứng tương ứng.

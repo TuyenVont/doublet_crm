@@ -1,12 +1,12 @@
-# CURRENT TASK — B16 Email Inbox FINALIZE/DOCS SYNC và B19 LIVE check
+# CURRENT TASK — B21 signed webhook, Telegram và QA
 
-## Active checkpoint — 2026-12-07
+## Active checkpoint — 2026-12-08
 
-- **Owner / mode:** Thư · B16 FINALIZE + DOCS SYNC, B19 kiểm tra điều kiện LIVE. Checklist `CC-01`, `R2-04`, `SCP-07` và `R2-01–03`, `SCP-05`.
-- **Git:** `feat/b16-email-inbox` tại worktree `/tmp/doublet-b16-worktree` đã fast-forward sạch `7b02203` → `ecbb84bb7e277998266e672b5c91682d0d4ed295`. Code/docs B16 ở working diff riêng, chờ Thư review và commit. B03 và checkout đang làm dở giữ nguyên.
-- **B16:** Focused backend **PASS 8/8**, `yarn build` **PASS**, migrate **PASS** trên Docker riêng `qa-b16-inbox.localhost`. Browser desktop/mobile, Email projection nhúng B03, mailbox thật và QUO-00002 **NOT TESTED**. Quotation Email có ca share permission FAIL lịch sử cả hai bên trước sync. Xem [FINALIZE report](reviews/B16_REVIEW.md) và [contract Email cho B03](features/contact-center/EMAIL_INBOX_CONTRACT.md).
-- **B19 LIVE: BLOCKED.** Kiểm tra chỉ đọc cấu hình site/common và env container/tiến trình trên `qa-pr42.localhost` và `qa-b16-inbox.localhost` không thấy App ID, App Secret, OA access token hoặc refresh token Zalo. Chưa có OA LIVE được phép thử. LIVE inbound/outbound, webhook và refresh **NOT RUN**. Evidence MOCK của B03/T01 giữ riêng. [B19](batches/B19_ZALO_OA_LIVE.md)
-- **Gate còn lại:** Thư review fallback Administrator và manual checklist B16, hoặc ghi quyết định hoãn cụ thể. Template/Quick Reply có gate triển khai riêng. B19 chờ OA test được phép và credential đầy đủ.
+- **Scope / Git:** Thư phối hợp Tuyền · B21 R3-01, R3-03, R3-05, SCP-08/09, FR-31/32, SM-06 · `feat/b21-telegram-and-qa` trong `/tmp/doublet-b21-worktree` từ `ecbb84b` (PR #50). R3-02 và R3-04 giữ ownership hiện tại. B03, B16 và checkout chính giữ nguyên.
+- **B21:** signed Lead webhook/schema v1, snapshot/key theo revision, callback giữ chỗ và xác nhận Telegram, log/Retry theo quyền. [Contract Tuyền và workflow JSON](integrations/B21_TELEGRAM_CONTRACT.md)
+- **PASS:** migrate Docker `qa-b21.localhost`, test_n8n 9/9, regression API 8/8, frontend focused 16/16, yarn build và HTTP mock với RBAC, hai claim đồng thời, một Telegram send mô phỏng và replay.
+- **BLOCKED:** n8n → Telegram LIVE thiếu endpoint, Bot Token và Chat ID QA được phép. Import runtime, Browser settings/Retry và Telegram LIVE **NOT RUN**. [FINALIZE evidence và manual checklist](reviews/B21_REVIEW.md)
+- **Gate còn lại:** Thư review, import và chạy manual khi có QA LIVE hoặc ghi quyết định hoãn. Sau review commit/push branch B21 và mở PR. B08b ghép scoring/Task bằng shared contract khi sẵn sàng.
 
 ---
 

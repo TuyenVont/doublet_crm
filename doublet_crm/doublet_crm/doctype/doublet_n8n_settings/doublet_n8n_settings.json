@@ -10,7 +10,8 @@
     "auth_header_name",
     "auth_secret",
     "trigger_on_lead_create",
-    "trigger_on_lead_update"
+    "trigger_on_lead_update",
+    "auth_mode"
   ],
   "fields": [
     {
@@ -48,6 +49,13 @@
       "fieldtype": "Check",
       "label": "Trigger on Lead Update",
       "default": "0"
+    },
+    {
+      "fieldname": "auth_mode",
+      "fieldtype": "Select",
+      "label": "Authentication",
+      "options": "Header\nHMAC-SHA256",
+      "default": "Header"
     }
   ],
   "permissions": [

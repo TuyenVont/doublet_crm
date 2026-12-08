@@ -124,3 +124,14 @@ B16 đã cung cấp [contract exact Communication/thread và quyền](../feature
 | Realtime | Hai sessions/users, reconnect/duplicate/load-more timing và permission transfer. |
 | Integration | MOCK/DEMO hoặc LIVE ghi riêng; provider account/event/delivery evidence nếu LIVE. |
 | Persistence | Reload/reopen query và exact source/destination IDs. |
+
+## B21 signed webhook và Telegram
+
+| Case | Acceptance |
+| --- | --- |
+| B21 AC-01 | Signature trên raw payload, schema v1, exact Lead link và status/source/owner/scoring. Test Connection chưa gửi Telegram. UI/API/log không trả auth secret. |
+| B21 AC-02 | Hai replay cùng event và hai click Retry giữ cùng key/log. Hai claim đồng thời cho một kết quả gửi. Mất response sau gửi không tạo lần gửi mới. Kết quả provider mơ hồ giữ trạng thái đối soát. |
+| B21 AC-03 | System Manager thao tác Settings/Test Connection/Logs/Retry; Sales User và Guest nhận 403 ở API quản trị. |
+| B21 AC-04 | Import workflow trên n8n QA và gửi tới chat được phép; kiểm mock và LIVE riêng. Tuyền dùng contract cho scoring/action của B08b. |
+
+[B21 evidence matrix](../reviews/B21_REVIEW.md) · [Contract và workflow](../integrations/B21_TELEGRAM_CONTRACT.md)

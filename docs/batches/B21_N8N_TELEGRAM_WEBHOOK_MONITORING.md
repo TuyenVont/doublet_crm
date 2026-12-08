@@ -47,3 +47,9 @@ Theo [SOURCE_POLICY](SOURCE_POLICY.md). Không browser automation; manual browse
 ## Lịch sử đối chiếu 05/12
 
 Hướng ba luồng ưu tiên đã duyệt; acceptance hiện hành ở mục phía trên. Xem [WF-10](../workflows/WF_10_N8N_AUTOMATION.md).
+
+## Checkpoint Telegram và QA — 2026-12-08
+
+B21 mở rộng hạ tầng PR #50 với HMAC-SHA256, snapshot và key duy nhất theo revision, CRM callback có chữ ký để giữ chỗ/xác nhận Telegram, và Retry có guard. File workflow đã có để import. R3-02/scoring và Task của Tuyền dùng cùng Lead ID/key theo contract riêng. R3-04 vẫn thuộc checkpoint khác.
+
+**Runtime n8n → Telegram LIVE: BLOCKED.** QA chưa có endpoint n8n, Bot Token hoặc Chat ID được phép. Bằng chứng automation và HTTP loopback dùng Telegram mô phỏng, trình bày riêng với import/runtime/manual. [Contract và workflow](../integrations/B21_TELEGRAM_CONTRACT.md) · [B21 FINALIZE evidence](../reviews/B21_REVIEW.md)

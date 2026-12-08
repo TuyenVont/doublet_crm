@@ -12,7 +12,11 @@
     "http_status",
     "response_body",
     "error_message",
-    "retry_count"
+    "retry_count",
+    "idempotency_key",
+    "payload_json",
+    "notification_state",
+    "claim_token"
   ],
   "fields": [
     {
@@ -32,7 +36,7 @@
       "fieldname": "status",
       "fieldtype": "Select",
       "label": "Status",
-      "options": "Success\nFailed",
+      "options": "Success\nFailed\nQueued\nSending",
       "reqd": 1,
       "in_list_view": 1
     },
@@ -57,14 +61,44 @@
       "fieldtype": "Int",
       "label": "Retry Count",
       "default": "0"
+    },
+    {
+      "fieldname": "idempotency_key",
+      "fieldtype": "Data",
+      "label": "Idempotency Key",
+      "unique": 1,
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "payload_json",
+      "fieldtype": "Long Text",
+      "label": "Event Snapshot",
+      "hidden": 1,
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "notification_state",
+      "fieldtype": "Select",
+      "label": "Notification",
+      "options": "\nClaimed\nSent",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "claim_token",
+      "fieldtype": "Data",
+      "label": "Claim Token",
+      "hidden": 1,
+      "read_only": 1,
+      "no_copy": 1
     }
   ],
   "permissions": [
     {
       "role": "System Manager",
-      "read": 1,
-      "create": 1,
-      "write": 1
+      "read": 1
     }
   ]
 }

@@ -1,0 +1,762 @@
+{
+  "name": "DoubleT B21 - Signed Lead notifications to Telegram",
+  "nodes": [
+    {
+      "id": "5069d0a7-2d2d-5c36-a3b3-ebd7b7b3fc38",
+      "name": "CRM Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "doublet-b21-leads",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "webhookId": "c1dfb9f0-6ada-5fd8-ade2-b839d7e26a91"
+    },
+    {
+      "id": "add9daf3-59f2-5f6d-8bca-649c03902afc",
+      "name": "Validate Signature and Format Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const crypto = require('crypto')\nconst reply = (responseCode, responseStatus) => [{ json: { route: 'respond', responseCode, responseStatus } }]\nconst secret = $env.DOUBLET_N8N_HMAC_SECRET\nconst headers = $input.first().json.headers ?? {}\nconst timestamp = String(headers['x-doublet-timestamp'] ?? '')\nconst actual = String(headers['x-doublet-signature'] ?? '')\nif (!secret) return reply(503, 'rejected')\nif (!/^\\d{1,12}$/.test(timestamp) || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300 ||\n    !/^sha256=[0-9a-f]{64}$/.test(actual)) return reply(403, 'rejected')\n\nlet raw, event\ntry {\n  raw = await this.helpers.getBinaryDataBuffer(0, 'data')\n  if (!raw.length || raw.length > 32768) return reply(400, 'rejected')\n  const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.').update(raw).digest('hex')\n  if (!crypto.timingSafeEqual(Buffer.from(actual), Buffer.from(expected))) return reply(403, 'rejected')\n  event = JSON.parse(raw.toString('utf8'))\n} catch {\n  return reply(400, 'rejected')\n}\nif (event?.schema_version !== 1 || event.source !== 'doublet_crm') return reply(400, 'rejected')\nif (event.event === 'test') return reply(200, 'ready')\nif (!['lead.created', 'lead.updated'].includes(event.event) ||\n    !/^[0-9a-f]{64}$/.test(event.idempotency_key ?? '') ||\n    event.idempotency_key !== headers['idempotency-key'] ||\n    !event.lead?.name || event.lead.name !== event.lead_name) return reply(400, 'rejected')\nif (!$env.DOUBLET_N8N_CALLBACK_URL || !$env.DOUBLET_TELEGRAM_CHAT_ID) return reply(503, 'rejected')\nconst link = String(event.lead.url ?? '')\nif (!/^https?:\\/\\/[^\\s]+\\/doublet-crm\\/leads\\/[^\\s/]+$/.test(link) || link.length > 1000) {\n  return reply(400, 'rejected')\n}\n\nconst compact = (value, limit) => String(value ?? '—').replace(/[\\r\\n]+/g, ' ').slice(0, limit)\nconst lines = [\n  event.event === 'lead.created' ? 'New Lead' : 'Lead updated',\n  compact(event.lead.display_name || event.lead_name, 140),\n  'Status: ' + compact(event.lead.status, 50) + ' | Source: ' + compact(event.lead.source, 60),\n]\nif (typeof event.lead.scoring?.score === 'number') lines.push('Score: ' + event.lead.scoring.score)\nlines.push(link)\nreturn [{ json: {\n  route: 'claim', eventKey: event.idempotency_key,\n  claimToken: crypto.randomBytes(16).toString('hex'), text: lines.join('\\n'),\n} }]"
+      }
+    },
+    {
+      "id": "75936c38-689a-5577-8c96-fd18a269cc75",
+      "name": "Claim Notification?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        450,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Claim Notification?",
+              "leftValue": "={{ $json.route ?? \"\" }}",
+              "rightValue": "claim",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "74d2770b-9812-55a9-b8fe-05ec3ac4f961",
+      "name": "Sign Claim",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        -130
+      ],
+      "parameters": {
+        "jsCode": "const crypto = require('crypto')\nconst { eventKey, claimToken } = $('Validate Signature and Format Message').first().json\nconst body = JSON.stringify({ operation: \"claim\", idempotency_key: eventKey, claim_token: claimToken })\nconst timestamp = String(Math.floor(Date.now() / 1000))\nconst signature = 'sha256=' + crypto.createHmac('sha256', $env.DOUBLET_N8N_HMAC_SECRET)\n  .update('callback.' + timestamp + '.').update(body).digest('hex')\nreturn [{ json: { body, timestamp, signature } }]"
+      }
+    },
+    {
+      "id": "0c5b3fad-4f08-52fb-9738-d1bdd12b30a9",
+      "name": "CRM Claim",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        870,
+        -130
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DOUBLET_N8N_CALLBACK_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-DoubleT-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-DoubleT-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 3000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "e6e56e43-c5a2-5df5-9b5b-58359eeb7b88",
+      "name": "Check Claim Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        -130
+      ],
+      "parameters": {
+        "jsCode": "const status = $json.statusCode === 200 ? $json.body?.message?.status : null\nif (status === 'claimed') return [{ json: { route: 'send' } }]\nif (status === 'already_sent') return [{ json: { responseCode: 200, responseStatus: 'already_sent' } }]\nif (status === 'pending') return [{ json: { responseCode: 409, responseStatus: 'pending' } }]\nreturn [{ json: { responseCode: 502, responseStatus: 'rejected' } }]"
+      }
+    },
+    {
+      "id": "91c9c200-9d5a-57ff-84d8-64c1fb9110db",
+      "name": "Send Telegram?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        -130
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Send Telegram?",
+              "leftValue": "={{ $json.route ?? \"\" }}",
+              "rightValue": "send",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "98dbe381-d92a-5e8c-b15d-f08546177a5c",
+      "name": "Send Telegram Notification",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1490,
+        -250
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $env.DOUBLET_TELEGRAM_CHAT_ID }}",
+        "text": "={{ $('Validate Signature and Format Message').first().json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
+    },
+    {
+      "id": "6f4a3a43-8327-5727-bd21-963299ef328e",
+      "name": "Check Telegram Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1700,
+        -270
+      ],
+      "parameters": {
+        "jsCode": "const message = $json.result ?? $json\nif (Number.isInteger(message.message_id) && $json.ok !== false) return [{ json: { route: 'complete' } }]\nreturn [{ json: { responseCode: 502, responseStatus: 'pending' } }]"
+      }
+    },
+    {
+      "id": "db58bf87-be2e-57c8-a8f1-aff664e6bb5f",
+      "name": "Confirm Delivery?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1910,
+        -270
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Confirm Delivery?",
+              "leftValue": "={{ $json.route ?? \"\" }}",
+              "rightValue": "complete",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1b17a691-31ec-5e85-9324-578d09cef78f",
+      "name": "Sign Delivery Receipt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2110,
+        -380
+      ],
+      "parameters": {
+        "jsCode": "const crypto = require('crypto')\nconst { eventKey, claimToken } = $('Validate Signature and Format Message').first().json\nconst body = JSON.stringify({ operation: \"sent\", idempotency_key: eventKey, claim_token: claimToken })\nconst timestamp = String(Math.floor(Date.now() / 1000))\nconst signature = 'sha256=' + crypto.createHmac('sha256', $env.DOUBLET_N8N_HMAC_SECRET)\n  .update('callback.' + timestamp + '.').update(body).digest('hex')\nreturn [{ json: { body, timestamp, signature } }]"
+      }
+    },
+    {
+      "id": "b38f142e-b41a-5a39-acd5-47b508581c9b",
+      "name": "CRM Record Delivery",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2320,
+        -380
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DOUBLET_N8N_CALLBACK_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-DoubleT-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-DoubleT-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 3000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "3757b9d0-9ac8-5942-a1ca-12e693d18f6f",
+      "name": "Check Delivery Receipt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2520,
+        -380
+      ],
+      "parameters": {
+        "jsCode": "const sent = $json.statusCode === 200 && $json.body?.message?.status === 'sent'\nreturn [{ json: { responseCode: sent ? 200 : 502, responseStatus: sent ? 'sent' : 'pending' } }]"
+      }
+    },
+    {
+      "id": "776df691-8a4b-5820-8cea-ab3147261465",
+      "name": "Telegram Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1690,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Release only an explicit reject from Telegram. Timeouts, 5xx, and\n// unstructured errors leave the claim for reconciliation.\nconst error = $json.error\nconst response = error?.response ?? error?.cause?.response\nconst body = response?.body\nif (body?.ok === false && [400, 401, 403, 404, 429].includes(body.error_code)) {\n  return [{ json: { route: 'release' } }]\n}\nreturn [{ json: { responseCode: 502, responseStatus: 'pending' } }]"
+      }
+    },
+    {
+      "id": "df03a595-1705-58ee-b61d-d95356587990",
+      "name": "Release Confirmed Failure?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1910,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Release Confirmed Failure?",
+              "leftValue": "={{ $json.route ?? \"\" }}",
+              "rightValue": "release",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "580ca57f-dc96-5696-b172-7231a56454ac",
+      "name": "Sign Release",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2110,
+        -40
+      ],
+      "parameters": {
+        "jsCode": "const crypto = require('crypto')\nconst { eventKey, claimToken } = $('Validate Signature and Format Message').first().json\nconst body = JSON.stringify({ operation: \"release\", idempotency_key: eventKey, claim_token: claimToken })\nconst timestamp = String(Math.floor(Date.now() / 1000))\nconst signature = 'sha256=' + crypto.createHmac('sha256', $env.DOUBLET_N8N_HMAC_SECRET)\n  .update('callback.' + timestamp + '.').update(body).digest('hex')\nreturn [{ json: { body, timestamp, signature } }]"
+      }
+    },
+    {
+      "id": "61fd0a59-83b4-50aa-9f1a-1966075f72c0",
+      "name": "CRM Release Claim",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2320,
+        -40
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DOUBLET_N8N_CALLBACK_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-DoubleT-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-DoubleT-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 3000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "da9562e5-334c-5657-accb-2b4ea1517c5f",
+      "name": "Check Release",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2520,
+        -40
+      ],
+      "parameters": {
+        "jsCode": "const released = $json.statusCode === 200 && $json.body?.message?.status === 'released'\nreturn [{ json: { responseCode: 502, responseStatus: released ? 'rejected' : 'pending' } }]"
+      }
+    },
+    {
+      "id": "6e702d56-2e3b-5b5f-9a88-9eb528af05e0",
+      "name": "Claim Unavailable",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1090,
+        110
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { responseCode: 502, responseStatus: 'rejected' } }]"
+      }
+    },
+    {
+      "id": "d4d11629-6f58-50f6-b751-49ceb786e5f7",
+      "name": "Receipt Unavailable",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2520,
+        165
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { responseCode: 502, responseStatus: 'pending' } }]"
+      }
+    },
+    {
+      "id": "dfdfc293-b197-5d45-a2d9-fcae17097883",
+      "name": "Respond to CRM",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2750,
+        180
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { status: $json.responseStatus } }}",
+        "options": {
+          "responseCode": "={{ $json.responseCode }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "CRM Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Validate Signature and Format Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Signature and Format Message": {
+      "main": [
+        [
+          {
+            "node": "Claim Notification?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim Notification?": {
+      "main": [
+        [
+          {
+            "node": "Sign Claim",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign Claim": {
+      "main": [
+        [
+          {
+            "node": "CRM Claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRM Claim": {
+      "main": [
+        [
+          {
+            "node": "Check Claim Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Claim Unavailable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Claim Result": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim Unavailable": {
+      "main": [
+        [
+          {
+            "node": "Respond to CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram?": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Notification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram Notification": {
+      "main": [
+        [
+          {
+            "node": "Check Telegram Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Telegram Result": {
+      "main": [
+        [
+          {
+            "node": "Confirm Delivery?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm Delivery?": {
+      "main": [
+        [
+          {
+            "node": "Sign Delivery Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign Delivery Receipt": {
+      "main": [
+        [
+          {
+            "node": "CRM Record Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRM Record Delivery": {
+      "main": [
+        [
+          {
+            "node": "Check Delivery Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Receipt Unavailable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Delivery Receipt": {
+      "main": [
+        [
+          {
+            "node": "Respond to CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Error": {
+      "main": [
+        [
+          {
+            "node": "Release Confirmed Failure?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Release Confirmed Failure?": {
+      "main": [
+        [
+          {
+            "node": "Sign Release",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign Release": {
+      "main": [
+        [
+          {
+            "node": "CRM Release Claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRM Release Claim": {
+      "main": [
+        [
+          {
+            "node": "Check Release",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Receipt Unavailable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Release": {
+      "main": [
+        [
+          {
+            "node": "Respond to CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Receipt Unavailable": {
+      "main": [
+        [
+          {
+            "node": "Respond to CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "pinData": {}
+}

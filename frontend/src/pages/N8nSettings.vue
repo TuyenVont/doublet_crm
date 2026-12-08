@@ -57,6 +57,18 @@
             </label>
 
             <label class="flex flex-col gap-1 text-sm">
+              <span>{{ __('Authentication') }}</span>
+              <select
+                v-model="form.authMode"
+                class="h-8 rounded-md border border-outline-gray-2 bg-surface-gray-2 px-2"
+                :disabled="busy"
+              >
+                <option value="Header">{{ __('Shared secret header') }}</option>
+                <option value="HMAC-SHA256">{{ __('Signed request (HMAC-SHA256)') }}</option>
+              </select>
+            </label>
+
+            <label v-if="form.authMode === 'Header'" class="flex flex-col gap-1 text-sm">
               <span>{{ __('Auth Header Name') }}</span>
               <TextInput
                 v-model="form.authHeaderName"
@@ -79,7 +91,7 @@
                 {{
                   settings?.auth_secret_configured
                     ? __('A secret is already saved. Leave blank to keep the existing secret.')
-                    : __('Optional shared secret sent in the auth header.')
+                    : __('Required to enable delivery. Select signed requests for the Telegram workflow.')
                 }}
               </span>
             </label>
@@ -190,18 +202,21 @@
                 <td class="p-2">
                   <Badge
                     :label="__(row.status)"
-                    :theme="row.status === 'Success' ? 'green' : 'red'"
+                    :theme="row.status === 'Success' ? 'green' : row.status === 'Failed' ? 'red' : 'gray'"
                   />
                 </td>
                 <td class="p-2 text-right">{{ row.http_status || '—' }}</td>
                 <td class="p-2 text-right">{{ row.retry_count ?? 0 }}</td>
                 <td class="max-w-xs truncate p-2 text-xs text-ink-gray-7" :title="row.error_message || row.response_body">
-                  {{ row.error_message || row.response_body || '—' }}
+                  <span v-if="row.notification_state === 'Claimed' && row.status === 'Failed'">
+                    {{ __('Check Telegram delivery before retrying.') }}
+                  </span>
+                  <span v-else>{{ row.error_message || row.response_body || '—' }}</span>
                 </td>
                 <td class="p-2 text-xs text-ink-gray-6">{{ row.creation }}</td>
                 <td class="p-2 text-right">
                   <Button
-                    v-if="row.status === 'Failed'"
+                    v-if="row.can_retry"
                     size="sm"
                     variant="subtle"
                     :label="__('Retry')"
@@ -220,7 +235,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { Badge, Button, ErrorMessage, TextInput, call } from 'frappe-ui'
 import RecordLoadError from '@/components/RecordLoadError.vue'
 import { n8nProviderStatus } from '@/utils/integrations'
@@ -241,6 +256,7 @@ const testResult = ref(null)
 const form = reactive({
   enabled: false,
   webhookUrl: '',
+  authMode: 'HMAC-SHA256',
   authHeaderName: 'X-DoubleT-Secret',
   authSecret: '',
   triggerOnLeadCreate: true,
@@ -255,6 +271,7 @@ function applySettings(data) {
   settings.value = data || null
   form.enabled = Boolean(data?.enabled)
   form.webhookUrl = data?.webhook_url || ''
+  form.authMode = data?.auth_secret_configured ? data.auth_mode || 'Header' : 'HMAC-SHA256'
   form.authHeaderName = data?.auth_header_name || 'X-DoubleT-Secret'
   form.authSecret = ''
   form.triggerOnLeadCreate = data?.trigger_on_lead_create ?? true
@@ -298,6 +315,7 @@ async function save() {
     const updated = await call('doublet_crm.api.n8n.save_settings', {
       enabled: form.enabled ? 1 : 0,
       webhook_url: form.webhookUrl,
+      auth_mode: form.authMode,
       auth_header_name: form.authHeaderName,
       auth_secret: form.authSecret,
       trigger_on_lead_create: form.triggerOnLeadCreate ? 1 : 0,
@@ -308,6 +326,7 @@ async function save() {
   } catch (error) {
     formError.value = error?.message || 'Unable to save n8n settings.'
   } finally {
+    form.authSecret = ''
     saving.value = false
   }
 }
@@ -336,6 +355,7 @@ async function retry(logName) {
     } else {
       await loadLogs()
     }
+    pollDelivery(logName)
   } catch (error) {
     logsError.value = error?.message || 'Retry failed.'
   } finally {
@@ -343,5 +363,22 @@ async function retry(logName) {
   }
 }
 
+let refreshTimer
+let disposed = false
+
+function pollDelivery(logName, remaining = 12) {
+  window.clearTimeout(refreshTimer)
+  const status = logs.value.find((row) => row.name === logName)?.status
+  if (disposed || !remaining || !['Queued', 'Sending'].includes(status)) return
+  refreshTimer = window.setTimeout(async () => {
+    await loadLogs()
+    pollDelivery(logName, remaining - 1)
+  }, 1000)
+}
+
 onMounted(loadPage)
+onBeforeUnmount(() => {
+  disposed = true
+  window.clearTimeout(refreshTimer)
+})
 </script>
