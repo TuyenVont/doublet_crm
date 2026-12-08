@@ -11,7 +11,14 @@
     "auth_secret",
     "trigger_on_lead_create",
     "trigger_on_lead_update",
-    "auth_mode"
+    "auth_mode",
+    "automation_policy_section",
+    "warm_threshold",
+    "hot_threshold",
+    "warm_sla_hours",
+    "hot_sla_hours",
+    "enable_ai_copilot",
+    "enable_telegram_alert"
   ],
   "fields": [
     {
@@ -56,6 +63,47 @@
       "label": "Authentication",
       "options": "Header\nHMAC-SHA256",
       "default": "Header"
+    },
+    {
+      "fieldname": "automation_policy_section",
+      "fieldtype": "Section Break",
+      "label": "Automation Policy"
+    },
+    {
+      "fieldname": "warm_threshold",
+      "fieldtype": "Int",
+      "label": "Warm Threshold",
+      "default": "40"
+    },
+    {
+      "fieldname": "hot_threshold",
+      "fieldtype": "Int",
+      "label": "Hot Threshold",
+      "default": "70"
+    },
+    {
+      "fieldname": "warm_sla_hours",
+      "fieldtype": "Int",
+      "label": "Warm SLA (hours)",
+      "default": "24"
+    },
+    {
+      "fieldname": "hot_sla_hours",
+      "fieldtype": "Int",
+      "label": "Hot SLA (hours)",
+      "default": "4"
+    },
+    {
+      "fieldname": "enable_ai_copilot",
+      "fieldtype": "Check",
+      "label": "Enable AI Copilot",
+      "default": "1"
+    },
+    {
+      "fieldname": "enable_telegram_alert",
+      "fieldtype": "Check",
+      "label": "Enable Telegram Alert (optional, Manager only)",
+      "default": "0"
     }
   ],
   "permissions": [

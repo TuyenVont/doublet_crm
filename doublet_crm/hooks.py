@@ -209,6 +209,9 @@ doc_events = {
 		"after_insert": "doublet_crm.api.n8n.on_lead_after_insert",
 		"on_update": "doublet_crm.api.n8n.on_lead_on_update",
 	},
+	"DoubleT Task": {
+		"after_insert": "doublet_crm.api.n8n.on_task_after_insert",
+	},
 	"DoubleT Contact": {
 		"validate": "doublet_crm.permissions.validate_crm_protected_fields",
 	},

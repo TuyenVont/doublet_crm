@@ -108,6 +108,53 @@
             </label>
           </div>
 
+          <section class="space-y-3 rounded-lg border border-outline-gray-2 p-3" aria-labelledby="automation-policy-title">
+            <div>
+              <h3 id="automation-policy-title" class="text-sm font-medium text-ink-gray-9">
+                {{ __('Automation Policy') }}
+              </h3>
+              <p class="text-xs text-ink-gray-6">
+                {{ __('The CRM owns these rules and sends them with every signed webhook. n8n only executes them.') }}
+              </p>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label class="flex flex-col gap-1 text-sm">
+                <span>{{ __('Warm threshold') }}</span>
+                <TextInput v-model="form.warmThreshold" type="number" min="0" max="99" :disabled="busy" />
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                <span>{{ __('Hot threshold') }}</span>
+                <TextInput v-model="form.hotThreshold" type="number" min="1" max="100" :disabled="busy" />
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                <span>{{ __('Warm SLA (hours)') }}</span>
+                <TextInput v-model="form.warmSlaHours" type="number" min="1" :disabled="busy" />
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                <span>{{ __('Hot SLA (hours)') }}</span>
+                <TextInput v-model="form.hotSlaHours" type="number" min="1" :disabled="busy" />
+              </label>
+            </div>
+            <p class="text-xs text-ink-gray-6">
+              {{ __('Required: 0 ≤ Warm < Hot ≤ 100 and SLA hours greater than 0.') }}
+            </p>
+            <div class="flex flex-col gap-2">
+              <label class="flex items-center gap-2 text-sm text-ink-gray-9">
+                <input v-model="form.enableAiCopilot" type="checkbox" :disabled="busy" />
+                {{ __('Enable AI Sales Copilot (Draft Tasks)') }}
+              </label>
+              <label class="flex items-center gap-2 text-sm text-ink-gray-9">
+                <input v-model="form.enableTelegramAlert" type="checkbox" :disabled="busy" />
+                {{ __('Enable Telegram alert for Managers (optional)') }}
+              </label>
+              <p class="text-xs text-ink-gray-6">
+                {{
+                  __('Telegram is an optional out-of-band alert for Managers, off by default. It only carries the Lead code, score tier and a CRM link — never customer personal data. Sales users are notified inside the CRM.')
+                }}
+              </p>
+            </div>
+          </section>
+
           <div
             v-if="testResult"
             role="status"
@@ -239,6 +286,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { Badge, Button, ErrorMessage, TextInput, call } from 'frappe-ui'
 import RecordLoadError from '@/components/RecordLoadError.vue'
 import { n8nProviderStatus } from '@/utils/integrations'
+import { globalStore } from '@/stores/global'
 
 const settings = ref(null)
 const logs = ref([])
@@ -261,7 +309,20 @@ const form = reactive({
   authSecret: '',
   triggerOnLeadCreate: true,
   triggerOnLeadUpdate: false,
+  warmThreshold: 40,
+  hotThreshold: 70,
+  warmSlaHours: 24,
+  hotSlaHours: 4,
+  enableAiCopilot: true,
+  enableTelegramAlert: false,
 })
+let savedSnapshot = ''
+
+function formSnapshot() {
+  return JSON.stringify({ ...form, authSecret: '' })
+}
+
+const isDirty = () => Boolean(form.authSecret) || formSnapshot() !== savedSnapshot
 
 const busy = computed(
   () => saving.value || testing.value || loadingLogs.value || Boolean(retrying.value)
@@ -276,10 +337,17 @@ function applySettings(data) {
   form.authSecret = ''
   form.triggerOnLeadCreate = data?.trigger_on_lead_create ?? true
   form.triggerOnLeadUpdate = Boolean(data?.trigger_on_lead_update)
+  form.warmThreshold = data?.warm_threshold ?? 40
+  form.hotThreshold = data?.hot_threshold ?? 70
+  form.warmSlaHours = data?.warm_sla_hours ?? 24
+  form.hotSlaHours = data?.hot_sla_hours ?? 4
+  form.enableAiCopilot = data?.enable_ai_copilot ?? true
+  form.enableTelegramAlert = Boolean(data?.enable_telegram_alert)
+  savedSnapshot = formSnapshot()
 }
 
-async function loadLogs() {
-  loadingLogs.value = true
+async function loadLogs({ silent = false } = {}) {
+  if (!silent) loadingLogs.value = true
   logsError.value = ''
   try {
     logs.value = (await call('doublet_crm.api.n8n.get_logs', { limit: 20 })) || []
@@ -308,6 +376,10 @@ async function loadPage() {
 }
 
 async function save() {
+  return persistSettings()
+}
+
+async function persistSettings() {
   saving.value = true
   formError.value = ''
   saveMessage.value = ''
@@ -320,11 +392,19 @@ async function save() {
       auth_secret: form.authSecret,
       trigger_on_lead_create: form.triggerOnLeadCreate ? 1 : 0,
       trigger_on_lead_update: form.triggerOnLeadUpdate ? 1 : 0,
+      warm_threshold: form.warmThreshold,
+      hot_threshold: form.hotThreshold,
+      warm_sla_hours: form.warmSlaHours,
+      hot_sla_hours: form.hotSlaHours,
+      enable_ai_copilot: form.enableAiCopilot ? 1 : 0,
+      enable_telegram_alert: form.enableTelegramAlert ? 1 : 0,
     })
     applySettings(updated)
     saveMessage.value = __('n8n settings saved.')
+    return true
   } catch (error) {
     formError.value = error?.message || 'Unable to save n8n settings.'
+    return false
   } finally {
     form.authSecret = ''
     saving.value = false
@@ -332,9 +412,10 @@ async function save() {
 }
 
 async function runTestConnection() {
-  testing.value = true
   formError.value = ''
   testResult.value = null
+  if (isDirty() && !(await persistSettings())) return
+  testing.value = true
   try {
     testResult.value = await call('doublet_crm.api.n8n.test_connection')
   } catch (error) {
@@ -364,7 +445,15 @@ async function retry(logName) {
 }
 
 let refreshTimer
+let pollTimer
 let disposed = false
+const DELIVERY_EVENT = 'doublet_n8n_delivery_updated'
+const POLL_MS = 9000
+const { $socket } = globalStore()
+
+function onDeliveryUpdated() {
+  if (!disposed) loadLogs({ silent: true })
+}
 
 function pollDelivery(logName, remaining = 12) {
   window.clearTimeout(refreshTimer)
@@ -376,9 +465,17 @@ function pollDelivery(logName, remaining = 12) {
   }, 1000)
 }
 
-onMounted(loadPage)
+onMounted(() => {
+  loadPage()
+  $socket?.on(DELIVERY_EVENT, onDeliveryUpdated)
+  pollTimer = window.setInterval(() => {
+    if (!document.hidden && !busy.value) loadLogs({ silent: true })
+  }, POLL_MS)
+})
 onBeforeUnmount(() => {
   disposed = true
   window.clearTimeout(refreshTimer)
+  window.clearInterval(pollTimer)
+  $socket?.off(DELIVERY_EVENT, onDeliveryUpdated)
 })
 </script>

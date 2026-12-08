@@ -1,3 +1,56 @@
+# CURRENT_TASK — Worktree `b21-n8n-integration`
+
+- **Batch / Luồng:** `B21` (n8n, Webhook Monitoring, Optional Telegram) + `B08b` (Lead Scoring → Task & AI Sales Copilot `R3-04`)
+- **Branch:** `feat/b21-n8n-integration`
+- **Baseline:** Đã merge `origin/main` (`34c1909`, bao gồm `B16` Email Inbox, `docs/integrations/B21_TELEGRAM_CONTRACT.md`, `doublet_crm/api/n8n_callbacks.py` và các cập nhật schema `DoubleT n8n Settings` / `DoubleT n8n Log`)
+- **Cập nhật gần nhất:** 08/12/2026
+- **Trạng thái:** `FINALIZED` (Chờ Tuyền commit/push & mở PR merge `main`)
+
+## 1. Đã hoàn thành trên nhánh hiện tại
+- **Hạ tầng nền B21 (`R3-01`, `R3-05`):**
+  - Single DocType `DoubleT n8n Settings`, DocType `DoubleT n8n Log`, API `doublet_crm.api.n8n.*` chặn quyền `403` (chỉ System Manager / Administrator), ký xác thực HMAC-SHA256.
+  - Trang cấu hình `frontend/src/pages/N8nSettings.vue` trong Integrations Hub (Test Connection, bảng 20 log gần nhất, nút Retry).
+- **Workflow hợp nhất n8n (`R3-02`, `R3-04`):**
+  - `n8n/workflow_doublet_lead_scoring_ai_copilot.json`: xác thực HMAC-SHA256, nhánh `test` trả `{"status": "ready"}`, chấm điểm 0–100đ, SLA (+24h/+4h), phân công `lead_owner → Sales Manager → Sales User → Administrator`, chống trùng Task mở, AI Sales Copilot (Beeknoee LLM) có lọc Prompt Injection, Guardrail kiểm giá/% chiết khấu và nhánh fallback `continueErrorOutput`.
+- **Xác minh thực tế trên QA (`baseline-qa-v2.localhost:8000`):**
+  - `Test Connection` trả `HTTP 200 OK` (`{"status": "ready"}`).
+  - Gọi trực tiếp `dispatch_lead_event` (`lead.created`) trả `HTTP 200 OK`.
+
+## 2. Lỗi phát hiện & Quyết định kiến trúc (08/12)
+1. **Bug blocker trên background worker:** `logs/worker.error.log` báo `TypeError: dispatch_lead_event() missing 1 required positional argument: 'event'` do `frappe.enqueue(..., event=event)` bị Frappe nuốt tham số hệ thống `event`.
+2. **Tách bạch Control Plane (CRM) — Execution Engine (n8n):** Không khóa cứng ngưỡng điểm/SLA/AI/Telegram trong n8n. CRM lưu và gửi kèm object `policy` (`warm_threshold`, `hot_threshold`, `warm_sla_hours`, `hot_sla_hours`, `enable_ai_copilot`, `enable_telegram_alert`) trong payload webhook; n8n đọc động từ `body.policy`.
+3. **Định vị lại kênh thông báo (theo CS-10 & Nghị định 13/2023/NĐ-CP):**
+   - **Kênh chính cho Sales:** In-app Notification (`Notification Log`) + Draft Task ngay trên `FrappeLead.vue`.
+   - **Telegram (`R3-03`):** Optional Out-of-band Alert (mặc định **TẮT**) cho Manager khi có Hot Lead / lỗi đồng bộ; **không gửi PII** (chỉ gửi mã Lead, hạng điểm, link hồ sơ CRM `/doublet-crm/leads/<id>`).
+4. **Tự động hóa UX:** Bỏ thao tác bấm `Refresh` tay ở `N8nSettings.vue` và F5 tay ở `FrappeLead.vue` bằng `frappe.publish_realtime` + nút **"Chạy AI / n8n"** ngay trên trang chi tiết Lead.
+
+## 3. Việc cần làm tiếp (Next Actions)
+- [ ] Fix `frappe.enqueue` trong `doublet_crm/api/n8n.py` (không dùng top-level `event=`) + unit test execute job thật.
+- [ ] Bổ sung 6 trường **Automation Policy** động vào `DoubleT n8n Settings`, payload webhook, `N8nSettings.vue` và workflow `n8n/`.
+- [ ] Bổ sung In-app Notification (`Notification Log`), realtime `doublet_n8n_delivery_updated` / `doublet_lead_ai_updated`, badge + nút **"Chạy AI / n8n"** trên `FrappeLead.vue`.
+- [ ] Chạy `bench migrate`, focused backend/frontend tests, `yarn build`.
+- [ ] Chạy Manual Browser QA trên `baseline-qa-v2.localhost:8000` (Admin cấu hình, Cold/Warm/Hot/Dedupe, Prompt Injection, AI fallback, Retry lỗi, chặn quyền `403` Sales User/Guest) → `FINALIZE` & mở PR merge `main`.
+
+## 3b. Kết quả triển khai & kiểm thử (08/12/2026, site `baseline-qa-v2.localhost`)
+- Đã làm (chờ review, chưa commit):
+  - Làm sạch `n8n/workflow_doublet_lead_scoring_ai_copilot.json` và `docs/integrations/workflow_doublet_lead_scoring_ai_copilot.json` (bỏ toàn bộ token/chat_id/secret cứng, dùng `$env.DOUBLET_WEBHOOK_SECRET` / `$env.N8N_WEBHOOK_SECRET`, constant-time compare, fix guardrail kiểm tra `"chưa có dữ liệu báo giá"` / `"chưa có báo giá"` trên `summary`, `next_best_action`, `draft_message`).
+  - Fix `dispatch_lead_event(lead_name, event=None, event_name=None, **kwargs)` + `trigger_lead_copilot` không truyền `event=` top-level; 6 trường Automation Policy (validate, get/save_settings, `policy` trong payload HMAC); fix `deliver_log()` giữ `Success` khi `AUTH_HMAC` + `enable_telegram_alert=0` và `test_connection()` nhận cả `"ready"` / `{"status": "ready"}`; Notification Log + realtime `doublet_lead_ai_updated` / `doublet_n8n_delivery_updated`; API `get_lead_sync_status`, `trigger_lead_copilot`; UI `N8nSettings.vue`, `FrappeLead.vue` (kèm `watch` đổi `leadId`).
+- `bench backup` + `bench migrate`: **PASS** (backup `20261208_135233`).
+- `bench --site baseline-qa-v2.localhost run-tests --app doublet_crm --module doublet_crm.test_n8n`: **PASS** (14/14 tests, 4.602s).
+- `node --test tests/integrationsHub.test.mjs tests/b21TelegramWorkflow.test.mjs tests/permissions.test.mjs`: **PASS** (11/11). `scripts/test_scoring_node.js` (6/6), `scripts/test_ai_guardrail.js` (4/4): **PASS**.
+- Kiểm tra JSON + HMAC + guardrail + no-PII trên `docs/integrations/workflow_doublet_lead_scoring_ai_copilot.json`: **PASS**. `vite build`: **PASS**.
+- LIVE E2E 5 ca trực tiếp trên `baseline-qa-v2.localhost` (webhook thật sang n8n, không mock): **PASS** (`QA-N8N-Cold` `of4hdlgh3l` skipped 0 Task; `QA-N8N-Warm` `og42vdvj4u` tạo Task `[AI-DRAFT - CHỜ DUYỆT]` `oioi888gf3`; `QA-N8N-Inject` `ojmqc93368` tạo Task `oolannt6l4` không bịa 99% + lọc `[FILTERED]`/cảnh báo Guardrail; `QA-N8N-NoAI` `onenpt5jqe` khi tắt AI tạo Task `[SCORING]` `onq4vcr3o4` và đã bật lại `enable_ai_copilot=1`; Guest HTTP 403 + Sales User `403 PermissionError` + `Notification Log` đầy đủ).
+- Browser UI (Chrome DevTools MCP): **NOT RUN / BLOCKED** (`DevToolsActivePort` / `403`).
+- Telegram LIVE: Đã được Tuyền đối chiếu thủ công đạt yêu cầu (không bắn tin cho các ca dưới ngưỡng HOT; ca HOT trước đó bắn Telegram LIVE không lộ PII).
+- Bản vá cuối: tăng `TIMEOUT_SECONDS` trong `doublet_crm/api/n8n.py` từ `10s` lên `30s`, chạy lại `doublet_crm.test_n8n` **PASS 14/14**.
+- Graphify: REUSED (root + frontend query, định vị `FrappeLead.vue`, Task/notification).
+
+## 4. Local Untracked / Preservation Note
+- Giữ nguyên các file local trong worktree: `docs/scoring-contract.json`, `n8n/`, `scripts/test_ai_guardrail.js`, `scripts/test_scoring_node.js`.
+- Phần **Telegram LIVE** giữ trạng thái `BLOCKED` cho đến khi có Bot Token / Chat ID test được cấp phép.
+
+---
+
 # CURRENT TASK — B21 signed webhook, Telegram và QA
 
 ## Active checkpoint — 2026-12-08
