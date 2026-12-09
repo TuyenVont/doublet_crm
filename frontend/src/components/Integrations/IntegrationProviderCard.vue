@@ -1,27 +1,54 @@
 <template>
-  <article class="flex min-w-0 flex-col gap-3 rounded-lg border border-outline-gray-2 bg-surface-white p-4">
-    <div class="flex items-start justify-between gap-3">
-      <div class="min-w-0">
-        <h2 class="font-medium text-ink-gray-9">{{ __(provider.name) }}</h2>
-        <p class="mt-1 text-sm text-ink-gray-6">{{ __(provider.description) }}</p>
+  <article class="flex min-w-0 flex-col gap-3 rounded-xl border border-outline-gray-2 bg-surface-white p-4 shadow-sm">
+    <div class="flex flex-wrap items-start justify-between gap-2.5">
+      <div class="flex min-w-0 flex-1 items-start gap-3">
+        <div
+          class="flex size-9 shrink-0 items-center justify-center rounded-lg border"
+          :class="iconStyle"
+          aria-hidden="true"
+        >
+          <FeatherIcon :name="iconName" class="size-4" />
+        </div>
+        <div class="min-w-0 flex-1">
+          <h2 class="font-medium text-ink-gray-9">{{ __(provider.name) }}</h2>
+          <p class="mt-1 text-sm text-ink-gray-6">{{ __(provider.description) }}</p>
+        </div>
       </div>
-      <Badge :label="__(provider.status.label)" :theme="provider.status.theme" />
+      <Badge :label="__(provider.status.label)" :theme="provider.status.theme" class="shrink-0" />
     </div>
-    <div v-if="provider.available" class="mt-auto flex justify-end border-t border-outline-gray-2 pt-3">
-      <Button variant="solid" :label="__('Configure')" @click="$emit('configure', provider)" />
+    <div v-if="provider.available" class="mt-auto flex justify-end border-t border-outline-gray-1 pt-3">
+      <Button
+        variant="solid"
+        class="h-9 touch-manipulation transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]"
+        :label="__('Configure')"
+        @click="$emit('configure', provider)"
+      />
     </div>
-    <p v-else class="mt-auto border-t border-outline-gray-2 pt-3 text-xs text-ink-gray-5">
+    <p v-else class="mt-auto border-t border-outline-gray-1 pt-3 text-xs text-ink-gray-5">
       {{ __('Planned — no connection action is available.') }}
     </p>
   </article>
 </template>
 
 <script setup>
-import { Badge, Button } from 'frappe-ui'
+import { computed } from 'vue'
+import { Badge, Button, FeatherIcon } from 'frappe-ui'
 
-defineProps({
+const props = defineProps({
   provider: { type: Object, required: true },
 })
 
 defineEmits(['configure'])
+
+const iconName = computed(() => {
+  if (props.provider.key === 'woocommerce') return 'shopping-bag'
+  if (props.provider.key === 'n8n') return 'git-branch'
+  return 'phone'
+})
+
+const iconStyle = computed(() => {
+  if (props.provider.key === 'woocommerce') return 'border-purple-200 bg-purple-50 text-purple-600'
+  if (props.provider.key === 'n8n') return 'border-orange-200 bg-orange-50 text-orange-600'
+  return 'border-outline-gray-2 bg-surface-gray-1 text-ink-gray-6'
+})
 </script>

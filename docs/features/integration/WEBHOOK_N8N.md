@@ -55,7 +55,7 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 | --- | --- | --- |
 | R2-06 | `doublet_crm/zalo_workflow.py`; `doublet_crm/zalo_oa.py`; `DoubleT Conversation Event`; `test_zalo_inbox.py` | Source verified cho event/idempotency Zalo MOCK; test exists nhưng không chạy lại. Chưa có sync log đa kênh. |
 | R3-01 | `api/n8n.py`, Lead hooks và workflow JSON | Signed webhook/schema v1 và replay được kiểm với mock loopback. [B21 review](../../reviews/B21_REVIEW.md) |
-| R3-05 | DoubleT n8n Settings/Log, `N8nSettings.vue` | System Manager, log, Retry giữ key, redaction và role 403 có evidence trên QA cô lập. [B21 review](../../reviews/B21_REVIEW.md) |
+| R3-05 | DoubleT n8n Settings/Log, `N8nSettings.vue` | System Manager, log, Retry giữ key, redaction và role 403 có evidence trên QA cô lập. Field tùy chọn `workflow_url` (`Data`, `http://`/`https://`) cho phép lưu link canvas n8n để mở nhanh từ `N8nSettings.vue`. [B21 review](../../reviews/B21_REVIEW.md) |
 
 ## Upstream Dependencies
 

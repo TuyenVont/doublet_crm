@@ -21,6 +21,7 @@ from doublet_crm.doublet_crm.doctype.doublet_n8n_settings.doublet_n8n_settings i
 	get_policy,
 	validate_auth_header,
 	validate_webhook_url,
+	validate_workflow_url,
 )
 
 SETTINGS_DOCTYPE = "DoubleT n8n Settings"
@@ -61,9 +62,16 @@ def _serialize_settings(doc):
 		# replacement without returning the old value to the browser.
 		frappe.clear_messages()
 		url = ""
+	workflow_url = cstr(doc.get("workflow_url")).strip()
+	try:
+		workflow_url = validate_workflow_url(workflow_url)
+	except frappe.ValidationError:
+		frappe.clear_messages()
+		workflow_url = ""
 	return {
 		"enabled": bool(cint(doc.enabled)),
 		"webhook_url": url,
+		"workflow_url": workflow_url,
 		"auth_mode": doc.auth_mode or AUTH_HEADER,
 		"auth_header_name": cstr(doc.auth_header_name).strip() or DEFAULT_AUTH_HEADER,
 		"auth_secret_configured": bool(doc.has_auth_secret()),
@@ -160,6 +168,7 @@ def get_settings():
 def save_settings(
 	enabled=0,
 	webhook_url="",
+	workflow_url=None,
 	auth_header_name=DEFAULT_AUTH_HEADER,
 	auth_secret=None,
 	trigger_on_lead_create=1,
@@ -178,6 +187,8 @@ def save_settings(
 	apply_policy_defaults(doc)
 	doc.enabled = cint(enabled)
 	doc.webhook_url = cstr(webhook_url).strip()
+	if workflow_url is not None:
+		doc.workflow_url = cstr(workflow_url).strip()
 	doc.auth_mode = cstr(auth_mode).strip() or doc.auth_mode or AUTH_HEADER
 	doc.auth_header_name = cstr(auth_header_name).strip() or DEFAULT_AUTH_HEADER
 	if auth_secret is not None and cstr(auth_secret) != "":

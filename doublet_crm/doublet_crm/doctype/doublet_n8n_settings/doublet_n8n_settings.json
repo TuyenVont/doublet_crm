@@ -7,6 +7,7 @@
   "field_order": [
     "enabled",
     "webhook_url",
+    "workflow_url",
     "auth_header_name",
     "auth_secret",
     "trigger_on_lead_create",
@@ -31,6 +32,12 @@
       "fieldname": "webhook_url",
       "fieldtype": "Data",
       "label": "Webhook URL",
+      "length": 500
+    },
+    {
+      "fieldname": "workflow_url",
+      "fieldtype": "Data",
+      "label": "n8n Workflow URL",
       "length": 500
     },
     {

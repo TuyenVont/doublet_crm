@@ -447,3 +447,20 @@ class TestN8nIntegration(FrappeTestCase):
 		log = frappe.get_doc("DoubleT n8n Log", log_name)
 		self.assertEqual(log.status, "Success")
 		self.assertEqual(log.error_message or "", "")
+
+	def test_workflow_url_save_load_and_validation(self):
+		frappe.set_user(self.system_manager.name)
+		saved = save_settings(
+			enabled=0,
+			webhook_url="",
+			workflow_url="https://n8n.example.invalid/workflow/lead-scoring-1",
+		)
+		self.assertEqual(saved["workflow_url"], "https://n8n.example.invalid/workflow/lead-scoring-1")
+		self.assertEqual(get_settings()["workflow_url"], "https://n8n.example.invalid/workflow/lead-scoring-1")
+
+		cleared = save_settings(enabled=0, webhook_url="", workflow_url="")
+		self.assertEqual(cleared["workflow_url"], "")
+
+		for bad_url in ("not-a-url", "ftp://n8n.example.invalid/workflow/1", "https://user:pass@n8n.example.invalid/w"):
+			with self.assertRaises(frappe.ValidationError):
+				save_settings(enabled=0, webhook_url="", workflow_url=bad_url)
