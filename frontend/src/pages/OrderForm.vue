@@ -41,73 +41,73 @@
               <div><strong class="block">{{ __('Payment') }}</strong><span>{{ doc.payment_method_title || doc.payment_method_code || '—' }}</span><span v-if="doc.payment_method_title && doc.payment_method_code" class="block text-ink-gray-5">{{ doc.payment_method_code }}</span></div>
             </div>
           </section>
-          <div v-if="!editable" class="grid gap-4 rounded border p-4 text-sm sm:grid-cols-2">
+          <div v-if="!editable" class="grid gap-4 rounded-xl border border-outline-gray-2 p-4 text-sm sm:grid-cols-2">
             <div>{{ __('Customer Type') }}: {{ doc.customer_type }}</div>
-            <div>{{ __('Order Date') }}: {{ doc.order_date }}</div>
+            <div>{{ __('Order Date') }}: <span class="tabular-nums">{{ doc.order_date }}</span></div>
             <div v-if="doc.company">{{ __('Company') }}: <RouterLink v-if="companies.some(row => row.name === doc.company)" class="hover:underline" :to="{ name: 'CompanyDetail', params: { companyId: doc.company } }">{{ companyLabel }}</RouterLink><span v-else>{{ __('Restricted company') }}</span></div>
             <div v-if="doc.contact">{{ __('Contact') }}: <RouterLink v-if="contacts.some(row => row.name === doc.contact)" class="hover:underline" :to="{ name: 'ContactDetail', params: { contactId: doc.contact } }">{{ contactLabel }}</RouterLink><span v-else>{{ __('Restricted contact') }}</span></div>
             <div v-if="doc.deal">{{ __('Deal') }}: <RouterLink v-if="dealLabel" class="font-medium text-ink-gray-9 hover:underline" :to="{ name: 'DealDetail', params: { dealId: doc.deal } }">{{ dealLabel }}</RouterLink><span v-else>{{ __('Restricted Deal') }}</span></div>
           </div>
-          <fieldset v-else :disabled="saving" class="grid gap-3 lg:grid-cols-2">
-            <section class="space-y-2 rounded border border-outline-gray-2 p-3">
+          <fieldset v-else :disabled="saving" class="grid gap-4 lg:grid-cols-2">
+            <section class="space-y-2 rounded-xl border border-outline-gray-2 p-4">
               <h2 class="text-sm font-semibold">1. {{ __('Customer Type') }} *</h2>
               <label class="field"><span class="sr-only">{{ __('Customer Type') }}</span>
                 <select v-model="doc.customer_type" :disabled="customerLocked" @change="customerTypeChanged"><option value="">{{ __('Select') }}</option><option value="PERSONAL">Personal</option><option value="COMPANY">Company</option></select>
               </label>
               <p v-if="customerLocked" class="text-xs text-ink-gray-5">{{ __('The source Quotation determines the customer.') }}</p>
             </section>
-            <section class="space-y-2 rounded border border-outline-gray-2 p-3">
+            <section class="space-y-2 rounded-xl border border-outline-gray-2 p-4">
               <h2 class="text-sm font-semibold">2. {{ __('Contact / Company') }}</h2>
               <p v-if="!doc.customer_type" class="text-xs text-ink-gray-5">{{ __('Select a customer type first.') }}</p>
               <template v-else>
                 <label v-if="doc.customer_type === 'COMPANY'" class="field">{{ __('Company') }} *
-                  <Link paged :value="doc.company" doctype="DoubleT Company" :disabled="customerLocked" :placeholder="__('Select Company')" @change="value => { doc.company = value || ''; companyChanged() }" />
+                  <Link paged size="control" :value="doc.company" doctype="DoubleT Company" :disabled="customerLocked" :placeholder="__('Select Company')" @change="value => { doc.company = value || ''; companyChanged() }" />
                 </label>
                 <label class="field">{{ __('Contact') }} {{ doc.customer_type === 'PERSONAL' ? '*' : `(${__('optional')})` }}
-                  <Link paged :value="doc.contact" doctype="DoubleT Contact" :filters="doc.customer_type === 'COMPANY' ? { company: doc.company } : {}" :disabled="customerLocked || (doc.customer_type === 'COMPANY' && !doc.company)" :placeholder="doc.customer_type === 'COMPANY' && !doc.company ? __('Select a Company first') : __('Select Contact')" @change="value => { doc.contact = value || ''; contactChanged() }" />
+                  <Link paged size="control" :value="doc.contact" doctype="DoubleT Contact" :filters="doc.customer_type === 'COMPANY' ? { company: doc.company } : {}" :disabled="customerLocked || (doc.customer_type === 'COMPANY' && !doc.company)" :placeholder="doc.customer_type === 'COMPANY' && !doc.company ? __('Select a Company first') : __('Select Contact')" @change="value => { doc.contact = value || ''; contactChanged() }" />
                 </label>
               </template>
             </section>
-            <section class="space-y-2 rounded border border-outline-gray-2 p-3">
+            <section class="space-y-2 rounded-xl border border-outline-gray-2 p-4">
               <h2 class="text-sm font-semibold">3. {{ __('Deal') }} <span class="font-normal text-ink-gray-5">({{ __('optional') }})</span></h2>
               <p v-if="!dealContextReady" class="text-xs text-ink-gray-5">{{ __('Select a customer first.') }}</p>
               <label v-else class="field"><span class="sr-only">{{ __('Deal') }}</span>
-                <Link paged :value="doc.deal" doctype="DoubleT Deal" :filters="dealFilters" :selected-label="dealLabel" :disabled="!!doc.quotation || dealLoading" :placeholder="__('Select Deal')" @change="value => { doc.deal = value || ''; selectDeal() }" />
+                <Link paged size="control" :value="doc.deal" doctype="DoubleT Deal" :filters="dealFilters" :selected-label="dealLabel" :disabled="!!doc.quotation || dealLoading" :placeholder="__('Select Deal')" @change="value => { doc.deal = value || ''; selectDeal() }" />
                 <span v-if="dealLoading" class="text-xs text-ink-gray-5">{{ __('Loading Deal customer...') }}</span>
                 <span v-if="dealError" class="text-xs text-red-600">{{ dealError }}</span>
               </label>
             </section>
-            <section class="space-y-2 rounded border border-outline-gray-2 p-3">
+            <section class="space-y-2 rounded-xl border border-outline-gray-2 p-4">
               <h2 class="text-sm font-semibold">4. {{ __('Order Details') }}</h2>
               <label class="field">{{ __('Order Date') }} *<TextInput v-model="doc.order_date" type="date" /></label>
               <p class="text-xs text-ink-gray-5">{{ __('Add products below, review prices, then save.') }}</p>
             </section>
           </fieldset>
           <ErrorMessage v-if="optionsError" :message="optionsError" />
-          <div class="overflow-x-auto rounded border">
+          <div class="overflow-x-auto rounded-xl border border-outline-gray-2">
             <table class="w-full min-w-[760px] table-fixed text-left text-sm">
               <colgroup><col class="w-[26%]" /><col class="w-[15%]" /><col class="w-[10%]" /><col class="w-[16%]" /><col class="w-[14%]" /><col class="w-[14%]" /><col class="w-[5%]" /></colgroup>
-              <thead class="bg-surface-gray-1"><tr><th class="p-2.5">{{ __('Product') }}</th><th class="p-2.5">{{ __('Unit Price (USD)') }}</th><th class="p-2.5">{{ __('Quantity') }}</th><th class="p-2.5">{{ __('Discount Type') }}</th><th class="p-2.5">{{ __('Discount') }}</th><th class="p-2.5 text-right">{{ __('Line Total (USD)') }}</th><th /></tr></thead>
+              <thead class="bg-surface-gray-1 text-ink-gray-6"><tr><th class="p-2.5 font-medium">{{ __('Product') }}</th><th class="p-2.5 text-right font-medium">{{ __('Unit Price (USD)') }}</th><th class="p-2.5 text-right font-medium">{{ __('Quantity') }}</th><th class="p-2.5 font-medium">{{ __('Discount Type') }}</th><th class="p-2.5 text-right font-medium">{{ __('Discount') }}</th><th class="p-2.5 text-right font-medium">{{ __('Line Total (USD)') }}</th><th /></tr></thead>
               <tbody>
-                <tr v-for="(item, index) in doc.items" :key="item.name || index" class="border-t align-top">
+                <tr v-for="(item, index) in doc.items" :key="item.name || index" class="border-t border-outline-gray-2 align-top">
                   <td class="min-w-0 p-2.5">
-                    <Link v-if="editable && !item.name" paged :value="item.product" doctype="DoubleT Product" :filters="[['is_active', '=', 1], ['product_kind', 'in', ['Standard', 'Variant']]]" :selected-label="item.product_name" :disabled="saving" :placeholder="__('Select product by name or SKU')" @change="value => { item.product = value || ''; selectProduct(item) }" />
+                    <Link v-if="editable && !item.name" paged size="control" :value="item.product" doctype="DoubleT Product" :filters="[['is_active', '=', 1], ['product_kind', 'in', ['Standard', 'Variant']]]" :selected-label="item.product_name" :disabled="saving" :placeholder="__('Select product by name or SKU')" @change="value => { item.product = value || ''; selectProduct(item) }" />
                     <span v-else class="break-words">{{ item.product_name || item.product }}</span>
                     <div v-if="item.sku" class="mt-1 text-xs text-ink-gray-5">{{ item.sku }}</div>
                   </td>
-                  <td class="min-w-0 p-2.5"><TextInput v-if="editable" v-model="item.unit_price" type="number" min="0" step="0.01" :disabled="saving" @update:modelValue="markManualPrice(item)" /><span v-else>{{ money(item.unit_price) }}</span><div v-if="itemPricing(item).loading" class="mt-1 text-xs">{{ __('Loading price...') }}</div><div v-if="itemPricing(item).error" class="mt-1 break-words text-xs text-red-600">{{ itemPricing(item).error }}</div></td>
-                  <td class="min-w-0 p-2.5"><TextInput v-if="editable" v-model="item.quantity" type="number" min="0" step="any" :disabled="saving" /><span v-else>{{ item.quantity }}</span></td>
+                  <td class="min-w-0 p-2.5 text-right tabular-nums"><TextInput v-if="editable" v-model="item.unit_price" type="number" min="0" step="0.01" :disabled="saving" @update:modelValue="markManualPrice(item)" /><span v-else>{{ money(item.unit_price) }}</span><div v-if="itemPricing(item).loading" class="mt-1 text-xs">{{ __('Loading price...') }}</div><div v-if="itemPricing(item).error" class="mt-1 break-words text-xs text-red-600">{{ itemPricing(item).error }}</div></td>
+                  <td class="min-w-0 p-2.5 text-right tabular-nums"><TextInput v-if="editable" v-model="item.quantity" type="number" min="0" step="any" :disabled="saving" /><span v-else>{{ item.quantity }}</span></td>
                   <td class="min-w-0 p-2.5"><select v-if="editable" v-model="item.discount_type" :disabled="saving" @change="discountTypeChanged(item)"><option value="Percentage">{{ __('Percentage') }}</option><option value="Amount">{{ __('Amount') }}</option></select><span v-else>{{ item.discount_type === 'Amount' ? __('Amount') : __('Percentage') }}</span></td>
-                  <td class="min-w-0 p-2.5"><TextInput v-if="editable && item.discount_type === 'Amount'" v-model="item.discount_amount" type="number" min="0" step="0.01" :disabled="saving" /><TextInput v-else-if="editable" v-model="item.discount_percent" type="number" min="0" max="100" step="any" :disabled="saving" /><span v-else>{{ item.discount_type === 'Amount' ? money(item.discount_amount) : `${item.discount_percent || 0}%` }}</span></td>
-                  <td class="p-2.5 text-right">{{ money(editable ? lineAmounts(item).total : item.subtotal) }}</td>
+                  <td class="min-w-0 p-2.5 text-right tabular-nums"><TextInput v-if="editable && item.discount_type === 'Amount'" v-model="item.discount_amount" type="number" min="0" step="0.01" :disabled="saving" /><TextInput v-else-if="editable" v-model="item.discount_percent" type="number" min="0" max="100" step="any" :disabled="saving" /><span v-else>{{ item.discount_type === 'Amount' ? money(item.discount_amount) : `${item.discount_percent || 0}%` }}</span></td>
+                  <td class="p-2.5 text-right font-medium tabular-nums">{{ money(editable ? lineAmounts(item).total : item.subtotal) }}</td>
                   <td class="p-2.5"><Button v-if="editable" icon="trash-2" variant="ghost" :tooltip="__('Remove')" :disabled="saving" @click="doc.items.splice(index, 1)" /></td>
                 </tr>
                 <tr v-if="!doc.items.length"><td colspan="7" class="p-8 text-center text-ink-gray-5">{{ editable ? __('No products added yet. Choose Add item below to continue.') : __('No products on this Order.') }}</td></tr>
               </tbody>
             </table>
           </div>
-          <Button v-if="editable" :label="__('Add item')" iconLeft="plus" :disabled="saving" @click="addItem" />
-          <div class="ml-auto max-w-xs space-y-2 text-right text-sm">
+          <Button v-if="editable" class="active:scale-[0.98] transition-transform duration-150" :label="__('Add item')" iconLeft="plus" :disabled="saving" @click="addItem" />
+          <div class="ml-auto max-w-xs space-y-2 text-right text-sm tabular-nums">
             <p>{{ __('Subtotal before Discounts') }}: {{ money(editable ? totals.gross : doc.subtotal) }}</p>
             <p>{{ __('Total Discount') }}: {{ money(editable ? totals.discount : doc.total_discount) }}</p>
             <p class="font-semibold">{{ __('Total') }}: {{ money(editable ? totals.total : doc.total) }}</p>
@@ -154,9 +154,14 @@ const customerLocked = computed(() => !!doc.value?.quotation)
 const availableContacts = computed(() => contactsForCustomer(contacts.value, doc.value))
 const matchingDeals = computed(() => dealsForCustomer(deals.value, doc.value))
 const dealContextReady = computed(() => doc.value?.customer_type === 'PERSONAL' ? !!doc.value.contact : doc.value?.customer_type === 'COMPANY' ? !!doc.value.company : false)
-const dealFilters = computed(() => doc.value?.customer_type === 'PERSONAL'
-  ? { deal_type: 'PERSONAL', contact: doc.value.contact || '' }
-  : { deal_type: 'COMPANY', company: doc.value?.company || '' })
+const dealFilters = computed(() => {
+  if (doc.value?.customer_type === 'PERSONAL') {
+    return { deal_type: 'PERSONAL', contact: doc.value.contact || '' }
+  }
+  const filters = { deal_type: 'COMPANY', company: doc.value?.company || '' }
+  if (doc.value?.contact) filters.contact = doc.value.contact
+  return filters
+})
 const contactName = contact => [contact.first_name, contact.last_name].filter(Boolean).join(' ') || contact.name
 const companyLabel = computed(() => companies.value.find(c => c.name === doc.value?.company)?.company_name || doc.value?.company)
 const contactLabel = computed(() => { const contact = contacts.value.find(c => c.name === doc.value?.contact); return contact ? contactName(contact) : doc.value?.contact })
@@ -368,6 +373,7 @@ watch(() => [route.name, route.params.orderId], loadDocument, { immediate: true 
 
 <style scoped>
 .field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.875rem; }
-select, textarea { width: 100%; min-width: 0; border: 1px solid #d1d5db; border-radius: 0.25rem; padding: 0.4rem; background: white; }
+select { width: 100%; height: 2.25rem; min-width: 0; border: 1px solid #d1d5db; border-radius: 0.375rem; padding: 0 0.75rem; font-size: 0.875rem; line-height: 1.375rem; background: white; }
+textarea { width: 100%; min-width: 0; border: 1px solid #d1d5db; border-radius: 0.375rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; line-height: 1.375rem; background: white; }
 fieldset:disabled { opacity: 0.8; }
 </style>

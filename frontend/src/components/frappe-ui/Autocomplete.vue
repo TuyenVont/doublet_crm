@@ -14,7 +14,7 @@
         >
           <div class="w-full">
             <button
-              class="relative flex h-7 w-full items-center justify-between gap-2 rounded px-2 py-1 transition-colors"
+              class="relative flex w-full items-center justify-between gap-2 rounded px-2 py-1 transition-colors"
               :class="inputClasses"
               @click="() => !disabled && togglePopover()"
             >
@@ -271,6 +271,7 @@ const inputClasses = computed(() => {
   let sizeClasses = {
     sm: 'text-base rounded h-7',
     md: 'text-base rounded h-8',
+    control: 'text-sm rounded-md h-9 leading-normal',
     lg: 'text-lg rounded-md h-10',
     xl: 'text-2xl rounded-md h-10',
   }[props.size]
@@ -278,6 +279,7 @@ const inputClasses = computed(() => {
   let paddingClasses = {
     sm: 'py-1.5 px-2',
     md: 'py-1.5 px-2.5',
+    control: 'py-1.5 px-3',
     lg: 'py-1.5 px-3',
     xl: 'py-1.5 px-3',
   }[props.size]

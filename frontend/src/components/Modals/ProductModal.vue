@@ -12,7 +12,7 @@
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="sm:col-span-2">
             <span class="mb-2 block text-sm text-ink-gray-7">{{ __('Product Image') }}</span>
-            <div class="flex flex-col gap-3 rounded-lg border border-outline-gray-2 p-3 sm:flex-row sm:items-center">
+            <div class="flex flex-col gap-3 rounded-xl border border-outline-gray-2 p-3 sm:flex-row sm:items-center">
               <ProductThumbnail
                 class="h-28 w-full sm:w-36"
                 :src="displayImage.url"
@@ -55,7 +55,7 @@
           </label>
           <label class="space-y-1">
             <span class="text-sm text-ink-gray-7">{{ __('Product Kind') }} *</span>
-            <select v-model="form.product_kind" :disabled="isExistingVariant" class="h-8 w-full rounded border border-outline-gray-2 bg-surface-white px-2 text-sm" @change="handleKindChange">
+            <select v-model="form.product_kind" :disabled="isExistingVariant" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal" @change="handleKindChange">
               <option value="Standard">{{ __('Standard') }}</option>
               <option value="Template">{{ __('Template') }}</option>
               <option value="Variant">{{ __('Variant') }}</option>
@@ -64,10 +64,10 @@
           </label>
           <label class="space-y-1">
             <span class="text-sm text-ink-gray-7">{{ __('Primary Category') }} ({{ __('optional') }})</span>
-            <Link paged :value="form.category" doctype="DoubleT Product Category" :placeholder="__('No category')" @change="value => { form.category = value || ''; ensurePrimaryCategory() }" />
+            <Link paged size="control" :value="form.category" doctype="DoubleT Product Category" :placeholder="__('No category')" @change="value => { form.category = value || ''; ensurePrimaryCategory() }" />
             <span v-if="fieldErrors.category" class="block text-xs text-red-600">{{ fieldErrors.category }}</span>
           </label>
-          <div class="sm:col-span-2 rounded-lg border border-outline-gray-2 p-3">
+          <div class="sm:col-span-2 rounded-xl border border-outline-gray-2 p-3">
             <Button v-if="canCreateCategory && !creatingCategory" variant="subtle" :label="__('Create Category')" @click="creatingCategory = true" />
             <div v-else class="space-y-2">
               <label class="block text-sm text-ink-gray-7">{{ __('Category Name') }} *
@@ -97,7 +97,7 @@
                 </button>
               </span>
             </div>
-            <Link paged doctype="DoubleT Product Category" :placeholder="__('Add another Category')" @change="addCategory" />
+            <Link paged size="control" doctype="DoubleT Product Category" :placeholder="__('Add another Category')" @change="addCategory" />
             <span class="block text-xs text-ink-gray-5">{{ __('The primary category is always included. Choose any additional categories below.') }}</span>
           </div>
           <label class="space-y-1">
@@ -112,7 +112,7 @@
           <div v-if="form.product_kind === 'Variant'" class="space-y-4 sm:col-span-2">
             <label class="block space-y-1">
               <span class="text-sm text-ink-gray-7">{{ __('Template') }} *</span>
-              <Link paged :value="form.variant_of" doctype="DoubleT Product" :filters="{ product_kind: 'Template' }" :disabled="isExistingVariant" :placeholder="__('Select a template')" @change="value => (form.variant_of = value || '')" />
+              <Link paged size="control" :value="form.variant_of" doctype="DoubleT Product" :filters="{ product_kind: 'Template' }" :disabled="isExistingVariant" :placeholder="__('Select a template')" @change="value => (form.variant_of = value || '')" />
               <span v-if="fieldErrors.variant_of" class="block text-xs text-red-600">{{ fieldErrors.variant_of }}</span>
             </label>
             <div class="space-y-2">

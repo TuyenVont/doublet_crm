@@ -29,3 +29,57 @@ export function lookupOption(doctype, row) {
   const description = metadata.filter(Boolean).join(' · ')
   return { value, label, description }
 }
+
+export function createPagedLookupController({ fetchPage, pageSize = LOOKUP_PAGE_SIZE, onChange } = {}) {
+  let version = 0
+  let rows = []
+  let hasMore = false
+  let loading = false
+  let error = ''
+
+  function snapshot() {
+    return { rows: [...rows], hasMore, loading, error, version }
+  }
+
+  function notify() {
+    if (onChange) onChange(snapshot())
+  }
+
+  function reset() {
+    version += 1
+    rows = []
+    hasMore = false
+    loading = false
+    error = ''
+    notify()
+  }
+
+  async function load({ doctype, txt = '', filters = [], append = false } = {}) {
+    if (!doctype || (append && loading)) return snapshot()
+    const requestVersion = ++version
+    const start = append ? rows.length : 0
+    if (!append) rows = []
+    loading = true
+    error = ''
+    notify()
+    try {
+      const result = await fetchPage(lookupRequest(doctype, txt, filters, start))
+      if (requestVersion !== version) return snapshot()
+      const page = (result || []).map(row => lookupOption(doctype, row))
+      rows = append ? [...rows, ...page] : page
+      hasMore = page.length === pageSize
+    } catch (err) {
+      if (requestVersion === version) {
+        error = err?.messages?.[0] || err?.message || 'Unable to load options.'
+      }
+    } finally {
+      if (requestVersion === version) {
+        loading = false
+        notify()
+      }
+    }
+    return snapshot()
+  }
+
+  return { reset, load, snapshot }
+}

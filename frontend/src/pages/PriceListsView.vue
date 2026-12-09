@@ -28,7 +28,7 @@
       <div v-else-if="resourceError" class="mx-auto max-w-xl pt-8"><ErrorMessage :message="resourceError" /></div>
       <template v-else-if="priceLists.length">
         <ErrorMessage v-if="actionError" class="mb-4" :message="actionError" />
-        <div class="overflow-x-auto rounded border border-outline-gray-2">
+        <div class="overflow-x-auto rounded-xl border border-outline-gray-2">
           <table class="w-full min-w-[720px] text-sm">
             <thead class="bg-surface-gray-1 text-left text-ink-gray-6">
               <tr>
@@ -44,7 +44,7 @@
                 <td class="px-4 py-3 font-medium text-ink-gray-9">{{ priceList.price_list_name || priceList.name }}</td>
                 <td class="px-4 py-3 text-ink-gray-6">{{ isDefault(priceList) ? __('Default') : '—' }}</td>
                 <td class="px-4 py-3"><span :class="isActive(priceList) ? 'text-green-600' : 'text-ink-gray-5'">{{ isActive(priceList) ? __('Active') : __('Inactive') }}</span></td>
-                <td class="px-4 py-3 text-ink-gray-6">{{ priceList.modified || '—' }}</td>
+                <td class="px-4 py-3 text-ink-gray-6 tabular-nums">{{ priceList.modified || '—' }}</td>
                 <td class="px-4 py-3 text-right"><Button variant="subtle" :label="__('Edit')" @click.stop="openEdit(priceList)" /></td>
               </tr>
             </tbody>
