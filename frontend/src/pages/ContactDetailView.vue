@@ -167,6 +167,8 @@
         </div>
       </Resizer>
     </div>
+
+    <DealCreateModal v-model="showCreateDeal" :contact-id="contactId" @created="onDealCreated" />
   </div>
 </template>
 
@@ -189,6 +191,7 @@ import RecordLoadError from '@/components/RecordLoadError.vue'
 import CustomerHistoryOverview from '@/components/History/CustomerHistoryOverview.vue'
 import CustomerTimelinePanel from '@/components/History/CustomerTimelinePanel.vue'
 import RecordEmailInbox from '@/components/History/RecordEmailInbox.vue'
+import DealCreateModal from '@/components/Modals/DealCreateModal.vue'
 
 import ActivityIcon from '@/components/Icons/ActivityIcon.vue'
 import EmailIcon from '@/components/Icons/EmailIcon.vue'
@@ -222,6 +225,7 @@ const companyLabel = ref('')
 const canWrite = ref(false)
 const canDelete = ref(false)
 const canCreateDeal = ref(false)
+const showCreateDeal = ref(false)
 
 const title = computed(() => {
   if (!contact.value) return __('Contact')
@@ -297,10 +301,14 @@ function openCompany() {
 
 function createDeal() {
   if (!contact.value?.name) return
-  router.push({
-    name: 'DealCreate',
-    query: { contact: contact.value.name, source: 'contact' },
-  })
+  showCreateDeal.value = true
+}
+
+function onDealCreated(deal) {
+  reloadContact()
+  if (deal?.name) {
+    router.push({ name: 'DealDetail', params: { dealId: deal.name } })
+  }
 }
 
 async function loadContact() {

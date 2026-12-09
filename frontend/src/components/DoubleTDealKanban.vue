@@ -18,7 +18,7 @@
                 {{ column.label }}
               </h3>
 
-              <span class="text-sm text-ink-gray-5">
+              <span class="text-sm tabular-nums text-ink-gray-5">
                 {{ column.deals.length }}
               </span>
             </div>
@@ -31,7 +31,7 @@
             />
           </div>
 
-          <div class="mt-2 text-sm font-medium text-ink-gray-8">
+          <div class="mt-2 text-sm font-medium tabular-nums text-ink-gray-8">
             {{ formatAmount(getColumnAmount(column)) }}
           </div>
         </div>
@@ -56,7 +56,7 @@
           <template #item="{ element: deal }">
             <div
               :data-name="deal.name"
-              class="group cursor-grab select-none rounded-lg border border-outline-gray-2 bg-surface-white px-3.5 py-3 shadow-sm transition-colors hover:border-outline-gray-4 active:cursor-grabbing"
+              class="group cursor-grab select-none rounded-xl border border-outline-gray-2 bg-surface-white px-3.5 py-3 shadow-sm transition-colors hover:border-outline-gray-4 active:cursor-grabbing"
               @click="openDeal(deal)"
             >
               <div class="flex items-start justify-between gap-2">
@@ -65,7 +65,7 @@
                     {{ deal.deal_title || deal.name }}
                   </div>
 
-                  <div class="mt-1 font-medium text-ink-gray-8">
+                  <div class="mt-1 font-medium tabular-nums text-ink-gray-8">
                     {{ formatAmount(deal.amount) }}
                   </div>
                 </div>
@@ -95,7 +95,7 @@
                 v-if="deal.deal_owner"
                 class="mt-3 flex items-center gap-2 text-sm text-ink-gray-5"
               >
-                <FeatherIcon name="user" class="size-3.5" />
+                <FeatherIcon name="user" class="size-3.5 shrink-0" />
                 <span class="truncate">
                   {{ deal.deal_owner }}
                 </span>
@@ -103,9 +103,9 @@
 
               <div
                 v-if="deal.expected_close_date"
-                class="mt-2 flex items-center gap-2 text-sm text-ink-gray-5"
+                class="mt-2 flex items-center gap-2 text-sm tabular-nums text-ink-gray-5"
               >
-                <FeatherIcon name="clock" class="size-3.5" />
+                <FeatherIcon name="clock" class="size-3.5 shrink-0" />
                 <span>{{ deal.expected_close_date }}</span>
               </div>
             </div>

@@ -16,12 +16,13 @@
     </LayoutHeader>
 
     <div
-      class="flex items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-5 py-3"
+      class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-5 py-3"
     >
-      <div class="flex flex-1 items-center gap-2">
-        <div class="w-64">
+      <div class="flex flex-wrap flex-1 items-center gap-2">
+        <div class="w-full sm:w-64">
           <TextInput
             v-model="searchQuery"
+            size="md"
             type="search"
             :placeholder="__('Search companies...')"
           >
@@ -88,11 +89,13 @@
         :description="__('No DoubleT companies match the selected criteria.')"
       />
     </div>
+
+    <CompanyCreateModal v-model="showCreateCompany" @created="handleCompanyCreated" />
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 const router = useRouter()
 
@@ -100,6 +103,7 @@ import LayoutHeader from '@/components/LayoutHeader.vue'
 import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
 import DealsListView from '@/components/ListViews/DealsListView.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
+import CompanyCreateModal from '@/components/Modals/CompanyCreateModal.vue'
 
 import FilterIcon from '@/components/Icons/FilterIcon.vue'
 import RefreshIcon from '@/components/Icons/RefreshIcon.vue'
@@ -142,7 +146,16 @@ const industryDropdownOptions = computed(() => [
   })),
 ])
 
+const showCreateCompany = ref(false)
+
 function openDeskCreate() {
-  router.push({ name: 'CompanyCreate' })
+  showCreateCompany.value = true
+}
+
+function handleCompanyCreated(company) {
+  reload()
+  if (company?.name) {
+    router.push({ name: 'CompanyDetail', params: { companyId: company.name } })
+  }
 }
 </script>

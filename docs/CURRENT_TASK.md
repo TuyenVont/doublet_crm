@@ -5,6 +5,17 @@
 - **Trạng thái:** `HANDOFF` (Chờ review & Manual Browser QA Chrome `100%` / `360px`)
 - **Cập nhật gần nhất:** 09/12/2026
 
+## Checkpoint B02b Unified Create Modals & Full UI/UX Sweep (09/12/2026)
+- **Unified Create Modals:**
+  - Tạo mới `DealCreateModal.vue`, `ContactCreateModal.vue`, `CompanyCreateModal.vue` (`size="2xl"`, form 2 cột `h-9`, `Link size="control"`, validate inline, `active:scale-[0.98]`); nâng cấp `LeadCreateModal.vue` lên `size="2xl"`.
+  - Gắn vào `DealsView.vue`, `ContactsView.vue`, `CompaniesView.vue`, `ContactDetailView.vue`, `DoubleTEntityDetail.vue` (`CompanyDetailView`); giữ nguyên routes `/deals/new`, `/contacts/new`, `/companies/new`.
+- **Company Detail & Timeline:**
+  - `CustomerTimelinePanel.vue`: đổi filter pills sang `flex-wrap` để đủ 8 pill (`All`, `Sales`, `Email`, `Zalo OA`, `Calls`, `Tasks`, `Notes`, `Appointments`) không bị cắt thành pill trắng rỗng.
+  - `DoubleTEntityDetail.vue`: thiết kế lại cột trái `lg:grid-cols-[360px_minmax(0,1fr)]`, header ngang Avatar + Tên + ID, grid 2 cột cho trường ngắn, `rounded-xl`, `tabular-nums`, `h-9` edit inputs.
+- **Full CRM/Sales Sweep:** `DoubleTDealKanban.vue`, `ProductCategoriesView.vue`, `QuotationTemplatesView.vue`, `AppointmentModal.vue`, `DoubleTContactDataPanel.vue`, `LeadsView.vue`, `DealsView.vue`, `ContactsView.vue`, `CompaniesView.vue`.
+- **Verification:** Frontend focused **PASS 45/45**; Production Vite build **PASS** (2511 modules, 1m 18s); Backend (`test_doublet_lead` 21/21, `test_doublet_deal` 29/29, `test_doublet_quotation` 25/25, `test_doublet_order` 21/21, `test_sales_activities` 8/8) **PASS**; Manual Chrome (`100%` & `360px`): **NOT RUN**.
+- **Scoped diff:** `/tmp/b02b-ui-ux-review.diff` (bao gồm cả 2 đợt trên `feat/b02b-ui-ux-final`, loại trừ `doublet_crm/public/frontend/**`, `doublet_crm/www/doublet_crm.html`, `graphify-out/**`).
+
 ## Checkpoint B02b Final UI/UX (09/12/2026)
 - **Graphify:** `USED` — đã truy vấn `frontend/graphify-out/graph.json` (`3298 nodes`, `Contact Company Lead Deal Quotation Order Link lookup pagination breadcrumb`) và `graphify-out/graph.json` (`10178 nodes`, `doublet_lead doublet_deal doublet_quotation doublet_order doublet_pricing doublet_appointment search_link permission`); đối chiếu source trực tiếp trong phạm vi CRM/Sales. Không rebuild Graphify.
 - **R2-F01 → R2-F04:**

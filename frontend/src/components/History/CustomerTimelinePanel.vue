@@ -11,15 +11,15 @@
       <Button variant="subtle" icon="refresh-cw" :label="__('Refresh')" :loading="loading" @click="load" />
     </div>
 
-    <!-- Channel Filter Pills (mobile-native horizontal scroll) -->
-    <div class="mb-4 flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" :aria-label="__('Filter timeline by channel')">
+    <!-- Channel Filter Pills -->
+    <div class="mb-4 flex flex-wrap items-center gap-1.5" role="tablist" :aria-label="__('Filter timeline by channel')">
       <button
         v-for="ch in TIMELINE_CHANNELS"
         :key="ch.key"
         type="button"
         role="tab"
         :aria-selected="selectedChannel === ch.key"
-        class="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all duration-150 active:scale-[0.98]"
+        class="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all duration-150 active:scale-[0.98]"
         :class="
           selectedChannel === ch.key
             ? 'border-ink-gray-9 bg-ink-gray-9 text-white shadow-sm'
@@ -27,7 +27,7 @@
         "
         @click="selectChannel(ch.key)"
       >
-        <span>{{ __(ch.label) }}</span>
+        <span>{{ __(ch.label) || ch.label }}</span>
         <span
           v-if="channelCount(ch.key) !== null"
           class="rounded-full px-1.5 py-0.5 text-[11px] tabular-nums"

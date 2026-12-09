@@ -2,7 +2,7 @@
   <Dialog
     v-model:open="show"
     :title="__('Create Lead')"
-    size="xl"
+    size="2xl"
   >
     <template #default>
       <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -54,6 +54,7 @@
           </div>
 
           <Link
+            size="control"
             :value="lead.source"
             doctype="DoubleT Lead Source"
             :placeholder="__('Select Source')"
@@ -76,6 +77,8 @@
           </div>
 
           <Link
+            paged
+            size="control"
             :value="lead.lead_owner"
             doctype="User"
             :placeholder="__('Select Lead Owner')"
@@ -205,6 +208,7 @@
   <div class="flex justify-end gap-2">
 
     <Button
+      class="active:scale-[0.98] transition-transform duration-150"
       :label="__('Cancel')"
       @click="show = false"
     />
@@ -212,6 +216,7 @@
    <Button
   v-if="duplicateMatches.length"
   variant="solid"
+  class="active:scale-[0.98] transition-transform duration-150"
   :label="__('Create Anyway')"
   :loading="insertLead.loading"
   @click="createLeadAnyway"
@@ -220,6 +225,7 @@
     <Button
       v-else
       variant="solid"
+      class="active:scale-[0.98] transition-transform duration-150"
       :label="__('Create')"
       :loading="
         insertLead.loading ||

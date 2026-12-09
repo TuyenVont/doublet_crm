@@ -22,4 +22,20 @@
   - Backend regression on `baseline-qa-v2.localhost` (`PYTHONPATH=/workspace/worktrees/b02b-ui-ux-final`): `test_doublet_lead` **21/21 PASS**, `test_doublet_deal` **29/29 PASS**, `test_doublet_quotation` **25/25 PASS**, `test_doublet_order` **21/21 PASS**, `test_pricing` **15/15 PASS**, `test_sales_activities` **8/8 PASS**, `test_quotation_email` **8/9 PASS** (1 pre-existing FAIL `test_record_histories_follow_saved_links_and_isolate_same_customer_deals`).
   - Manual Chrome (`100%` & `360px`): **NOT RUN**.
 
+## Round 3b · Unified Create Modals & Full CRM/Sales UI/UX Sweep (`feat/b02b-ui-ux-final` · 09/12/2026)
+
+- **Unified Create Modals (`size="2xl"`, 2-column `h-9` form, inline validation, `/new` routes preserved):**
+  - Created `DealCreateModal.vue`, `ContactCreateModal.vue`, `CompanyCreateModal.vue`; upgraded `LeadCreateModal.vue` to `size="2xl"` + `size="control"` Links.
+  - Wired into `DealsView.vue`, `ContactsView.vue`, `CompaniesView.vue`, `ContactDetailView.vue`, and `DoubleTEntityDetail.vue` (`CompanyDetailView`).
+- **Company Detail & Multi-Channel Timeline Overhaul:**
+  - `CustomerTimelinePanel.vue`: `flex-wrap` on channel filter pills so all 8 pills (`All`, `Sales`, `Email`, `Zalo OA`, `Calls`, `Tasks`, `Notes`, `Appointments`) show full label + count without clipping `Appointments`.
+  - `DoubleTEntityDetail.vue`: compact `lg:grid-cols-[360px_minmax(0,1fr)]` layout, horizontal avatar/title/ID header, 2-column grid for short fields (`Tax ID`, `Phone`, `Industry`, `Size`, `Company Owner`, `Price List`), `rounded-xl` cards/tables/empty states, `tabular-nums`, `h-9` edit inputs.
+- **Full CRM/Sales Sweep:**
+  - `DoubleTDealKanban.vue` (`rounded-xl`, `tabular-nums`, `shrink-0` icons), `ProductCategoriesView.vue` (`rounded-xl`, `gap-2` actions, `rounded-md` textarea), `QuotationTemplatesView.vue` (`h-9` status select, `rounded-xl`, `tabular-nums`), `AppointmentModal.vue` (`Link size="control"`), `DoubleTContactDataPanel.vue` (`h-9 rounded-md`, `Link size="control"`), `LeadsView.vue`/`DealsView.vue`/`ContactsView.vue`/`CompaniesView.vue` (`size="md"` + `flex-wrap` filter bar).
+- **Verification:**
+  - Frontend focused (`pagedLookup`, `dealContext`, `quotation`, `productCatalog`, `salesCompletion`, `permissions`, `dealsResource`, `customerHistory`): **PASS 45/45**.
+  - Production Vite build (`./node_modules/.bin/vite build --base=/assets/doublet_crm/frontend/`): **PASS** (2511 modules, 1m 18s; temporary `node_modules` symlink removed).
+  - Backend regression (`baseline-qa-v2.localhost`, `PYTHONPATH=/workspace/worktrees/b02b-ui-ux-final`): `test_doublet_lead` **21/21 PASS**, `test_doublet_deal` **29/29 PASS**, `test_doublet_quotation` **25/25 PASS**, `test_doublet_order` **21/21 PASS**, `test_sales_activities` **8/8 PASS**.
+  - Manual Chrome (`100%` & `360px`): **NOT RUN**.
+
 Acceptance remains the five groups in [B02b spec](../batches/B02B_NAVIGATION_SALES_REGRESSION.md#acceptance-gate), including 17 prior findings, focused tests/build and Chrome 100%/360px manual evidence. Product Category backup/migrate requires separate isolated QA approval; Email History baseline needs classification before B03. Reviewer must record finding resolution and reviewed diff identity; owner decides any deferral before FINALIZE. Browser/manual: NOT RUN in this documentation review.

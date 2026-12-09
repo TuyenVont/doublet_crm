@@ -26,7 +26,7 @@
       <div v-else-if="resourceError" class="mx-auto max-w-xl pt-8"><ErrorMessage :message="resourceError" /></div>
       <template v-else-if="categories.length">
         <ErrorMessage v-if="actionError" class="mb-4" :message="actionError" />
-        <div class="overflow-x-auto rounded border border-outline-gray-2">
+        <div class="overflow-x-auto rounded-xl border border-outline-gray-2">
         <table class="w-full min-w-[600px] text-sm">
           <thead class="bg-surface-gray-1 text-left text-ink-gray-6">
             <tr>
@@ -40,8 +40,10 @@
               <td class="px-4 py-3 font-medium text-ink-gray-9">{{ category.category_name || category.name }}</td>
               <td class="px-4 py-3 text-ink-gray-6">{{ category.description || '-' }}</td>
               <td class="px-4 py-3 text-right">
-                <Button variant="subtle" :label="__('Edit')" @click.stop="openEdit(category)" />
-                <Button variant="subtle" :label="__('Delete')" :loading="deletingName === category.name" @click.stop="deleteCategory(category)" />
+                <div class="flex justify-end gap-2">
+                  <Button variant="subtle" :label="__('Edit')" @click.stop="openEdit(category)" />
+                  <Button variant="subtle" :label="__('Delete')" :loading="deletingName === category.name" @click.stop="deleteCategory(category)" />
+                </div>
               </td>
             </tr>
           </tbody>
@@ -69,7 +71,7 @@
             </label>
             <label class="block space-y-1">
               <span class="text-sm text-ink-gray-7">{{ __('Description') }}</span>
-              <textarea v-model="form.description" rows="4" class="w-full rounded border border-outline-gray-2 bg-surface-white px-3 py-2 text-sm" />
+              <textarea v-model="form.description" rows="4" class="w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 py-2 text-sm leading-normal" />
             </label>
           </div>
           <ErrorMessage v-if="modalError" class="mt-4" :message="modalError" />
