@@ -31,13 +31,13 @@
 
             <label class="block space-y-1">
               <span class="text-sm font-medium text-ink-gray-8">{{ __('Deal Title') }} *</span>
-              <input v-model="form.deal_title" class="w-full rounded-lg border border-outline-gray-2 px-3 py-2 text-sm" maxlength="140" />
+              <input v-model="form.deal_title" class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm leading-normal" maxlength="140" />
             </label>
 
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <label class="block space-y-1">
                 <span class="text-sm font-medium text-ink-gray-8">{{ __('Stage') }} *</span>
-                <select v-model="form.stage" class="w-full rounded-lg border border-outline-gray-2 bg-white px-3 py-2 text-sm">
+                <select v-model="form.stage" class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm leading-normal">
                   <option value="">{{ __('Select Stage') }}</option>
                   <option v-for="stage in stages" :key="stage.name" :value="stage.name">
                     {{ stage.stage_name || stage.name }}
@@ -47,12 +47,12 @@
 
               <label class="block space-y-1">
                 <span class="text-sm font-medium text-ink-gray-8">{{ __('Amount (USD)') }}</span>
-                <input v-model="form.amount" type="number" min="0" step="0.01" class="w-full rounded-lg border border-outline-gray-2 px-3 py-2 text-sm" />
+                <input v-model="form.amount" type="number" min="0" step="0.01" class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm tabular-nums leading-normal" />
               </label>
 
               <label class="block space-y-1">
                 <span class="text-sm font-medium text-ink-gray-8">{{ __('Customer Type') }} *</span>
-                <select v-model="form.deal_type" :disabled="contextLocked" class="w-full rounded-lg border border-outline-gray-2 bg-white px-3 py-2 text-sm" @change="customerTypeChanged">
+                <select v-model="form.deal_type" :disabled="contextLocked" class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm leading-normal" @change="customerTypeChanged">
                   <option value="">{{ __('Select') }}</option>
                   <option value="PERSONAL">{{ __('Personal') }}</option>
                   <option value="COMPANY">{{ __('Company') }}</option>
@@ -61,25 +61,25 @@
 
               <label class="block space-y-1">
                 <span class="text-sm font-medium text-ink-gray-8">{{ __('Expected Close Date') }}</span>
-                <input v-model="form.expected_close_date" type="date" class="w-full rounded-lg border border-outline-gray-2 px-3 py-2 text-sm" />
+                <input v-model="form.expected_close_date" type="date" class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm tabular-nums leading-normal" />
               </label>
 
               <div v-if="form.deal_type === 'PERSONAL'" class="space-y-1 sm:col-span-2">
                 <span class="text-sm font-medium text-ink-gray-8">{{ __('Contact') }} *</span>
-                <p v-if="sourceContact" class="rounded-lg bg-surface-gray-1 px-3 py-2 text-sm text-ink-gray-8">{{ contactLabel(sourceContact) }}</p>
-                <Link v-else paged :value="form.contact" doctype="DoubleT Contact" :placeholder="__('Select Contact')" @change="value => (form.contact = value || '')" />
+                <p v-if="sourceContact" class="flex min-h-9 items-center rounded-md bg-surface-gray-1 px-3 py-1.5 text-sm text-ink-gray-8">{{ contactLabel(sourceContact) }}</p>
+                <Link v-else paged size="control" :value="form.contact" doctype="DoubleT Contact" :placeholder="__('Select Contact')" @change="value => (form.contact = value || '')" />
               </div>
 
               <template v-if="form.deal_type === 'COMPANY'">
                 <div class="space-y-1">
                   <span class="text-sm font-medium text-ink-gray-8">{{ __('Company') }} *</span>
-                  <p v-if="sourceCompany || linkedCompany" class="rounded-lg bg-surface-gray-1 px-3 py-2 text-sm text-ink-gray-8">{{ (sourceCompany || linkedCompany).company_name || (sourceCompany || linkedCompany).name }}</p>
-                  <Link v-else paged :value="form.company" doctype="DoubleT Company" :placeholder="__('Select Company')" @change="companyChanged" />
+                  <p v-if="sourceCompany || linkedCompany" class="flex min-h-9 items-center rounded-md bg-surface-gray-1 px-3 py-1.5 text-sm text-ink-gray-8">{{ (sourceCompany || linkedCompany).company_name || (sourceCompany || linkedCompany).name }}</p>
+                  <Link v-else paged size="control" :value="form.company" doctype="DoubleT Company" :placeholder="__('Select Company')" @change="companyChanged" />
                 </div>
 
                 <label class="block space-y-1">
                   <span class="text-sm font-medium text-ink-gray-8">{{ __('Representative Contact') }}</span>
-                  <Link paged :value="form.contact" doctype="DoubleT Contact" :filters="{ company: form.company }" :disabled="!form.company || contactsLoading" :selected-label="form.contact === sourceContact?.name ? contactLabel(sourceContact) : ''" :placeholder="form.company ? __('Select a representative') : __('Select a Company first')" @change="value => (form.contact = value || '')" />
+                  <Link paged size="control" :value="form.contact" doctype="DoubleT Contact" :filters="{ company: form.company }" :disabled="!form.company || contactsLoading" :selected-label="form.contact === sourceContact?.name ? contactLabel(sourceContact) : ''" :placeholder="form.company ? __('Select a representative') : __('Select a Company first')" @change="value => (form.contact = value || '')" />
                   <span v-if="companyContacts.length > 1" class="block text-xs text-ink-gray-5">{{ __('Choose the representative for this Deal.') }}</span>
                   <div v-if="contactsError" role="alert" class="flex items-center justify-between gap-2 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">
                     <span>{{ contactsError }}</span>
@@ -90,9 +90,10 @@
             </div>
 
             <div class="flex justify-end gap-2 border-t border-outline-gray-2 pt-5">
-              <Button variant="subtle" :label="__('Cancel')" @click="goBack" />
+              <Button variant="subtle" class="active:scale-[0.98] transition-transform duration-150" :label="__('Cancel')" @click="goBack" />
               <Button
                 variant="solid"
+                class="active:scale-[0.98] transition-transform duration-150"
                 type="submit"
                 :label="__('Create Deal')"
                 :loading="saving"

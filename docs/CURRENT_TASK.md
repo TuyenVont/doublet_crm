@@ -1,3 +1,27 @@
+# CURRENT_TASK — Worktree `b02b-ui-ux-final`
+
+- **Batch / Luồng:** `B02b` · Navigation & Sales Regression — Hồi quy & Nâng cấp UI/UX CRM/Sales (`FR-01`, `FR-04`, `CRM-01`, `CRM-04`, `CRM-09`, `CRM-10`, `SALE-01..11`, `ORD-01..07`, `UX-01`)
+- **Owner:** Tuyền | **Branch:** `feat/b02b-ui-ux-final` | **Baseline:** `origin/main` (`daf1417484aca31dc707a08a5bbaa44a87b9535c`)
+- **Trạng thái:** `HANDOFF` (Chờ review & Manual Browser QA Chrome `100%` / `360px`)
+- **Cập nhật gần nhất:** 09/12/2026
+
+## Checkpoint B02b Final UI/UX (09/12/2026)
+- **Graphify:** `USED` — đã truy vấn `frontend/graphify-out/graph.json` (`3298 nodes`, `Contact Company Lead Deal Quotation Order Link lookup pagination breadcrumb`) và `graphify-out/graph.json` (`10178 nodes`, `doublet_lead doublet_deal doublet_quotation doublet_order doublet_pricing doublet_appointment search_link permission`); đối chiếu source trực tiếp trong phạm vi CRM/Sales. Không rebuild Graphify.
+- **R2-F01 → R2-F04:**
+  - `R2-F01` & `R2-F04`: `frontend/src/utils/pagedLookup.js` (`createPagedLookupController`), `frontend/src/components/Controls/Link.vue` (`:max-options="paged ? Math.max(26, pagedOptions.length) : 20"`), `frontend/tests/pagedLookup.test.mjs` (load pages 2/3, reset on query/context switch, ignore late responses).
+  - `R2-F02`: `frontend/src/pages/QuotationForm.vue` & `OrderForm.vue` (`dealFilters` thêm `contact` khi Company đã chọn đại diện; `selectDeal` kiểm tra `dealsForCustomer` trước khi áp dụng và không ghi đè Contact/Company).
+  - `R2-F03`: `doublet_crm/doublet_crm/doctype/doublet_quotation/quotation_email.py` (`next_start` trong `get_quotation_email_context`), `frontend/src/pages/QuotationForm.vue` (`emailContext.nextStart` + dedupe).
+- **UI/UX Polish CRM/Sales (`UI_DESIGN_STANDARD.md`):**
+  - `frontend/src/components/frappe-ui/Autocomplete.vue` (size `control` `h-9 rounded-md text-sm leading-normal`, bỏ `h-7` cứng), `QuotationForm.vue`, `OrderForm.vue`, `DealCreateView.vue`, `AppointmentsView.vue`, `ProductsView.vue`, `PriceListsView.vue`, `QuotationsView.vue`, `OrdersView.vue`, `ProductModal.vue` (`h-9` + `rounded-md` cho control/select/input, `rounded-xl` cho card/table, `tabular-nums` + căn phải cột tiền/số, `overflow-x-auto` cho `360px`, `active:scale-[0.98]`).
+- **Verification:**
+  - Frontend focused (`pagedLookup`, `dealContext`, `quotation`, `productCatalog`, `salesCompletion`, `permissions`, `dealsResource`): **PASS 35/35**.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (2508 modules, 41.90s; đã gỡ symlink `frontend/node_modules`).
+  - Backend (`baseline-qa-v2.localhost`, `PYTHONPATH=/workspace/worktrees/b02b-ui-ux-final`): `test_doublet_lead` **21/21**, `test_doublet_deal` **29/29**, `test_doublet_quotation` **25/25**, `test_doublet_order` **21/21**, `test_pricing` **15/15**, `test_sales_activities` **8/8**, `test_quotation_email` **8/9** (1 pre-existing FAIL `test_record_histories_follow_saved_links_and_isolate_same_customer_deals`).
+  - Manual Browser QA (Chrome `100%` & `360px`): **NOT RUN**.
+- **Scoped diff:** `/tmp/b02b-ui-ux-review.diff` (loại trừ `doublet_crm/public/frontend/**`, `doublet_crm/www/doublet_crm.html`, `graphify-out/**`).
+
+---
+
 # CURRENT_TASK — Worktree `integrations-ui-polish`
 
 - **Batch / Luồng:** UI Polish — Integrations Hub, WooCommerce & n8n Settings (`R2-05`, `R3-01`, `R3-05`)
