@@ -123,6 +123,7 @@
 </template>
 
 <script setup>
+import { emailRequestId } from '@/utils/emailInbox'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Badge, Button, Dialog, TextInput, call } from 'frappe-ui'
@@ -232,7 +233,9 @@ function openQuotation(quotation) {
   router.push({ name: 'QuotationDetail', params: { quotationId: quotation } })
 }
 
+let emailSendId
 function startReply(item) {
+  emailSendId = emailRequestId()
   replyingTo.value = item.name
   draft.recipient = item.reply_to || ''
   draft.subject = /^Re:/i.test(item.subject || '') ? item.subject : `Re: ${item.subject || ''}`
@@ -260,6 +263,7 @@ async function submitReply() {
         recipient: draft.recipient,
         subject: draft.subject,
         body: draft.body,
+        request_id: emailSendId,
       },
     )
     showReplyDialog.value = false

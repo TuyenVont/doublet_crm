@@ -235,6 +235,7 @@ doc_events = {
 # ---------------
 
 scheduler_events = {
+	"hourly": ["doublet_crm.email_inbound.retry_pending"],
 	"cron": {
 		"* * * * *": ["doublet_crm.reminders.send_due_reminders"],
 	},

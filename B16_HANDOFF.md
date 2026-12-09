@@ -1,5 +1,7 @@
-# B16 · Handoff Email Inbox và Email → Lead
+# B16 · Handoff Email End-to-End
 
-- [Contract chính thức cho B03](docs/features/contact-center/EMAIL_INBOX_CONTRACT.md) gồm cấu hình mailbox, fallback owner, API, schema và quyền.
-- [Báo cáo FINALIZE cho Thư](docs/reviews/B16_REVIEW.md) gồm kết quả QA, mục review và checklist manual.
-- [B19 Zalo OA LIVE](docs/batches/B19_ZALO_OA_LIVE.md) ghi kết quả kiểm tra cấu hình QA và bằng chứng MOCK riêng.
+Bản bàn giao ngày 08/12/2026 nằm trên nhánh `feat/b16-email-inbox-completion`, từ `origin/main` tại `34c19090c8fc9015bda159db49a81df075097f50`. Thư đã duyệt chuyển thư thiếu owner vào Needs Review. Ngày 09/12, Thư xác nhận desktop/360 px, DB xác nhận SCP-07 và chiều gửi báo giá kèm PDF. Gate còn mở vì chưa có Communication Received trên thread QUO-00001. Nút Test connection đã sửa, chờ kiểm lại trên UI.
+
+- [Review record, checklist, lệnh kiểm và hướng dẫn manual](docs/reviews/B16_REVIEW.md)
+- [Cấu hình, API, schema và quyền](docs/features/contact-center/EMAIL_INBOX_CONTRACT.md)
+- [Checkpoint](docs/CURRENT_TASK.md)

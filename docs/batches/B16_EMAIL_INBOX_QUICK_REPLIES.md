@@ -44,6 +44,10 @@ Mapping EXT-22/CC-06 và checkpoint Inbox/Incoming đã duyệt, nhưng gate `BL
 
 Worktree B16 đã đồng bộ `ecbb84b` và có shared contract cho B03. Trạng thái checkpoint là triển khai xong, chờ owner review và manual. Thư cần xác nhận fallback Administrator so với phương án 05/12 khi thiếu owner. Cần mailbox thử được phép cho E2E và kiểm lại QUO-00002. Phần Template/Quick Reply tiếp tục theo gate riêng. [Contract Email Inbox](../features/contact-center/EMAIL_INBOX_CONTRACT.md) · [Kết quả và checklist manual](../reviews/B16_REVIEW.md)
 
+## Checkpoint hoàn thiện — 08/12/2026
+
+Thư duyệt fallback thiếu cả hai owner vào Needs Review. Bản bàn giao trên `34c1909` bổ sung gửi chủ động, phân giải thread, read/unread, cấu hình và kiểm kết nối, recovery sau commit và đường Email của Quotation. Gate LIVE, browser, review và policy Template/Quick Reply còn mở. [Evidence và hướng dẫn manual](../reviews/B16_REVIEW.md)
+
 ## Verification & handoff
 
 Theo [SOURCE_POLICY](SOURCE_POLICY.md). Không browser automation; manual browser do người dùng thực hiện. Không tự commit/push/merge. Chỉ focused tests bị ảnh hưởng; build/migrate khi cần và QA được phép. Trạng thái nghiệm thu chỉ thay đổi khi có evidence thực tế.

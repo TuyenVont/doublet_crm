@@ -210,3 +210,117 @@ class TestEmailInbox(FrappeTestCase):
             "automatic": False, "in_reply_to": [], "references": ["one@example.net", "two@example.net"],
         })
         self.assertEqual(inbound.subject_key(" Re: AW: PRICE   Inquiry "), "price inquiry")
+
+    def test_missing_owner_goes_to_review_and_valid_default_is_used(self):
+        owner = self.create_user("Sales User", "fallback")
+        with patch.dict(frappe.conf, {"doublet_email_inbox_accounts": {self.account.name: "Guest"},
+                                      "doublet_email_inbox_default_owner": ""}):
+            doc = self.associate(self.inbound())
+            self.assertEqual(doc.get(inbound.STATE), inbound.REVIEW)
+            self.assertFalse(frappe.db.exists(inbound.LEAD, {"email": self.customer}))
+            with patch.dict(frappe.conf, {"doublet_email_inbox_default_owner": owner}):
+                linked = self.associate(self.inbound())
+                self.assertEqual(frappe.db.get_value(inbound.LEAD, linked.reference_name, "lead_owner"), owner)
+
+    def test_compose_is_immediately_visible_and_reply_reuses_exact_thread(self):
+        record = self.create_record(inbound.CONTACT)
+        token = str(uuid4())
+        args = (self.account.name, record.doctype, record.name, self.customer, "New enquiry", "Hello", token)
+        sent = api.compose(*args)["communication"]
+        self.assertEqual(api.compose(*args)["communication"], sent)
+        self.assertEqual(frappe.db.count("Email Queue", {"communication": sent}), 1)
+        self.assertFalse(api.get_thread(sent)["can_reply"])
+        self.assertEqual(api.list_threads(search=self.customer)["items"][0]["name"], sent)
+        message_id = frappe.db.get_value(inbound.COMM, sent, "message_id")
+        reply = self.associate(self.inbound(parent=message_id))
+        self.assertEqual((reply.get(inbound.THREAD), reply.reference_name), (sent, record.name))
+        self.assertEqual(len(api.get_thread(sent)["messages"]), 2)
+        with self.assertRaises(frappe.ValidationError):
+            api.compose(*args[:3], "unrelated@example.invalid", *args[4:-1], str(uuid4()))
+
+    def test_review_link_is_scoped_atomic_and_explicit(self):
+        member = self.create_user("Sales User", "member", queue=True)
+        outsider = self.create_user("Sales User", "outside")
+        lead = self.create_record(inbound.LEAD, member)
+        contact = self.create_record(inbound.CONTACT, member)
+        doc = self.associate(self.inbound())
+        sent = api.reply(doc.name, doc.name, "Thanks", str(uuid4()))["communication"]
+        frappe.set_user(outsider)
+        with self.assertRaises(frappe.PermissionError):
+            api.link_record(doc.name, contact.doctype, contact.name)
+        with self.assertRaises(frappe.PermissionError):
+            api.compose(self.account.name, lead.doctype, lead.name, self.customer, "Denied", "Denied", str(uuid4()))
+        frappe.set_user(member)
+        for _ in range(2):
+            api.link_record(doc.name, contact.doctype, contact.name)
+        self.assertEqual(frappe.db.get_value(inbound.COMM, sent, "reference_name"), contact.name)
+        self.assertEqual(api.get_thread(doc.name)["reference_name"], contact.name)
+        with self.assertRaises(frappe.ValidationError):
+            api.link_record(doc.name, lead.doctype, lead.name)
+        frappe.set_user("Administrator")
+        followup = self.associate(self.inbound(parent=doc.message_id))
+        self.assertEqual((followup.get(inbound.THREAD), followup.reference_name), (doc.name, contact.name))
+
+    def test_read_state_is_per_user_and_new_incoming_is_unread(self):
+        first = self.create_user("Sales Manager", "first")
+        second = self.create_user("Sales Manager", "second")
+        doc = self.associate(self.inbound())
+        frappe.set_user(first)
+        self.assertTrue(api.get_thread(doc.name)["unread"])
+        api.set_read(doc.name, doc.name, 1)
+        self.assertFalse(api.get_thread(doc.name)["unread"])
+        self.assertFalse(api.list_threads(search=self.customer, read_status="Unread")["items"])
+        frappe.set_user(second)
+        self.assertTrue(api.get_thread(doc.name)["unread"])
+        frappe.set_user("Administrator")
+        newer = self.associate(self.inbound(parent=doc.message_id))
+        frappe.set_user(first)
+        self.assertEqual(api.get_thread(doc.name)["receipt_message"], newer.name)
+        self.assertTrue(api.list_threads(search=self.customer, read_status="Unread")["items"])
+
+    def test_connection_failure_and_permissions(self):
+        account = self.account.name
+        with patch.object(inbound.InboxEmailAccount, "get_incoming_server", side_effect=OSError), \
+                patch.object(inbound.InboxEmailAccount, "get_smtp_server", side_effect=OSError):
+            self.assertEqual(api.check_connection(account), {"incoming": "Connection failed", "outgoing": "Connection failed"})
+        user = self.create_user("Sales User", "member", queue=True)
+        frappe.set_user(user)
+        self.assertEqual([row.name for row in api.mailbox_settings()["accounts"]], [account])
+        self.assertFalse(api.mailbox_settings()["can_configure"])
+        with self.assertRaises(frappe.PermissionError):
+            api.check_connection(account)
+        frappe.set_user("Guest")
+        for func, args in [
+            (api.mailbox_settings, ()), (api.check_connection, (account,)),
+            (api.link_record, ("x", inbound.CONTACT, "x")), (api.set_read, ("x", "x", 1)),
+            (api.compose, (account, inbound.CONTACT, "x", self.customer, "Hi", "Body", str(uuid4()))),
+        ]:
+            with self.assertRaises(frappe.PermissionError):
+                func(*args)
+
+    def test_pending_worker_is_requeued_only_until_projected(self):
+        doc = self.inbound()
+        self.jobs.reset_mock()
+        inbound.retry_pending()
+        self.assertEqual(self.jobs.call_args.kwargs["name"], doc.name)
+        self.associate(doc)
+        self.jobs.reset_mock()
+        inbound.retry_pending()
+        self.jobs.assert_not_called()
+
+    def test_different_reply_to_cannot_be_used_as_customer_identity(self):
+        doc = self.associate(self.inbound(extra={"Reply-To": "different@example.invalid"}))
+        self.assertEqual(doc.get(inbound.STATE), inbound.REVIEW)
+        self.assertFalse(doc.reference_name)
+        self.assertFalse(api.get_thread(doc.name)["can_reply"])
+        with self.assertRaises(frappe.ValidationError):
+            api.reply(doc.name, doc.name, "Reply", str(uuid4()))
+
+    def test_unassigned_review_thread_survives_further_deliveries(self):
+        with patch.dict(frappe.conf, {"doublet_email_inbox_accounts": {self.account.name: None},
+                                      "doublet_email_inbox_default_owner": None}):
+            root = self.associate(self.inbound())
+            child = self.associate(self.inbound(parent=root.message_id))
+            self.assertEqual((child.get(inbound.STATE), child.get(inbound.THREAD)), (inbound.REVIEW, root.name))
+            self.assertEqual(len(api.get_thread(root.name)["messages"]), 2)
+            self.assertFalse(frappe.db.exists(inbound.LEAD, {"email": self.customer}))

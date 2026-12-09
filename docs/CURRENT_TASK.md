@@ -1,3 +1,15 @@
+# CURRENT TASK — B16 Email End-to-End · HANDOFF 08/12/2026
+
+**Cập nhật 09/12.** Manual browser desktop/360 px và SCP-07 LIVE đã PASS. QUO-00001 có Email Queue Sent và PDF private. DB chưa có reply Received cùng thread. Test connection trả Connected cả hai chiều, UI đã bổ sung phản hồi tại nút. Thư kiểm lại nút và đối chiếu reply trước FINALIZE. [Evidence và Message-ID](reviews/B16_REVIEW.md)
+
+
+- **Thư · SCP-07, CC-01, R2-04, SALE-07, HIST-01/02/05.** Branch `feat/b16-email-inbox-completion`, origin/main và HEAD `34c19090c8fc9015bda159db49a81df075097f50`. PR #51 đã merge. Worktree bàn giao `/home/thu/frappe-crm/b16-email-completion`.
+- Đã bổ sung soạn thư theo Lead/Contact, link Needs Review, read/unread theo user, cấu hình/kiểm kết nối và retry. Thư duyệt thiếu owner vào Needs Review. Quotation Email sửa lịch sử share-only và tránh gửi lại cùng request. Dùng schema PR #51.
+- **PASS** migrate, Inbox 16/16, Quotation Email 10/10, hồi quy Quotation 25/25, concurrency hai kết nối DB, HTTP role matrix, worker Redis sau commit, frontend regression/build. Site test `qa-b16-completion.localhost`.
+- **BLOCKED** mailbox LIVE/QUO-00002 và EXT-22/CC-06. **NOT RUN** manual browser desktop/360 px. B03 aggregate thuộc Tuyền. Chờ review và manual trước FINALIZE. [Review record và hướng dẫn](reviews/B16_REVIEW.md).
+
+---
+
 # CURRENT TASK — B21 signed webhook, Telegram và QA
 
 ## Active checkpoint — 2026-12-08

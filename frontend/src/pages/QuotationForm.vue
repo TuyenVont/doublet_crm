@@ -364,6 +364,7 @@
 </template>
 
 <script setup>
+import { emailRequestId } from '@/utils/emailInbox'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Button, Dialog, TextInput, call } from 'frappe-ui'
@@ -866,7 +867,9 @@ function applyCompanyContact() {
   recipientSource.value = `${contact.label} · ${__(contact.source)}`
 }
 
+let emailSendId
 async function openEmailDialog() {
+  emailSendId = emailRequestId()
   resetEmailContext()
   email.expiredConfirmed = false
   email.subject = __('Quotation {0}', [doc.value.name])
@@ -890,6 +893,7 @@ async function sendEmail() {
       subject: email.subject,
       body: email.body,
       confirm_expired: confirmExpired,
+      request_id: emailSendId,
     })
     emailQueue.value = result.email_queue
     showEmailDialog.value = false
