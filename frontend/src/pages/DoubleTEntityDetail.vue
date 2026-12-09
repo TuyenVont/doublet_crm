@@ -281,6 +281,28 @@
 									</div>
 								</div>
 
+								<CustomerHistoryOverview
+									v-else-if="supportsCustomerHistory && activeRelatedTab === 'Overview'"
+									:doctype="doctype"
+									:docname="recordName"
+									:can-create-deal="canCreateDeal"
+									@create-deal="createDeal"
+								/>
+								<CustomerTimelinePanel
+									v-else-if="supportsCustomerHistory && activeRelatedTab === 'Timeline'"
+									:doctype="doctype"
+									:docname="recordName"
+								/>
+								<RecordEmailInbox
+									v-else-if="supportsCustomerHistory && activeRelatedTab === 'Emails'"
+									:doctype="doctype"
+									:docname="recordName"
+								/>
+								<RecordCallHistory
+									v-else-if="activeRelatedTab === 'Calls'"
+									:reference-doctype="doctype"
+									:reference-name="recordName"
+								/>
 								<Activities
 									v-else-if="activeRelatedTab === 'Tasks'"
 									:doctype="doctype"
@@ -316,11 +338,19 @@ import Activities from "@/components/Activities/Activities.vue";
 import SharedNotes from "@/components/Notes/SharedNotes.vue";
 import ZaloRecordChat from "@/components/Zalo/ZaloRecordChat.vue";
 import RecordLoadError from "@/components/RecordLoadError.vue";
+import CustomerHistoryOverview from "@/components/History/CustomerHistoryOverview.vue";
+import CustomerTimelinePanel from "@/components/History/CustomerTimelinePanel.vue";
+import RecordEmailInbox from "@/components/History/RecordEmailInbox.vue";
+import RecordCallHistory from "@/components/Calls/RecordCallHistory.vue";
 import TaskIcon from "@/components/Icons/TaskIcon.vue";
 import NoteIcon from "@/components/Icons/NoteIcon.vue";
 import WhatsAppIcon from "@/components/Icons/WhatsAppIcon.vue";
+import EmailIcon from "@/components/Icons/EmailIcon.vue";
+import PhoneIcon from "@/components/Icons/PhoneIcon.vue";
+import ActivityIcon from "@/components/Icons/ActivityIcon.vue";
 import Link from "@/components/Controls/Link.vue";
 import { getCreatePermission } from "@/utils/permissions";
+import { SUPPORTED_HISTORY_DOCTYPES } from "@/utils/history";
 
 const props = defineProps({ kind: { type: String, required: true } });
 const router = useRouter();
@@ -391,19 +421,31 @@ const recordInitial = computed(
 	() => title.value?.trim()?.charAt(0)?.toUpperCase() || props.kind.charAt(0),
 );
 
+const supportsCustomerHistory = computed(() =>
+	SUPPORTED_HISTORY_DOCTYPES.includes(doctype.value),
+);
+
 const taskTabs = [{ name: "Tasks", label: __("Tasks"), icon: TaskIcon }];
-const activityTabs = [
+const activityTabs = computed(() => [
+	...(supportsCustomerHistory.value
+		? [
+				{ name: "Overview", label: __("Overview"), icon: ActivityIcon },
+				{ name: "Timeline", label: __("Timeline"), icon: ActivityIcon },
+				{ name: "Emails", label: __("Emails"), icon: EmailIcon },
+			]
+		: []),
+	{ name: "Calls", label: __("Calls"), icon: PhoneIcon },
 	{ name: "Tasks", label: __("Tasks"), icon: TaskIcon },
 	{ name: "Notes", label: __("Notes"), icon: NoteIcon },
 	{ name: "Zalo OA", label: __("Zalo OA"), icon: WhatsAppIcon },
-];
+]);
 const relatedTabIndex = ref(0);
 const relatedTabs = computed(() => [
 	...related.value.map((group) => ({
 		name: group.name,
 		label: `${__(group.label)} (${group.rows.length})`,
 	})),
-	...activityTabs,
+	...activityTabs.value,
 ]);
 const activeRelatedTab = computed(
 	() => relatedTabs.value[relatedTabIndex.value]?.name || related.value[0]?.name || "Tasks",
@@ -633,7 +675,11 @@ async function loadRelated() {
 			];
 
 	related.value = await Promise.all(definitions.map(getRelated));
-	relatedTabIndex.value = 0;
+	const requested = String(route.query.tab || "").toLowerCase();
+	const matchedIndex = requested
+		? relatedTabs.value.findIndex((t) => t.name.toLowerCase() === requested)
+		: -1;
+	relatedTabIndex.value = matchedIndex >= 0 ? matchedIndex : 0;
 }
 
 function relatedRoute(group, entry) {
@@ -752,4 +798,13 @@ async function remove() {
 }
 
 watch([recordName, () => props.kind], load, { immediate: true });
+watch(
+	() => route.query.tab,
+	(tab) => {
+		const requested = String(tab || "").toLowerCase();
+		if (!requested) return;
+		const matchedIndex = relatedTabs.value.findIndex((t) => t.name.toLowerCase() === requested);
+		if (matchedIndex >= 0) relatedTabIndex.value = matchedIndex;
+	},
+);
 </script>

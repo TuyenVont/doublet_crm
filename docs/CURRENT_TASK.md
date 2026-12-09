@@ -1,10 +1,24 @@
-# CURRENT_TASK — Worktree `b21-n8n-integration`
+# CURRENT_TASK — Worktree `b03-sales-activity`
 
-- **Batch / Luồng:** `B21` (n8n, Webhook Monitoring, Optional Telegram) + `B08b` (Lead Scoring → Task & AI Sales Copilot `R3-04`)
-- **Branch:** `feat/b21-n8n-integration`
-- **Baseline:** Đã merge `origin/main` (`34c1909`, bao gồm `B16` Email Inbox, `docs/integrations/B21_TELEGRAM_CONTRACT.md`, `doublet_crm/api/n8n_callbacks.py` và các cập nhật schema `DoubleT n8n Settings` / `DoubleT n8n Log`)
-- **Cập nhật gần nhất:** 08/12/2026
-- **Trạng thái:** `FINALIZED` (Chờ Tuyền commit/push & mở PR merge `main`)
+- **Batch / Luồng:** `B03` · Customer History (Sales/Activity & Unified Projection — phần Tuyền)
+- **Branch:** `feat/b03-sales-activity`
+- **Baseline:** `main` (`6707e36`, đã merge `B01`, `B02`, `B04`, `B05`, `B12`, `B16` `#51`, `B21/B08b/R3-04` `#53`)
+- **Cập nhật gần nhất:** 09/12/2026
+- **Trạng thái:** `FINALIZED` (Đã review `B03-F01` → `B03-F06` **ACCEPTED** & Manual Browser QA **PASS**, sẵn sàng Tuyền commit/push & mở PR merge `main`)
+
+## Checkpoint B03 (09/12/2026)
+- **Graphify:** REUSED root (`graphify-out/graph.json`, 10178 nodes, budget 3500, depth 2) và frontend (`frontend/graphify-out/graph.json`, 3298 nodes, budget 3500, depth 2); các file trong FIX round đã được chỉ định trực tiếp từ review findings và checkpoint B03.
+- **Backend (`B03-F03`, `B03-F04`):** `doublet_crm/api/history.py` (`get_customer_history`, `get_customer_timeline`, tách `try...except` theo từng scope Email giữa `PermissionError` và `Exception` khác + `frappe.log_error`), `doublet_crm/test_history.py` (**PASS 11/11** trên MariaDB `baseline-qa-v2.localhost`: 8 unit tests + 3 `FrappeTestCase` integration tests có rollback sạch).
+- **Frontend (`B03-F01`, `B03-F02`, `B03-F05`, `B03-F06`):** `frontend/src/utils/history.js` (route verified với `router.js`, fallback `scope_doctype`/`scope_name` cho Task/Note trên Contact/Company, `buildEmailScopesFromHistory`, `formatChannelPillCount`), `RecordEmailInbox.vue` (Deal + Deal Quotations; Company Contacts + 4 supported Email DocTypes; banner restricted/partial error rõ ràng), `CustomerTimelinePanel.vue` (`'—'` cho `restricted_channels`), `DealDetailView.vue` (`getCreatePermission('DoubleT Quotation')`), `DoubleTEntityDetail.vue` (giới hạn 3 DocType hỗ trợ), `ContactDetailView.vue`; `frontend/tests/customerHistory.test.mjs` + `permissions.test.mjs` (**PASS 13/13**); `yarn build` **PASS**.
+- **Chi tiết findings:** xem bảng `B03-F01` → `B03-F06` tại [B03_REVIEW.md](reviews/B03_REVIEW.md).
+- **Manual Browser QA (`http://baseline-qa-v2.localhost:8000`):** **PASS** (API Guest 403 & Console sạch; Contact 360°; Company 360°; Deal Isolation & Deal Quotation Emails; Responsive desktop & `360×844` không tràn ngang).
+- **Đồng bộ docs:** `docs/reviews/B03_REVIEW.md`, `docs/CURRENT_TASK.md`, `docs/tracking/FEATURE_STATUS.md` (`CRM-05`, `EXT-31`).
+
+---
+
+# Previous — B21 / B08b / R3-04 n8n Lead Scoring & AI Copilot (`08/12/2026`)
+
+- **Trạng thái lịch sử:** `FINALIZED` (Đã merge `main` `#53`)
 
 ## 1. Đã hoàn thành trên nhánh hiện tại
 - **Hạ tầng nền B21 (`R3-01`, `R3-05`):**
