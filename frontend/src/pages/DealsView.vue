@@ -18,14 +18,15 @@
 
     <!-- Controls -->
     <div
-      class="flex items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-5 py-3"
+      class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-5 py-3"
     >
       <!-- Left -->
-      <div class="flex flex-1 items-center gap-2">
+      <div class="flex flex-wrap flex-1 items-center gap-2">
         <!-- Search -->
-        <div class="relative w-64">
+        <div class="relative w-full sm:w-64">
           <TextInput
             v-model="searchQuery"
+            size="md"
             type="search"
             :placeholder="__('Search deals...')"
           >
@@ -306,6 +307,7 @@
 
  
     
+    <DealCreateModal v-model="showCreateDeal" @created="handleDealCreated" />
   </div>
 </template>
 
@@ -314,6 +316,7 @@ import {
   ref,
   computed,
 } from 'vue'
+import DealCreateModal from '@/components/Modals/DealCreateModal.vue'
 
 import {
   Button,
@@ -389,6 +392,7 @@ const selectedStage = computed(() => route.query.stage || '')
 
 const pendingMove = ref(null)
 
+const showCreateDeal = ref(false)
 const showLostModal = ref(false)
 const showWonModal = ref(false)
 
@@ -600,6 +604,13 @@ function finishDealMove(confirmed) {
  * Create Deal
  */
 function openDeskCreate() {
-  router.push({ name: 'DealCreate' })
+  showCreateDeal.value = true
+}
+
+function handleDealCreated(deal) {
+  reload()
+  if (deal?.name) {
+    router.push({ name: 'DealDetail', params: { dealId: deal.name } })
+  }
 }
 </script>

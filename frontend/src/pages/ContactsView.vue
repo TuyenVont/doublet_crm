@@ -21,14 +21,15 @@
     </LayoutHeader>
 
     <div
-      class="flex items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-5 py-3"
+      class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-5 py-3"
     >
       <div
-        class="flex flex-1 items-center gap-2"
+        class="flex flex-wrap flex-1 items-center gap-2"
       >
-        <div class="w-64">
+        <div class="w-full sm:w-64">
           <TextInput
             v-model="searchQuery"
+            size="md"
             type="search"
             :placeholder="__('Search contacts...')"
           >
@@ -127,6 +128,8 @@
         "
       />
     </div>
+
+    <ContactCreateModal v-model="showCreateContact" @created="handleContactCreated" />
   </div>
 </template>
 
@@ -138,6 +141,7 @@ import LayoutHeader from '@/components/LayoutHeader.vue'
 import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
 import DealsListView from '@/components/ListViews/DealsListView.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
+import ContactCreateModal from '@/components/Modals/ContactCreateModal.vue'
 
 import FilterIcon from '@/components/Icons/FilterIcon.vue'
 import RefreshIcon from '@/components/Icons/RefreshIcon.vue'
@@ -156,6 +160,7 @@ import {
 
 const router = useRouter()
 const canCreate = ref(false)
+const showCreateContact = ref(false)
 
 const {
   loading,
@@ -197,9 +202,14 @@ const sourceDropdownOptions =
 
 function openCreate() {
   if (!canCreate.value) return
-  router.push({
-    name: 'ContactCreate',
-  })
+  showCreateContact.value = true
+}
+
+function handleContactCreated(contact) {
+  reload()
+  if (contact?.name) {
+    router.push({ name: 'ContactDetail', params: { contactId: contact.name } })
+  }
 }
 
 onMounted(async () => {

@@ -64,17 +64,43 @@ test('new route context starts from an empty Deal form', () => {
   })
 })
 
-test('Contact and Company details expose permission-gated Create Deal entry points', async () => {
+test('Contact and Company details expose permission-gated Create Deal modals and preserve /new routes', async () => {
   const root = new URL('../src/', import.meta.url)
-  const [contact, entity, create, router] = await Promise.all([
+  const [
+    contact,
+    entity,
+    create,
+    dealModal,
+    contactModal,
+    companyModal,
+    dealsView,
+    contactsView,
+    companiesView,
+    timelinePanel,
+    router,
+  ] = await Promise.all([
     readFile(new URL('pages/ContactDetailView.vue', root), 'utf8'),
     readFile(new URL('pages/DoubleTEntityDetail.vue', root), 'utf8'),
     readFile(new URL('pages/DealCreateView.vue', root), 'utf8'),
+    readFile(new URL('components/Modals/DealCreateModal.vue', root), 'utf8'),
+    readFile(new URL('components/Modals/ContactCreateModal.vue', root), 'utf8'),
+    readFile(new URL('components/Modals/CompanyCreateModal.vue', root), 'utf8'),
+    readFile(new URL('pages/DealsView.vue', root), 'utf8'),
+    readFile(new URL('pages/ContactsView.vue', root), 'utf8'),
+    readFile(new URL('pages/CompaniesView.vue', root), 'utf8'),
+    readFile(new URL('components/History/CustomerTimelinePanel.vue', root), 'utf8'),
     readFile(new URL('router.js', root), 'utf8'),
   ])
 
-  assert.match(contact, /canCreateDeal[\s\S]*name: 'DealCreate'/)
-  assert.match(entity, /!isContact && canCreateDeal[\s\S]*name: "DealCreate"/)
+  assert.match(contact, /canCreateDeal[\s\S]*<DealCreateModal[\s\S]*:contact-id="contactId"/)
+  assert.match(entity, /!isContact && canCreateDeal[\s\S]*<DealCreateModal[\s\S]*:company-id="recordName"/)
+  assert.match(dealsView, /<DealCreateModal/)
+  assert.match(contactsView, /<ContactCreateModal/)
+  assert.match(companiesView, /<CompanyCreateModal/)
+  assert.match(dealModal, /size="2xl"[\s\S]*frappe\.client\.insert/)
+  assert.match(contactModal, /size="2xl"[\s\S]*frappe\.client\.insert/)
+  assert.match(companyModal, /size="2xl"[\s\S]*frappe\.client\.insert/)
+  assert.match(timelinePanel, /flex-wrap/)
   assert.match(create, /frappe\.client\.insert/)
   assert.match(create, /filters: \{ company \}/)
   assert.match(create, /contactRequests\.isCurrent/)
@@ -82,4 +108,6 @@ test('Contact and Company details expose permission-gated Create Deal entry poin
   assert.match(create, /Object\.assign\(form, emptyDealForm\(\)\)/)
   assert.match(create, /contactsLoading \|\| Boolean\(contactsError\)/)
   assert.match(router, /path: '\/deals\/new'[\s\S]*name: 'DealCreate'/)
+  assert.match(router, /path: '\/contacts\/new'[\s\S]*name: 'ContactCreate'/)
+  assert.match(router, /path: '\/companies\/new'[\s\S]*name: 'CompanyCreate'/)
 })

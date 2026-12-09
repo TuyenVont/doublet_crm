@@ -95,7 +95,7 @@
               v-model="form.first_name"
               type="text"
               maxlength="140"
-              class="w-full rounded-lg border border-outline-gray-2 px-3 py-2 text-sm"
+              class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm leading-normal"
             />
           </label>
 
@@ -105,7 +105,7 @@
               v-model="form.last_name"
               type="text"
               maxlength="140"
-              class="w-full rounded-lg border border-outline-gray-2 px-3 py-2 text-sm"
+              class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm leading-normal"
             />
           </label>
 
@@ -114,7 +114,7 @@
             <input
               v-model="form.email"
               type="email"
-              class="w-full rounded-lg border border-outline-gray-2 px-3 py-2 text-sm"
+              class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm leading-normal"
               @input="clearDuplicateWarning"
             />
           </label>
@@ -124,7 +124,7 @@
             <input
               v-model="form.phone"
               type="text"
-              class="w-full rounded-lg border border-outline-gray-2 px-3 py-2 text-sm"
+              class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm leading-normal"
               @input="clearDuplicateWarning"
             />
           </label>
@@ -134,7 +134,7 @@
             <input
               v-model="form.birthday"
               type="date"
-              class="w-full rounded-lg border border-outline-gray-2 px-3 py-2 text-sm"
+              class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm leading-normal"
             />
           </label>
 
@@ -144,13 +144,14 @@
               v-model="form.job_title"
               type="text"
               maxlength="140"
-              class="w-full rounded-lg border border-outline-gray-2 px-3 py-2 text-sm"
+              class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm leading-normal"
             />
           </label>
 
           <div class="space-y-1">
             <span class="text-sm font-medium text-ink-gray-8">{{ __('Source') }}</span>
             <Link
+              size="control"
               :value="form.source"
               doctype="DoubleT Lead Source"
               :disabled="!canWrite"
@@ -162,6 +163,7 @@
           <div class="space-y-1">
             <span class="text-sm font-medium text-ink-gray-8">{{ __('Primary Owner') }}</span>
             <Link
+              size="control"
               :value="form.contact_owner"
               doctype="User"
               query="doublet_crm.api.contact_owner_query"
@@ -183,6 +185,7 @@
           <div class="space-y-1 md:col-span-2">
             <span class="text-sm font-medium text-ink-gray-8">{{ __('Company') }}</span>
             <Link
+              size="control"
               :value="form.company"
               doctype="DoubleT Company"
               :disabled="!canWrite"
@@ -194,6 +197,7 @@
           <div class="space-y-1 md:col-span-2">
             <span class="text-sm font-medium text-ink-gray-8">{{ __('Price List') }}</span>
             <Link
+              size="control"
               :value="form.price_list"
               doctype="DoubleT Price List"
               :disabled="!canWrite"

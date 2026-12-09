@@ -18,14 +18,15 @@
 
     <!-- Controls -->
     <div
-      class="flex items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-5 py-3"
+      class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-5 py-3"
     >
-      <div class="flex flex-1 items-center gap-2">
+      <div class="flex flex-wrap flex-1 items-center gap-2">
 
         <!-- Search -->
-        <div class="relative w-64">
+        <div class="relative w-full sm:w-64">
           <TextInput
             v-model="searchQuery"
+            size="md"
             type="search"
             :placeholder="__('Search leads...')"
           >
