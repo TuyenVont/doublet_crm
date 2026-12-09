@@ -16,7 +16,7 @@
       </template>
 
       <template #right-header>
-        <div v-if="!isNew && contact" class="flex items-center gap-2">
+        <div v-if="!isNew && contact" class="flex flex-wrap items-center justify-end gap-2">
           <Button
             v-if="canCreateDeal"
             variant="solid"
@@ -64,8 +64,28 @@
         class="flex flex-1 flex-col overflow-hidden [&_[role='tab']]:shrink-0 [&_[role='tab']]:px-0 [&_[role='tablist']]:min-h-[45px] [&_[role='tablist']]:gap-7.5 [&_[role='tablist']]:px-5 [&_[role='tablist']::-webkit-scrollbar]:h-0 [&_[role='tabpanel']:not([hidden])]:flex [&_[role='tabpanel']:not([hidden])]:grow [&_[role='tabpanel']]:min-h-0"
       >
         <template #tab-panel>
+          <CustomerHistoryOverview
+            v-if="activeTabName === 'Overview'"
+            doctype="DoubleT Contact"
+            :docname="contactId"
+            :can-create-deal="canCreateDeal"
+            @create-deal="createDeal"
+          />
+
+          <CustomerTimelinePanel
+            v-else-if="activeTabName === 'Timeline'"
+            doctype="DoubleT Contact"
+            :docname="contactId"
+          />
+
+          <RecordEmailInbox
+            v-else-if="activeTabName === 'Emails'"
+            doctype="DoubleT Contact"
+            :docname="contactId"
+          />
+
           <DoubleTContactDataPanel
-            v-if="activeTabName === 'Data'"
+            v-else-if="activeTabName === 'Data'"
             :contact="contact"
             :can-write="canWrite"
             @saved="onContactSaved"
@@ -107,7 +127,7 @@
         </template>
       </Tabs>
 
-      <Resizer side="right" class="flex flex-col border-l">
+      <Resizer side="right" class="hidden flex-col border-l lg:flex">
         <div
           class="flex h-[45px] shrink-0 items-center justify-between gap-2 border-b px-5 py-2.5 text-lg-medium text-ink-gray-9"
         >
@@ -166,6 +186,9 @@ import DoubleTContactDataPanel from '@/components/Contact/DoubleTContactDataPane
 import DoubleTContactInfoPanel from '@/components/Contact/DoubleTContactInfoPanel.vue'
 import ContactOrders from '@/components/Contact/ContactOrders.vue'
 import RecordLoadError from '@/components/RecordLoadError.vue'
+import CustomerHistoryOverview from '@/components/History/CustomerHistoryOverview.vue'
+import CustomerTimelinePanel from '@/components/History/CustomerTimelinePanel.vue'
+import RecordEmailInbox from '@/components/History/RecordEmailInbox.vue'
 
 import ActivityIcon from '@/components/Icons/ActivityIcon.vue'
 import EmailIcon from '@/components/Icons/EmailIcon.vue'
@@ -209,6 +232,8 @@ const contactInitial = computed(() => title.value?.trim()?.charAt(0)?.toUpperCas
 
 const tabs = computed(() => [
   { name: 'Activity', label: __('Activity'), icon: ActivityIcon },
+  { name: 'Overview', label: __('Overview'), icon: DetailsIcon },
+  { name: 'Timeline', label: __('Timeline'), icon: ActivityIcon },
   { name: 'Emails', label: __('Emails'), icon: EmailIcon },
   { name: 'Comments', label: __('Comments'), icon: CommentIcon },
   { name: 'Data', label: __('Data'), icon: DetailsIcon },
@@ -388,5 +413,12 @@ watch(
     await loadContact()
   },
   { immediate: true },
+)
+
+watch(
+  () => route.query.tab,
+  (tab) => {
+    if (tab && !isNew.value) applyContactEntryTab()
+  },
 )
 </script>

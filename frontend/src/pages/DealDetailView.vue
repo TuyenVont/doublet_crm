@@ -36,7 +36,7 @@
       <template #right-header>
         <div
           v-if="deal"
-          class="flex items-center gap-2"
+          class="flex flex-wrap items-center justify-end gap-2"
         >
           <!-- ASSIGN TO = COLLABORATORS -->
           <AssignTo
@@ -128,8 +128,21 @@
       >
         <template #tab-panel>
 
+          <CustomerHistoryOverview
+            v-if="activeTabName === 'Overview'"
+            doctype="DoubleT Deal"
+            :docname="dealId"
+            :can-create-quotation="canCreateQuotation"
+          />
+
+          <CustomerTimelinePanel
+            v-else-if="activeTabName === 'Timeline'"
+            doctype="DoubleT Deal"
+            :docname="dealId"
+          />
+
           <DoubleTDealDataPanel
-            v-if="activeTabName === 'Data'"
+            v-else-if="activeTabName === 'Data'"
             :deal="deal"
             @saved="onDealSaved"
           />
@@ -150,16 +163,22 @@
             :deal-id="dealId"
           />
 
+          <RecordCallHistory
+            v-else-if="activeTabName === 'Calls'"
+            reference-doctype="DoubleT Deal"
+            :reference-name="dealId"
+          />
+
           <ZaloRecordChat
             v-else-if="activeTabName === 'Zalo OA'"
             reference-doctype="DoubleT Deal"
             :reference-name="dealId"
           />
 
-          <QuotationEmails
+          <RecordEmailInbox
             v-else-if="activeTabName === 'Emails'"
-            reference-doctype="DoubleT Deal"
-            :reference-name="dealId"
+            doctype="DoubleT Deal"
+            :docname="dealId"
           />
 
           <Activities
@@ -178,7 +197,7 @@
       <!-- RIGHT SIDEBAR -->
       <Resizer
         side="right"
-        class="flex flex-col border-l"
+        class="hidden flex-col border-l lg:flex"
       >
 
         <!-- RECORD ID -->
@@ -341,7 +360,10 @@ import ZaloRecordChat from '@/components/Zalo/ZaloRecordChat.vue'
 import RecordLoadError from '@/components/RecordLoadError.vue'
 import DealQuotations from '@/components/Deal/DealQuotations.vue'
 import DealInterestedProducts from '@/components/Deal/DealInterestedProducts.vue'
-import QuotationEmails from '@/components/QuotationEmails.vue'
+import RecordCallHistory from '@/components/Calls/RecordCallHistory.vue'
+import CustomerHistoryOverview from '@/components/History/CustomerHistoryOverview.vue'
+import CustomerTimelinePanel from '@/components/History/CustomerTimelinePanel.vue'
+import RecordEmailInbox from '@/components/History/RecordEmailInbox.vue'
 import Resizer from '@/components/Resizer.vue'
 import AssignTo from '@/components/AssignTo.vue'
 
@@ -365,6 +387,9 @@ import {
 import {
   useActiveTabManager,
 } from '@/composables/useActiveTabManager'
+import {
+  getCreatePermission,
+} from '@/utils/permissions'
 
 const route = useRoute()
 const router = useRouter()
@@ -385,6 +410,7 @@ const dealId = computed(() => {
 })
 
 const deal = ref(null)
+const canCreateQuotation = ref(false)
 
 const loading = ref(false)
 const error = ref('')
@@ -533,6 +559,18 @@ const tabs = computed(() => {
     },
 
     {
+      name: 'Overview',
+      label: __('Overview'),
+      icon: DetailsIcon,
+    },
+
+    {
+      name: 'Timeline',
+      label: __('Timeline'),
+      icon: ActivityIcon,
+    },
+
+    {
       name: 'Emails',
       label: __('Emails'),
       icon: EmailIcon,
@@ -651,20 +689,25 @@ async function loadDeal() {
   loading.value = true
   error.value = ''
   loadError.value = null
+  canCreateQuotation.value = false
 
   try {
-    const result = await call(
-      'frappe.client.get',
-      {
-        doctype:
-          'DoubleT Deal',
+    const [result, quotationPerm] = await Promise.all([
+      call(
+        'frappe.client.get',
+        {
+          doctype:
+            'DoubleT Deal',
 
-        name:
-          dealId.value,
-      }
-    )
+          name:
+            dealId.value,
+        }
+      ),
+      getCreatePermission(call, 'DoubleT Quotation'),
+    ])
 
     deal.value = result
+    canCreateQuotation.value = quotationPerm.allowed
     assignees.value = parseAssigneesFromJson(
       result?._assign
     )
@@ -1066,7 +1109,9 @@ watch(
 
     deal.value = null
     error.value = ''
-    const requestedTab = decodeURIComponent(route.hash || '').replace(/^#/, '').toLowerCase()
+    const requestedTab = String(
+      route.query.tab || decodeURIComponent(route.hash || '').replace(/^#/, '')
+    ).toLowerCase()
     changeTabTo(tabs.value.find(tab => tab.name.toLowerCase() === requestedTab)?.name || 'Activity')
 
     await Promise.all([
