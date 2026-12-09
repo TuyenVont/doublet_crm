@@ -84,6 +84,24 @@ def validate_webhook_url(url, required=False):
 	return cleaned
 
 
+def validate_workflow_url(url):
+	cleaned = cstr(url).strip()
+	if not cleaned:
+		return ""
+	try:
+		parsed = urlsplit(cleaned)
+		valid = (
+			parsed.scheme in {"http", "https"} and parsed.hostname and not parsed.username
+			and parsed.password is None and not re.search(r"[\s\x00-\x1f\x7f]", cleaned)
+		)
+		parsed.port  # Validate an explicit port.
+	except ValueError:
+		valid = False
+	if not valid:
+		frappe.throw(_("Enter a valid HTTP or HTTPS n8n Workflow URL."))
+	return cleaned
+
+
 def validate_auth_header(value):
 	header = cstr(value).strip() or DEFAULT_AUTH_HEADER
 	if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", header) or header.lower() in RESERVED_HEADERS:
@@ -94,6 +112,7 @@ def validate_auth_header(value):
 class DoubleTn8nSettings(Document):
 	def validate(self):
 		self.webhook_url = validate_webhook_url(self.webhook_url, required=bool(cint(self.enabled)))
+		self.set("workflow_url", validate_workflow_url(self.get("workflow_url")))
 		self.auth_mode = self.auth_mode or AUTH_HEADER
 		if self.auth_mode not in {AUTH_HEADER, AUTH_HMAC}:
 			frappe.throw(_("Select a supported webhook authentication mode."))

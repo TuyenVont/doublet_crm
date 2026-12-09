@@ -1,3 +1,32 @@
+# CURRENT_TASK — Worktree `integrations-ui-polish`
+
+- **Batch / Luồng:** UI Polish — Integrations Hub, WooCommerce & n8n Settings (`R2-05`, `R3-01`, `R3-05`)
+- **Owner:** Tuyền | **Branch:** `feat/integrations-ui-polish` | **Baseline:** `origin/main` (`ec9e6865b5fc621246c8d8f142d75d6c5d178139`)
+- **Trạng thái:** `HANDOFF` (Chờ migrate trên site/container mount worktree `integrations-ui-polish` và Manual Browser QA)
+- **Cập nhật gần nhất:** 09/12/2026
+
+## Checkpoint Integrations UI Polish (09/12/2026)
+- **Graphify:** `FALLBACK` — đã truy vấn `graphify-out/graph.json` (`10178 nodes`, `DoubleT n8n Settings workflow_url doublet_n8n_settings api n8n WooCommerce` và `n8n`) và `frontend/graphify-out/graph.json` (`3298 nodes`, `IntegrationsHub IntegrationProviderCard WooCommerceSettings N8nSettings` và `Integrations`); snapshot chưa có các node B21/B12 mới nên đã đối chiếu trực tiếp source trong scope. Không rebuild Graphify.
+- **Backend (`workflow_url`):**
+  - `doublet_crm/doublet_crm/doctype/doublet_n8n_settings/doublet_n8n_settings.json`: thêm field tùy chọn `workflow_url` (`Data`, label `n8n Workflow URL`, length 500).
+  - `doublet_crm/doublet_crm/doctype/doublet_n8n_settings/doublet_n8n_settings.py`: thêm `validate_workflow_url()` (rỗng hoặc `http://`/`https://` hợp lệ, không credentials/whitespace), gọi an toàn qua `self.get("workflow_url")`/`self.set(...)` trong `validate()`.
+  - `doublet_crm/api/n8n.py`: serialize & lưu `workflow_url` trong `_serialize_settings` / `save_settings`.
+  - `doublet_crm/test_n8n.py`: thêm `test_workflow_url_save_load_and_validation`.
+- **Frontend (`UI_DESIGN_STANDARD.md` — `NAV-05`, `BTN-01/03`, `FORM-01/03`, `LIST-04`, `ERR-01`, `DATA-01`, `RES-01`, `A11Y-01/02`):**
+  - `frontend/src/pages/N8nSettings.vue`: `max-w-4xl`, icon header, ô `n8n Workflow URL` + nút `Open in n8n ↗` (disable khi URL chưa hợp lệ), thanh **Pipeline Preview** 4 bước phản ánh cấu hình live, tách 2 tab `Configuration & Policy` | `Delivery Logs`, thanh trực quan hóa 3 dải điểm `Cold / Warm / Hot`, Toggle Switch cho `Enable n8n webhook` / `Enable AI Sales Copilot` / `Enable Telegram alert`, chuẩn hóa `h-9` sửa cắt chữ select `Authentication`, Delivery Logs có relative time + expandable row details.
+  - `frontend/src/pages/WooCommerceSettings.vue`: `max-w-4xl`, icon header, ẩn card chọn `Connection` khi chưa có connection, đưa `Connection name *` cạnh `Store URL *`, `Advanced settings` mặc định collapsed với transition `200ms`, Stepper trực quan có số/tick hoàn tất.
+  - `frontend/src/pages/IntegrationsHub.vue` & `frontend/src/components/Integrations/IntegrationProviderCard.vue`: đồng bộ `max-w-4xl`, icon cho WooCommerce/n8n/Telephony, responsive `360px`.
+- **Verification:**
+  - Migrate (`doublet.localhost`, `baseline-qa-v2.localhost`): `NOT RUN / BLOCKED` — container `crm-frappe-1` đang mount `/home/tuyen/frappe-crm/frappe-bench/apps/doublet_crm` ở branch `main`, chưa mount `worktrees/integrations-ui-polish`.
+  - `doublet_crm.test_n8n` (trên `baseline-qa-v2.localhost` với `PYTHONPATH=/workspace/worktrees/integrations-ui-polish`): **14/15 PASS**, 1 FAIL tại `test_workflow_url_save_load_and_validation` (`get_settings()["workflow_url"] == ''` do DB chưa migrate field `workflow_url`).
+  - `doublet_crm.doublet_crm.doctype.doublet_woocommerce_connection.test_doublet_woocommerce_connection`: **PASS 7/7**.
+  - `node --test frontend/tests/integrationsHub.test.mjs frontend/tests/wooSettings.test.mjs`: **PASS 11/11**.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (2508 modules, 1m 8s; đã gỡ symlink `frontend/node_modules` tạm).
+  - Manual Browser QA (Chrome zoom 100% & 360px): **NOT RUN**.
+- **Scoped diff:** `/tmp/integrations-ui-review.diff` (loại trừ `doublet_crm/public/frontend/**`, `doublet_crm/www/doublet_crm.html`, `graphify-out/**`).
+
+---
+
 # CURRENT_TASK — Worktree `b03-sales-activity`
 
 - **Batch / Luồng:** `B03` · Customer History (Sales/Activity & Unified Projection — phần Tuyền)
