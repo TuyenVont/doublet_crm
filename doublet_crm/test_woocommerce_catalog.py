@@ -137,9 +137,24 @@ class TestWooCommerceCatalog(FrappeTestCase):
         with patch.object(catalog.requests, "get") as get, self.assertRaises(frappe.ValidationError):
             catalog._rest_get(fallback, "products")
         get.assert_not_called()
-        with patch.object(catalog, "_site_is_approved_qa", return_value=False), patch.object(catalog.requests, "get") as get, self.assertRaises(frappe.ValidationError):
+        with patch.object(catalog, "is_local_http_allowed", return_value=False), patch.object(catalog.requests, "get") as get, self.assertRaises(frappe.ValidationError):
             catalog._rest_get(explicit, "products")
         get.assert_not_called()
+
+        local_conn = frappe._dict(
+            store_url="http://localhost:8081/shop",
+            rest_base_url="http://host.docker.internal:8081",
+            get_password=lambda field, raise_exception=False: "test-credential-value",
+        )
+        with patch.object(frappe.local, "site", "doublet.localhost"):
+            with patch.dict(frappe.conf, {"woocommerce_allow_local_http": 0}):
+                with patch.object(catalog.requests, "get") as get, self.assertRaises(frappe.ValidationError):
+                    catalog._rest_get(local_conn, "products")
+                get.assert_not_called()
+            with patch.dict(frappe.conf, {"woocommerce_allow_local_http": 1}):
+                with patch.object(catalog.requests, "get", return_value=self.response([])) as get:
+                    self.assertEqual(catalog._rest_get(local_conn, "products"), [])
+                self.assertTrue(get.call_args.args[0].startswith("http://host.docker.internal:8081/wp-json/wc/v3/products?"))
 
     def test_rest_errors_are_filtered_distinct_and_response_is_closed(self):
         cases = [

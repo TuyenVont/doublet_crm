@@ -1,3 +1,29 @@
+# CURRENT_TASK — Worktree `b12-woocommerce-local-ux`
+
+- **Batch / Luồng:** `B12` · Local Config & Credential UX
+- **Owner:** Tuyền | **Branch:** `feat/b12-woocommerce-local-ux` | **Baseline:** `origin/main` (`5ea8acf`)
+- **Trạng thái:** `HANDOFF` (Chờ review & Manual Browser QA Chrome `100%` / `360px`)
+- **Cập nhật gần nhất:** 10/12/2026
+
+## E2E Self-Verification (`doublet.localhost` <-> WooCommerce local, 10/12/2026)
+- **Hạ tầng & Flag:** `woocommerce_allow_local_http=1`, `sites/currentsite.txt=doublet.localhost`, `host.docker.internal` (`172.19.0.1`) thông 2 chiều (`8000` <-> `8081`).
+- **Connection & Catalog:** `4a692db11e7e5329ef2c2586835a9848` (`DoubleT CRM`, `enabled=1`, `webhook_verified_at=2026-12-10 15:25:28.686670`); Catalog sync match `external_product_id=27` <-> `PRD-00003` (`is_active=1`).
+- **E2E Order #39:** `order.created` (`ks6lapfan4`, `Success`, `15:25:23`) & `order.updated` (`kt8kuiahc3`/`ktmufrcmb7`, `Success`, `15:25:27`–`15:25:28`) -> tạo `DoubleT Contact` `ks4li5r0q0` (`khach-test-woo@example.com`) & `DoubleT Order` `ORD-00002` (`Draft`, `80.0 USD`, `external_order_id=39`) — **PASS**.
+
+## Checkpoint B12 Local Config & Credential UX (10/12/2026)
+- **Backend (`doublet_woocommerce_connection.py` & `test_doublet_woocommerce_connection.py`):**
+  - Thêm helper `is_local_http_allowed()` trả về `True` khi `site.startswith(("qa-", "baseline-qa-", "test-"))` hoặc `bool(frappe.conf.get("woocommerce_allow_local_http"))`.
+  - Thay cả 3 chỗ kiểm tra `approved_qa` / `site.startswith(...)` trong `normalize_delivery_base_url`, `normalize_rest_base_url` và `DoubleTWooCommerceConnection.validate` bằng `is_local_http_allowed()`, cho phép site local/demo bật cờ `woocommerce_allow_local_http=1` dùng HTTP + `host.docker.internal` trong khi mặc định vẫn khóa HTTPS.
+  - Bổ sung unit test `test_local_http_flag_allows_http_and_docker_internal_on_regular_site` cho site thường (`doublet.localhost`) khi bật/tắt cờ.
+- **Backend Round 2 (`woocommerce_catalog.py`, `woocommerce_media.py`, `test_woocommerce_catalog.py`, `test_woocommerce_media.py`):**
+  - Tái sử dụng `is_local_http_allowed()` từ `doublet_woocommerce_connection.py` thay cho `_site_is_approved_qa()`, giữ nguyên chặn HTTP/private host khi tắt cờ ở Production.
+  - Cập nhật & bổ sung unit test chứng minh `woocommerce_allow_local_http=1` cho phép `_rest_get`, `media_target` và `_resolve_target` dùng `http://host.docker.internal:8081` trên `doublet.localhost` và chặn khi tắt cờ.
+- **Frontend (`WooCommerceSettings.vue` & `wooSettings.test.mjs`):**
+  - Thêm nút toggle ẩn/hiện (icon `eye` / `eye-off`, kèm `aria-label`, `title`, `aria-pressed`) trong 2 ô **REST consumer key** và **REST consumer secret** (dùng chung cho cả `Set up WooCommerce` và `Connection settings`), reset về ẩn khi đổi/tạo mới connection, không làm lộ secret đã lưu từ backend.
+- **Docs:** ghi chú cờ `woocommerce_allow_local_http` trong `docs/testing/B12_WOOCOMMERCE_MANUAL.md`.
+
+---
+
 # CURRENT_TASK — Worktree `b02b-ui-ux-final`
 
 - **Batch / Luồng:** `B02b` · Navigation & Sales Regression — Hồi quy & Nâng cấp UI/UX CRM/Sales (`FR-01`, `FR-04`, `CRM-01`, `CRM-04`, `CRM-09`, `CRM-10`, `SALE-01..11`, `ORD-01..07`, `UX-01`)

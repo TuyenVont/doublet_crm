@@ -1,7 +1,10 @@
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from doublet_crm.doublet_crm.doctype.doublet_woocommerce_connection.doublet_woocommerce_connection import (
+    is_local_http_allowed,
     normalize_delivery_base_url,
     normalize_rest_base_url,
     normalize_store_url,
@@ -153,3 +156,41 @@ class TestDoubleTWooCommerceConnection(FrappeTestCase):
         doc.rest_probe_status = "Reachable"
         with self.assertRaises(frappe.PermissionError):
             doc.save()
+
+    def test_local_http_flag_allows_http_and_docker_internal_on_regular_site(self):
+        with patch.object(frappe.local, "site", "doublet.localhost"):
+            with patch.dict(frappe.conf, {"woocommerce_allow_local_http": 0}):
+                self.assertFalse(is_local_http_allowed())
+                with self.assertRaises(frappe.ValidationError):
+                    normalize_delivery_base_url("http://host.docker.internal:8000")
+                with self.assertRaises(frappe.ValidationError):
+                    normalize_rest_base_url("http://host.docker.internal:8081")
+                blocked_doc = frappe.get_doc({
+                    "doctype": "DoubleT WooCommerce Connection",
+                    "connection_name": "Blocked Host Mismatch",
+                    "store_url": f"https://b12-{frappe.generate_hash(length=8)}.example.test",
+                    "rest_base_url": "https://host.docker.internal:8081",
+                })
+                with self.assertRaises(frappe.ValidationError):
+                    blocked_doc.validate()
+
+            with patch.dict(frappe.conf, {"woocommerce_allow_local_http": 1}):
+                self.assertTrue(is_local_http_allowed())
+                self.assertEqual(
+                    normalize_delivery_base_url("http://host.docker.internal:8000/"),
+                    "http://host.docker.internal:8000",
+                )
+                self.assertEqual(
+                    normalize_rest_base_url("http://host.docker.internal:8081/"),
+                    "http://host.docker.internal:8081",
+                )
+                doc = frappe.get_doc({
+                    "doctype": "DoubleT WooCommerce Connection",
+                    "connection_name": "Local Demo Store",
+                    "store_url": f"http://localhost:8081/{frappe.generate_hash(length=8)}",
+                    "delivery_base_url": "http://host.docker.internal:8000",
+                    "rest_base_url": "http://host.docker.internal:8081",
+                }).insert()
+                self.addCleanup(frappe.db.delete, "DoubleT WooCommerce Connection", {"name": doc.name})
+                self.assertEqual(doc.delivery_base_url, "http://host.docker.internal:8000")
+                self.assertEqual(doc.rest_base_url, "http://host.docker.internal:8081")

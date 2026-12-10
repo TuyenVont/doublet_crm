@@ -13,6 +13,7 @@ from oauthlib.oauth1 import Client as OAuthClient
 from oauthlib.oauth1 import SIGNATURE_HMAC_SHA256, SIGNATURE_TYPE_QUERY
 
 from doublet_crm.doublet_crm.doctype.doublet_woocommerce_connection.doublet_woocommerce_connection import (
+    is_local_http_allowed,
     normalize_rest_base_url,
     normalize_store_url,
 )
@@ -25,11 +26,6 @@ MAX_PRODUCTS = 100
 MAX_VARIATIONS_PER_PRODUCT = 100
 MAX_REST_RESPONSE_BYTES = 1_000_000
 REST_CHUNK_BYTES = 64 * 1024
-
-
-def _site_is_approved_qa():
-    site = getattr(frappe.local, "site", "") or ""
-    return site.startswith(("qa-", "baseline-qa-", "test-"))
 
 
 def _api_url(base, path):
@@ -59,11 +55,11 @@ def _rest_targets(connection, path):
     if parsed_transport.scheme == "http":
         if not explicit_transport:
             frappe.throw(_("HTTP REST access requires an explicit approved QA transport origin."), frappe.ValidationError)
-        if not _site_is_approved_qa():
+        if not is_local_http_allowed():
             frappe.throw(_("HTTP REST access is allowed only on an approved QA site."), frappe.ValidationError)
     elif parsed_transport.scheme != "https":
         frappe.throw(_("REST transport must use HTTP or HTTPS."), frappe.ValidationError)
-    if not _site_is_approved_qa():
+    if not is_local_http_allowed():
         if urlsplit(transport_base).hostname != urlsplit(canonical_base).hostname:
             frappe.throw(_("REST transport host must match Store URL outside an approved QA site."), frappe.ValidationError)
     return canonical, transport, parsed_transport.scheme
