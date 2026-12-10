@@ -6,6 +6,13 @@ from frappe import _
 from frappe.model.document import Document
 
 
+def is_local_http_allowed():
+    site = getattr(frappe.local, "site", "") or ""
+    return site.startswith(("qa-", "baseline-qa-", "test-")) or bool(
+        frappe.conf.get("woocommerce_allow_local_http")
+    )
+
+
 def normalize_store_url(value):
     value = (value or "").strip()
     if not value or len(value) > 500:
@@ -45,9 +52,7 @@ def normalize_delivery_base_url(value):
         frappe.throw(_("Delivery Base URL must be an absolute HTTP or HTTPS origin."), frappe.ValidationError)
     if parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.path not in {"", "/"}:
         frappe.throw(_("Delivery Base URL must be an origin without credentials, path, query, or fragment."), frappe.ValidationError)
-    site = getattr(frappe.local, "site", "") or ""
-    approved_qa = site.startswith(("qa-", "baseline-qa-", "test-"))
-    if parsed.scheme == "http" and not approved_qa:
+    if parsed.scheme == "http" and not is_local_http_allowed():
         frappe.throw(_("Delivery Base URL must use HTTPS outside an approved QA site."), frappe.ValidationError)
     hostname = parsed.hostname.lower().rstrip(".")
     if ":" in hostname:
@@ -73,9 +78,7 @@ def normalize_rest_base_url(value):
         frappe.throw(_("REST Transport Base URL must be an absolute HTTP or HTTPS origin."), frappe.ValidationError)
     if parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.path not in {"", "/"}:
         frappe.throw(_("REST Transport Base URL must be an origin without credentials, path, query, or fragment."), frappe.ValidationError)
-    site = getattr(frappe.local, "site", "") or ""
-    approved_qa = site.startswith(("qa-", "baseline-qa-", "test-"))
-    if parsed.scheme == "http" and not approved_qa:
+    if parsed.scheme == "http" and not is_local_http_allowed():
         frappe.throw(_("REST Transport Base URL must use HTTPS outside an approved QA site."), frappe.ValidationError)
     hostname = parsed.hostname.lower().rstrip(".")
     if ":" in hostname:
@@ -116,8 +119,7 @@ class DoubleTWooCommerceConnection(Document):
         self.store_url = normalize_store_url(self.store_url)
         self.delivery_base_url = normalize_delivery_base_url(self.delivery_base_url)
         self.rest_base_url = normalize_rest_base_url(self.rest_base_url)
-        site = getattr(frappe.local, "site", "") or ""
-        if self.rest_base_url and not site.startswith(("qa-", "baseline-qa-", "test-")):
+        if self.rest_base_url and not is_local_http_allowed():
             if urlsplit(self.rest_base_url).hostname != urlsplit(self.store_url).hostname:
                 frappe.throw(_("REST transport host must match Store URL outside an approved QA site."), frappe.ValidationError)
         previous = self.get_doc_before_save()

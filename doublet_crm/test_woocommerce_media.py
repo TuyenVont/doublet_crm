@@ -36,8 +36,19 @@ class TestWooCommerceMedia(FrappeTestCase):
         target, qa = media.media_target(connection, source)
         self.assertEqual(target, "http://woo-fixture:8080/store/wp-content/uploads/image.png")
         self.assertTrue(qa)
-        with patch.object(catalog, "_site_is_approved_qa", return_value=False), self.assertRaises(media.UnsafeMedia):
+        with patch.object(media, "is_local_http_allowed", return_value=False), self.assertRaises(media.UnsafeMedia):
             media.media_target(connection, source)
+
+        local_conn = frappe._dict(store_url="http://localhost:8081/store", rest_base_url="http://host.docker.internal:8081")
+        with patch.object(frappe.local, "site", "doublet.localhost"):
+            with patch.dict(frappe.conf, {"woocommerce_allow_local_http": 0}), self.assertRaises(media.UnsafeMedia):
+                media.media_target(local_conn, source)
+            with patch.dict(frappe.conf, {"woocommerce_allow_local_http": 1}):
+                local_target, local_qa = media.media_target(local_conn, source)
+                self.assertEqual(local_target, "http://host.docker.internal:8081/store/wp-content/uploads/image.png")
+                self.assertTrue(local_qa)
+                with patch.object(media.socket, "getaddrinfo", return_value=[(2, 1, 6, "", ("172.18.0.5", 8081))]):
+                    self.assertEqual(media._resolve_target("host.docker.internal", 8081, local_qa), "172.18.0.5")
 
     def test_raster_magic_mime_size_and_dimension_limits(self):
         self.assertEqual(media.validate_image(self.image, "image/png"), (self.image, "png"))

@@ -109,14 +109,40 @@
                 <span class="font-medium text-ink-gray-8">{{ __('Connection name') }} *</span>
                 <TextInput v-model="form.connectionName" class="h-9" placeholder="shop.example.com" :disabled="busy" />
               </label>
-              <label class="flex flex-col gap-1.5 text-sm">
-                <span class="font-medium text-ink-gray-8">{{ selected?.rest_credentials_configured ? __('Replace REST consumer key (optional)') : __('REST consumer key (optional)') }}</span>
-                <TextInput v-model="form.restConsumerKey" type="password" class="h-9" autocomplete="new-password" :disabled="busy" />
-              </label>
-              <label class="flex flex-col gap-1.5 text-sm">
-                <span class="font-medium text-ink-gray-8">{{ selected?.rest_credentials_configured ? __('Replace REST consumer secret (optional)') : __('REST consumer secret (optional)') }}</span>
-                <TextInput v-model="form.restConsumerSecret" type="password" class="h-9" autocomplete="new-password" :disabled="busy" />
-              </label>
+              <div class="flex min-w-0 flex-col gap-1.5 text-sm">
+                <label for="woo-rest-consumer-key" class="font-medium text-ink-gray-8">{{ selected?.rest_credentials_configured ? __('Replace REST consumer key (optional)') : __('REST consumer key (optional)') }}</label>
+                <div class="relative flex items-center">
+                  <TextInput id="woo-rest-consumer-key" v-model="form.restConsumerKey" :type="showRestKey ? 'text' : 'password'" class="h-9 w-full pr-10" autocomplete="new-password" :disabled="busy" />
+                  <button
+                    type="button"
+                    class="absolute right-1.5 flex size-7 touch-manipulation items-center justify-center rounded text-ink-gray-6 hover:bg-surface-gray-2 hover:text-ink-gray-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-gray-9 disabled:pointer-events-none disabled:opacity-50"
+                    :aria-label="showRestKey ? __('Hide REST consumer key') : __('Show REST consumer key')"
+                    :title="showRestKey ? __('Hide REST consumer key') : __('Show REST consumer key')"
+                    :aria-pressed="showRestKey"
+                    :disabled="busy"
+                    @click="showRestKey = !showRestKey"
+                  >
+                    <FeatherIcon :name="showRestKey ? 'eye-off' : 'eye'" class="size-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+              <div class="flex min-w-0 flex-col gap-1.5 text-sm">
+                <label for="woo-rest-consumer-secret" class="font-medium text-ink-gray-8">{{ selected?.rest_credentials_configured ? __('Replace REST consumer secret (optional)') : __('REST consumer secret (optional)') }}</label>
+                <div class="relative flex items-center">
+                  <TextInput id="woo-rest-consumer-secret" v-model="form.restConsumerSecret" :type="showRestSecret ? 'text' : 'password'" class="h-9 w-full pr-10" autocomplete="new-password" :disabled="busy" />
+                  <button
+                    type="button"
+                    class="absolute right-1.5 flex size-7 touch-manipulation items-center justify-center rounded text-ink-gray-6 hover:bg-surface-gray-2 hover:text-ink-gray-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-gray-9 disabled:pointer-events-none disabled:opacity-50"
+                    :aria-label="showRestSecret ? __('Hide REST consumer secret') : __('Show REST consumer secret')"
+                    :title="showRestSecret ? __('Hide REST consumer secret') : __('Show REST consumer secret')"
+                    :aria-pressed="showRestSecret"
+                    :disabled="busy"
+                    @click="showRestSecret = !showRestSecret"
+                  >
+                    <FeatherIcon :name="showRestSecret ? 'eye-off' : 'eye'" class="size-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
             </div>
             <p class="text-xs text-ink-gray-6">{{ __('WooCommerce → Settings → Advanced → REST API → Add key, permission Read. Leave both blank for webhook-only orders. Saved credentials are never returned. Catalog access is a separate optional capability.') }}</p>
             <Button v-if="selectedName" type="button" class="h-9 touch-manipulation" :label="__('Check REST connection')" :loading="probing" :disabled="busy || !selected?.rest_credentials_configured" @click="probeRest" />
@@ -281,6 +307,8 @@ const categories = ref([])
 const identityReview = ref(null), resolutionContact = ref(''), resolutionReason = ref(''), resolutionError = ref(''), resolving = ref(false)
 const catalogRows = ref([]), catalogLoading = ref(false), catalogApplying = ref(false), catalogError = ref('')
 const form = reactive({ connectionName: '', storeUrl: '', deliveryBaseUrl: '', restBaseUrl: '', restConsumerKey: '', restConsumerSecret: '', catalogDefaultCategory: '', webhookSecret: '', defaultOwner: '', executionUser: '', enabled: false })
+const showRestKey = ref(false)
+const showRestSecret = ref(false)
 const busy = computed(() => saving.value || rotating.value || resolving.value || catalogLoading.value || catalogApplying.value || Boolean(retrying.value) || probing.value)
 
 const selected = computed(() => connections.value.find((item) => item.name === selectedName.value))
@@ -292,6 +320,8 @@ function resetForm() {
   form.restBaseUrl = ''
   form.restConsumerKey = ''
   form.restConsumerSecret = ''
+  showRestKey.value = false
+  showRestSecret.value = false
   form.catalogDefaultCategory = ''
   form.webhookSecret = ''
   form.defaultOwner = defaults.owners.length === 1 ? defaults.owners[0].name : ''
@@ -317,6 +347,8 @@ function selectConnection(connection) {
   form.restBaseUrl = connection.rest_base_url || ''
   form.restConsumerKey = ''
   form.restConsumerSecret = ''
+  showRestKey.value = false
+  showRestSecret.value = false
   form.catalogDefaultCategory = connection.catalog_default_category || ''
   form.webhookSecret = ''
   form.defaultOwner = connection.default_owner || ''
