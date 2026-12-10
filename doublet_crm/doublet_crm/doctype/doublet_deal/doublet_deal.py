@@ -6,6 +6,9 @@ from frappe.utils import cstr, flt, now_datetime
 from doublet_crm.deal_probability import set_probability_configuration
 from doublet_crm.pricing import readable_doc, resolve_product_price
 
+CAMPAIGN = "DoubleT Campaign"
+UTM_FIELDS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term")
+
 
 def positive_quantity(value):
 	from decimal import Decimal, InvalidOperation
@@ -55,6 +58,7 @@ class DoubleTDeal(Document):
 			frappe.throw(_("Company is required for a COMPANY deal."), frappe.ValidationError)
 
 		self._validate_customer_context()
+		self._validate_attribution()
 
 		if not self.stage:
 			frappe.throw(_("Deal Stage is required."), frappe.ValidationError)
@@ -113,6 +117,17 @@ class DoubleTDeal(Document):
 				_("Contact must belong to the selected Company."),
 				frappe.ValidationError,
 			)
+
+	def _validate_attribution(self):
+		"""Normalize UTM fields and keep Campaign link permission-scoped."""
+		for fieldname in UTM_FIELDS:
+			value = cstr(self.get(fieldname)).strip()
+			self.set(fieldname, value or None)
+		if self.get("campaign"):
+			campaign_doc = frappe.get_doc(CAMPAIGN, self.campaign)
+			allow_conversion_context = self.flags.get("allow_conversion_customer_context")
+			if not allow_conversion_context and not frappe.has_permission(CAMPAIGN, "read", doc=campaign_doc):
+				frappe.throw(_("You do not have permission to use this Campaign."), frappe.PermissionError)
 
 	def validate_interested_products(self):
 		seen_products = set()

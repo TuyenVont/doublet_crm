@@ -298,6 +298,13 @@
       </div>
     </details>
 
+    <!-- CAMPAIGN & UTM -->
+    <CampaignAttributionSection
+      doctype="DoubleT Lead"
+      :record="lead"
+      @saved="(payload) => emit('saved', payload)"
+    />
+
     <!-- CONVERSION -->
     <details
       v-if="isConverted"
@@ -383,6 +390,7 @@ import {
   call,
   toast,
 } from 'frappe-ui'
+import CampaignAttributionSection from '@/components/CampaignAttributionSection.vue'
 
 const props = defineProps({
   lead: {

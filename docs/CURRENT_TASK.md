@@ -1,9 +1,31 @@
-# CURRENT_TASK — Worktree `b12-woocommerce-local-ux`
 
-- **Batch / Luồng:** `B12` · Local Config & Credential UX
-- **Owner:** Tuyền | **Branch:** `feat/b12-woocommerce-local-ux` | **Baseline:** `origin/main` (`5ea8acf`)
-- **Trạng thái:** `HANDOFF` (Chờ review & Manual Browser QA Chrome `100%` / `360px`)
+# CURRENT_TASK — Worktree `b06-campaign-utm`
+
+- **Batch / Luồng:** `B06` · Campaign & UTM Tracking (`X-01`)
+- **Owner:** Tuyền | **Branch:** `feat/b06-campaign-utm` | **Baseline:** `main`
 - **Cập nhật gần nhất:** 10/12/2026
+- **Trạng thái:** `FINALIZED` (Manual Browser QA Chrome `100%` & `390px` **PASS 4/4** luồng; sẵn sàng Tuyền commit/push & mở PR merge `main`)
+
+## Checkpoint B06 IMPLEMENT → HANDOFF (10/12/2026)
+- **Graphify:** `USED` — đã truy vấn `graphify-out/graph.json` (`10178 nodes`, `doublet_lead doublet_deal convert_to_deal campaign utm lead_source`) và `frontend/graphify-out/graph.json` (`3298 nodes`, `LeadsView DealsView FrappeLead DealDetailView LeadCreateModal DealCreateModal campaign sidebar router`); đối chiếu source trực tiếp. Không rebuild Graphify.
+- **Backend:**
+  - Tạo mới DocType `DoubleT Campaign` (`campaign_name`, `campaign_code` slug unique, `status` `Draft/Active/Paused/Completed`, `start_date`, `end_date`, `budget`, `description`; DocPerm: System Manager & Sales Manager CRUD, Sales User read-only, Guest 403).
+  - Bổ sung 6 trường additive (`campaign`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`) vào `DoubleT Lead` & `DoubleT Deal`; chuẩn hóa UTM & kiểm quyền `read` trên `DoubleT Campaign`; `convert_lead()` tự động kế thừa 6 trường sang `DoubleT Deal`.
+  - Tạo mới `doublet_crm/api/campaigns.py` (`get_campaign_stats` với `methods=["GET", "POST"]` tương thích `frappe-ui` `call()`, `save_campaign`, `delete_campaign`): thống kê số Lead, số Deal, Won Deal và giá trị Deal **permission-scoped** qua `frappe.get_list(...)` (không bypass quyền bằng raw SQL).
+- **Frontend (`UI_DESIGN_STANDARD.md` v1.0):**
+  - Tạo mới `CampaignsView.vue` (`/campaigns` + link `AppSidebar.vue` gated theo quyền `read`, surface layering `bg-gray-50/70`, KPI conversion rate/ROI, skeleton chống giật layout, mobile cards `<640px`), `CampaignModal.vue`, `CampaignAttributionSection.vue` (hiển thị Campaign pill link + UTM tags gọn, dùng chung cho `DoubleTLeadInfoPanel.vue` & `DoubleTDealInfoPanel.vue`), `frontend/src/utils/campaigns.js`.
+  - Vá hiển thị hash ID trên dropdown `DoubleT Campaign` trong `frontend/src/utils/pagedLookup.js` (`lookupRequest`/`lookupOption`), `frontend/src/components/Controls/Link.vue` và `doublet_campaign.json` (`show_title_field_in_link: 1`).
+  - Bổ sung chọn Campaign & nhóm thu gọn UTM Tracking vào `LeadCreateModal.vue`, `DealCreateModal.vue`; bổ sung cột/bộ lọc Campaign & UTM (kèm drill-down query `?campaign=...`) vào `LeadsView.vue`, `useDoubleTLeads.js`, `DealsView.vue`, `useDoubleTDeals.js`, `dealFilters.js`.
+- **Verification:**
+  - QA Backup (`20261210_131650`) + `bench --site baseline-qa-v2.localhost migrate` (`PYTHONPATH=/workspace/worktrees/b06-campaign-utm`): **PASS**.
+  - Backend focused: `test_doublet_campaign` **5/5** (gồm HTTP GET/POST & Guest 403), `test_doublet_lead` **21/21**, `test_doublet_deal` **29/29** — **PASS 55/55**.
+  - Frontend focused (`campaigns.test.mjs`, `pagedLookup.test.mjs`, `dealContext.test.mjs`, `permissions.test.mjs`): **PASS 19/19**.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (2515 modules, 59.15s; đã gỡ symlink `frontend/node_modules`, đã clear cache `baseline-qa-v2.localhost`).
+  - Manual Browser QA (Chrome `100%` & `390px`): **PASS 4/4 luồng** (CRUD Campaign + UI mới, dropdown Campaign hiển thị tên/slug không lộ hash, Lead→Deal UTM inheritance, Stats/Drill-down List & Kanban, Permission Sales User read-only & Guest 403).
+- **Đồng bộ docs (`FINALIZE`):** `docs/reviews/B06_REVIEW.md`, `docs/CURRENT_TASK.md`, `docs/tracking/FEATURE_STATUS.md` (`X-01`).
+- **Scoped diff:** `/tmp/b06-campaign-utm-review.diff` (loại trừ `doublet_crm/public/frontend/**`, `doublet_crm/www/doublet_crm.html`, `frontend/components.d.ts`, `graphify-out/**`, `frontend/graphify-out/**`).
+
+---
 
 ## E2E Self-Verification (`doublet.localhost` <-> WooCommerce local, 10/12/2026)
 - **Hạ tầng & Flag:** `woocommerce_allow_local_http=1`, `sites/currentsite.txt=doublet.localhost`, `host.docker.internal` (`172.19.0.1`) thông 2 chiều (`8000` <-> `8081`).

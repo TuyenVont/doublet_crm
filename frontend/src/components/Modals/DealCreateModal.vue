@@ -132,6 +132,46 @@
             </div>
           </div>
         </template>
+
+        <div class="space-y-1 md:col-span-2">
+          <span class="block text-sm font-medium text-ink-gray-8">{{ __('Campaign') }}</span>
+          <Link
+            paged
+            size="control"
+            :value="form.campaign"
+            doctype="DoubleT Campaign"
+            :placeholder="__('Select Campaign')"
+            @change="value => (form.campaign = value || '')"
+          />
+        </div>
+
+        <details class="md:col-span-2 rounded-lg border border-outline-gray-2 bg-surface-gray-1/40 px-3.5 py-2.5">
+          <summary class="cursor-pointer text-sm font-medium text-ink-gray-7">
+            {{ __('UTM Tracking (Optional)') }}
+          </summary>
+          <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+            <label class="space-y-1">
+              <span class="block text-xs font-medium text-ink-gray-7">{{ __('UTM Source') }}</span>
+              <input v-model="form.utm_source" type="text" maxlength="140" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none" />
+            </label>
+            <label class="space-y-1">
+              <span class="block text-xs font-medium text-ink-gray-7">{{ __('UTM Medium') }}</span>
+              <input v-model="form.utm_medium" type="text" maxlength="140" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none" />
+            </label>
+            <label class="space-y-1">
+              <span class="block text-xs font-medium text-ink-gray-7">{{ __('UTM Campaign') }}</span>
+              <input v-model="form.utm_campaign" type="text" maxlength="140" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none" />
+            </label>
+            <label class="space-y-1">
+              <span class="block text-xs font-medium text-ink-gray-7">{{ __('UTM Content') }}</span>
+              <input v-model="form.utm_content" type="text" maxlength="140" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none" />
+            </label>
+            <label class="space-y-1 md:col-span-2">
+              <span class="block text-xs font-medium text-ink-gray-7">{{ __('UTM Term') }}</span>
+              <input v-model="form.utm_term" type="text" maxlength="140" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none" />
+            </label>
+          </div>
+        </details>
       </form>
     </template>
 
@@ -190,7 +230,19 @@ const sourceCompany = ref(null)
 const linkedCompany = ref(null)
 const companyContacts = ref([])
 
-const form = reactive(emptyDealForm())
+function emptyModalDealForm() {
+  return {
+    ...emptyDealForm(),
+    campaign: '',
+    utm_source: '',
+    utm_medium: '',
+    utm_campaign: '',
+    utm_content: '',
+    utm_term: '',
+  }
+}
+
+const form = reactive(emptyModalDealForm())
 const contextRequests = createLatestRequestGate()
 const contactRequests = createLatestRequestGate()
 
@@ -249,7 +301,7 @@ async function load() {
   companyContacts.value = []
   contactsLoading.value = false
   contactsError.value = ''
-  Object.assign(form, emptyDealForm())
+  Object.assign(form, emptyModalDealForm())
   try {
     const permission = await getCreatePermission(call, 'DoubleT Deal')
     if (permission.error) throw permission.error
@@ -358,6 +410,12 @@ async function save() {
         company: form.deal_type === 'COMPANY' ? form.company || null : null,
         amount: form.amount === '' ? 0 : Number(form.amount),
         expected_close_date: form.expected_close_date || null,
+        campaign: form.campaign || null,
+        utm_source: form.utm_source?.trim() || null,
+        utm_medium: form.utm_medium?.trim() || null,
+        utm_campaign: form.utm_campaign?.trim() || null,
+        utm_content: form.utm_content?.trim() || null,
+        utm_term: form.utm_term?.trim() || null,
       },
     })
     toast.success(__('Deal created'))

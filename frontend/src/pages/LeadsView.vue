@@ -77,6 +77,29 @@
           </template>
         </Dropdown>
 
+        <!-- Campaign -->
+        <Dropdown :options="campaignDropdownOptions">
+          <template #default="{ open }">
+            <Button
+              variant="subtle"
+              :label="selectedCampaignLabel"
+              :iconRight="
+                open ? 'chevron-up' : 'chevron-down'
+              "
+            />
+          </template>
+        </Dropdown>
+
+        <!-- UTM Filter -->
+        <div class="relative w-full sm:w-44">
+          <TextInput
+            v-model="utmQuery"
+            size="md"
+            type="search"
+            :placeholder="__('Filter UTM...')"
+          />
+        </div>
+
       </div>
 
       <!-- Refresh -->
@@ -136,7 +159,9 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { matchesUtmQuery } from '@/utils/campaigns'
 
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
@@ -155,7 +180,11 @@ import {
   TextInput,
   Dropdown,
   FeatherIcon,
+  call,
 } from 'frappe-ui'
+
+const route = useRoute()
+const router = useRouter()
 
 const {
   leadsResource,
@@ -164,12 +193,54 @@ const {
   totalCount,
   reload,
   loadMore,
-} = useDoubleTLeads()
+} = useDoubleTLeads(() => ({
+  campaign: route.query.campaign,
+  utmSource: route.query.utm_source,
+  utmCampaign: route.query.utm_campaign,
+}))
 
 const searchQuery = ref('')
+const utmQuery = ref(String(route.query.utm || ''))
 const selectedStatus = ref('')
 const selectedSource = ref('')
+const campaigns = ref([])
+const selectedCampaign = computed(() => route.query.campaign || '')
 const showCreateLead = ref(false)
+
+onMounted(async () => {
+  try {
+    campaigns.value =
+      (await call('frappe.client.get_list', {
+        doctype: 'DoubleT Campaign',
+        fields: ['name', 'campaign_name', 'campaign_code'],
+        order_by: 'modified desc',
+        limit_page_length: 200,
+      })) || []
+  } catch {
+    campaigns.value = []
+  }
+})
+
+function setCampaign(campaign) {
+  const query = { ...route.query }
+  if (campaign) query.campaign = campaign
+  else delete query.campaign
+  router.replace({ query })
+}
+
+const campaignDropdownOptions = computed(() => [
+  { label: __('All Campaigns'), onClick: () => setCampaign('') },
+  ...campaigns.value.map((c) => ({
+    label: c.campaign_name || c.name,
+    onClick: () => setCampaign(c.name),
+  })),
+])
+
+const selectedCampaignLabel = computed(() => {
+  if (!selectedCampaign.value) return __('All Campaigns')
+  const match = campaigns.value.find((c) => c.name === selectedCampaign.value)
+  return match?.campaign_name || selectedCampaign.value
+})
 
 const statuses = [
   'NEW',
@@ -246,6 +317,10 @@ const filteredRows = computed(() => {
       (row) =>
         row.source === selectedSource.value
     )
+  }
+
+  if (utmQuery.value.trim()) {
+    result = result.filter((row) => matchesUtmQuery(row, utmQuery.value))
   }
 
   if (searchQuery.value.trim()) {
