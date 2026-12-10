@@ -22,6 +22,7 @@ export function useDoubleTDeals(options = {}) {
   const stagesLoaded = ref(false)
   const contactLabels = ref({})
   const companyLabels = ref({})
+  const campaignLabels = ref({})
 
   const stagesMap = computed(() => {
     const map = {}
@@ -91,6 +92,12 @@ export function useDoubleTDeals(options = {}) {
       'contact',
       'company',
       'source_lead',
+      'campaign',
+      'utm_source',
+      'utm_medium',
+      'utm_campaign',
+      'utm_content',
+      'utm_term',
       'expected_close_date',
       'stage',
       'won_on',
@@ -172,12 +179,17 @@ export function useDoubleTDeals(options = {}) {
     'company', 'DoubleT Company', ['company_name'], companyLabels,
     (company) => company.company_name,
   )
+  watchRelatedLabels(
+    'campaign', 'DoubleT Campaign', ['campaign_name'], campaignLabels,
+    (campaign) => campaign.campaign_name,
+  )
 
   const dealsWithLabels = computed(() =>
     (dealsResource.data || []).map((deal) => ({
       ...deal,
       contact_label: contactLabels.value[deal.contact] || deal.contact || '',
       company_label: companyLabels.value[deal.company] || deal.company || '',
+      campaign_label: campaignLabels.value[deal.campaign] || deal.campaign || '',
     })),
   )
 
@@ -185,6 +197,7 @@ export function useDoubleTDeals(options = {}) {
     { label: 'Deal Title', key: 'deal_title', width: '220px' },
     { label: 'Stage', key: 'stage', width: '150px' },
     { label: 'Amount', key: 'amount', width: '130px', align: 'right' },
+    { label: 'Campaign', key: 'campaign', width: '160px' },
     { label: 'Contact', key: 'contact', width: '160px' },
     { label: 'Company', key: 'company', width: '160px' },
     { label: 'Owner', key: 'deal_owner', width: '150px' },
@@ -204,6 +217,7 @@ export function useDoubleTDeals(options = {}) {
         color: getStageColor(deal.stage),
       },
       amount: formatCurrency(deal.amount),
+      campaign: deal.campaign_label || '-',
       contact:
         deal.contact_label || deal.contact || '-',
       company:

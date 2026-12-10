@@ -3,6 +3,7 @@ export const LOOKUP_PAGE_SIZE = 25
 export function lookupRequest(doctype, txt, filters = [], start = 0) {
   const request = { doctype, txt: String(txt || '').trim(), filters, start, page_length: LOOKUP_PAGE_SIZE, as_dict: 1 }
   const extra = {
+    'DoubleT Campaign': ['campaign_name', 'campaign_code', 'status'],
     'DoubleT Deal': ['deal_type', 'amount', 'expected_close_date'],
     'DoubleT Quotation Template': ['description'],
   }[doctype]
@@ -13,6 +14,7 @@ export function lookupRequest(doctype, txt, filters = [], start = 0) {
 export function lookupOption(doctype, row) {
   const value = row.name
   const label = ({
+    'DoubleT Campaign': row.campaign_name,
     'DoubleT Contact': [row.first_name, row.last_name].filter(Boolean).join(' '),
     'DoubleT Company': row.company_name,
     'DoubleT Deal': row.deal_title,
@@ -25,7 +27,9 @@ export function lookupOption(doctype, row) {
   })[doctype] || row.label || value
   const metadata = doctype === 'DoubleT Deal'
     ? [row.deal_type, row.amount != null ? String(row.amount) : '', row.expected_close_date]
-    : [row.email, row.phone, row.sku, doctype === 'DoubleT Quotation Template' ? row.description : '']
+    : doctype === 'DoubleT Campaign'
+      ? [row.campaign_code, row.status]
+      : [row.email, row.phone, row.sku, doctype === 'DoubleT Quotation Template' ? row.description : '']
   const description = metadata.filter(Boolean).join(' · ')
   return { value, label, description }
 }

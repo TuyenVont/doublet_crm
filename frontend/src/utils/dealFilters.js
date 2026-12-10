@@ -2,6 +2,9 @@ export function buildDealListFilters(options = {}) {
   const filters = {}
   if (options.stage) filters.stage = options.stage
   if (options.dealOwner) filters.deal_owner = options.dealOwner
+  if (options.campaign) filters.campaign = options.campaign
+  if (options.utmSource) filters.utm_source = ['like', `%${String(options.utmSource).trim()}%`]
+  if (options.utmCampaign) filters.utm_campaign = ['like', `%${String(options.utmCampaign).trim()}%`]
   if (options.creationStart && options.creationEnd) {
     filters.creation = [
       'between',

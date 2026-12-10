@@ -210,7 +210,7 @@ function stripHtml(html) {
 
 function displayDescription(option) {
   const description = option?.description?.trim() || ''
-  if (!['DoubleT Contact', 'DoubleT Company', 'DoubleT Lead'].includes(props.doctype)) return description
+  if (!['DoubleT Campaign', 'DoubleT Contact', 'DoubleT Company', 'DoubleT Lead'].includes(props.doctype)) return description
   return description === option?.value || /^ID:\s*\S+$/i.test(description) ? '' : description
 }
 

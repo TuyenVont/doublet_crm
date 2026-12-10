@@ -9,7 +9,9 @@ CONTACT = "DoubleT Contact"
 COMPANY = "DoubleT Company"
 DEAL = "DoubleT Deal"
 DEAL_STAGE = "DoubleT Deal Stage"
+CAMPAIGN = "DoubleT Campaign"
 CONVERSION_FIELDS = ("converted_on", "converted_contact", "converted_company", "converted_deal")
+UTM_FIELDS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term")
 
 
 def _require_create_permission(doctype):
@@ -91,6 +93,14 @@ def _validate_contact_company(contact, company):
 
 class DoubleTLead(Document):
 	def validate(self):
+		for fieldname in UTM_FIELDS:
+			value = cstr(self.get(fieldname)).strip()
+			self.set(fieldname, value or None)
+		if self.get("campaign"):
+			campaign_doc = frappe.get_doc(CAMPAIGN, self.campaign)
+			if not frappe.has_permission(CAMPAIGN, "read", doc=campaign_doc):
+				frappe.throw(_("You do not have permission to use this Campaign."), frappe.PermissionError)
+
 		previous = self.get_doc_before_save()
 		if not self.flags.get("allow_conversion_fields"):
 			changed = any(
@@ -474,6 +484,12 @@ def convert_lead(
 				),
 				"deal_owner": conversion_owner,
 				"source": lead.source,
+				"campaign": lead.get("campaign"),
+				"utm_source": lead.get("utm_source"),
+				"utm_medium": lead.get("utm_medium"),
+				"utm_campaign": lead.get("utm_campaign"),
+				"utm_content": lead.get("utm_content"),
+				"utm_term": lead.get("utm_term"),
 
 				"source_lead": lead.name,
 
