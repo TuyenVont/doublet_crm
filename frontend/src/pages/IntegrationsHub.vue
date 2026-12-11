@@ -6,7 +6,7 @@
     list-route="Dashboard"
     @retry="loadProviders"
   />
-  <div v-else class="mx-auto flex w-full max-w-5xl flex-col gap-5 p-4 sm:p-6">
+  <div v-else class="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 p-4 sm:p-6">
     <div>
       <h1 class="text-xl font-semibold text-ink-gray-9">{{ __('Integrations') }}</h1>
       <p class="mt-1 text-sm text-ink-gray-6">
@@ -17,7 +17,7 @@
     <div v-if="loading" class="rounded-lg border border-outline-gray-2 bg-surface-white p-6 text-sm text-ink-gray-6">
       {{ __('Loading integrations…') }}
     </div>
-    <div v-else class="grid gap-4 md:grid-cols-2">
+    <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-3">
       <IntegrationProviderCard
         v-for="provider in providers"
         :key="provider.key"

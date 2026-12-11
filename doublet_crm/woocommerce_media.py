@@ -12,6 +12,10 @@ import frappe
 import urllib3
 from PIL import Image
 
+from doublet_crm.doublet_crm.doctype.doublet_woocommerce_connection.doublet_woocommerce_connection import (
+    is_local_http_allowed,
+)
+
 MAX_IMAGE_BYTES = 4 * 1024 * 1024
 MAX_IMAGE_DIMENSION = 4096
 MAX_IMAGE_PIXELS = 16_000_000
@@ -29,7 +33,6 @@ def _origin(url):
 
 def media_target(connection, source):
     """The only QA exception is this connection's explicit REST transport origin."""
-    from doublet_crm.woocommerce_catalog import _site_is_approved_qa
     source = urlsplit(source)
     store = urlsplit(connection.store_url)
     if _origin(source) != _origin(store) or source.username or source.password or source.query or source.fragment:
@@ -38,7 +41,7 @@ def media_target(connection, source):
     prefix = store.path.rstrip("/") + "/wp-content/uploads/"
     if not path.startswith(prefix) or any(part in {".", ".."} for part in path.split("/")) or "\\" in path or "%" in path or any(ord(c) < 32 for c in path):
         raise UnsafeMedia("path")
-    qa = bool(_site_is_approved_qa() and connection.rest_base_url)
+    qa = bool(is_local_http_allowed() and connection.rest_base_url)
     base = urlsplit(connection.rest_base_url) if qa else store
     if base.scheme != "https" and not qa:
         raise UnsafeMedia("tls")

@@ -134,6 +134,7 @@ function toggleCollapse() {
 
 const canReadOrders = ref(true)
 const canReadAppointments = ref(true)
+const canReadCampaigns = ref(false)
 const canManageIntegrations = ref(false)
 onMounted(() => {
   call('frappe.client.has_permission', { doctype: 'DoubleT Order', docname: '', perm_type: 'read' })
@@ -142,6 +143,9 @@ onMounted(() => {
   call('frappe.client.has_permission', { doctype: 'DoubleT Appointment', docname: '', perm_type: 'read' })
     .then((res) => { canReadAppointments.value = Boolean(res?.has_permission) })
     .catch(() => { canReadAppointments.value = false })
+  call('frappe.client.has_permission', { doctype: 'DoubleT Campaign', docname: '', perm_type: 'read' })
+    .then((res) => { canReadCampaigns.value = Boolean(res?.has_permission) })
+    .catch(() => { canReadCampaigns.value = false })
   call('frappe.client.has_permission', { doctype: 'DoubleT WooCommerce Connection', docname: '', perm_type: 'read' })
     .then((res) => { canManageIntegrations.value = Boolean(res?.has_permission) })
     .catch(() => { canManageIntegrations.value = false })
@@ -152,6 +156,7 @@ const links = computed(() => [
   { label: 'Reports', icon: 'bar-chart-2', to: REPORTS_HOME_ROUTE },
   { label: 'Leads', icon: LeadsIcon, to: 'Leads' },
   { label: 'Deals', icon: DealsIcon, to: 'Deals' },
+  ...(canReadCampaigns.value ? [{ label: 'Campaigns', icon: 'target', to: 'Campaigns' }] : []),
   { label: 'Contacts', icon: ContactsIcon, to: 'Contacts' },
   { label: 'Companies', icon: OrganizationsIcon, to: 'Companies' },
   { label: 'Products', icon: 'package', to: 'Products' },

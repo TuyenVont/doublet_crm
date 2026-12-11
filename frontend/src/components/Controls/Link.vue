@@ -13,7 +13,7 @@
       :disabled="attrs.disabled"
       :placement="attrs.placement"
       :filterable="false"
-      :max-options="paged ? 26 : 20"
+      :max-options="paged ? Math.max(26, pagedOptions.length) : 20"
     >
       <template #target="{ open, togglePopover }">
         <slot name="target" v-bind="{ open, togglePopover }" />
@@ -75,7 +75,7 @@ import { isTranslatable } from '@/utils'
 import { watchDebounced } from '@vueuse/core'
 import { createResource, call } from 'frappe-ui'
 import { useAttrs, computed, ref, watch } from 'vue'
-import { LOOKUP_PAGE_SIZE, lookupOption, lookupRequest } from '@/utils/pagedLookup'
+import { createPagedLookupController, lookupOption } from '@/utils/pagedLookup'
 
 const props = defineProps({
   doctype: { type: String, required: true },
@@ -115,11 +115,19 @@ const selectedOption = ref(null)
 const pagedLoading = ref(false)
 const pagedError = ref('')
 const pagedHasMore = ref(false)
-let pagedVersion = 0
+const pagedController = createPagedLookupController({
+  fetchPage: (request) => call('frappe.desk.search.search_widget', request),
+  onChange: (snap) => {
+    pagedRows.value = snap.rows
+    pagedHasMore.value = snap.hasMore
+    pagedLoading.value = snap.loading
+    pagedError.value = snap.error
+  },
+})
 let selectedVersion = 0
 const pagedOptions = computed(() => selectedOption.value && !pagedRows.value.some(row => row.value === selectedOption.value.value)
   ? [selectedOption.value, ...pagedRows.value] : pagedRows.value)
-watch(() => [props.paged, props.doctype, props.filters, autocomplete.value?.query], () => { pagedVersion += 1; pagedRows.value = []; pagedHasMore.value = false }, { deep: true })
+watch(() => [props.paged, props.doctype, props.filters, autocomplete.value?.query], () => { pagedController.reset() }, { deep: true })
 watch(() => [props.paged, props.doctype, props.selectedLabel, value.value], async ([paged, doctype, label, selected]) => {
   const version = ++selectedVersion
   if (!paged || !selected) { selectedOption.value = null; return }
@@ -132,23 +140,8 @@ watch(() => [props.paged, props.doctype, props.selectedLabel, value.value], asyn
 }, { immediate: true })
 
 async function loadPaged(append = false) {
-  if (!props.paged || !props.doctype || (append && pagedLoading.value)) return
-  const version = ++pagedVersion
-  const start = append ? pagedRows.value.length : 0
-  if (!append) pagedRows.value = []
-  pagedLoading.value = true
-  pagedError.value = ''
-  try {
-    const rows = await call('frappe.desk.search.search_widget', lookupRequest(props.doctype, text.value, props.filters, start))
-    if (version !== pagedVersion) return
-    const page = (rows || []).map(row => lookupOption(props.doctype, row))
-    pagedRows.value = append ? [...pagedRows.value, ...page] : page
-    pagedHasMore.value = page.length === LOOKUP_PAGE_SIZE
-  } catch (error) {
-    if (version === pagedVersion) pagedError.value = error?.messages?.[0] || error?.message || __('Unable to load options.')
-  } finally {
-    if (version === pagedVersion) pagedLoading.value = false
-  }
+  if (!props.paged || !props.doctype) return
+  await pagedController.load({ doctype: props.doctype, txt: text.value, filters: props.filters, append })
 }
 
 watchDebounced(
@@ -217,7 +210,7 @@ function stripHtml(html) {
 
 function displayDescription(option) {
   const description = option?.description?.trim() || ''
-  if (!['DoubleT Contact', 'DoubleT Company', 'DoubleT Lead'].includes(props.doctype)) return description
+  if (!['DoubleT Campaign', 'DoubleT Contact', 'DoubleT Company', 'DoubleT Lead'].includes(props.doctype)) return description
   return description === option?.value || /^ID:\s*\S+$/i.test(description) ? '' : description
 }
 

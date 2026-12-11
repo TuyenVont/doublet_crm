@@ -1,26 +1,36 @@
 <template>
   <RecordLoadError v-if="loadError" :error="loadError" entity="WooCommerce integration" list-route="Integrations" @retry="loadPage" />
   <div v-else class="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 p-4 sm:p-6">
-    <header>
-      <RouterLink :to="{ name: 'Integrations' }" class="text-sm text-[#1D4ED8] hover:underline">{{ __('Back to Integrations') }}</RouterLink>
-      <h1 class="mt-2 text-xl font-semibold text-ink-gray-9">{{ __('WooCommerce Integration') }}</h1>
-      <p class="mt-1 text-sm text-ink-gray-6">{{ __('Optional store connections. CRM remains available when connections are disabled.') }}</p>
+    <header class="flex flex-col gap-3">
+      <RouterLink :to="{ name: 'Integrations' }" class="inline-flex w-fit items-center gap-1.5 text-sm text-[#1D4ED8] hover:underline">
+        <FeatherIcon name="arrow-left" class="size-4" aria-hidden="true" />
+        <span>{{ __('Back to Integrations') }}</span>
+      </RouterLink>
+      <div class="flex items-start gap-3">
+        <div class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-purple-200 bg-purple-50 text-purple-600" aria-hidden="true">
+          <FeatherIcon name="shopping-bag" class="size-5" />
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-xl font-semibold text-ink-gray-9">{{ __('WooCommerce Integration') }}</h1>
+          <p class="mt-1 text-sm text-ink-gray-6">{{ __('Optional store connections. CRM remains available when connections are disabled.') }}</p>
+        </div>
+      </div>
     </header>
-    <p v-if="loading" role="status">{{ __('Loading connections…') }}</p>
+    <p v-if="loading" role="status" class="rounded-xl border border-outline-gray-2 bg-surface-white p-6 text-sm text-ink-gray-6">{{ __('Loading connections…') }}</p>
     <template v-else>
       <ErrorMessage v-if="formError && !wizardOpen && activeTab !== 'settings'" :message="formError" />
-      <Button v-if="!selectedName && !wizardOpen" :label="__('Resume setup')" @click="wizardOpen = true" />
-      <section class="min-w-0 rounded-lg border border-outline-gray-2 bg-surface-white p-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <label class="flex min-w-0 flex-1 flex-col gap-1 text-sm">{{ __('Connection') }}
-            <select :value="selectedName" :disabled="busy || wizardOpen" class="w-full rounded border border-outline-gray-2 p-2" @change="selectConnection(connections.find(item => item.name === $event.target.value))">
+      <Button v-if="!selectedName && !wizardOpen" class="w-fit h-9 touch-manipulation" :label="__('Resume setup')" @click="wizardOpen = true" />
+      <section v-if="connections.length" class="min-w-0 rounded-xl border border-outline-gray-2 bg-surface-white p-4 shadow-sm">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <label class="flex min-w-0 flex-1 flex-col gap-1.5 text-sm">
+            <span class="font-medium text-ink-gray-8">{{ __('Connection') }}</span>
+            <select :value="selectedName" :disabled="busy || wizardOpen" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-gray-2 px-2.5 py-1.5 text-sm leading-normal text-ink-gray-9" @change="selectConnection(connections.find(item => item.name === $event.target.value))">
               <option value="" disabled>{{ __('Select connection') }}</option>
               <option v-for="connection in connections" :key="connection.name" :value="connection.name">{{ connection.connection_name }} · {{ connection.store_url }}</option>
             </select>
           </label>
-          <Button :label="__('New connection')" icon-left="plus" :disabled="busy" @click="startNew" />
+          <Button class="h-9 shrink-0 touch-manipulation" :label="__('New connection')" icon-left="plus" :disabled="busy" @click="startNew" />
         </div>
-        <p v-if="!connections.length" class="mt-3 text-sm text-ink-gray-6">{{ __('No WooCommerce connection has been configured. Start the three-step setup.') }}</p>
         <div v-if="selected" class="mt-3 flex flex-wrap items-center gap-3">
           <h2 class="font-medium text-ink-gray-9">{{ selected.connection_name }}</h2>
           <Badge :label="__(wooCommerceConnectionStatus(selected).label)" :theme="wooCommerceConnectionStatus(selected).theme" />
@@ -52,21 +62,90 @@
         <div class="flex flex-wrap gap-2"><Button :label="__('Open catalog')" @click="setTab('catalog')" /><Button :label="__('Open delivery logs')" @click="setTab('logs')" /><Button :label="__('Edit settings')" @click="setTab('settings')" /></div>
       </section>
 
-      <section v-if="wizardOpen || (selectedName && activeTab === 'settings')" class="rounded-lg border border-outline-gray-2 bg-surface-white p-4">
+      <section v-if="wizardOpen || (selectedName && activeTab === 'settings')" class="rounded-xl border border-outline-gray-2 bg-surface-white p-4 shadow-sm sm:p-5">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 class="font-medium">{{ wizardOpen ? __('Set up WooCommerce') : __('Connection settings') }}</h2>
-          <Button v-if="wizardOpen" :label="__('Close setup')" :disabled="busy" @click="wizardOpen = false" />
+          <h2 class="text-base font-medium text-ink-gray-9">{{ wizardOpen ? __('Set up WooCommerce') : __('Connection settings') }}</h2>
+          <Button v-if="wizardOpen && connections.length" class="h-9 touch-manipulation" :label="__('Close setup')" :disabled="busy" @click="wizardOpen = false" />
         </div>
-        <ol v-if="wizardOpen" class="mb-4 flex flex-wrap gap-3 text-sm" :aria-label="__('Setup progress')"><li v-for="(label, index) in wizardLabels" :key="label" :class="wizardStep === index + 1 ? 'font-semibold text-ink-gray-9' : 'text-ink-gray-6'">{{ index + 1 }}. {{ __(label) }}</li></ol>
+        <ol v-if="wizardOpen" class="mb-5 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3" :aria-label="__('Setup progress')">
+          <li
+            v-for="(label, index) in wizardLabels"
+            :key="label"
+            class="flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors duration-150"
+            :class="
+              wizardStep > index + 1
+                ? 'border-emerald-200 bg-emerald-50/60 text-emerald-900'
+                : wizardStep === index + 1
+                  ? 'border-ink-gray-9 bg-surface-gray-1 font-medium text-ink-gray-9'
+                  : 'border-outline-gray-2 bg-surface-white text-ink-gray-5'
+            "
+          >
+            <span
+              class="flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums"
+              :class="
+                wizardStep > index + 1
+                  ? 'bg-emerald-600 text-white'
+                  : wizardStep === index + 1
+                    ? 'bg-ink-gray-9 text-white'
+                    : 'bg-surface-gray-2 text-ink-gray-6'
+              "
+            >
+              <FeatherIcon v-if="wizardStep > index + 1" name="check" class="size-3.5" aria-hidden="true" />
+              <span v-else>{{ index + 1 }}</span>
+            </span>
+            <span class="min-w-0 truncate">{{ __(label) }}</span>
+          </li>
+        </ol>
         <form class="space-y-4" @submit.prevent="wizardOpen ? continueWizard() : save()">
           <ErrorMessage v-if="formError" :message="formError" />
           <div v-show="!wizardOpen || wizardStep === 1" class="space-y-4">
-            <h3 class="font-medium">{{ __('Store and read-only REST access') }}</h3>
-            <label class="flex flex-col gap-1 text-sm">{{ __('Store URL') }} *<TextInput v-model="form.storeUrl" type="url" placeholder="https://shop.example.com" :disabled="busy || Boolean(selectedName)" @change="suggestName" /></label>
-            <label class="flex flex-col gap-1 text-sm">{{ selected?.rest_credentials_configured ? __('Replace REST consumer key (optional)') : __('REST consumer key (optional)') }}<TextInput v-model="form.restConsumerKey" type="password" autocomplete="new-password" :disabled="busy" /></label>
-            <label class="flex flex-col gap-1 text-sm">{{ selected?.rest_credentials_configured ? __('Replace REST consumer secret (optional)') : __('REST consumer secret (optional)') }}<TextInput v-model="form.restConsumerSecret" type="password" autocomplete="new-password" :disabled="busy" /></label>
+            <h3 class="font-medium text-ink-gray-9">{{ __('Store and read-only REST access') }}</h3>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <label class="flex flex-col gap-1.5 text-sm">
+                <span class="font-medium text-ink-gray-8">{{ __('Store URL') }} *</span>
+                <TextInput v-model="form.storeUrl" type="url" class="h-9" placeholder="https://shop.example.com" :disabled="busy || Boolean(selectedName)" @change="suggestName" />
+              </label>
+              <label class="flex flex-col gap-1.5 text-sm">
+                <span class="font-medium text-ink-gray-8">{{ __('Connection name') }} *</span>
+                <TextInput v-model="form.connectionName" class="h-9" placeholder="shop.example.com" :disabled="busy" />
+              </label>
+              <div class="flex min-w-0 flex-col gap-1.5 text-sm">
+                <label for="woo-rest-consumer-key" class="font-medium text-ink-gray-8">{{ selected?.rest_credentials_configured ? __('Replace REST consumer key (optional)') : __('REST consumer key (optional)') }}</label>
+                <div class="relative flex items-center">
+                  <TextInput id="woo-rest-consumer-key" v-model="form.restConsumerKey" :type="showRestKey ? 'text' : 'password'" class="h-9 w-full pr-10" autocomplete="new-password" :disabled="busy" />
+                  <button
+                    type="button"
+                    class="absolute right-1.5 flex size-7 touch-manipulation items-center justify-center rounded text-ink-gray-6 hover:bg-surface-gray-2 hover:text-ink-gray-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-gray-9 disabled:pointer-events-none disabled:opacity-50"
+                    :aria-label="showRestKey ? __('Hide REST consumer key') : __('Show REST consumer key')"
+                    :title="showRestKey ? __('Hide REST consumer key') : __('Show REST consumer key')"
+                    :aria-pressed="showRestKey"
+                    :disabled="busy"
+                    @click="showRestKey = !showRestKey"
+                  >
+                    <FeatherIcon :name="showRestKey ? 'eye-off' : 'eye'" class="size-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+              <div class="flex min-w-0 flex-col gap-1.5 text-sm">
+                <label for="woo-rest-consumer-secret" class="font-medium text-ink-gray-8">{{ selected?.rest_credentials_configured ? __('Replace REST consumer secret (optional)') : __('REST consumer secret (optional)') }}</label>
+                <div class="relative flex items-center">
+                  <TextInput id="woo-rest-consumer-secret" v-model="form.restConsumerSecret" :type="showRestSecret ? 'text' : 'password'" class="h-9 w-full pr-10" autocomplete="new-password" :disabled="busy" />
+                  <button
+                    type="button"
+                    class="absolute right-1.5 flex size-7 touch-manipulation items-center justify-center rounded text-ink-gray-6 hover:bg-surface-gray-2 hover:text-ink-gray-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-gray-9 disabled:pointer-events-none disabled:opacity-50"
+                    :aria-label="showRestSecret ? __('Hide REST consumer secret') : __('Show REST consumer secret')"
+                    :title="showRestSecret ? __('Hide REST consumer secret') : __('Show REST consumer secret')"
+                    :aria-pressed="showRestSecret"
+                    :disabled="busy"
+                    @click="showRestSecret = !showRestSecret"
+                  >
+                    <FeatherIcon :name="showRestSecret ? 'eye-off' : 'eye'" class="size-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </div>
             <p class="text-xs text-ink-gray-6">{{ __('WooCommerce → Settings → Advanced → REST API → Add key, permission Read. Leave both blank for webhook-only orders. Saved credentials are never returned. Catalog access is a separate optional capability.') }}</p>
-            <Button v-if="selectedName" type="button" :label="__('Check REST connection')" :loading="probing" :disabled="busy || !selected?.rest_credentials_configured" @click="probeRest" />
+            <Button v-if="selectedName" type="button" class="h-9 touch-manipulation" :label="__('Check REST connection')" :loading="probing" :disabled="busy || !selected?.rest_credentials_configured" @click="probeRest" />
             <p v-if="selected" class="text-sm">{{ __('REST') }}: {{ __(selected.rest_probe_status) }} <span v-if="selected.rest_probe_at">· {{ selected.rest_probe_at }}</span></p>
           </div>
           <div v-show="!wizardOpen || wizardStep === 2" class="space-y-3">
@@ -84,18 +163,68 @@
             <label class="flex items-center gap-2 text-sm"><input v-model="form.enabled" type="checkbox" :disabled="busy" />{{ __('Enable this connection') }}</label>
             <p class="text-xs text-ink-gray-6">{{ __('Enabling is optional. Webhook verification awaits a fresh signed successful business delivery. A category is required only when creating catalog Products.') }}</p>
           </div>
-          <details :open="advancedOpen" class="rounded border border-outline-gray-2 p-3">
-            <summary class="cursor-pointer text-sm font-medium">{{ __('Advanced settings') }}</summary>
-            <div class="mt-3 grid gap-4 sm:grid-cols-2">
-              <label class="flex flex-col gap-1 text-sm">{{ __('Connection name') }} *<TextInput v-model="form.connectionName" :disabled="busy" /></label>
-              <label class="flex flex-col gap-1 text-sm">{{ __('Webhook delivery base URL') }}<TextInput v-model="form.deliveryBaseUrl" type="url" placeholder="https://crm.example.com" :disabled="busy" /></label>
-              <label class="flex flex-col gap-1 text-sm">{{ __('REST transport base URL') }}<TextInput v-model="form.restBaseUrl" type="url" :disabled="busy" /><span class="text-xs text-ink-gray-6">{{ __('Optional approved origin for QA networking. Leave blank to use Store URL. Media uses only the store upload path on this origin.') }}</span></label>
-              <label class="flex flex-col gap-1 text-sm">{{ __('Catalog default category') }}<select v-model="form.catalogDefaultCategory" class="rounded border border-outline-gray-2 p-2" :disabled="busy"><option value="">{{ __('Select category when creating Products') }}</option><option v-for="category in categories" :key="category.name" :value="category.name">{{ category.category_name || category.name }}</option></select></label>
-              <label class="flex flex-col gap-1 text-sm">{{ __('Integration execution user') }}<select v-model="form.executionUser" :disabled="busy" class="rounded border border-outline-gray-2 p-2"><option value="">{{ __('Select eligible account') }}</option><option v-if="form.executionUser && !defaults.execution_users.some(row => row.name === form.executionUser)" :value="form.executionUser">{{ form.executionUser }}</option><option v-for="user in defaults.execution_users" :key="user.name" :value="user.name">{{ user.label }} · {{ user.name }}</option></select></label>
-              <label class="flex flex-col gap-1 text-sm">{{ __('Default CRM owner') }}<select v-model="form.defaultOwner" :disabled="busy" class="rounded border border-outline-gray-2 p-2"><option value="">{{ __('Select owner') }}</option><option v-if="form.defaultOwner && !defaults.owners.some(row => row.name === form.defaultOwner)" :value="form.defaultOwner">{{ form.defaultOwner }}</option><option v-for="user in defaults.owners" :key="user.name" :value="user.name">{{ user.label }} · {{ user.name }}</option></select></label>
-              <label v-if="!wizardOpen" class="flex flex-col gap-1 text-sm">{{ __('Replace webhook secret (optional)') }}<TextInput v-model="form.webhookSecret" type="password" autocomplete="new-password" :disabled="busy" /><span class="text-xs text-ink-gray-6">{{ __('Blank preserves the secret. Replacement resets verification and requires updating both Woo webhooks.') }}</span></label>
+          <div class="rounded-lg border border-outline-gray-2 bg-surface-gray-1/40">
+            <button
+              type="button"
+              :aria-expanded="advancedOpen"
+              class="flex w-full touch-manipulation select-none items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm font-medium text-ink-gray-9 hover:bg-surface-gray-1/70"
+              @click="advancedOpen = !advancedOpen"
+            >
+              <span>{{ __('Advanced settings') }}</span>
+              <FeatherIcon
+                name="chevron-down"
+                class="size-4 text-ink-gray-6 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
+                :class="advancedOpen ? 'rotate-180' : ''"
+                aria-hidden="true"
+              />
+            </button>
+            <div
+              class="grid transition-[grid-template-rows] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
+              :class="advancedOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
+            >
+              <div class="overflow-hidden">
+                <div class="grid gap-4 border-t border-outline-gray-2 p-3.5 sm:grid-cols-2">
+                  <label class="flex flex-col gap-1.5 text-sm">
+                    <span class="font-medium text-ink-gray-8">{{ __('Webhook delivery base URL') }}</span>
+                    <TextInput v-model="form.deliveryBaseUrl" type="url" class="h-9" placeholder="https://crm.example.com" :disabled="busy" />
+                  </label>
+                  <label class="flex flex-col gap-1.5 text-sm">
+                    <span class="font-medium text-ink-gray-8">{{ __('REST transport base URL') }}</span>
+                    <TextInput v-model="form.restBaseUrl" type="url" class="h-9" :disabled="busy" />
+                    <span class="text-xs text-ink-gray-6">{{ __('Optional approved origin for QA networking. Leave blank to use Store URL. Media uses only the store upload path on this origin.') }}</span>
+                  </label>
+                  <label class="flex flex-col gap-1.5 text-sm">
+                    <span class="font-medium text-ink-gray-8">{{ __('Catalog default category') }}</span>
+                    <select v-model="form.catalogDefaultCategory" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-gray-2 px-2.5 py-1.5 text-sm leading-normal text-ink-gray-9" :disabled="busy">
+                      <option value="">{{ __('Select category when creating Products') }}</option>
+                      <option v-for="category in categories" :key="category.name" :value="category.name">{{ category.category_name || category.name }}</option>
+                    </select>
+                  </label>
+                  <label class="flex flex-col gap-1.5 text-sm">
+                    <span class="font-medium text-ink-gray-8">{{ __('Integration execution user') }}</span>
+                    <select v-model="form.executionUser" :disabled="busy" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-gray-2 px-2.5 py-1.5 text-sm leading-normal text-ink-gray-9">
+                      <option value="">{{ __('Select eligible account') }}</option>
+                      <option v-if="form.executionUser && !defaults.execution_users.some(row => row.name === form.executionUser)" :value="form.executionUser">{{ form.executionUser }}</option>
+                      <option v-for="user in defaults.execution_users" :key="user.name" :value="user.name">{{ user.label }} · {{ user.name }}</option>
+                    </select>
+                  </label>
+                  <label class="flex flex-col gap-1.5 text-sm">
+                    <span class="font-medium text-ink-gray-8">{{ __('Default CRM owner') }}</span>
+                    <select v-model="form.defaultOwner" :disabled="busy" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-gray-2 px-2.5 py-1.5 text-sm leading-normal text-ink-gray-9">
+                      <option value="">{{ __('Select owner') }}</option>
+                      <option v-if="form.defaultOwner && !defaults.owners.some(row => row.name === form.defaultOwner)" :value="form.defaultOwner">{{ form.defaultOwner }}</option>
+                      <option v-for="user in defaults.owners" :key="user.name" :value="user.name">{{ user.label }} · {{ user.name }}</option>
+                    </select>
+                  </label>
+                  <label v-if="!wizardOpen" class="flex flex-col gap-1.5 text-sm">
+                    <span class="font-medium text-ink-gray-8">{{ __('Replace webhook secret (optional)') }}</span>
+                    <TextInput v-model="form.webhookSecret" type="password" class="h-9" autocomplete="new-password" :disabled="busy" />
+                    <span class="text-xs text-ink-gray-6">{{ __('Blank preserves the secret. Replacement resets verification and requires updating both Woo webhooks.') }}</span>
+                  </label>
+                </div>
+              </div>
             </div>
-          </details>
+          </div>
           <div class="flex flex-wrap justify-end gap-2 border-t border-outline-gray-2 pt-3">
             <Button v-if="wizardOpen && wizardStep > 1" type="button" :label="__('Back')" :disabled="busy" @click="wizardStep--" />
             <Button v-if="!wizardOpen" type="button" :label="__('Resume setup')" :disabled="busy" @click="wizardOpen = true; wizardStep = 1" />
@@ -144,7 +273,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { Badge, Button, Dialog, ErrorMessage, TextInput, call } from 'frappe-ui'
+import { Badge, Button, Dialog, ErrorMessage, FeatherIcon, TextInput, call } from 'frappe-ui'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import RecordLoadError from '@/components/RecordLoadError.vue'
 import { message } from '@/utils/quotation'
@@ -178,6 +307,8 @@ const categories = ref([])
 const identityReview = ref(null), resolutionContact = ref(''), resolutionReason = ref(''), resolutionError = ref(''), resolving = ref(false)
 const catalogRows = ref([]), catalogLoading = ref(false), catalogApplying = ref(false), catalogError = ref('')
 const form = reactive({ connectionName: '', storeUrl: '', deliveryBaseUrl: '', restBaseUrl: '', restConsumerKey: '', restConsumerSecret: '', catalogDefaultCategory: '', webhookSecret: '', defaultOwner: '', executionUser: '', enabled: false })
+const showRestKey = ref(false)
+const showRestSecret = ref(false)
 const busy = computed(() => saving.value || rotating.value || resolving.value || catalogLoading.value || catalogApplying.value || Boolean(retrying.value) || probing.value)
 
 const selected = computed(() => connections.value.find((item) => item.name === selectedName.value))
@@ -189,6 +320,8 @@ function resetForm() {
   form.restBaseUrl = ''
   form.restConsumerKey = ''
   form.restConsumerSecret = ''
+  showRestKey.value = false
+  showRestSecret.value = false
   form.catalogDefaultCategory = ''
   form.webhookSecret = ''
   form.defaultOwner = defaults.owners.length === 1 ? defaults.owners[0].name : ''
@@ -202,7 +335,7 @@ function startNew() {
   selectedName.value = ''
   resetForm()
   wizardOpen.value = true; wizardStep.value = 1
-  advancedOpen.value = !form.deliveryBaseUrl || !form.defaultOwner || !form.executionUser
+  advancedOpen.value = false
 }
 
 function selectConnection(connection) {
@@ -214,6 +347,8 @@ function selectConnection(connection) {
   form.restBaseUrl = connection.rest_base_url || ''
   form.restConsumerKey = ''
   form.restConsumerSecret = ''
+  showRestKey.value = false
+  showRestSecret.value = false
   form.catalogDefaultCategory = connection.catalog_default_category || ''
   form.webhookSecret = ''
   form.defaultOwner = connection.default_owner || ''

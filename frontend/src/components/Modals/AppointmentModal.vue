@@ -7,12 +7,12 @@
         <div class="grid gap-4 md:grid-cols-2">
           <FormControl v-model="form.starts_on" type="datetime-local" :label="__('Starts On')" required />
           <FormControl v-model="form.ends_on" type="datetime-local" :label="__('Ends On')" required />
-          <label class="space-y-1 text-sm">{{ __('Assigned To') }} *<Link paged v-model="form.assigned_to" doctype="User" :filters="[['enabled', '=', 1], ['name', '!=', 'Guest']]" :placeholder="__('Select a user')" /></label>
+          <label class="space-y-1 text-sm">{{ __('Assigned To') }} *<Link paged size="control" v-model="form.assigned_to" doctype="User" :filters="[['enabled', '=', 1], ['name', '!=', 'Guest']]" :placeholder="__('Select a user')" /></label>
           <FormControl v-model="form.status" type="select" :label="__('Status')" :options="statusOptions" />
           <FormControl v-model="form.meeting_type" type="select" :label="__('Meeting Type')" :options="meetingOptions" />
           <FormControl v-model="form.location" :label="__('Location or Meeting Link')" />
           <FormControl v-model="form.reference_doctype" type="select" :label="__('Related Type')" :options="referenceTypeOptions" @update:model-value="referenceTypeChanged" />
-          <label v-if="form.reference_doctype" class="space-y-1 text-sm">{{ __('Related Record') }} *<Link paged v-model="form.reference_docname" :doctype="form.reference_doctype" :placeholder="__('Select related record')" /></label>
+          <label v-if="form.reference_doctype" class="space-y-1 text-sm">{{ __('Related Record') }} *<Link paged size="control" v-model="form.reference_docname" :doctype="form.reference_doctype" :placeholder="__('Select related record')" /></label>
           <FormControl v-model="form.reminder_type" type="select" :label="__('Reminder')" :options="reminderOptions" />
           <FormControl v-if="form.reminder_type === 'Custom'" v-model="form.reminder_at" type="datetime-local" :label="__('Custom reminder date and time')" required />
           <div v-else-if="form.reminder_at" class="rounded bg-surface-gray-1 px-3 py-2 text-sm text-ink-gray-6">{{ __('Reminder at {0}', [displayDate(form.reminder_at)]) }}</div>

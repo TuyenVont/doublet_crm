@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import time
+import uuid
 from datetime import timedelta
 from urllib.parse import quote
 
@@ -16,16 +17,23 @@ from doublet_crm.doublet_crm.doctype.doublet_n8n_settings.doublet_n8n_settings i
 	AUTH_HEADER,
 	AUTH_HMAC,
 	DEFAULT_AUTH_HEADER,
+	apply_policy_defaults,
+	get_policy,
 	validate_auth_header,
 	validate_webhook_url,
+	validate_workflow_url,
 )
 
 SETTINGS_DOCTYPE = "DoubleT n8n Settings"
 LOG_DOCTYPE = "DoubleT n8n Log"
 EVENTS = {"lead.created", "lead.updated"}
 ACTIVE_STATUSES = {"Queued", "Sending"}
+CLOSED_TASK_STATUSES = ("Done", "Canceled", "Cancelled")
+LEAD_DOCTYPE = "DoubleT Lead"
+EVENT_LEAD_AI_UPDATED = "doublet_lead_ai_updated"
+EVENT_DELIVERY_UPDATED = "doublet_n8n_delivery_updated"
 SIGNED_WINDOW_SECONDS = 300
-TIMEOUT_SECONDS = 10
+TIMEOUT_SECONDS = 30
 SIGNATURE_HEADER = "X-DoubleT-Signature"
 TIMESTAMP_HEADER = "X-DoubleT-Timestamp"
 OUTCOMES = {"ready", "sent", "already_sent", "pending", "rejected"}
@@ -54,14 +62,22 @@ def _serialize_settings(doc):
 		# replacement without returning the old value to the browser.
 		frappe.clear_messages()
 		url = ""
+	workflow_url = cstr(doc.get("workflow_url")).strip()
+	try:
+		workflow_url = validate_workflow_url(workflow_url)
+	except frappe.ValidationError:
+		frappe.clear_messages()
+		workflow_url = ""
 	return {
 		"enabled": bool(cint(doc.enabled)),
 		"webhook_url": url,
+		"workflow_url": workflow_url,
 		"auth_mode": doc.auth_mode or AUTH_HEADER,
 		"auth_header_name": cstr(doc.auth_header_name).strip() or DEFAULT_AUTH_HEADER,
 		"auth_secret_configured": bool(doc.has_auth_secret()),
 		"trigger_on_lead_create": bool(cint(doc.trigger_on_lead_create)),
 		"trigger_on_lead_update": bool(cint(doc.trigger_on_lead_update)),
+		**get_policy(doc),
 	}
 
 
@@ -127,7 +143,8 @@ def _post_to_n8n(settings, payload):
 						if isinstance(state, str) and state in OUTCOMES:
 							outcome = state
 					except (ValueError, UnicodeError):
-						pass
+						if chunk.strip() == b"ready":
+							outcome = "ready"
 			if 200 <= code < 300:
 				return _delivery_result("Success", code, outcome)
 			return _delivery_result("Failed", code, outcome, f"HTTP {code}")
@@ -151,23 +168,41 @@ def get_settings():
 def save_settings(
 	enabled=0,
 	webhook_url="",
+	workflow_url=None,
 	auth_header_name=DEFAULT_AUTH_HEADER,
 	auth_secret=None,
 	trigger_on_lead_create=1,
 	trigger_on_lead_update=0,
 	auth_mode=None,
+	warm_threshold=None,
+	hot_threshold=None,
+	warm_sla_hours=None,
+	hot_sla_hours=None,
+	enable_ai_copilot=None,
+	enable_telegram_alert=None,
 ):
 	_require_system_manager()
 	frappe.has_permission(SETTINGS_DOCTYPE, "write", throw=True)
 	doc = frappe.get_single(SETTINGS_DOCTYPE)
+	apply_policy_defaults(doc)
 	doc.enabled = cint(enabled)
 	doc.webhook_url = cstr(webhook_url).strip()
+	if workflow_url is not None:
+		doc.workflow_url = cstr(workflow_url).strip()
 	doc.auth_mode = cstr(auth_mode).strip() or doc.auth_mode or AUTH_HEADER
 	doc.auth_header_name = cstr(auth_header_name).strip() or DEFAULT_AUTH_HEADER
 	if auth_secret is not None and cstr(auth_secret) != "":
 		doc.auth_secret = cstr(auth_secret)
 	doc.trigger_on_lead_create = cint(trigger_on_lead_create)
 	doc.trigger_on_lead_update = cint(trigger_on_lead_update)
+	policy_input = {
+		"warm_threshold": warm_threshold, "hot_threshold": hot_threshold,
+		"warm_sla_hours": warm_sla_hours, "hot_sla_hours": hot_sla_hours,
+		"enable_ai_copilot": enable_ai_copilot, "enable_telegram_alert": enable_telegram_alert,
+	}
+	for field, value in policy_input.items():
+		if value is not None and cstr(value) != "":
+			doc.set(field, cint(value))
 	doc.save()
 	return _serialize_settings(doc)
 
@@ -177,7 +212,9 @@ def test_connection():
 	_require_system_manager()
 	frappe.has_permission(SETTINGS_DOCTYPE, "read", throw=True)
 	settings = frappe.get_single(SETTINGS_DOCTYPE)
-	result = _post_to_n8n(settings, {"schema_version": 1, "event": "test", "source": "doublet_crm"})
+	result = _post_to_n8n(settings, {
+		"schema_version": 1, "event": "test", "source": "doublet_crm", "policy": get_policy(settings),
+	})
 	if settings.auth_mode == AUTH_HMAC and result["status"] == "Success" and result["response_body"] != "ready":
 		result.update(status="Failed", error_message="Signed workflow did not acknowledge the test")
 	return {"ok": result["status"] == "Success", **result}
@@ -199,6 +236,23 @@ def _queue_delivery(log_name):
 	)
 
 
+def _system_manager_users():
+	rows = frappe.get_all(
+		"Has Role", filters={"role": "System Manager", "parenttype": "User"}, pluck="parent",
+	)
+	return {user for user in rows if user not in ("Guest",)} | {"Administrator"}
+
+
+def _publish_delivery(log_name, lead_name=None, status=None):
+	"""Tell System Managers a delivery log changed. Never blocks the caller."""
+	try:
+		message = {"log_name": log_name, "lead_name": lead_name, "status": status}
+		for user in _system_manager_users():
+			frappe.publish_realtime(EVENT_DELIVERY_UPDATED, message, user=user, after_commit=True)
+	except Exception:
+		frappe.log_error(title="DoubleT n8n realtime", message="Could not publish a delivery update.")
+
+
 @frappe.whitelist(methods=["POST"])
 def retry_log(log_name: str):
 	_require_system_manager()
@@ -214,6 +268,7 @@ def retry_log(log_name: str):
 		"status": "Queued", "retry_count": cint(log.retry_count) + 1,
 		"http_status": 0, "error_message": "", "response_body": "",
 	})
+	_publish_delivery(log.name, log.lead_name, "Queued")
 	_queue_delivery(log.name)
 	return _serialize_log(frappe.get_doc(LOG_DOCTYPE, log.name, for_update=True))
 
@@ -234,12 +289,15 @@ def _lead_context(doc):
 	}
 
 
-def _snapshot(doc, event):
+def _snapshot(doc, event, nonce=None):
+	"""Build a signed-event snapshot. A nonce forces a fresh key for manual re-runs."""
 	revision = cstr(doc.creation if event == "lead.created" else doc.modified)
-	event_key = hashlib.sha256(f"{frappe.local.site}\n{event}\n{doc.name}\n{revision}".encode()).hexdigest()
+	seed = f"{frappe.local.site}\n{event}\n{doc.name}\n{revision}" + (f"\n{nonce}" if nonce else "")
+	event_key = hashlib.sha256(seed.encode()).hexdigest()
 	return {
 		"schema_version": 1, "source": "doublet_crm", "event": event, "idempotency_key": event_key,
 		"occurred_at": revision, "lead_name": doc.name,
+		"policy": get_policy(frappe.get_single(SETTINGS_DOCTYPE)),
 		"lead": {
 			**_lead_context(doc),
 			"url": get_url(f"/doublet-crm/leads/{quote(doc.name, safe='')}"),
@@ -258,6 +316,7 @@ def _save_event(payload):
 			"doctype": LOG_DOCTYPE, "lead_name": payload["lead_name"], "event": payload["event"],
 			"status": "Queued", "idempotency_key": key, "payload_json": frappe.as_json(payload),
 		}).insert(ignore_permissions=True)
+		_publish_delivery(log.name, payload["lead_name"], "Queued")
 		return log.name, True
 	except (frappe.DuplicateEntryError, frappe.UniqueValidationError):
 		frappe.db.rollback(save_point=savepoint)
@@ -277,6 +336,7 @@ def deliver_log(log_name):
 	payload = json.loads(log.payload_json)
 	frappe.db.set_value(LOG_DOCTYPE, log.name, "status", "Sending")
 	frappe.db.commit()
+	_publish_delivery(log.name, log.lead_name, "Sending")
 	settings = frappe.get_single(SETTINGS_DOCTYPE)
 	result = (
 		_post_to_n8n(settings, payload) if cint(settings.enabled)
@@ -289,23 +349,111 @@ def deliver_log(log_name):
 		return current.name
 	if current.notification_state == "Sent":
 		result.update(status="Success", error_message="")
-	elif settings.auth_mode == AUTH_HMAC and result["status"] == "Success":
+	elif (
+		settings.auth_mode == AUTH_HMAC
+		and result["status"] == "Success"
+		and cint((payload.get("policy") or {}).get("enable_telegram_alert")) == 1
+		and current.notification_state in (None, "", "Pending", "Claimed")
+	):
 		result.update(status="Failed", error_message="Telegram delivery was not confirmed")
 	frappe.db.set_value(LOG_DOCTYPE, current.name, result)
+	_publish_delivery(current.name, current.lead_name, result.get("status"))
 	return current.name
 
 
-def dispatch_lead_event(lead_name, event):
-	"""Compatibility entry point for queued jobs created before this release."""
+def dispatch_lead_event(lead_name, event=None, event_name=None, **kwargs):
+	"""Worker entry point for queued Lead events and old queued jobs.
+
+	frappe.enqueue() consumes a top-level ``event`` argument, so new jobs pass
+	``event_name``. Both spellings are accepted. ``manual=1`` (from
+	``trigger_lead_copilot``) always creates a new log with a fresh key.
+	"""
+	event = event or event_name
 	if event not in EVENTS or not cint(frappe.get_single(SETTINGS_DOCTYPE).enabled):
 		return None
-	if not frappe.db.exists("DoubleT Lead", lead_name):
+	if not frappe.db.exists(LEAD_DOCTYPE, lead_name):
 		return None
-	doc = frappe.get_doc("DoubleT Lead", lead_name)
+	doc = frappe.get_doc(LEAD_DOCTYPE, lead_name)
 	# Old queued update jobs didn't capture a revision or snapshot. The
 	# deployment guide calls for draining that queue before migration.
-	log_name, _ = _save_event(_snapshot(doc, event))
+	nonce = uuid.uuid4().hex if cint(kwargs.get("manual")) else None
+	log_name, _ = _save_event(_snapshot(doc, event, nonce))
 	return deliver_log(log_name)
+
+
+def _settings_state():
+	settings = frappe.get_single(SETTINGS_DOCTYPE)
+	return settings, bool(cint(settings.enabled) and settings.has_auth_secret())
+
+
+@frappe.whitelist(methods=["GET", "POST"])
+def get_lead_sync_status(lead_name: str):
+	"""Safe n8n/AI status for a Lead; never returns URL, secret or raw response."""
+	frappe.has_permission(LEAD_DOCTYPE, "read", lead_name, throw=True)
+	_, enabled = _settings_state()
+	last = frappe.get_all(
+		LOG_DOCTYPE, filters={"lead_name": lead_name}, fields=["status", "event", "creation", "modified"],
+		order_by="creation desc, name desc", limit_page_length=1,
+	)
+	last = last[0] if last else {}
+	open_tasks = frappe.get_list(
+		"DoubleT Task",
+		filters={
+			"reference_doctype": LEAD_DOCTYPE, "reference_docname": lead_name,
+			"status": ("not in", CLOSED_TASK_STATUSES),
+		},
+		fields=["name"], limit_page_length=0,
+	)
+	return {
+		"enabled": enabled,
+		"last_status": last.get("status"),
+		"last_event": last.get("event"),
+		"last_time": last.get("modified") or last.get("creation"),
+		"open_ai_tasks_count": len(open_tasks),
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def trigger_lead_copilot(lead_name: str):
+	"""Queue another n8n run for a Lead the caller may write."""
+	frappe.has_permission(LEAD_DOCTYPE, "write", lead_name, throw=True)
+	_, enabled = _settings_state()
+	if not enabled:
+		frappe.throw(_("The n8n integration is not enabled."))
+	# Never pass a top-level ``event=`` here: frappe.enqueue() would swallow it.
+	frappe.enqueue(
+		"doublet_crm.api.n8n.dispatch_lead_event", queue="short", enqueue_after_commit=True,
+		lead_name=lead_name, event_name="lead.updated", manual=1,
+	)
+	return {"queued": True}
+
+
+def _notify_task_assignee(doc):
+	assignee = cstr(doc.assigned_to).strip()
+	if not assignee or assignee == "Guest" or not frappe.db.get_value("User", assignee, "enabled"):
+		return
+	frappe.get_doc({
+		"doctype": "Notification Log",
+		"subject": _("New task for Lead {0}").format(doc.reference_docname),
+		"email_content": _("A follow-up task was created for a Lead assigned to you."),
+		"for_user": assignee, "type": "Alert", "document_type": doc.doctype, "document_name": doc.name,
+		"from_user": "Administrator",
+		"link": f"/doublet-crm/leads/{quote(doc.reference_docname, safe='')}",
+	}).insert(ignore_permissions=True)
+	lead_owner = frappe.db.get_value(LEAD_DOCTYPE, doc.reference_docname, "lead_owner")
+	message = {"lead_name": doc.reference_docname, "task_name": doc.name}
+	for user in {assignee, lead_owner} - {None, "", "Guest"}:
+		frappe.publish_realtime(EVENT_LEAD_AI_UPDATED, message, user=user, after_commit=True)
+
+
+def on_task_after_insert(doc, method=None):
+	"""In-app notification + realtime hint for Lead follow-up Tasks. Never blocks the save."""
+	if doc.reference_doctype != LEAD_DOCTYPE or not doc.reference_docname:
+		return
+	try:
+		_notify_task_assignee(doc)
+	except Exception:
+		frappe.log_error(title="DoubleT Lead task notification", message="Could not notify the task assignee.")
 
 
 def _enqueue_lead_event(doc, event, trigger_field):

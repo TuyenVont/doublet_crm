@@ -2,6 +2,8 @@
 
 Run only after the B12 schema is migrated and frontend assets are built on an approved QA site. Use test credentials and never paste the webhook secret into screenshots or logs. Browser automation is not part of this handoff.
 
+> **Local / Demo HTTP flag (`woocommerce_allow_local_http`):** Outside approved QA sites (`qa-*`, `baseline-qa-*`, `test-*`), `Delivery Base URL`, `REST Transport Base URL` and cross-host REST transport (`host.docker.internal`) require HTTPS and matching host by default. For local/demo Docker setups on a regular site (e.g. `doublet.localhost`), explicitly set `"woocommerce_allow_local_http": 1` in `site_config.json` (or `bench --site <site> set-config woocommerce_allow_local_http 1`); keep it unset/`0` in production.
+
 ## A. Administrator / System Manager
 
 At Chrome 100% zoom, repeat the navigation and critical actions at 1440×900, 1366×768 and 1024×768.

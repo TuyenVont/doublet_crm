@@ -91,7 +91,7 @@
             </div>
           </div>
           <fieldset :disabled="!editable" class="space-y-4">
-            <div class="grid gap-3 lg:grid-cols-2 xl:grid-cols-4">
+            <div class="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
               <section class="setup-step">
                 <p class="setup-step-title"><span>1</span>{{ __('Customer Type') }} *</p>
                 <label class="field">
@@ -111,15 +111,15 @@
                 <p v-if="!doc.customer_type" class="setup-placeholder">{{ __('Select a customer type first.') }}</p>
                 <template v-else-if="doc.customer_type === 'PERSONAL'">
                   <label class="field">{{ __('Contact') }} *
-                    <Link paged :value="doc.contact" doctype="DoubleT Contact" :disabled="Boolean(doc.deal)" :placeholder="__('Select Contact')" @change="value => { doc.contact = value || ''; contactChanged() }" />
+                    <Link paged size="control" :value="doc.contact" doctype="DoubleT Contact" :disabled="Boolean(doc.deal)" :placeholder="__('Select Contact')" @change="value => { doc.contact = value || ''; contactChanged() }" />
                   </label>
                 </template>
                 <template v-else>
                   <label class="field">{{ __('Company') }} *
-                    <Link paged :value="doc.company" doctype="DoubleT Company" :disabled="Boolean(doc.deal)" :placeholder="__('Select Company')" @change="value => { doc.company = value || ''; companyChanged() }" />
+                    <Link paged size="control" :value="doc.company" doctype="DoubleT Company" :disabled="Boolean(doc.deal)" :placeholder="__('Select Company')" @change="value => { doc.company = value || ''; companyChanged() }" />
                   </label>
                   <label class="field">{{ __('Contact') }} <span class="font-normal text-ink-gray-5">({{ __('optional') }})</span>
-                    <Link paged :value="doc.contact" doctype="DoubleT Contact" :filters="{ company: doc.company }" :disabled="Boolean(doc.deal) || !doc.company" :placeholder="doc.company ? __('No Contact') : __('Select a Company first')" @change="value => { doc.contact = value || ''; contactChanged() }" />
+                    <Link paged size="control" :value="doc.contact" doctype="DoubleT Contact" :filters="{ company: doc.company }" :disabled="Boolean(doc.deal) || !doc.company" :placeholder="doc.company ? __('No Contact') : __('Select a Company first')" @change="value => { doc.contact = value || ''; contactChanged() }" />
                   </label>
                   <p v-if="!doc.company" class="setup-guidance">{{ __('Select a Company before choosing its Contact.') }}</p>
                 </template>
@@ -136,7 +136,7 @@
                 </div>
                 <label v-else class="field">
                   <span class="sr-only">{{ __('Deal') }}</span>
-                  <Link paged :value="doc.deal" doctype="DoubleT Deal" :filters="dealFilters" :disabled="dealLoading" :placeholder="__('No Deal (standalone quotation)')" @change="selectDeal" />
+                  <Link paged size="control" :value="doc.deal" doctype="DoubleT Deal" :filters="dealFilters" :disabled="dealLoading" :placeholder="__('No Deal (standalone quotation)')" @change="selectDeal" />
                   <span class="setup-guidance">{{ __('Only Deals matching this customer are selectable. A standalone quotation is also allowed.') }}</span>
                 </label>
                 <span v-if="dealError" class="text-xs text-red-600">{{ dealError }}</span>
@@ -148,7 +148,7 @@
                 <p v-if="!dealContextReady" class="setup-placeholder">{{ __('Select a customer first.') }}</p>
                 <label v-else class="field">
                   <span class="sr-only">{{ __('Price List') }}</span>
-                  <Link paged :value="doc.price_list" doctype="DoubleT Price List" :filters="{ is_active: 1 }" :placeholder="__('Automatic')" @change="value => { doc.price_list = value || ''; pricingContextChanged() }" />
+                  <Link paged size="control" :value="doc.price_list" doctype="DoubleT Price List" :filters="{ is_active: 1 }" :placeholder="__('Automatic')" @change="value => { doc.price_list = value || ''; pricingContextChanged() }" />
                   <span class="setup-guidance">{{ pricingExplanation }}</span>
                   <span class="setup-guidance">{{ __('Saved or manually entered unit prices are never changed automatically.') }}</span>
                 </label>
@@ -161,30 +161,34 @@
               <label class="field sm:col-span-2">{{ __('Notes') }}<textarea v-model="doc.notes" rows="2" /></label>
             </div>
           </fieldset>
-          <div v-if="editable" class="flex flex-wrap items-end gap-2 rounded border border-outline-gray-2 bg-surface-gray-1 p-3">
+          <div v-if="editable" class="flex flex-wrap items-end gap-3 rounded-xl border border-outline-gray-2 bg-surface-gray-1 p-4">
             <label class="min-w-64 flex-1 text-sm text-ink-gray-7">{{ __('Load from Quotation Template') }}
-              <Link paged v-model="selectedTemplate" doctype="DoubleT Quotation Template" :filters="{ is_active: 1 }" :disabled="applyingTemplate" :placeholder="__('Select a template...')" />
+              <Link paged size="control" v-model="selectedTemplate" doctype="DoubleT Quotation Template" :filters="{ is_active: 1 }" :disabled="applyingTemplate" :placeholder="__('Select a template...')" />
             </label>
-            <Button :label="__('Apply Template')" :loading="applyingTemplate" :disabled="!selectedTemplate" @click="confirmTemplateApply" />
+            <Button class="active:scale-[0.98] transition-transform duration-150" :label="__('Apply Template')" :loading="applyingTemplate" :disabled="!selectedTemplate" @click="confirmTemplateApply" />
           </div>
           <div v-if="optionsError" class="text-sm text-red-600">{{ optionsError }}</div>
           <div v-if="productPickerError" class="mt-2 text-sm text-red-600">{{ productPickerError }}</div>
-          <div class="max-w-full min-w-0 overflow-x-auto rounded-lg border border-outline-gray-2">
-            <table class="w-full min-w-[1120px] table-fixed text-left text-sm"><thead class="bg-surface-gray-1 text-ink-gray-6"><tr><th class="w-[29%] p-3">{{ __('Product') }}</th><th class="w-[16%] p-3">{{ __('Unit Price (USD)') }}</th><th class="w-[10%] p-3">{{ __('Quantity') }}</th><th class="w-[13%] p-3">{{ __('Discount Type') }}</th><th class="w-[14%] p-3">{{ __('Discount') }}</th><th class="w-[12%] p-3 text-right">{{ __('Line Total (USD)') }}</th><th class="w-[6%] p-3" /></tr></thead>
-              <tbody><tr v-for="(item, index) in doc.items" :key="item.name || index" class="border-t border-outline-gray-2 align-top">
-                <td class="p-3"><Link v-if="editable && !item.name" paged :value="item.product" doctype="DoubleT Product" :filters="[['is_active', '=', 1], ['product_kind', 'in', ['Standard', 'Variant']]]" :selected-label="item.product_name" :placeholder="__('Select product by name or SKU')" @change="value => { item.product = value || ''; selectProduct(item) }" /><div v-else class="font-medium text-ink-gray-8">{{ item.product_name || item.product || '—' }}</div><div v-if="item.sku" class="mt-1 text-xs text-ink-gray-5">{{ __('SKU') }}: {{ item.sku }}</div></td>
-                <td class="p-3"><TextInput v-if="editable" v-model="item.unit_price" type="number" min="0" step="0.01" @update:modelValue="markManualPrice(item)" /><span v-else>{{ money(item.unit_price) }}</span><div v-if="itemPricing(item).loading" class="mt-1 text-xs text-ink-gray-5">{{ __('Loading price...') }}</div><div v-else-if="itemPricing(item).error" class="mt-1 text-xs text-red-600">{{ itemPricing(item).error }}</div><div v-else-if="itemPricing(item).source" class="mt-1 text-xs text-ink-gray-5">{{ pricingSourceLabel(item) }}</div></td>
-                <td class="p-3"><TextInput v-if="editable" v-model="item.quantity" type="number" min="0" step="any" /><span v-else>{{ item.quantity }}</span></td>
-                <td class="p-3"><select v-if="editable" v-model="item.discount_type" @change="discountTypeChanged(item)"><option value="Percentage">{{ __('Percentage') }}</option><option value="Amount">{{ __('Amount') }}</option></select><span v-else>{{ item.discount_type === 'Amount' ? __('Amount') : __('Percentage') }}</span></td>
-                <td class="p-3"><TextInput v-if="editable && item.discount_type === 'Amount'" v-model="item.discount_amount" type="number" min="0" step="0.01" /><TextInput v-else-if="editable" v-model="item.discount_percent" type="number" min="0" max="100" step="any" /><span v-else>{{ item.discount_type === 'Amount' ? money(item.discount_amount) : `${item.discount_percent || 0}%` }}</span></td>
-                <td class="p-3 text-right font-medium text-ink-gray-8">{{ money(editable ? lineAmounts(item).total : item.line_total) }}</td>
-                <td class="p-3 text-right"><Button v-if="editable" icon="trash-2" variant="ghost" :tooltip="__('Remove')" @click="doc.items.splice(index, 1)" /></td>
-              </tr></tbody>
+          <div class="max-w-full min-w-0 overflow-x-auto rounded-xl border border-outline-gray-2">
+            <table class="w-full min-w-[1120px] table-fixed text-left text-sm"><thead class="bg-surface-gray-1 text-ink-gray-6"><tr><th class="w-[29%] p-3 font-medium">{{ __('Product') }}</th><th class="w-[16%] p-3 text-right font-medium">{{ __('Unit Price (USD)') }}</th><th class="w-[10%] p-3 text-right font-medium">{{ __('Quantity') }}</th><th class="w-[13%] p-3 font-medium">{{ __('Discount Type') }}</th><th class="w-[14%] p-3 text-right font-medium">{{ __('Discount') }}</th><th class="w-[12%] p-3 text-right font-medium">{{ __('Line Total (USD)') }}</th><th class="w-[6%] p-3" /></tr></thead>
+              <tbody>
+                <tr v-for="(item, index) in doc.items" :key="item.name || index" class="border-t border-outline-gray-2 align-top">
+                  <td class="p-3"><Link v-if="editable && !item.name" paged size="control" :value="item.product" doctype="DoubleT Product" :filters="[['is_active', '=', 1], ['product_kind', 'in', ['Standard', 'Variant']]]" :selected-label="item.product_name" :placeholder="__('Select product by name or SKU')" @change="value => { item.product = value || ''; selectProduct(item) }" /><div v-else class="font-medium text-ink-gray-8">{{ item.product_name || item.product || '—' }}</div><div v-if="item.sku" class="mt-1 text-xs text-ink-gray-5">{{ __('SKU') }}: {{ item.sku }}</div></td>
+                  <td class="p-3 text-right tabular-nums"><TextInput v-if="editable" v-model="item.unit_price" type="number" min="0" step="0.01" @update:modelValue="markManualPrice(item)" /><span v-else>{{ money(item.unit_price) }}</span><div v-if="itemPricing(item).loading" class="mt-1 text-xs text-ink-gray-5">{{ __('Loading price...') }}</div><div v-else-if="itemPricing(item).error" class="mt-1 text-xs text-red-600">{{ itemPricing(item).error }}</div><div v-else-if="itemPricing(item).source" class="mt-1 text-xs text-ink-gray-5">{{ pricingSourceLabel(item) }}</div></td>
+                  <td class="p-3 text-right tabular-nums"><TextInput v-if="editable" v-model="item.quantity" type="number" min="0" step="any" /><span v-else>{{ item.quantity }}</span></td>
+                  <td class="p-3"><select v-if="editable" v-model="item.discount_type" @change="discountTypeChanged(item)"><option value="Percentage">{{ __('Percentage') }}</option><option value="Amount">{{ __('Amount') }}</option></select><span v-else>{{ item.discount_type === 'Amount' ? __('Amount') : __('Percentage') }}</span></td>
+                  <td class="p-3 text-right tabular-nums"><TextInput v-if="editable && item.discount_type === 'Amount'" v-model="item.discount_amount" type="number" min="0" step="0.01" /><TextInput v-else-if="editable" v-model="item.discount_percent" type="number" min="0" max="100" step="any" /><span v-else>{{ item.discount_type === 'Amount' ? money(item.discount_amount) : `${item.discount_percent || 0}%` }}</span></td>
+                  <td class="p-3 text-right font-medium text-ink-gray-8 tabular-nums">{{ money(editable ? lineAmounts(item).total : item.line_total) }}</td>
+                  <td class="p-3 text-right"><Button v-if="editable" icon="trash-2" variant="ghost" :tooltip="__('Remove')" @click="doc.items.splice(index, 1)" /></td>
+                </tr>
+                <tr v-if="!doc.items.length"><td colspan="7" class="p-8 text-center text-ink-gray-5">{{ editable ? __('No products added yet. Choose Add item or Add Products below to continue.') : __('No products on this Quotation.') }}</td></tr>
+              </tbody>
             </table>
           </div>
           <div v-if="editable" class="flex flex-wrap gap-2">
-            <Button :label="__('Add item')" iconLeft="plus" @click="addItem" />
+            <Button class="active:scale-[0.98] transition-transform duration-150" :label="__('Add item')" iconLeft="plus" @click="addItem" />
             <Button
+              class="active:scale-[0.98] transition-transform duration-150"
               :label="__('Add Products')"
               iconLeft="layout-grid"
               :disabled="!dealContextReady"
@@ -192,7 +196,7 @@
               @click="openCatalog"
             />
           </div>
-          <div class="ml-auto max-w-xs space-y-2 text-right text-sm"><p>{{ __('Subtotal') }}: {{ money(editable ? totals.gross : doc.subtotal) }}</p><p>{{ __('Total discount') }}: {{ money(editable ? totals.discount : doc.total_discount) }}</p><p class="font-semibold">{{ __('Grand total') }}: {{ money(editable ? totals.total : doc.grand_total) }}</p><p v-if="editable" class="text-xs text-ink-gray-5">{{ __('Preview; final amounts are calculated by the server.') }}</p></div>
+          <div class="ml-auto max-w-xs space-y-2 text-right text-sm tabular-nums"><p>{{ __('Subtotal') }}: {{ money(editable ? totals.gross : doc.subtotal) }}</p><p>{{ __('Total discount') }}: {{ money(editable ? totals.discount : doc.total_discount) }}</p><p class="font-semibold">{{ __('Grand total') }}: {{ money(editable ? totals.total : doc.grand_total) }}</p><p v-if="editable" class="text-xs text-ink-gray-5">{{ __('Preview; final amounts are calculated by the server.') }}</p></div>
           </template>
           <QuotationEmails
             v-else
@@ -392,7 +396,7 @@ const catalogSelectedNames = computed(() => Object.keys(catalogSelectedProducts)
 const email = reactive({ recipient: '', subject: '', body: '', expiredConfirmed: false })
 const emailContextLoading = ref(false), emailContactSearch = ref(''), selectedEmailContact = ref(''), recipientSource = ref('')
 const selectedEmailContactRow = ref(null)
-const emailContext = reactive({ suggested: null, company: null, companyContacts: [], hasMoreContacts: false, validUntil: '', isExpired: false })
+const emailContext = reactive({ suggested: null, company: null, companyContacts: [], hasMoreContacts: false, nextStart: 0, validUntil: '', isExpired: false })
 const canWrite = ref(false), canDelete = ref(false), error = ref(''), dealError = ref(''), optionsError = ref(''), conflict = ref(false)
 const customerNotice = ref(''), dealNotice = ref('')
 const contacts = ref([]), companies = ref([]), deals = ref([]), priceLists = ref([]), quotationTemplates = ref([])
@@ -429,9 +433,14 @@ const matchingDeals = computed(() => {
   if (!doc.value || !dealContextReady.value) return []
   return dealsForCustomer(deals.value, doc.value)
 })
-const dealFilters = computed(() => doc.value?.customer_type === 'PERSONAL'
-  ? { deal_type: 'PERSONAL', contact: doc.value.contact || '' }
-  : { deal_type: 'COMPANY', company: doc.value?.company || '' })
+const dealFilters = computed(() => {
+  if (doc.value?.customer_type === 'PERSONAL') {
+    return { deal_type: 'PERSONAL', contact: doc.value.contact || '' }
+  }
+  const filters = { deal_type: 'COMPANY', company: doc.value?.company || '' }
+  if (doc.value?.contact) filters.contact = doc.value.contact
+  return filters
+})
 const totals = computed(() => (doc.value?.items || []).reduce((sum, item) => { const a = lineAmounts(item); sum.gross += a.gross; sum.discount += a.discount; sum.total += a.total; return sum }, { gross: 0, discount: 0, total: 0 }))
 const pricingPending = computed(() => (doc.value?.items || []).some(item => itemPricing(item).loading))
 const list = (doctype, fields, filters = {}) => call('frappe.client.get_list', { doctype, fields, filters, limit_page_length: 25 })
@@ -548,6 +557,7 @@ async function selectDeal(value = doc.value?.deal) {
     return
   }
 
+  const hadCustomerContext = dealContextReady.value
   doc.value.deal = name
   dealLoading.value = true
   dealError.value = ''
@@ -559,7 +569,14 @@ async function selectDeal(value = doc.value?.deal) {
     if (!['PERSONAL', 'COMPANY'].includes(deal.deal_type) || (deal.deal_type === 'COMPANY' && !deal.company) || (deal.deal_type === 'PERSONAL' && !deal.contact)) {
       throw new Error(__('The Deal customer information is incomplete or unavailable. Check the Deal customer or ask an administrator to check your access.'))
     }
-    Object.assign(doc.value, customerFromDeal(deal))
+    if (hadCustomerContext && !dealsForCustomer([deal], doc.value).length) {
+      throw new Error(__('Deal does not match this customer.'))
+    }
+    if (!hadCustomerContext) {
+      Object.assign(doc.value, customerFromDeal(deal))
+    } else if (doc.value.customer_type === 'COMPANY' && !doc.value.contact && deal.contact) {
+      doc.value.contact = deal.contact
+    }
     deals.value = [deal]
     customerNotice.value = ''
     await loadDealLabel(name)
@@ -567,6 +584,7 @@ async function selectDeal(value = doc.value?.deal) {
     await repriceAutomaticItems()
   } catch (e) {
     if (requestId !== dealRequestId) return
+    if (hadCustomerContext) doc.value.deal = ''
     dealError.value = isPermissionError(e)
       ? __('You do not have permission to read the selected Deal.')
       : message(e)
@@ -819,14 +837,14 @@ function resetEmailContext() {
   emailContactSearch.value = ''
   selectedEmailContact.value = ''
   selectedEmailContactRow.value = null
-  Object.assign(emailContext, { suggested: null, company: null, companyContacts: [], hasMoreContacts: false, validUntil: '', isExpired: false })
+  Object.assign(emailContext, { suggested: null, company: null, companyContacts: [], hasMoreContacts: false, nextStart: 0, validUntil: '', isExpired: false })
 }
 
 async function loadEmailContext(search = '', applySuggestion = false, append = false) {
   const request = ++emailContextRequest
   const quotation = doc.value?.name
   if (!quotation) return
-  const start = append ? emailContext.companyContacts.length : 0
+  const start = append ? emailContext.nextStart : 0
   emailContextLoading.value = true
   try {
     const result = await call(
@@ -834,11 +852,16 @@ async function loadEmailContext(search = '', applySuggestion = false, append = f
       { name: quotation, search, start },
     )
     if (request !== emailContextRequest || quotation !== doc.value?.name) return
+    const incomingContacts = result.company_contacts || []
+    const mergedContacts = append
+      ? [...emailContext.companyContacts, ...incomingContacts.filter(row => !emailContext.companyContacts.some(existing => existing.name === row.name))]
+      : incomingContacts
     Object.assign(emailContext, {
       suggested: result.suggested || null,
       company: result.company || null,
-      companyContacts: append ? [...emailContext.companyContacts, ...(result.company_contacts || [])] : result.company_contacts || [],
+      companyContacts: mergedContacts,
       hasMoreContacts: Boolean(result.has_more_contacts),
+      nextStart: result.next_start ?? (start + incomingContacts.length),
       validUntil: result.valid_until || doc.value.valid_until || '',
       isExpired: Boolean(result.is_expired),
     })
@@ -1043,11 +1066,12 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.875rem; }
-.setup-step { min-width: 0; border: 1px solid var(--outline-gray-2, #e5e7eb); border-radius: 0.5rem; padding: 0.75rem; }
+.setup-step { min-width: 0; border: 1px solid var(--outline-gray-2, #e5e7eb); border-radius: 0.75rem; padding: 1rem; }
 .setup-step-title { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.65rem; font-size: 0.875rem; font-weight: 600; color: var(--ink-gray-8, #1f2937); }
 .setup-step-title > span:first-child { display: inline-grid; width: 1.25rem; height: 1.25rem; place-items: center; border-radius: 9999px; background: var(--surface-gray-2, #f3f4f6); font-size: 0.75rem; }
-.setup-placeholder { display: grid; min-height: 4.5rem; place-items: center; border: 1px dashed var(--outline-gray-2, #d1d5db); border-radius: 0.375rem; padding: 0.75rem; text-align: center; font-size: 0.75rem; color: var(--ink-gray-5, #6b7280); }
+.setup-placeholder { display: grid; min-height: 4.5rem; place-items: center; border: 1px dashed var(--outline-gray-2, #d1d5db); border-radius: 0.5rem; padding: 0.75rem; text-align: center; font-size: 0.75rem; color: var(--ink-gray-5, #6b7280); }
 .setup-guidance { font-size: 0.75rem; line-height: 1.25rem; color: var(--ink-gray-5, #6b7280); }
-select, textarea { width: 100%; border: 1px solid #d1d5db; border-radius: 0.25rem; padding: 0.4rem; background: white; }
+select { width: 100%; height: 2.25rem; min-width: 0; border: 1px solid #d1d5db; border-radius: 0.375rem; padding: 0 0.75rem; font-size: 0.875rem; line-height: 1.375rem; background: white; }
+textarea { width: 100%; min-width: 0; border: 1px solid #d1d5db; border-radius: 0.375rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; line-height: 1.375rem; background: white; }
 fieldset:disabled { opacity: 0.8; }
 </style>

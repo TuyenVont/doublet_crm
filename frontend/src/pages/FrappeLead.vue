@@ -58,7 +58,22 @@
         </template>
       </Dropdown>
 
-<div class="flex items-center gap-2">
+<div class="flex flex-wrap items-center gap-2">
+
+  <div
+    v-if="syncStatus?.enabled"
+    class="flex items-center gap-2"
+    data-testid="lead-ai-sync"
+  >
+    <Badge :label="aiBadge.label" :theme="aiBadge.theme" :title="aiBadge.title" />
+    <Button
+      v-if="canWriteLead && !isConverted"
+      :label="aiButtonLabel"
+      :loading="aiRunning"
+      :disabled="aiRunning"
+      @click="runAiCopilot"
+    />
+  </div>
 
   <Button
     v-if="canStartQuotation"
@@ -454,6 +469,7 @@ import {
   watch,
   nextTick,
   onMounted,
+  onBeforeUnmount,
 } from 'vue'
 
 import {
@@ -469,6 +485,7 @@ import {
   Tabs,
   Breadcrumbs,
   Dialog,
+  Badge,
   call,
   usePageMeta,
   toast,
@@ -699,6 +716,7 @@ async function onLeadSidebarSaved(data) {
   }
 
   reload.value = true
+  startSyncPolling()
 }
 
 /* --------------------------------
@@ -709,7 +727,117 @@ onMounted(async () => {
   if (document.doc) {
     await triggerOnRender()
   }
+  $socket?.on(AI_EVENT, onLeadAiUpdated)
+  loadSyncStatus()
 })
+
+onBeforeUnmount(() => {
+  $socket?.off(AI_EVENT, onLeadAiUpdated)
+  stopSyncPolling()
+})
+
+watch(
+  () => props.leadId,
+  () => {
+    knownOpenTasks = null
+    syncStatus.value = null
+    stopSyncPolling()
+    loadSyncStatus()
+  }
+)
+
+/* --------------------------------
+ * AI / n8n STATUS (realtime + short polling)
+ * -------------------------------- */
+
+const AI_EVENT = 'doublet_lead_ai_updated'
+const SYNC_POLL_MS = 3500
+const SYNC_POLL_BEATS = 4
+
+const syncStatus = ref(null)
+const aiRunning = ref(false)
+let syncPollTimer = null
+let knownOpenTasks = null
+
+const canWriteLead = computed(() => Boolean(permissions.data?.permissions?.write))
+
+const aiBadge = computed(() => {
+  const s = syncStatus.value || {}
+  const tasks = s.open_ai_tasks_count
+    ? ' · ' + __('{0} open task(s)', [s.open_ai_tasks_count])
+    : ''
+  const map = {
+    Success: { label: __('AI / n8n: Synced'), theme: 'green' },
+    Failed: { label: __('AI / n8n: Failed'), theme: 'red' },
+    Queued: { label: __('AI / n8n: Processing'), theme: 'blue' },
+    Sending: { label: __('AI / n8n: Processing'), theme: 'blue' },
+  }
+  const item = map[s.last_status] || { label: __('AI / n8n: Not run'), theme: 'gray' }
+  return {
+    ...item,
+    label: item.label + tasks,
+    title: s.last_time ? `${s.last_event || ''} ${s.last_time}`.trim() : '',
+  }
+})
+
+const aiButtonLabel = computed(() =>
+  syncStatus.value?.last_status === 'Failed'
+    ? __('Retry n8n')
+    : __('Run AI / n8n')
+)
+
+async function loadSyncStatus() {
+  try {
+    const next = await call('doublet_crm.api.n8n.get_lead_sync_status', {
+      lead_name: props.leadId,
+    })
+    const count = next?.open_ai_tasks_count ?? 0
+    if (knownOpenTasks !== null && count > knownOpenTasks) {
+      toast.success(__('A new Draft Task was created for this Lead.'))
+      reload.value = true
+    }
+    knownOpenTasks = count
+    syncStatus.value = next
+  } catch (exception) {
+    // Status is advisory; never disturb the Lead page.
+    syncStatus.value = null
+  }
+}
+
+function stopSyncPolling() {
+  window.clearTimeout(syncPollTimer)
+  syncPollTimer = null
+}
+
+function startSyncPolling(beats = SYNC_POLL_BEATS) {
+  stopSyncPolling()
+  if (!syncStatus.value?.enabled || beats <= 0) return
+  syncPollTimer = window.setTimeout(async () => {
+    await loadSyncStatus()
+    startSyncPolling(beats - 1)
+  }, SYNC_POLL_MS)
+}
+
+function onLeadAiUpdated(data) {
+  if (data?.lead_name && data.lead_name !== props.leadId) return
+  loadSyncStatus()
+  reload.value = true
+}
+
+async function runAiCopilot() {
+  if (aiRunning.value) return
+  aiRunning.value = true
+  try {
+    await call('doublet_crm.api.n8n.trigger_lead_copilot', { lead_name: props.leadId })
+    toast.success(__('AI / n8n run queued.'))
+    await loadSyncStatus()
+    startSyncPolling()
+  } catch (exception) {
+    toast.error(message(exception) || __('Unable to start the AI / n8n run.'))
+  } finally {
+    aiRunning.value = false
+  }
+}
 
 
 /* --------------------------------
@@ -1048,6 +1176,7 @@ async function onLeadDataSaved(data) {
   }
 
   reload.value = true
+  startSyncPolling()
 }
 /* --------------------------------
  * STATUS CHANGE
@@ -1336,5 +1465,6 @@ function reloadResources(
   }
 
   reload.value = true
+  startSyncPolling()
 }
 </script>

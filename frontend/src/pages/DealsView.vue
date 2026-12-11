@@ -18,14 +18,15 @@
 
     <!-- Controls -->
     <div
-      class="flex items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-5 py-3"
+      class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-5 py-3"
     >
       <!-- Left -->
-      <div class="flex flex-1 items-center gap-2">
+      <div class="flex flex-wrap flex-1 items-center gap-2">
         <!-- Search -->
-        <div class="relative w-64">
+        <div class="relative w-full sm:w-64">
           <TextInput
             v-model="searchQuery"
+            size="md"
             type="search"
             :placeholder="__('Search deals...')"
           >
@@ -52,6 +53,27 @@
             </Button>
           </template>
         </Dropdown>
+
+        <!-- Campaign Filter -->
+        <Dropdown :options="campaignDropdownOptions">
+          <template #default="{ open }">
+            <Button
+              variant="subtle"
+              :label="selectedCampaignLabel"
+              :iconRight="open ? 'chevron-up' : 'chevron-down'"
+            />
+          </template>
+        </Dropdown>
+
+        <!-- UTM Filter -->
+        <div class="relative w-full sm:w-44">
+          <TextInput
+            v-model="utmQuery"
+            size="md"
+            type="search"
+            :placeholder="__('Filter UTM...')"
+          />
+        </div>
       </div>
 
       <!-- Right -->
@@ -306,6 +328,7 @@
 
  
     
+    <DealCreateModal v-model="showCreateDeal" @created="handleDealCreated" />
   </div>
 </template>
 
@@ -313,7 +336,10 @@
 import {
   ref,
   computed,
+  onMounted,
 } from 'vue'
+import { matchesUtmQuery } from '@/utils/campaigns'
+import DealCreateModal from '@/components/Modals/DealCreateModal.vue'
 
 import {
   Button,
@@ -356,6 +382,9 @@ const {
 } = useDoubleTDeals(() => ({
   lifecycle: route.query.lifecycle,
   stage: route.query.stage,
+  campaign: route.query.campaign,
+  utmSource: route.query.utm_source,
+  utmCampaign: route.query.utm_campaign,
   creationStart: route.query.creation_start,
   creationEnd: route.query.creation_end,
   dealOwner: route.query.deal_owner,
@@ -385,10 +414,49 @@ const initialView =
 const viewMode = ref(initialView)
 
 const searchQuery = ref('')
+const utmQuery = ref(String(route.query.utm || ''))
+const campaigns = ref([])
 const selectedStage = computed(() => route.query.stage || '')
+const selectedCampaign = computed(() => route.query.campaign || '')
+
+onMounted(async () => {
+  try {
+    campaigns.value =
+      (await call('frappe.client.get_list', {
+        doctype: 'DoubleT Campaign',
+        fields: ['name', 'campaign_name', 'campaign_code'],
+        order_by: 'modified desc',
+        limit_page_length: 200,
+      })) || []
+  } catch {
+    campaigns.value = []
+  }
+})
+
+function setCampaign(campaign) {
+  const query = { ...route.query }
+  if (campaign) query.campaign = campaign
+  else delete query.campaign
+  router.replace({ query })
+}
+
+const campaignDropdownOptions = computed(() => [
+  { label: __('All Campaigns'), onClick: () => setCampaign('') },
+  ...campaigns.value.map((c) => ({
+    label: c.campaign_name || c.name,
+    onClick: () => setCampaign(c.name),
+  })),
+])
+
+const selectedCampaignLabel = computed(() => {
+  if (!selectedCampaign.value) return __('All Campaigns')
+  const match = campaigns.value.find((c) => c.name === selectedCampaign.value)
+  return match?.campaign_name || selectedCampaign.value
+})
 
 const pendingMove = ref(null)
 
+const showCreateDeal = ref(false)
 const showLostModal = ref(false)
 const showWonModal = ref(false)
 
@@ -466,6 +534,10 @@ const selectedStageLabel =
  */
 const rawDeals = computed(() => {
   let result = dealsWithLabels.value
+
+  if (utmQuery.value.trim()) {
+    result = result.filter((deal) => matchesUtmQuery(deal, utmQuery.value))
+  }
 
   const query =
     searchQuery.value
@@ -600,6 +672,13 @@ function finishDealMove(confirmed) {
  * Create Deal
  */
 function openDeskCreate() {
-  router.push({ name: 'DealCreate' })
+  showCreateDeal.value = true
+}
+
+function handleDealCreated(deal) {
+  reload()
+  if (deal?.name) {
+    router.push({ name: 'DealDetail', params: { dealId: deal.name } })
+  }
 }
 </script>

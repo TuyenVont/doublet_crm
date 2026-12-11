@@ -11,16 +11,16 @@
       </template>
     </LayoutHeader>
     <div class="flex flex-wrap items-center gap-2 border-b px-5 py-3">
-      <TextInput v-model="search" type="search" :placeholder="__('Search quotation, customer or deal')" @keyup.enter="load(true)" />
-      <select v-model="status" class="rounded border px-2 py-1 text-sm" @change="load(true)">
+      <TextInput v-model="search" size="md" type="search" :placeholder="__('Search quotation, customer or deal')" @keyup.enter="load(true)" />
+      <select v-model="status" class="h-9 rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal" @change="load(true)">
         <option value="">{{ __('All statuses') }}</option><option v-for="s in statuses" :key="s">{{ s }}</option>
       </select>
-      <select v-model="expiryFilter" class="rounded border px-2 py-1 text-sm" @change="load(true)">
+      <select v-model="expiryFilter" class="h-9 rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal" @change="load(true)">
         <option value="">{{ __('All validity') }}</option>
         <option value="expired">{{ __('Expired') }}</option>
         <option value="not_expired">{{ __('Not Expired') }}</option>
       </select>
-      <select v-model="approvalFilter" class="rounded border px-2 py-1 text-sm" @change="load(true)">
+      <select v-model="approvalFilter" class="h-9 rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal" @change="load(true)">
         <option value="">{{ __('All approvals') }}</option>
         <option v-for="a in approvalStatuses" :key="a" :value="a">{{ __(a) }}</option>
       </select>
@@ -28,9 +28,9 @@
     </div>
     <div class="flex-1 overflow-auto p-5">
       <ErrorMessage v-if="error" :message="error" />
-      <div v-if="loading && !rows.length" class="p-8 text-center">{{ __('Loading quotations...') }}</div>
-      <div v-else-if="!rows.length && !error" class="p-8 text-center text-ink-gray-5">{{ __('No quotations found.') }}</div>
-      <div v-else-if="rows.length" class="overflow-x-auto rounded border">
+      <div v-if="loading && !rows.length" class="p-8 text-center text-sm text-ink-gray-5">{{ __('Loading quotations...') }}</div>
+      <div v-else-if="!rows.length && !error" class="p-8 text-center text-sm text-ink-gray-5">{{ __('No quotations found.') }}</div>
+      <div v-else-if="rows.length" class="overflow-x-auto rounded-xl border border-outline-gray-2">
         <table class="w-full min-w-[860px] text-left text-sm">
           <thead>
             <tr>
@@ -65,7 +65,7 @@
                 </span>
                 <span v-else class="rounded-full bg-surface-gray-2 px-2 py-0.5 text-xs text-ink-gray-6">{{ __('Legacy / Unknown') }}</span>
               </td>
-              <td class="p-3 text-right">{{ money(row.grand_total) }}</td>
+              <td class="p-3 text-right font-medium tabular-nums">{{ money(row.grand_total) }}</td>
             </tr>
           </tbody>
         </table>

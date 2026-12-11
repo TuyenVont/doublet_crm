@@ -58,7 +58,7 @@
       <template v-else-if="products.length">
         <ErrorMessage v-if="categoriesError" class="mb-4" :message="categoriesError" />
         <ErrorMessage v-if="actionError" class="mb-4" :message="actionError" />
-        <div v-if="viewMode === 'list'" class="overflow-x-auto rounded border border-outline-gray-2">
+        <div v-if="viewMode === 'list'" class="overflow-x-auto rounded-xl border border-outline-gray-2">
         <table class="w-full min-w-[960px] text-sm">
           <thead class="bg-surface-gray-1 text-left text-ink-gray-6">
             <tr>
@@ -87,15 +87,17 @@
               </td>
               <td class="px-4 py-3 text-ink-gray-6">{{ categoryNames(product) }}</td>
               <td class="px-4 py-3 text-ink-gray-6">{{ templateName(product) }}</td>
-              <td class="px-4 py-3 text-right text-ink-gray-8">{{ formatCurrency(product.price || 0) }}</td>
+              <td class="px-4 py-3 text-right font-medium text-ink-gray-8 tabular-nums">{{ formatCurrency(product.price || 0) }}</td>
               <td class="px-4 py-3">
                 <span :class="isActive(product) ? 'text-green-600' : 'text-ink-gray-5'">
                   {{ isActive(product) ? __('Active') : __('Inactive') }}
                 </span>
               </td>
               <td class="px-4 py-3 text-right">
-                <Button variant="subtle" :label="__('Edit')" @click.stop="openEdit(product)" />
-                <Button variant="subtle" :label="__('Delete')" :loading="deletingName === product.name" @click.stop="deleteProduct(product)" />
+                <div class="flex justify-end gap-2">
+                  <Button variant="subtle" :label="__('Edit')" @click.stop="openEdit(product)" />
+                  <Button variant="subtle" :label="__('Delete')" :loading="deletingName === product.name" @click.stop="deleteProduct(product)" />
+                </div>
               </td>
             </tr>
           </tbody>
@@ -105,7 +107,7 @@
           <article
             v-for="product in products"
             :key="product.name"
-            class="group cursor-pointer overflow-hidden rounded-lg border border-outline-gray-2 bg-surface-white transition hover:border-outline-gray-3 hover:shadow-sm"
+            class="group cursor-pointer overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white transition hover:border-outline-gray-3 hover:shadow-sm"
             tabindex="0"
             @click="openProduct(product)"
             @keydown.enter.prevent="openProduct(product)"
@@ -119,7 +121,7 @@
               </div>
               <div class="flex items-center justify-between gap-3 text-sm">
                 <span class="text-ink-gray-6">{{ productKind(product) }}</span>
-                <span class="font-medium text-ink-gray-8">{{ formatCurrency(product.price || 0) }}</span>
+                <span class="font-medium text-ink-gray-8 tabular-nums">{{ formatCurrency(product.price || 0) }}</span>
               </div>
               <div class="flex items-center justify-between gap-3 border-t border-outline-gray-2 pt-3">
                 <span :class="isActive(product) ? 'text-green-600' : 'text-ink-gray-5'" class="text-sm">

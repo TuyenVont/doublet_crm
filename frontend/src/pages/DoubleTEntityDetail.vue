@@ -59,7 +59,7 @@
 
 		<div v-else-if="isNew" class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
 			<section
-				class="mx-auto max-w-4xl rounded-lg border border-outline-gray-2 bg-surface-white p-4 sm:p-6"
+				class="mx-auto max-w-4xl rounded-xl border border-outline-gray-2 bg-surface-white p-4 sm:p-6"
 			>
 				<div class="mb-5">
 					<h1 class="text-xl font-semibold text-ink-gray-9">
@@ -112,39 +112,42 @@
 			</div>
 
 			<div
-				class="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]"
+				class="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-start gap-4 lg:grid-cols-[360px_minmax(0,1fr)]"
 			>
 				<aside
-					class="min-w-0 overflow-hidden rounded-lg border border-outline-gray-2 bg-surface-white"
+					class="min-w-0 overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white"
 				>
 					<div
-						class="flex flex-col items-center border-b border-outline-gray-2 px-5 py-6 text-center"
+						class="flex items-center gap-3.5 border-b border-outline-gray-2 px-4 py-4"
 					>
 						<div
-							class="flex size-16 items-center justify-center rounded-full bg-surface-gray-2 text-2xl font-semibold text-ink-gray-7"
+							class="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface-gray-2 text-lg font-semibold text-ink-gray-7"
 							aria-hidden="true"
 						>
 							{{ recordInitial }}
 						</div>
-						<h1
-							class="mt-3 max-w-full break-words text-xl font-semibold text-ink-gray-9"
-						>
-							{{ title }}
-						</h1>
-						<p class="mt-1 text-xs text-ink-gray-5">{{ recordName }}</p>
+						<div class="min-w-0 flex-1">
+							<h1
+								class="truncate text-lg font-semibold text-ink-gray-9"
+								:title="title"
+							>
+								{{ title }}
+							</h1>
+							<p class="mt-0.5 truncate text-xs tabular-nums text-ink-gray-5">{{ recordName }}</p>
+						</div>
 					</div>
 
-					<div class="p-5">
-						<div class="mb-4 flex items-center justify-between gap-3">
-							<h2 class="text-base font-semibold text-ink-gray-9">
+					<div class="p-4">
+						<div class="mb-3 flex items-center justify-between gap-2">
+							<h2 class="text-sm font-semibold text-ink-gray-9">
 								{{ __("{0} Information", [kind]) }}
 							</h2>
-							<span v-if="editing" class="text-xs text-ink-gray-5">{{
+							<span v-if="editing" class="rounded-full bg-surface-gray-2 px-2 py-0.5 text-[11px] font-medium text-ink-gray-6">{{
 								__("Editing")
 							}}</span>
 						</div>
 
-						<div class="space-y-4">
+						<div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
 							<EntityField
 								v-for="field in profileFields"
 								:key="field.key"
@@ -157,12 +160,13 @@
 						</div>
 
 						<div
-							class="mt-6 flex flex-wrap justify-end gap-2 border-t border-outline-gray-2 pt-4"
+							class="mt-5 flex flex-wrap justify-end gap-2 border-t border-outline-gray-2 pt-4"
 						>
 							<template v-if="editing">
-								<Button variant="subtle" :label="__('Cancel')" @click="cancel" />
+								<Button variant="subtle" class="active:scale-[0.98] transition-transform duration-150" :label="__('Cancel')" @click="cancel" />
 								<Button
 									variant="solid"
+									class="active:scale-[0.98] transition-transform duration-150"
 									:label="__('Save')"
 									:loading="saving"
 									@click="save"
@@ -172,6 +176,7 @@
 								<Button
 									v-if="canDelete"
 									variant="subtle"
+									class="active:scale-[0.98] transition-transform duration-150"
 									icon="trash-2"
 									:label="__('Delete')"
 									@click="remove"
@@ -179,6 +184,7 @@
 								<Button
 									v-if="canWrite"
 									variant="solid"
+									class="active:scale-[0.98] transition-transform duration-150"
 									iconLeft="edit-3"
 									:label="__('Edit')"
 									@click="editing = true"
@@ -189,12 +195,12 @@
 				</aside>
 
 				<section
-					class="min-w-0 overflow-hidden rounded-lg border border-outline-gray-2 bg-surface-white"
+					class="min-w-0 overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white"
 				>
 					<Tabs
 						v-model="relatedTabIndex"
 						:tabs="relatedTabs"
-						class="flex min-h-[34rem] flex-col overflow-hidden [&_[role='tab']]:shrink-0 [&_[role='tab']]:px-0 [&_[role='tablist']]:min-h-[45px] [&_[role='tablist']]:gap-6 [&_[role='tablist']]:overflow-x-auto [&_[role='tablist']]:px-5 [&_[role='tablist']::-webkit-scrollbar]:h-1 [&_[role='tabpanel']:not([hidden])]:flex [&_[role='tabpanel']:not([hidden])]:min-h-0 [&_[role='tabpanel']:not([hidden])]:flex-1"
+						class="flex min-h-[34rem] flex-col overflow-hidden [&_[role='tab']]:shrink-0 [&_[role='tab']]:px-0 [&_[role='tablist']]:min-h-[45px] [&_[role='tablist']]:gap-5 [&_[role='tablist']]:overflow-x-auto [&_[role='tablist']]:px-5 [&_[role='tablist']::-webkit-scrollbar]:h-1 [&_[role='tabpanel']:not([hidden])]:flex [&_[role='tabpanel']:not([hidden])]:min-h-0 [&_[role='tabpanel']:not([hidden])]:flex-1"
 					>
 						<template #tab-panel="{ tab }">
 							<template v-if="tab.name === activeRelatedTab">
@@ -203,11 +209,11 @@
 									class="min-w-0 flex-1 overflow-y-auto p-4 sm:p-5"
 								>
 									<div class="mb-4 flex items-center justify-between gap-3">
-										<h2 class="text-lg font-semibold text-ink-gray-9">
+										<h2 class="text-base font-semibold text-ink-gray-9">
 											{{ __(activeRelatedGroup.label) }}
 										</h2>
 										<span
-											class="rounded-full bg-surface-gray-2 px-2.5 py-1 text-xs font-medium text-ink-gray-6"
+											class="rounded-full bg-surface-gray-2 px-2.5 py-0.5 text-xs font-medium tabular-nums text-ink-gray-6"
 										>
 											{{ activeRelatedGroup.rows.length }}
 										</span>
@@ -215,7 +221,7 @@
 
 									<div
 										v-if="activeRelatedGroup.rows.length"
-										class="overflow-x-auto rounded border border-outline-gray-2"
+										class="overflow-x-auto rounded-xl border border-outline-gray-2"
 									>
 										<table class="w-full min-w-[640px] text-sm">
 											<thead
@@ -271,16 +277,44 @@
 
 									<div
 										v-else
-										class="flex min-h-64 items-center justify-center rounded border border-dashed border-outline-gray-2 px-5 text-center text-sm text-ink-gray-5"
+										class="flex min-h-56 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-outline-gray-2 px-5 py-8 text-center text-sm text-ink-gray-5"
 									>
-										{{
-											__("No {0} found.", [
-												activeRelatedGroup.label.toLowerCase(),
-											])
-										}}
+										<FeatherIcon name="inbox" class="size-7 text-ink-gray-4" aria-hidden="true" />
+										<p class="font-medium text-ink-gray-7">
+											{{
+												__("No {0} found.", [
+													activeRelatedGroup.label.toLowerCase(),
+												])
+											}}
+										</p>
+										<p class="text-xs text-ink-gray-5">
+											{{ __("Linked records will appear here once created.") }}
+										</p>
 									</div>
 								</div>
 
+								<CustomerHistoryOverview
+									v-else-if="supportsCustomerHistory && activeRelatedTab === 'Overview'"
+									:doctype="doctype"
+									:docname="recordName"
+									:can-create-deal="canCreateDeal"
+									@create-deal="createDeal"
+								/>
+								<CustomerTimelinePanel
+									v-else-if="supportsCustomerHistory && activeRelatedTab === 'Timeline'"
+									:doctype="doctype"
+									:docname="recordName"
+								/>
+								<RecordEmailInbox
+									v-else-if="supportsCustomerHistory && activeRelatedTab === 'Emails'"
+									:doctype="doctype"
+									:docname="recordName"
+								/>
+								<RecordCallHistory
+									v-else-if="activeRelatedTab === 'Calls'"
+									:reference-doctype="doctype"
+									:reference-name="recordName"
+								/>
 								<Activities
 									v-else-if="activeRelatedTab === 'Tasks'"
 									:doctype="doctype"
@@ -303,24 +337,39 @@
 				</section>
 			</div>
 		</div>
+		<DealCreateModal
+			v-if="!isContact"
+			v-model="showCreateDeal"
+			:company-id="recordName"
+			@created="onDealCreated"
+		/>
 	</div>
 </template>
 
 <script setup>
 import { computed, defineComponent, h, reactive, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import { call, Button, Tabs } from "frappe-ui";
+import { call, Button, FeatherIcon, Tabs } from "frappe-ui";
+import DealCreateModal from "@/components/Modals/DealCreateModal.vue";
 
 import LayoutHeader from "@/components/LayoutHeader.vue";
 import Activities from "@/components/Activities/Activities.vue";
 import SharedNotes from "@/components/Notes/SharedNotes.vue";
 import ZaloRecordChat from "@/components/Zalo/ZaloRecordChat.vue";
 import RecordLoadError from "@/components/RecordLoadError.vue";
+import CustomerHistoryOverview from "@/components/History/CustomerHistoryOverview.vue";
+import CustomerTimelinePanel from "@/components/History/CustomerTimelinePanel.vue";
+import RecordEmailInbox from "@/components/History/RecordEmailInbox.vue";
+import RecordCallHistory from "@/components/Calls/RecordCallHistory.vue";
 import TaskIcon from "@/components/Icons/TaskIcon.vue";
 import NoteIcon from "@/components/Icons/NoteIcon.vue";
 import WhatsAppIcon from "@/components/Icons/WhatsAppIcon.vue";
+import EmailIcon from "@/components/Icons/EmailIcon.vue";
+import PhoneIcon from "@/components/Icons/PhoneIcon.vue";
+import ActivityIcon from "@/components/Icons/ActivityIcon.vue";
 import Link from "@/components/Controls/Link.vue";
 import { getCreatePermission } from "@/utils/permissions";
+import { SUPPORTED_HISTORY_DOCTYPES } from "@/utils/history";
 
 const props = defineProps({ kind: { type: String, required: true } });
 const router = useRouter();
@@ -349,16 +398,16 @@ const contactFields = [
 ];
 
 const companyFields = [
-	{ key: "company_name", label: "Company Name", required: true },
+	{ key: "company_name", label: "Company Name", required: true, fullWidth: true },
 	{ key: "tax_id", label: "Tax ID" },
 	{ key: "phone", label: "Phone" },
-	{ key: "email", label: "Email", type: "email" },
-	{ key: "website", label: "Website", type: "url" },
-	{ key: "address", label: "Address", multiline: true },
 	{ key: "industry", label: "Industry" },
 	{ key: "size", label: "Size" },
 	{ key: "company_owner", label: "Company Owner", link: "User" },
 	{ key: "price_list", label: "Price List", link: "DoubleT Price List" },
+	{ key: "email", label: "Email", type: "email", fullWidth: true },
+	{ key: "website", label: "Website", type: "url", fullWidth: true },
+	{ key: "address", label: "Address", multiline: true, fullWidth: true },
 ];
 
 const fields = computed(() => (isContact.value ? contactFields : companyFields));
@@ -377,6 +426,7 @@ const loadError = ref(null);
 const canWrite = ref(false);
 const canDelete = ref(false);
 const canCreateDeal = ref(false);
+const showCreateDeal = ref(false);
 
 const title = computed(() => {
 	if (!doc.value) return __(props.kind);
@@ -391,19 +441,31 @@ const recordInitial = computed(
 	() => title.value?.trim()?.charAt(0)?.toUpperCase() || props.kind.charAt(0),
 );
 
+const supportsCustomerHistory = computed(() =>
+	SUPPORTED_HISTORY_DOCTYPES.includes(doctype.value),
+);
+
 const taskTabs = [{ name: "Tasks", label: __("Tasks"), icon: TaskIcon }];
-const activityTabs = [
+const activityTabs = computed(() => [
+	...(supportsCustomerHistory.value
+		? [
+				{ name: "Overview", label: __("Overview"), icon: ActivityIcon },
+				{ name: "Timeline", label: __("Timeline"), icon: ActivityIcon },
+				{ name: "Emails", label: __("Emails"), icon: EmailIcon },
+			]
+		: []),
+	{ name: "Calls", label: __("Calls"), icon: PhoneIcon },
 	{ name: "Tasks", label: __("Tasks"), icon: TaskIcon },
 	{ name: "Notes", label: __("Notes"), icon: NoteIcon },
 	{ name: "Zalo OA", label: __("Zalo OA"), icon: WhatsAppIcon },
-];
+]);
 const relatedTabIndex = ref(0);
 const relatedTabs = computed(() => [
 	...related.value.map((group) => ({
 		name: group.name,
 		label: `${__(group.label)} (${group.rows.length})`,
 	})),
-	...activityTabs,
+	...activityTabs.value,
 ]);
 const activeRelatedTab = computed(
 	() => relatedTabs.value[relatedTabIndex.value]?.name || related.value[0]?.name || "Tasks",
@@ -454,13 +516,15 @@ const EntityField = defineComponent({
 					control = h("textarea", {
 						value: fieldProps.form[field.key],
 						rows: 3,
-						class: "w-full rounded border border-outline-gray-2 bg-surface-white p-2 text-sm",
+						class: "w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 py-2 text-sm leading-normal",
 						onInput: (event) => {
 							fieldProps.form[field.key] = event.target.value;
 						},
 					});
 				} else if (field.link) {
 					control = h(Link, {
+						paged: true,
+						size: "control",
 						value: fieldProps.form[field.key],
 						doctype: field.link,
 						placeholder: __("Select {0}", [field.label]),
@@ -470,7 +534,7 @@ const EntityField = defineComponent({
 					control = h("input", {
 						value: fieldProps.form[field.key],
 						type: field.type || "text",
-						class: "w-full rounded border border-outline-gray-2 bg-surface-white p-2 text-sm",
+						class: "h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal",
 						onInput: (event) => {
 							fieldProps.form[field.key] = event.target.value;
 						},
@@ -511,7 +575,7 @@ const EntityField = defineComponent({
 				);
 			}
 
-			return h("div", { class: "min-w-0" }, [label, content]);
+			return h("div", { class: field.fullWidth ? "min-w-0 sm:col-span-2" : "min-w-0" }, [label, content]);
 		};
 	},
 });
@@ -633,7 +697,11 @@ async function loadRelated() {
 			];
 
 	related.value = await Promise.all(definitions.map(getRelated));
-	relatedTabIndex.value = 0;
+	const requested = String(route.query.tab || "").toLowerCase();
+	const matchedIndex = requested
+		? relatedTabs.value.findIndex((t) => t.name.toLowerCase() === requested)
+		: -1;
+	relatedTabIndex.value = matchedIndex >= 0 ? matchedIndex : 0;
 }
 
 function relatedRoute(group, entry) {
@@ -642,10 +710,14 @@ function relatedRoute(group, entry) {
 
 function createDeal() {
 	if (!recordName.value || isContact.value) return;
-	router.push({
-		name: "DealCreate",
-		query: { company: recordName.value, source: "company" },
-	});
+	showCreateDeal.value = true;
+}
+
+function onDealCreated(deal) {
+	loadRelated();
+	if (deal?.name) {
+		router.push({ name: "DealDetail", params: { dealId: deal.name } });
+	}
 }
 
 async function load() {
@@ -752,4 +824,13 @@ async function remove() {
 }
 
 watch([recordName, () => props.kind], load, { immediate: true });
+watch(
+	() => route.query.tab,
+	(tab) => {
+		const requested = String(tab || "").toLowerCase();
+		if (!requested) return;
+		const matchedIndex = relatedTabs.value.findIndex((t) => t.name.toLowerCase() === requested);
+		if (matchedIndex >= 0) relatedTabIndex.value = matchedIndex;
+	},
+);
 </script>

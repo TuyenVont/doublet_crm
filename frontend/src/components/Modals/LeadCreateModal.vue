@@ -2,7 +2,7 @@
   <Dialog
     v-model:open="show"
     :title="__('Create Lead')"
-    size="xl"
+    size="2xl"
   >
     <template #default>
       <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -54,10 +54,27 @@
           </div>
 
           <Link
+            size="control"
             :value="lead.source"
             doctype="DoubleT Lead Source"
             :placeholder="__('Select Source')"
             @change="(value) => (lead.source = value)"
+          />
+        </div>
+
+        <!-- Campaign -->
+        <div>
+          <div class="mb-1.5 text-sm text-ink-gray-5">
+            {{ __('Campaign') }}
+          </div>
+
+          <Link
+            paged
+            size="control"
+            :value="lead.campaign"
+            doctype="DoubleT Campaign"
+            :placeholder="__('Select Campaign')"
+            @change="(value) => (lead.campaign = value || '')"
           />
         </div>
 
@@ -76,12 +93,54 @@
           </div>
 
           <Link
+            paged
+            size="control"
             :value="lead.lead_owner"
             doctype="User"
             :placeholder="__('Select Lead Owner')"
             @change="(value) => (lead.lead_owner = value)"
           />
         </div>
+
+        <!-- UTM Tracking -->
+        <details class="md:col-span-2 rounded-lg border border-outline-gray-2 bg-surface-gray-1/40 px-3.5 py-2.5">
+          <summary class="cursor-pointer text-sm font-medium text-ink-gray-7">
+            {{ __('UTM Tracking (Optional)') }}
+          </summary>
+          <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+            <FormControl
+              v-model="lead.utm_source"
+              type="text"
+              :label="__('UTM Source')"
+              :placeholder="__('e.g. facebook, google')"
+            />
+            <FormControl
+              v-model="lead.utm_medium"
+              type="text"
+              :label="__('UTM Medium')"
+              :placeholder="__('e.g. cpc, social')"
+            />
+            <FormControl
+              v-model="lead.utm_campaign"
+              type="text"
+              :label="__('UTM Campaign')"
+              :placeholder="__('e.g. summer-2026')"
+            />
+            <FormControl
+              v-model="lead.utm_content"
+              type="text"
+              :label="__('UTM Content')"
+              :placeholder="__('e.g. banner-a')"
+            />
+            <FormControl
+              v-model="lead.utm_term"
+              class="md:col-span-2"
+              type="text"
+              :label="__('UTM Term')"
+              :placeholder="__('e.g. crm software')"
+            />
+          </div>
+        </details>
 
         <!-- Notes -->
         <FormControl
@@ -205,6 +264,7 @@
   <div class="flex justify-end gap-2">
 
     <Button
+      class="active:scale-[0.98] transition-transform duration-150"
       :label="__('Cancel')"
       @click="show = false"
     />
@@ -212,6 +272,7 @@
    <Button
   v-if="duplicateMatches.length"
   variant="solid"
+  class="active:scale-[0.98] transition-transform duration-150"
   :label="__('Create Anyway')"
   :loading="insertLead.loading"
   @click="createLeadAnyway"
@@ -220,6 +281,7 @@
     <Button
       v-else
       variant="solid"
+      class="active:scale-[0.98] transition-transform duration-150"
       :label="__('Create')"
       :loading="
         insertLead.loading ||
@@ -282,6 +344,12 @@ function getEmptyLead() {
     email: '',
     company_name: '',
     source: '',
+    campaign: '',
+    utm_source: '',
+    utm_medium: '',
+    utm_campaign: '',
+    utm_content: '',
+    utm_term: '',
     status: 'NEW',
     lead_owner:
       session.user || 'Administrator',
@@ -436,6 +504,24 @@ function insertLeadNow() {
 
         source:
           lead.source || null,
+
+        campaign:
+          lead.campaign || null,
+
+        utm_source:
+          lead.utm_source?.trim() || null,
+
+        utm_medium:
+          lead.utm_medium?.trim() || null,
+
+        utm_campaign:
+          lead.utm_campaign?.trim() || null,
+
+        utm_content:
+          lead.utm_content?.trim() || null,
+
+        utm_term:
+          lead.utm_term?.trim() || null,
 
         status:
           lead.status,

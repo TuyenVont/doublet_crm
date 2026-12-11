@@ -1,8 +1,19 @@
-import { computed } from 'vue'
-import { createListResource } from 'frappe-ui'
+import { computed, ref, toValue, watch } from 'vue'
+import { call, createListResource } from 'frappe-ui'
 import { formatDate, timeAgo } from '@/utils'
 
-export function useDoubleTLeads() {
+export function useDoubleTLeads(options = {}) {
+  const campaignLabels = ref({})
+
+  const filters = computed(() => {
+    const selected = toValue(options) || {}
+    const out = {}
+    if (selected.campaign) out.campaign = selected.campaign
+    if (selected.utmSource) out.utm_source = ['like', `%${String(selected.utmSource).trim()}%`]
+    if (selected.utmCampaign) out.utm_campaign = ['like', `%${String(selected.utmCampaign).trim()}%`]
+    return out
+  })
+
   const leadsResource = createListResource({
     doctype: 'DoubleT Lead',
     fields: [
@@ -13,6 +24,12 @@ export function useDoubleTLeads() {
       'email',
       'company_name',
       'source',
+      'campaign',
+      'utm_source',
+      'utm_medium',
+      'utm_campaign',
+      'utm_content',
+      'utm_term',
       'status',
       'lead_owner',
       'converted_on',
@@ -23,10 +40,54 @@ export function useDoubleTLeads() {
       'creation',
       'owner',
     ],
+    filters: filters.value,
     orderBy: 'modified desc',
     pageLength: 20,
     auto: true,
   })
+
+  watch(filters, async (selected, _, onCleanup) => {
+    let stale = false
+    onCleanup(() => { stale = true })
+    if (leadsResource.list.loading) {
+      await leadsResource.list.promise.catch(() => {})
+    }
+    if (stale) return
+    leadsResource.update({ filters: selected, start: 0 })
+    return leadsResource.list.fetch()
+  })
+
+  watch(
+    () => {
+      const names = (leadsResource.data || []).map((lead) => lead.campaign).filter(Boolean)
+      return JSON.stringify([...new Set(names)].sort())
+    },
+    async (key, _, onCleanup) => {
+      let stale = false
+      onCleanup(() => { stale = true })
+      const names = JSON.parse(key)
+      if (!names.length) {
+        campaignLabels.value = {}
+        return
+      }
+      try {
+        const records = await call('frappe.client.get_list', {
+          doctype: 'DoubleT Campaign',
+          fields: ['name', 'campaign_name'],
+          filters: { name: ['in', names] },
+          limit_page_length: Math.max(names.length, 20),
+        })
+        if (!stale) {
+          campaignLabels.value = Object.fromEntries(
+            (records || []).map((r) => [r.name, r.campaign_name || r.name])
+          )
+        }
+      } catch {
+        // ignore label fallback
+      }
+    },
+    { immediate: true }
+  )
 
   function getStatusColor(status) {
     switch (status) {
@@ -54,7 +115,8 @@ export function useDoubleTLeads() {
     { label: 'Email', key: 'email', width: '220px' },
     { label: 'Company', key: 'company_name', width: '180px' },
     { label: 'Status', key: 'status', width: '140px' },
-    { label: 'Source', key: 'source', width: '150px' },
+    { label: 'Source', key: 'source', width: '140px' },
+    { label: 'Campaign', key: 'campaign', width: '160px' },
     { label: 'Phone', key: 'phone', width: '150px' },
     { label: 'Owner', key: 'lead_owner', width: '160px' },
     { label: 'Last Modified', key: 'modified', width: '140px' },
@@ -71,27 +133,26 @@ export function useDoubleTLeads() {
 
       return {
         name: lead.name,
-
         full_name: fullName,
-
         email: lead.email || '-',
-
         company_name: lead.company_name || '-',
-
         status: {
           label: lead.status || 'NEW',
           color: getStatusColor(lead.status),
         },
-
         source: lead.source || '-',
-
+        campaign: campaignLabels.value[lead.campaign] || lead.campaign || '-',
+        campaign_id: lead.campaign || '',
+        utm_source: lead.utm_source || '',
+        utm_medium: lead.utm_medium || '',
+        utm_campaign: lead.utm_campaign || '',
+        utm_content: lead.utm_content || '',
+        utm_term: lead.utm_term || '',
         phone: lead.phone || '-',
-
         lead_owner: {
           label: lead.lead_owner || lead.owner || 'Unassigned',
           full_name: lead.lead_owner || lead.owner || 'Unassigned',
         },
-
         modified: {
           label: formatDate(lead.modified),
           timeAgo: timeAgo(lead.modified),

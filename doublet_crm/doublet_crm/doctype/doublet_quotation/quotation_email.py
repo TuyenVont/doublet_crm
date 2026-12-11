@@ -363,6 +363,7 @@ def get_quotation_email_context(name: str, search: str | None = None, start: int
 			limit_page_length=21,
 		)
 		has_more_contacts = len(rows) > 20
+		next_start = start + 20 if has_more_contacts else None
 		for row in rows[:20]:
 			email = _optional_email(row.email)
 			if not email:
@@ -379,6 +380,7 @@ def get_quotation_email_context(name: str, search: str | None = None, start: int
 		"company": company,
 		"company_contacts": company_contacts,
 		"has_more_contacts": has_more_contacts,
+		"next_start": next_start if company else None,
 		"valid_until": quotation.valid_until,
 		"is_expired": _is_expired(quotation),
 	}

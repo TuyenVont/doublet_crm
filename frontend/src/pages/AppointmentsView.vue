@@ -5,18 +5,18 @@
       <template #right-header><Button v-if="canCreate" variant="solid" :label="__('New Appointment')" iconLeft="plus" @click="openNew" /></template>
     </LayoutHeader>
     <div class="flex-1 overflow-auto p-5">
-      <div class="mb-4 flex flex-wrap items-end gap-3">
-        <div class="w-full sm:max-w-xs"><TextInput v-model="search" type="search" :placeholder="__('Search appointments...')" /></div>
-        <select v-model="status" class="rounded border px-3"><option value="">{{ __('All statuses') }}</option><option v-for="value in ['Scheduled', 'Completed', 'Cancelled']" :key="value" :value="value">{{ __(value) }}</option></select>
-        <div class="w-full sm:w-64"><Link paged v-model="assignee" doctype="User" :placeholder="__('All assignees')" /></div>
-        <select v-model="timeFilter" class="rounded border px-3"><option value="all">{{ __('All dates') }}</option><option value="upcoming">{{ __('Upcoming') }}</option><option value="past">{{ __('Past') }}</option></select>
+      <div class="mb-4 flex flex-wrap items-center gap-3">
+        <div class="w-full sm:max-w-xs"><TextInput v-model="search" size="md" type="search" :placeholder="__('Search appointments...')" /></div>
+        <select v-model="status" class="h-9 rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal"><option value="">{{ __('All statuses') }}</option><option v-for="value in ['Scheduled', 'Completed', 'Cancelled']" :key="value" :value="value">{{ __(value) }}</option></select>
+        <div class="w-full sm:w-64"><Link paged size="control" v-model="assignee" doctype="User" :placeholder="__('All assignees')" /></div>
+        <select v-model="timeFilter" class="h-9 rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal"><option value="all">{{ __('All dates') }}</option><option value="upcoming">{{ __('Upcoming') }}</option><option value="past">{{ __('Past') }}</option></select>
       </div>
       <ErrorMessage v-if="error" class="mb-4" :message="error" />
-      <div v-if="loading" class="p-8 text-center">{{ __('Loading appointments...') }}</div>
-      <div v-else class="overflow-x-auto rounded border">
+      <div v-if="loading" class="p-8 text-center text-sm text-ink-gray-5">{{ __('Loading appointments...') }}</div>
+      <div v-else class="overflow-x-auto rounded-xl border border-outline-gray-2">
         <table class="w-full min-w-[900px] text-left text-sm">
-          <thead class="bg-surface-gray-1"><tr><th class="p-3">{{ __('Title') }}</th><th class="p-3">{{ __('Starts On') }}</th><th class="p-3">{{ __('Ends On') }}</th><th class="p-3">{{ __('Status') }}</th><th class="p-3">{{ __('Assigned To') }}</th><th class="p-3">{{ __('Related Record') }}</th></tr></thead>
-          <tbody><tr v-for="item in rows" :key="item.name" class="cursor-pointer border-t hover:bg-surface-gray-1" @click="openEdit(item.name)"><td class="p-3 font-medium"><div>{{ item.title }}</div><div class="mt-1 text-xs text-ink-gray-5">{{ reminderLabel(item) }}</div></td><td class="p-3">{{ display(item.starts_on) }}</td><td class="p-3">{{ display(item.ends_on) }}</td><td class="p-3"><span class="rounded px-2 py-1 text-xs font-medium" :class="statusClass(item.status)">{{ __(item.status) }}</span></td><td class="p-3">{{ userLabel(item.assigned_to) }}</td><td class="p-3"><div>{{ item.reference_label || item.reference_docname || '—' }}</div><div v-if="item.reference_label" class="text-xs text-ink-gray-5">{{ item.reference_docname }}</div></td></tr><tr v-if="!rows.length"><td colspan="6" class="p-10 text-center"><div class="font-medium text-ink-gray-7">{{ __('No appointments found') }}</div><div class="mt-1 text-sm text-ink-gray-5">{{ __('Try changing the filters or create a new appointment.') }}</div></td></tr></tbody>
+          <thead class="bg-surface-gray-1 text-ink-gray-6"><tr><th class="p-3 font-medium">{{ __('Title') }}</th><th class="p-3 font-medium">{{ __('Starts On') }}</th><th class="p-3 font-medium">{{ __('Ends On') }}</th><th class="p-3 font-medium">{{ __('Status') }}</th><th class="p-3 font-medium">{{ __('Assigned To') }}</th><th class="p-3 font-medium">{{ __('Related Record') }}</th></tr></thead>
+          <tbody><tr v-for="item in rows" :key="item.name" class="cursor-pointer border-t border-outline-gray-2 hover:bg-surface-gray-1" @click="openEdit(item.name)"><td class="p-3 font-medium"><div>{{ item.title }}</div><div class="mt-1 text-xs text-ink-gray-5">{{ reminderLabel(item) }}</div></td><td class="p-3 tabular-nums">{{ display(item.starts_on) }}</td><td class="p-3 tabular-nums">{{ display(item.ends_on) }}</td><td class="p-3"><span class="rounded px-2 py-1 text-xs font-medium" :class="statusClass(item.status)">{{ __(item.status) }}</span></td><td class="p-3">{{ userLabel(item.assigned_to) }}</td><td class="p-3"><div>{{ item.reference_label || item.reference_docname || '—' }}</div><div v-if="item.reference_label" class="text-xs text-ink-gray-5">{{ item.reference_docname }}</div></td></tr><tr v-if="!rows.length"><td colspan="6" class="p-10 text-center"><div class="font-medium text-ink-gray-7">{{ __('No appointments found') }}</div><div class="mt-1 text-sm text-ink-gray-5">{{ __('Try changing the filters or create a new appointment.') }}</div></td></tr></tbody>
         </table>
       </div>
       <div v-if="total > pageSize" class="mt-4 flex items-center justify-between text-sm text-ink-gray-6">

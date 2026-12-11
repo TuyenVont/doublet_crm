@@ -344,6 +344,13 @@
       </div>
     </details>
 
+    <!-- CAMPAIGN & UTM -->
+    <CampaignAttributionSection
+      doctype="DoubleT Deal"
+      :record="deal"
+      @saved="(payload) => emit('saved', payload)"
+    />
+
     <!-- OUTCOME -->
     <details open>
       <summary
@@ -394,6 +401,7 @@ import {
 } from 'frappe-ui'
 
 import Link from '@/components/Controls/Link.vue'
+import CampaignAttributionSection from '@/components/CampaignAttributionSection.vue'
 
 import {
   formatCurrency,

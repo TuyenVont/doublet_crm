@@ -8,6 +8,182 @@
 - **PASS** migrate, Inbox 16/16, Quotation Email 10/10, hồi quy Quotation 25/25, concurrency hai kết nối DB, HTTP role matrix, worker Redis sau commit, frontend regression/build. Site test `qa-b16-completion.localhost`.
 - **BLOCKED** mailbox LIVE/QUO-00002 và EXT-22/CC-06. **NOT RUN** manual browser desktop/360 px. B03 aggregate thuộc Tuyền. Chờ review và manual trước FINALIZE. [Review record và hướng dẫn](reviews/B16_REVIEW.md).
 
+# CURRENT_TASK — Worktree `b06-campaign-utm`
+
+- **Batch / Luồng:** `B06` · Campaign & UTM Tracking (`X-01`)
+- **Owner:** Tuyền | **Branch:** `feat/b06-campaign-utm` | **Baseline:** `main`
+- **Cập nhật gần nhất:** 10/12/2026
+- **Trạng thái:** `FINALIZED` (Manual Browser QA Chrome `100%` & `390px` **PASS 4/4** luồng; sẵn sàng Tuyền commit/push & mở PR merge `main`)
+
+## Checkpoint B06 IMPLEMENT → HANDOFF (10/12/2026)
+- **Graphify:** `USED` — đã truy vấn `graphify-out/graph.json` (`10178 nodes`, `doublet_lead doublet_deal convert_to_deal campaign utm lead_source`) và `frontend/graphify-out/graph.json` (`3298 nodes`, `LeadsView DealsView FrappeLead DealDetailView LeadCreateModal DealCreateModal campaign sidebar router`); đối chiếu source trực tiếp. Không rebuild Graphify.
+- **Backend:**
+  - Tạo mới DocType `DoubleT Campaign` (`campaign_name`, `campaign_code` slug unique, `status` `Draft/Active/Paused/Completed`, `start_date`, `end_date`, `budget`, `description`; DocPerm: System Manager & Sales Manager CRUD, Sales User read-only, Guest 403).
+  - Bổ sung 6 trường additive (`campaign`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`) vào `DoubleT Lead` & `DoubleT Deal`; chuẩn hóa UTM & kiểm quyền `read` trên `DoubleT Campaign`; `convert_lead()` tự động kế thừa 6 trường sang `DoubleT Deal`.
+  - Tạo mới `doublet_crm/api/campaigns.py` (`get_campaign_stats` với `methods=["GET", "POST"]` tương thích `frappe-ui` `call()`, `save_campaign`, `delete_campaign`): thống kê số Lead, số Deal, Won Deal và giá trị Deal **permission-scoped** qua `frappe.get_list(...)` (không bypass quyền bằng raw SQL).
+- **Frontend (`UI_DESIGN_STANDARD.md` v1.0):**
+  - Tạo mới `CampaignsView.vue` (`/campaigns` + link `AppSidebar.vue` gated theo quyền `read`, surface layering `bg-gray-50/70`, KPI conversion rate/ROI, skeleton chống giật layout, mobile cards `<640px`), `CampaignModal.vue`, `CampaignAttributionSection.vue` (hiển thị Campaign pill link + UTM tags gọn, dùng chung cho `DoubleTLeadInfoPanel.vue` & `DoubleTDealInfoPanel.vue`), `frontend/src/utils/campaigns.js`.
+  - Vá hiển thị hash ID trên dropdown `DoubleT Campaign` trong `frontend/src/utils/pagedLookup.js` (`lookupRequest`/`lookupOption`), `frontend/src/components/Controls/Link.vue` và `doublet_campaign.json` (`show_title_field_in_link: 1`).
+  - Bổ sung chọn Campaign & nhóm thu gọn UTM Tracking vào `LeadCreateModal.vue`, `DealCreateModal.vue`; bổ sung cột/bộ lọc Campaign & UTM (kèm drill-down query `?campaign=...`) vào `LeadsView.vue`, `useDoubleTLeads.js`, `DealsView.vue`, `useDoubleTDeals.js`, `dealFilters.js`.
+- **Verification:**
+  - QA Backup (`20261210_131650`) + `bench --site baseline-qa-v2.localhost migrate` (`PYTHONPATH=/workspace/worktrees/b06-campaign-utm`): **PASS**.
+  - Backend focused: `test_doublet_campaign` **5/5** (gồm HTTP GET/POST & Guest 403), `test_doublet_lead` **21/21**, `test_doublet_deal` **29/29** — **PASS 55/55**.
+  - Frontend focused (`campaigns.test.mjs`, `pagedLookup.test.mjs`, `dealContext.test.mjs`, `permissions.test.mjs`): **PASS 19/19**.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (2515 modules, 59.15s; đã gỡ symlink `frontend/node_modules`, đã clear cache `baseline-qa-v2.localhost`).
+  - Manual Browser QA (Chrome `100%` & `390px`): **PASS 4/4 luồng** (CRUD Campaign + UI mới, dropdown Campaign hiển thị tên/slug không lộ hash, Lead→Deal UTM inheritance, Stats/Drill-down List & Kanban, Permission Sales User read-only & Guest 403).
+- **Đồng bộ docs (`FINALIZE`):** `docs/reviews/B06_REVIEW.md`, `docs/CURRENT_TASK.md`, `docs/tracking/FEATURE_STATUS.md` (`X-01`).
+- **Scoped diff:** `/tmp/b06-campaign-utm-review.diff` (loại trừ `doublet_crm/public/frontend/**`, `doublet_crm/www/doublet_crm.html`, `frontend/components.d.ts`, `graphify-out/**`, `frontend/graphify-out/**`).
+
+---
+
+## E2E Self-Verification (`doublet.localhost` <-> WooCommerce local, 10/12/2026)
+- **Hạ tầng & Flag:** `woocommerce_allow_local_http=1`, `sites/currentsite.txt=doublet.localhost`, `host.docker.internal` (`172.19.0.1`) thông 2 chiều (`8000` <-> `8081`).
+- **Connection & Catalog:** `4a692db11e7e5329ef2c2586835a9848` (`DoubleT CRM`, `enabled=1`, `webhook_verified_at=2026-12-10 15:25:28.686670`); Catalog sync match `external_product_id=27` <-> `PRD-00003` (`is_active=1`).
+- **E2E Order #39:** `order.created` (`ks6lapfan4`, `Success`, `15:25:23`) & `order.updated` (`kt8kuiahc3`/`ktmufrcmb7`, `Success`, `15:25:27`–`15:25:28`) -> tạo `DoubleT Contact` `ks4li5r0q0` (`khach-test-woo@example.com`) & `DoubleT Order` `ORD-00002` (`Draft`, `80.0 USD`, `external_order_id=39`) — **PASS**.
+
+## Checkpoint B12 Local Config & Credential UX (10/12/2026)
+- **Backend (`doublet_woocommerce_connection.py` & `test_doublet_woocommerce_connection.py`):**
+  - Thêm helper `is_local_http_allowed()` trả về `True` khi `site.startswith(("qa-", "baseline-qa-", "test-"))` hoặc `bool(frappe.conf.get("woocommerce_allow_local_http"))`.
+  - Thay cả 3 chỗ kiểm tra `approved_qa` / `site.startswith(...)` trong `normalize_delivery_base_url`, `normalize_rest_base_url` và `DoubleTWooCommerceConnection.validate` bằng `is_local_http_allowed()`, cho phép site local/demo bật cờ `woocommerce_allow_local_http=1` dùng HTTP + `host.docker.internal` trong khi mặc định vẫn khóa HTTPS.
+  - Bổ sung unit test `test_local_http_flag_allows_http_and_docker_internal_on_regular_site` cho site thường (`doublet.localhost`) khi bật/tắt cờ.
+- **Backend Round 2 (`woocommerce_catalog.py`, `woocommerce_media.py`, `test_woocommerce_catalog.py`, `test_woocommerce_media.py`):**
+  - Tái sử dụng `is_local_http_allowed()` từ `doublet_woocommerce_connection.py` thay cho `_site_is_approved_qa()`, giữ nguyên chặn HTTP/private host khi tắt cờ ở Production.
+  - Cập nhật & bổ sung unit test chứng minh `woocommerce_allow_local_http=1` cho phép `_rest_get`, `media_target` và `_resolve_target` dùng `http://host.docker.internal:8081` trên `doublet.localhost` và chặn khi tắt cờ.
+- **Frontend (`WooCommerceSettings.vue` & `wooSettings.test.mjs`):**
+  - Thêm nút toggle ẩn/hiện (icon `eye` / `eye-off`, kèm `aria-label`, `title`, `aria-pressed`) trong 2 ô **REST consumer key** và **REST consumer secret** (dùng chung cho cả `Set up WooCommerce` và `Connection settings`), reset về ẩn khi đổi/tạo mới connection, không làm lộ secret đã lưu từ backend.
+- **Docs:** ghi chú cờ `woocommerce_allow_local_http` trong `docs/testing/B12_WOOCOMMERCE_MANUAL.md`.
+
+---
+
+# CURRENT_TASK — Worktree `b02b-ui-ux-final`
+
+- **Batch / Luồng:** `B02b` · Navigation & Sales Regression — Hồi quy & Nâng cấp UI/UX CRM/Sales (`FR-01`, `FR-04`, `CRM-01`, `CRM-04`, `CRM-09`, `CRM-10`, `SALE-01..11`, `ORD-01..07`, `UX-01`)
+- **Owner:** Tuyền | **Branch:** `feat/b02b-ui-ux-final` | **Baseline:** `origin/main` (`daf1417484aca31dc707a08a5bbaa44a87b9535c`)
+- **Trạng thái:** `HANDOFF` (Chờ review & Manual Browser QA Chrome `100%` / `360px`)
+- **Cập nhật gần nhất:** 09/12/2026
+
+## Checkpoint B02b Unified Create Modals & Full UI/UX Sweep (09/12/2026)
+- **Unified Create Modals:**
+  - Tạo mới `DealCreateModal.vue`, `ContactCreateModal.vue`, `CompanyCreateModal.vue` (`size="2xl"`, form 2 cột `h-9`, `Link size="control"`, validate inline, `active:scale-[0.98]`); nâng cấp `LeadCreateModal.vue` lên `size="2xl"`.
+  - Gắn vào `DealsView.vue`, `ContactsView.vue`, `CompaniesView.vue`, `ContactDetailView.vue`, `DoubleTEntityDetail.vue` (`CompanyDetailView`); giữ nguyên routes `/deals/new`, `/contacts/new`, `/companies/new`.
+- **Company Detail & Timeline:**
+  - `CustomerTimelinePanel.vue`: đổi filter pills sang `flex-wrap` để đủ 8 pill (`All`, `Sales`, `Email`, `Zalo OA`, `Calls`, `Tasks`, `Notes`, `Appointments`) không bị cắt thành pill trắng rỗng.
+  - `DoubleTEntityDetail.vue`: thiết kế lại cột trái `lg:grid-cols-[360px_minmax(0,1fr)]`, header ngang Avatar + Tên + ID, grid 2 cột cho trường ngắn, `rounded-xl`, `tabular-nums`, `h-9` edit inputs.
+- **Full CRM/Sales Sweep:** `DoubleTDealKanban.vue`, `ProductCategoriesView.vue`, `QuotationTemplatesView.vue`, `AppointmentModal.vue`, `DoubleTContactDataPanel.vue`, `LeadsView.vue`, `DealsView.vue`, `ContactsView.vue`, `CompaniesView.vue`.
+- **Verification:** Frontend focused **PASS 45/45**; Production Vite build **PASS** (2511 modules, 1m 18s); Backend (`test_doublet_lead` 21/21, `test_doublet_deal` 29/29, `test_doublet_quotation` 25/25, `test_doublet_order` 21/21, `test_sales_activities` 8/8) **PASS**; Manual Chrome (`100%` & `360px`): **NOT RUN**.
+- **Scoped diff:** `/tmp/b02b-ui-ux-review.diff` (bao gồm cả 2 đợt trên `feat/b02b-ui-ux-final`, loại trừ `doublet_crm/public/frontend/**`, `doublet_crm/www/doublet_crm.html`, `graphify-out/**`).
+
+## Checkpoint B02b Final UI/UX (09/12/2026)
+- **Graphify:** `USED` — đã truy vấn `frontend/graphify-out/graph.json` (`3298 nodes`, `Contact Company Lead Deal Quotation Order Link lookup pagination breadcrumb`) và `graphify-out/graph.json` (`10178 nodes`, `doublet_lead doublet_deal doublet_quotation doublet_order doublet_pricing doublet_appointment search_link permission`); đối chiếu source trực tiếp trong phạm vi CRM/Sales. Không rebuild Graphify.
+- **R2-F01 → R2-F04:**
+  - `R2-F01` & `R2-F04`: `frontend/src/utils/pagedLookup.js` (`createPagedLookupController`), `frontend/src/components/Controls/Link.vue` (`:max-options="paged ? Math.max(26, pagedOptions.length) : 20"`), `frontend/tests/pagedLookup.test.mjs` (load pages 2/3, reset on query/context switch, ignore late responses).
+  - `R2-F02`: `frontend/src/pages/QuotationForm.vue` & `OrderForm.vue` (`dealFilters` thêm `contact` khi Company đã chọn đại diện; `selectDeal` kiểm tra `dealsForCustomer` trước khi áp dụng và không ghi đè Contact/Company).
+  - `R2-F03`: `doublet_crm/doublet_crm/doctype/doublet_quotation/quotation_email.py` (`next_start` trong `get_quotation_email_context`), `frontend/src/pages/QuotationForm.vue` (`emailContext.nextStart` + dedupe).
+- **UI/UX Polish CRM/Sales (`UI_DESIGN_STANDARD.md`):**
+  - `frontend/src/components/frappe-ui/Autocomplete.vue` (size `control` `h-9 rounded-md text-sm leading-normal`, bỏ `h-7` cứng), `QuotationForm.vue`, `OrderForm.vue`, `DealCreateView.vue`, `AppointmentsView.vue`, `ProductsView.vue`, `PriceListsView.vue`, `QuotationsView.vue`, `OrdersView.vue`, `ProductModal.vue` (`h-9` + `rounded-md` cho control/select/input, `rounded-xl` cho card/table, `tabular-nums` + căn phải cột tiền/số, `overflow-x-auto` cho `360px`, `active:scale-[0.98]`).
+- **Verification:**
+  - Frontend focused (`pagedLookup`, `dealContext`, `quotation`, `productCatalog`, `salesCompletion`, `permissions`, `dealsResource`): **PASS 35/35**.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (2508 modules, 41.90s; đã gỡ symlink `frontend/node_modules`).
+  - Backend (`baseline-qa-v2.localhost`, `PYTHONPATH=/workspace/worktrees/b02b-ui-ux-final`): `test_doublet_lead` **21/21**, `test_doublet_deal` **29/29**, `test_doublet_quotation` **25/25**, `test_doublet_order` **21/21**, `test_pricing` **15/15**, `test_sales_activities` **8/8**, `test_quotation_email` **8/9** (1 pre-existing FAIL `test_record_histories_follow_saved_links_and_isolate_same_customer_deals`).
+  - Manual Browser QA (Chrome `100%` & `360px`): **NOT RUN**.
+- **Scoped diff:** `/tmp/b02b-ui-ux-review.diff` (loại trừ `doublet_crm/public/frontend/**`, `doublet_crm/www/doublet_crm.html`, `graphify-out/**`).
+
+---
+
+# CURRENT_TASK — Worktree `integrations-ui-polish`
+
+- **Batch / Luồng:** UI Polish — Integrations Hub, WooCommerce & n8n Settings (`R2-05`, `R3-01`, `R3-05`)
+- **Owner:** Tuyền | **Branch:** `feat/integrations-ui-polish` | **Baseline:** `origin/main` (`ec9e6865b5fc621246c8d8f142d75d6c5d178139`)
+- **Trạng thái:** `HANDOFF` (Chờ migrate trên site/container mount worktree `integrations-ui-polish` và Manual Browser QA)
+- **Cập nhật gần nhất:** 09/12/2026
+
+## Checkpoint Integrations UI Polish (09/12/2026)
+- **Graphify:** `FALLBACK` — đã truy vấn `graphify-out/graph.json` (`10178 nodes`, `DoubleT n8n Settings workflow_url doublet_n8n_settings api n8n WooCommerce` và `n8n`) và `frontend/graphify-out/graph.json` (`3298 nodes`, `IntegrationsHub IntegrationProviderCard WooCommerceSettings N8nSettings` và `Integrations`); snapshot chưa có các node B21/B12 mới nên đã đối chiếu trực tiếp source trong scope. Không rebuild Graphify.
+- **Backend (`workflow_url`):**
+  - `doublet_crm/doublet_crm/doctype/doublet_n8n_settings/doublet_n8n_settings.json`: thêm field tùy chọn `workflow_url` (`Data`, label `n8n Workflow URL`, length 500).
+  - `doublet_crm/doublet_crm/doctype/doublet_n8n_settings/doublet_n8n_settings.py`: thêm `validate_workflow_url()` (rỗng hoặc `http://`/`https://` hợp lệ, không credentials/whitespace), gọi an toàn qua `self.get("workflow_url")`/`self.set(...)` trong `validate()`.
+  - `doublet_crm/api/n8n.py`: serialize & lưu `workflow_url` trong `_serialize_settings` / `save_settings`.
+  - `doublet_crm/test_n8n.py`: thêm `test_workflow_url_save_load_and_validation`.
+- **Frontend (`UI_DESIGN_STANDARD.md` — `NAV-05`, `BTN-01/03`, `FORM-01/03`, `LIST-04`, `ERR-01`, `DATA-01`, `RES-01`, `A11Y-01/02`):**
+  - `frontend/src/pages/N8nSettings.vue`: `max-w-4xl`, icon header, ô `n8n Workflow URL` + nút `Open in n8n ↗` (disable khi URL chưa hợp lệ), thanh **Pipeline Preview** 4 bước phản ánh cấu hình live, tách 2 tab `Configuration & Policy` | `Delivery Logs`, thanh trực quan hóa 3 dải điểm `Cold / Warm / Hot`, Toggle Switch cho `Enable n8n webhook` / `Enable AI Sales Copilot` / `Enable Telegram alert`, chuẩn hóa `h-9` sửa cắt chữ select `Authentication`, Delivery Logs có relative time + expandable row details.
+  - `frontend/src/pages/WooCommerceSettings.vue`: `max-w-4xl`, icon header, ẩn card chọn `Connection` khi chưa có connection, đưa `Connection name *` cạnh `Store URL *`, `Advanced settings` mặc định collapsed với transition `200ms`, Stepper trực quan có số/tick hoàn tất.
+  - `frontend/src/pages/IntegrationsHub.vue` & `frontend/src/components/Integrations/IntegrationProviderCard.vue`: đồng bộ `max-w-4xl`, icon cho WooCommerce/n8n/Telephony, responsive `360px`.
+- **Verification:**
+  - Migrate (`doublet.localhost`, `baseline-qa-v2.localhost`): `NOT RUN / BLOCKED` — container `crm-frappe-1` đang mount `/home/tuyen/frappe-crm/frappe-bench/apps/doublet_crm` ở branch `main`, chưa mount `worktrees/integrations-ui-polish`.
+  - `doublet_crm.test_n8n` (trên `baseline-qa-v2.localhost` với `PYTHONPATH=/workspace/worktrees/integrations-ui-polish`): **14/15 PASS**, 1 FAIL tại `test_workflow_url_save_load_and_validation` (`get_settings()["workflow_url"] == ''` do DB chưa migrate field `workflow_url`).
+  - `doublet_crm.doublet_crm.doctype.doublet_woocommerce_connection.test_doublet_woocommerce_connection`: **PASS 7/7**.
+  - `node --test frontend/tests/integrationsHub.test.mjs frontend/tests/wooSettings.test.mjs`: **PASS 11/11**.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (2508 modules, 1m 8s; đã gỡ symlink `frontend/node_modules` tạm).
+  - Manual Browser QA (Chrome zoom 100% & 360px): **NOT RUN**.
+- **Scoped diff:** `/tmp/integrations-ui-review.diff` (loại trừ `doublet_crm/public/frontend/**`, `doublet_crm/www/doublet_crm.html`, `graphify-out/**`).
+
+---
+
+# CURRENT_TASK — Worktree `b03-sales-activity`
+
+- **Batch / Luồng:** `B03` · Customer History (Sales/Activity & Unified Projection — phần Tuyền)
+- **Branch:** `feat/b03-sales-activity`
+- **Baseline:** `main` (`6707e36`, đã merge `B01`, `B02`, `B04`, `B05`, `B12`, `B16` `#51`, `B21/B08b/R3-04` `#53`)
+- **Cập nhật gần nhất:** 09/12/2026
+- **Trạng thái:** `FINALIZED` (Đã review `B03-F01` → `B03-F06` **ACCEPTED** & Manual Browser QA **PASS**, sẵn sàng Tuyền commit/push & mở PR merge `main`)
+
+## Checkpoint B03 (09/12/2026)
+- **Graphify:** REUSED root (`graphify-out/graph.json`, 10178 nodes, budget 3500, depth 2) và frontend (`frontend/graphify-out/graph.json`, 3298 nodes, budget 3500, depth 2); các file trong FIX round đã được chỉ định trực tiếp từ review findings và checkpoint B03.
+- **Backend (`B03-F03`, `B03-F04`):** `doublet_crm/api/history.py` (`get_customer_history`, `get_customer_timeline`, tách `try...except` theo từng scope Email giữa `PermissionError` và `Exception` khác + `frappe.log_error`), `doublet_crm/test_history.py` (**PASS 11/11** trên MariaDB `baseline-qa-v2.localhost`: 8 unit tests + 3 `FrappeTestCase` integration tests có rollback sạch).
+- **Frontend (`B03-F01`, `B03-F02`, `B03-F05`, `B03-F06`):** `frontend/src/utils/history.js` (route verified với `router.js`, fallback `scope_doctype`/`scope_name` cho Task/Note trên Contact/Company, `buildEmailScopesFromHistory`, `formatChannelPillCount`), `RecordEmailInbox.vue` (Deal + Deal Quotations; Company Contacts + 4 supported Email DocTypes; banner restricted/partial error rõ ràng), `CustomerTimelinePanel.vue` (`'—'` cho `restricted_channels`), `DealDetailView.vue` (`getCreatePermission('DoubleT Quotation')`), `DoubleTEntityDetail.vue` (giới hạn 3 DocType hỗ trợ), `ContactDetailView.vue`; `frontend/tests/customerHistory.test.mjs` + `permissions.test.mjs` (**PASS 13/13**); `yarn build` **PASS**.
+- **Chi tiết findings:** xem bảng `B03-F01` → `B03-F06` tại [B03_REVIEW.md](reviews/B03_REVIEW.md).
+- **Manual Browser QA (`http://baseline-qa-v2.localhost:8000`):** **PASS** (API Guest 403 & Console sạch; Contact 360°; Company 360°; Deal Isolation & Deal Quotation Emails; Responsive desktop & `360×844` không tràn ngang).
+- **Đồng bộ docs:** `docs/reviews/B03_REVIEW.md`, `docs/CURRENT_TASK.md`, `docs/tracking/FEATURE_STATUS.md` (`CRM-05`, `EXT-31`).
+
+---
+
+# Previous — B21 / B08b / R3-04 n8n Lead Scoring & AI Copilot (`08/12/2026`)
+
+- **Trạng thái lịch sử:** `FINALIZED` (Đã merge `main` `#53`)
+
+## 1. Đã hoàn thành trên nhánh hiện tại
+- **Hạ tầng nền B21 (`R3-01`, `R3-05`):**
+  - Single DocType `DoubleT n8n Settings`, DocType `DoubleT n8n Log`, API `doublet_crm.api.n8n.*` chặn quyền `403` (chỉ System Manager / Administrator), ký xác thực HMAC-SHA256.
+  - Trang cấu hình `frontend/src/pages/N8nSettings.vue` trong Integrations Hub (Test Connection, bảng 20 log gần nhất, nút Retry).
+- **Workflow hợp nhất n8n (`R3-02`, `R3-04`):**
+  - `n8n/workflow_doublet_lead_scoring_ai_copilot.json`: xác thực HMAC-SHA256, nhánh `test` trả `{"status": "ready"}`, chấm điểm 0–100đ, SLA (+24h/+4h), phân công `lead_owner → Sales Manager → Sales User → Administrator`, chống trùng Task mở, AI Sales Copilot (Beeknoee LLM) có lọc Prompt Injection, Guardrail kiểm giá/% chiết khấu và nhánh fallback `continueErrorOutput`.
+- **Xác minh thực tế trên QA (`baseline-qa-v2.localhost:8000`):**
+  - `Test Connection` trả `HTTP 200 OK` (`{"status": "ready"}`).
+  - Gọi trực tiếp `dispatch_lead_event` (`lead.created`) trả `HTTP 200 OK`.
+
+## 2. Lỗi phát hiện & Quyết định kiến trúc (08/12)
+1. **Bug blocker trên background worker:** `logs/worker.error.log` báo `TypeError: dispatch_lead_event() missing 1 required positional argument: 'event'` do `frappe.enqueue(..., event=event)` bị Frappe nuốt tham số hệ thống `event`.
+2. **Tách bạch Control Plane (CRM) — Execution Engine (n8n):** Không khóa cứng ngưỡng điểm/SLA/AI/Telegram trong n8n. CRM lưu và gửi kèm object `policy` (`warm_threshold`, `hot_threshold`, `warm_sla_hours`, `hot_sla_hours`, `enable_ai_copilot`, `enable_telegram_alert`) trong payload webhook; n8n đọc động từ `body.policy`.
+3. **Định vị lại kênh thông báo (theo CS-10 & Nghị định 13/2023/NĐ-CP):**
+   - **Kênh chính cho Sales:** In-app Notification (`Notification Log`) + Draft Task ngay trên `FrappeLead.vue`.
+   - **Telegram (`R3-03`):** Optional Out-of-band Alert (mặc định **TẮT**) cho Manager khi có Hot Lead / lỗi đồng bộ; **không gửi PII** (chỉ gửi mã Lead, hạng điểm, link hồ sơ CRM `/doublet-crm/leads/<id>`).
+4. **Tự động hóa UX:** Bỏ thao tác bấm `Refresh` tay ở `N8nSettings.vue` và F5 tay ở `FrappeLead.vue` bằng `frappe.publish_realtime` + nút **"Chạy AI / n8n"** ngay trên trang chi tiết Lead.
+
+## 3. Việc cần làm tiếp (Next Actions)
+- [ ] Fix `frappe.enqueue` trong `doublet_crm/api/n8n.py` (không dùng top-level `event=`) + unit test execute job thật.
+- [ ] Bổ sung 6 trường **Automation Policy** động vào `DoubleT n8n Settings`, payload webhook, `N8nSettings.vue` và workflow `n8n/`.
+- [ ] Bổ sung In-app Notification (`Notification Log`), realtime `doublet_n8n_delivery_updated` / `doublet_lead_ai_updated`, badge + nút **"Chạy AI / n8n"** trên `FrappeLead.vue`.
+- [ ] Chạy `bench migrate`, focused backend/frontend tests, `yarn build`.
+- [ ] Chạy Manual Browser QA trên `baseline-qa-v2.localhost:8000` (Admin cấu hình, Cold/Warm/Hot/Dedupe, Prompt Injection, AI fallback, Retry lỗi, chặn quyền `403` Sales User/Guest) → `FINALIZE` & mở PR merge `main`.
+
+## 3b. Kết quả triển khai & kiểm thử (08/12/2026, site `baseline-qa-v2.localhost`)
+- Đã làm (chờ review, chưa commit):
+  - Làm sạch `n8n/workflow_doublet_lead_scoring_ai_copilot.json` và `docs/integrations/workflow_doublet_lead_scoring_ai_copilot.json` (bỏ toàn bộ token/chat_id/secret cứng, dùng `$env.DOUBLET_WEBHOOK_SECRET` / `$env.N8N_WEBHOOK_SECRET`, constant-time compare, fix guardrail kiểm tra `"chưa có dữ liệu báo giá"` / `"chưa có báo giá"` trên `summary`, `next_best_action`, `draft_message`).
+  - Fix `dispatch_lead_event(lead_name, event=None, event_name=None, **kwargs)` + `trigger_lead_copilot` không truyền `event=` top-level; 6 trường Automation Policy (validate, get/save_settings, `policy` trong payload HMAC); fix `deliver_log()` giữ `Success` khi `AUTH_HMAC` + `enable_telegram_alert=0` và `test_connection()` nhận cả `"ready"` / `{"status": "ready"}`; Notification Log + realtime `doublet_lead_ai_updated` / `doublet_n8n_delivery_updated`; API `get_lead_sync_status`, `trigger_lead_copilot`; UI `N8nSettings.vue`, `FrappeLead.vue` (kèm `watch` đổi `leadId`).
+- `bench backup` + `bench migrate`: **PASS** (backup `20261208_135233`).
+- `bench --site baseline-qa-v2.localhost run-tests --app doublet_crm --module doublet_crm.test_n8n`: **PASS** (14/14 tests, 4.602s).
+- `node --test tests/integrationsHub.test.mjs tests/b21TelegramWorkflow.test.mjs tests/permissions.test.mjs`: **PASS** (11/11). `scripts/test_scoring_node.js` (6/6), `scripts/test_ai_guardrail.js` (4/4): **PASS**.
+- Kiểm tra JSON + HMAC + guardrail + no-PII trên `docs/integrations/workflow_doublet_lead_scoring_ai_copilot.json`: **PASS**. `vite build`: **PASS**.
+- LIVE E2E 5 ca trực tiếp trên `baseline-qa-v2.localhost` (webhook thật sang n8n, không mock): **PASS** (`QA-N8N-Cold` `of4hdlgh3l` skipped 0 Task; `QA-N8N-Warm` `og42vdvj4u` tạo Task `[AI-DRAFT - CHỜ DUYỆT]` `oioi888gf3`; `QA-N8N-Inject` `ojmqc93368` tạo Task `oolannt6l4` không bịa 99% + lọc `[FILTERED]`/cảnh báo Guardrail; `QA-N8N-NoAI` `onenpt5jqe` khi tắt AI tạo Task `[SCORING]` `onq4vcr3o4` và đã bật lại `enable_ai_copilot=1`; Guest HTTP 403 + Sales User `403 PermissionError` + `Notification Log` đầy đủ).
+- Browser UI (Chrome DevTools MCP): **NOT RUN / BLOCKED** (`DevToolsActivePort` / `403`).
+- Telegram LIVE: Đã được Tuyền đối chiếu thủ công đạt yêu cầu (không bắn tin cho các ca dưới ngưỡng HOT; ca HOT trước đó bắn Telegram LIVE không lộ PII).
+- Bản vá cuối: tăng `TIMEOUT_SECONDS` trong `doublet_crm/api/n8n.py` từ `10s` lên `30s`, chạy lại `doublet_crm.test_n8n` **PASS 14/14**.
+- Graphify: REUSED (root + frontend query, định vị `FrappeLead.vue`, Task/notification).
+
+## 4. Local Untracked / Preservation Note
+- Giữ nguyên các file local trong worktree: `docs/scoring-contract.json`, `n8n/`, `scripts/test_ai_guardrail.js`, `scripts/test_scoring_node.js`.
+- Phần **Telegram LIVE** giữ trạng thái `BLOCKED` cho đến khi có Bot Token / Chat ID test được cấp phép.
+
 ---
 
 # CURRENT TASK — B21 signed webhook, Telegram và QA

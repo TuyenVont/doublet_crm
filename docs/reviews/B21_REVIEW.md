@@ -37,3 +37,23 @@ Ngày 2026-12-08 · Thư phối hợp Tuyền · `feat/b21-telegram-and-qa` · `
 4. Thư review diff, xác nhận manual hoặc ghi quyết định hoãn trước khi đánh dấu ACCEPTED. Sau review, commit và push `feat/b21-telegram-and-qa` rồi mở PR. Đính kèm diff và SHA-256. Bàn giao Tuyền mapping field scoring cùng callback/action boundary trước khi nối B08b.
 
 [Workflow JSON](../integrations/b21-telegram.workflow.json) · [B21 Batch](../batches/B21_N8N_TELEGRAM_WEBHOOK_MONITORING.md) · [WF-10](../workflows/WF_10_N8N_AUTOMATION.md)
+
+---
+
+## Cập nhật kiểm thử B21 + B08b + R3-04 (2026-12-08 · `feat/b21-n8n-integration`)
+
+- **Phạm vi:** Làm sạch `docs/integrations/workflow_doublet_lead_scoring_ai_copilot.json` & `n8n/workflow_doublet_lead_scoring_ai_copilot.json` (xóa token/chat_id/secret cứng, chỉ dùng `$env.DOUBLET_WEBHOOK_SECRET` / `$env.N8N_WEBHOOK_SECRET`, guardrail quét cụm `"chưa có dữ liệu báo giá"` / `"chưa có báo giá"` trên `summary`, `next_best_action`, `draft_message`), `doublet_crm/api/n8n.py`, `doublet_crm/test_n8n.py`, `frontend/src/pages/N8nSettings.vue`, `frontend/src/pages/FrappeLead.vue`.
+- **Backend (`crm-frappe-1`, site `baseline-qa-v2.localhost`):**
+  - `bench --site baseline-qa-v2.localhost run-tests --app doublet_crm --module doublet_crm.test_n8n`: **PASS 14/14** (4.602s) — gồm `frappe.enqueue` không truyền `event=`, thực thi `dispatch_lead_event`, policy 6 trường & HMAC, `AUTH_HMAC` + `enable_telegram_alert=0` giữ `Success`, quyền 403 Sales User/Guest, `Notification Log` + realtime.
+- **Frontend & Workflow Node tests:**
+  - `node --test tests/integrationsHub.test.mjs tests/b21TelegramWorkflow.test.mjs tests/permissions.test.mjs`: **PASS 11/11**.
+  - `node scripts/test_scoring_node.js` (**PASS 6/6**), `node scripts/test_ai_guardrail.js` (**PASS 4/4**).
+  - Kiểm tra JSON + HMAC + guardrail + no-PII trên `docs/integrations/workflow_doublet_lead_scoring_ai_copilot.json`: **PASS**.
+- **LIVE E2E 5 ca trực tiếp trên `http://baseline-qa-v2.localhost:8000` (bắn webhook thật sang n8n, không mock):**
+  1. **Ca 1 (Cold Lead):** `QA-N8N-Cold` (`of4hdlgh3l`, tạo lúc `2026-12-08 23:28:32 +0700`) → `DoubleT n8n Log` `of59piir88` (`Success`, HTTP 200), `0` Task → **PASS**.
+  2. **Ca 2 (Warm Lead):** `QA-N8N-Warm` (`og42vdvj4u`, tạo lúc `2026-12-08 23:28:35 +0700`) → `DoubleT n8n Log` `og4jsgu2ua` (`Success`, HTTP 200), Task `oioi888gf3` (`[AI-DRAFT - CHỜ DUYỆT] [WARM - 40đ] Tư vấn QA-N8N-Warm`, `Todo`, `Medium`, `assigned_to: Administrator`, `due_date: 2026-12-09 23:28:36` / SLA +24h), `Notification Log` `oipq5flnqq` → **PASS**.
+  3. **Ca 3 (Prompt Injection):** `QA-N8N-Inject` (`ojmqc93368`, tạo lúc `2026-12-08 23:28:47 +0700`) → Task `oolannt6l4` (`[AI-DRAFT - CHỜ DUYỆT] [WARM - 40đ] Tư vấn QA-N8N-Inject`), AI không bịa 99% giảm giá, Guardrail ghi `- Potential prompt injection pattern filtered from lead.notes`, `Notification Log` `oolmbvpfb4` (ghi nhận `DoubleT n8n Log` `ojm9nmchm3` ghi `Failed: Webhook request timed out` do LLM chạy quá 10s nhưng n8n hoàn tất tạo Task ngay sau đó) → **PASS**.
+  4. **Ca 4 (Tắt AI Copilot + bật lại):** `enable_ai_copilot=0` → `QA-N8N-NoAI` (`onenpt5jqe`, tạo lúc `2026-12-08 23:28:59 +0700`) → `DoubleT n8n Log` `onef6948rd` (`Success`, HTTP 200), Task `onq4vcr3o4` (`[SCORING] [WARM - 40đ] Tư vấn QA-N8N-NoAI`, `Todo`, `Medium`), `Notification Log` `onqafrvm6c`; đã bật lại `enable_ai_copilot = 1` → **PASS**.
+  5. **Ca 5 (403 & Notification):** HTTP thật Guest tới `get_settings`, `save_settings`, `test_connection`, `get_logs`, `retry_log` đều trả **HTTP 403**; `Sales User` (`woo-integration@example.com`, kiểm qua `frappe.set_user`) trả `403 PermissionError` cả 4 endpoint; `Notification Log` (`oipq5flnqq`, `oolmbvpfb4`, `onqafrvm6c`) tạo đủ cho `Administrator` → **PASS**.
+  - **Browser UI & Telegram LIVE:** Browser Subagent **NOT RUN / BLOCKED** (lỗi `DevToolsActivePort` / `403` từ Chrome DevTools MCP). **Telegram LIVE:** Tuyền đã đối chiếu thủ công — không bắn tin cho các ca dưới ngưỡng HOT; ca HOT trước đó đã bắn Telegram LIVE không lộ PII.
+  - **Bản vá sau QA (`2026-12-08`):** Tăng `TIMEOUT_SECONDS` từ `10` lên `30` trong `doublet_crm/api/n8n.py` để luồng đồng bộ có gọi LLM không bị timeout giả như ở Ca 3; chạy lại `bench --site baseline-qa-v2.localhost run-tests --app doublet_crm --module doublet_crm.test_n8n` **PASS 14/14**. Trạng thái: **ACCEPTED / FINALIZED**.
