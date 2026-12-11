@@ -105,6 +105,6 @@ Contract chung: [Permission Model](../../architecture/PERMISSION_MODEL.md).
 
 - **R2-04:** Source có nhưng vẫn phải theo acceptance status.
 - **EXT-22:** Form báo giá có soạn nội dung gửi, chưa thấy thư viện mẫu chọn theo tình huống.
-- **CC-01:** Mailbox thật, desktop/mobile và Email projection nhúng B03 chờ nghiệm thu. Needs Review hiện có queue và reply, thao tác gắn hồ sơ thủ công chưa nằm trong checkpoint. [Contract Email Inbox](EMAIL_INBOX_CONTRACT.md)
+- **CC-01:** Mailbox thật, desktop/mobile và Email projection nhúng B03 chờ nghiệm thu. Bản bàn giao 08/12 bổ sung New email, read/unread theo user, Link record và kiểm kết nối mailbox. Fallback thiếu owner chuyển Needs Review theo quyết định của Thư. [Contract Email Inbox](EMAIL_INBOX_CONTRACT.md)
 
 Không tự nâng trạng thái checklist hoặc acceptance khi chưa có bằng chứng tương ứng.

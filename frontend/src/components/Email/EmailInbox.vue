@@ -1,14 +1,21 @@
 <template>
   <section class="flex flex-col bg-surface-white">
-    <LayoutHeader>
+    <LayoutHeader stack-on-mobile>
       <template #left-header>
         <h1 class="text-lg-medium text-ink-gray-9">{{ __('Email Inbox') }}</h1>
       </template>
       <template #right-header>
-        <Button :label="__('Refresh')" :loading="listPending || threadPending" @click="refresh" />
+        <div class="flex flex-wrap gap-2">
+          <Button :label="__('Settings')" :disabled="!settings" @click="action = 'settings'" />
+          <Button v-if="settings?.accounts.some(a => a.enable_outgoing)" variant="solid" :label="__('New email')" @click="action = 'compose'" />
+          <Button :label="__('Refresh')" :loading="listPending || threadPending" @click="refresh" />
+        </div>
       </template>
     </LayoutHeader>
 
+    <EmailActionDialog v-if="action && settings" :key="action + (activeThread || '')" :mode="action" :settings="settings" :thread="activeThread" @close="action = ''" @saved="actionSaved" />
+    <p v-if="notice" role="status" class="px-4 py-2 text-sm text-ink-gray-7">{{ notice }}</p>
+    <p v-if="settingsError" role="alert" class="px-4 py-2 text-sm text-red-700">{{ settingsError }}</p>
     <p v-if="listError" class="border-b border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
       {{ listError }}
     </p>
@@ -18,22 +25,27 @@
         :class="activeThread ? 'hidden md:flex' : 'flex'"
         :aria-label="__('Email threads')"
       >
-        <form class="flex flex-col gap-2 border-b border-outline-gray-2 p-3" @submit.prevent="loadList()">
+        <form class="flex flex-col gap-2 border-b border-outline-gray-2 p-3" @submit.prevent="applyFilters">
           <input
             v-model="draftSearch" type="search" :placeholder="__('Search sender or subject')"
             :aria-label="__('Search email threads')"
             class="rounded-md border border-outline-gray-3 bg-surface-white px-3 py-2 text-sm"
-            @search="!draftSearch && loadList()"
+            @search="!draftSearch && applyFilters()"
           />
           <div class="flex gap-2">
             <select
               v-model="status" :aria-label="__('Identity status')"
               class="min-w-0 flex-1 rounded-md border border-outline-gray-3 bg-surface-white px-2 py-2 text-sm"
-              @change="loadList()"
+              @change="applyFilters"
             >
               <option value="">{{ __('All') }}</option>
               <option value="Linked">{{ __('Linked') }}</option>
               <option value="Needs Review">{{ __('Needs Review') }}</option>
+            </select>
+            <select v-model="readStatus" :aria-label="__('Read status')" class="min-w-0 flex-1 rounded-md border border-outline-gray-3 px-2 py-2 text-sm" @change="applyFilters">
+              <option value="">{{ __('Any read status') }}</option>
+              <option value="Unread">{{ __('Unread') }}</option>
+              <option value="Read">{{ __('Read') }}</option>
             </select>
             <Button type="submit" :label="__('Search')" />
           </div>
@@ -48,10 +60,11 @@
             :class="{ 'bg-surface-gray-2': activeThread === item.name }"
             :aria-pressed="activeThread === item.name" @click="select(item.name)"
           >
-            <span class="block truncate text-sm font-medium">{{ item.subject || __('(No subject)') }}</span>
+            <span class="block truncate text-sm" :class="{ 'font-semibold': item.unread }">{{ item.subject || __('(No subject)') }}</span>
             <span class="mt-1 block truncate text-xs text-ink-gray-6">{{ item.sender_full_name || item.sender }}</span>
             <span class="mt-1 flex items-center justify-between gap-2 text-xs text-ink-gray-5">
               <span>{{ timestamp(item.communication_date) }}</span>
+              <Badge v-if="item.unread" :label="__('Unread')" theme="blue" />
               <Badge v-if="item.identity_status === 'Needs Review'" :label="__('Needs Review')" theme="orange" />
             </span>
           </button>
@@ -71,6 +84,8 @@
             </RouterLink>
             <Badge v-else-if="thread.identity_status === 'Needs Review'" :label="__('Needs Review')" theme="orange" />
           </div>
+          <Button v-if="thread?.can_link" :label="__('Link record')" @click="action = 'link'" />
+          <Button v-if="thread" :disabled="readPending" :label="thread.unread ? __('Mark read') : __('Mark unread')" @click="updateRead(thread, thread.unread)" />
         </div>
         <p v-if="threadError" class="p-4 text-sm text-red-700" role="alert">{{ threadError }}</p>
         <p v-else-if="threadPending && !thread" class="p-4 text-sm text-ink-gray-5">{{ __('Loading messages…') }}</p>
@@ -132,6 +147,8 @@ import { Badge, Button, call } from 'frappe-ui'
 import DOMPurify from 'dompurify'
 import EmailContent from '@/components/Activities/EmailContent.vue'
 import AttachmentItem from '@/components/AttachmentItem.vue'
+import EmailActionDialog from '@/components/Email/EmailActionDialog.vue'
+import { emailRequestId } from '@/utils/emailInbox'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 
 const api = 'doublet_crm.email_inbox'
@@ -141,8 +158,14 @@ const activeThread = computed(() => typeof route.query.thread === 'string' ? rou
 const threads = ref([])
 const thread = ref(null)
 const messages = ref([])
-const draftSearch = ref('')
-const status = ref('')
+const draftSearch = ref(route.query.q || '')
+const status = ref(route.query.status || '')
+const readStatus = ref(route.query.read || '')
+const settings = ref(null)
+const settingsError = ref('')
+const action = ref('')
+const notice = ref('')
+const readPending = ref(false)
 const nextList = ref(null)
 const nextMessages = ref(null)
 const listPending = ref(false)
@@ -191,7 +214,7 @@ async function loadList(offset = 0) {
   listPending.value = true
   listError.value = ''
   try {
-    const result = await call(`${api}.list_threads`, { search, status: status.value, offset })
+    const result = await call(`${api}.list_threads`, { search, status: status.value, read_status: readStatus.value, offset })
     if (request !== listRequest) return
     threads.value = offset ? [...threads.value, ...result.items] : result.items
     nextList.value = result.next_offset
@@ -205,6 +228,50 @@ async function loadList(offset = 0) {
   }
 }
 
+function applyFilters() {
+  const query = { ...route.query }
+  for (const [key, value] of Object.entries({ q: draftSearch.value.trim(), status: status.value, read: readStatus.value })) {
+    if (value) query[key] = value
+    else delete query[key]
+  }
+  router.replace({ name: 'Inbox', query })
+  loadList()
+}
+
+async function loadSettings() {
+  settingsError.value = ''
+  try {
+    settings.value = await call(api + '.mailbox_settings')
+  } catch (error) {
+    settings.value = null
+    settingsError.value = error.messages?.[0] || __('Unable to load mailbox settings.')
+  }
+}
+
+function actionSaved(name) {
+  notice.value = action.value === 'compose' ? __('Email queued.') : __('Thread linked.')
+  action.value = ''
+  if (name === activeThread.value) loadThread()
+  else select(name)
+  loadList()
+}
+
+async function updateRead(detail, read) {
+  readPending.value = true
+  try {
+    await call(api + '.set_read', { thread: detail.name, communication: detail.receipt_message, read: Number(read) })
+    if (thread.value?.receipt_message === detail.receipt_message) {
+      thread.value.unread = !read
+      if (!read) select(null)
+    }
+    await loadList()
+  } catch (error) {
+    if (activeThread.value === detail.name) threadError.value = error.messages?.[0] || __('Unable to change read status.')
+  } finally {
+    readPending.value = false
+  }
+}
+
 function select(name) {
   const query = { ...route.query }
   if (name) query.thread = name
@@ -212,7 +279,7 @@ function select(name) {
   router.replace({ name: 'Inbox', query })
 }
 
-async function loadThread(offset = 0) {
+async function loadThread(offset = 0, markRead = false) {
   const request = ++threadRequest
   const name = activeThread.value
   if (!name) return
@@ -227,6 +294,7 @@ async function loadThread(offset = 0) {
       ...messages.value,
     ] : result.messages
     nextMessages.value = result.next_offset
+    if (markRead && result.unread) await updateRead(result, true)
   } catch (error) {
     if (request !== threadRequest) return
     thread.value = null
@@ -238,6 +306,7 @@ async function loadThread(offset = 0) {
 }
 
 function refresh() {
+  loadSettings()
   loadList()
   if (activeThread.value) loadThread()
 }
@@ -259,7 +328,7 @@ async function sendReply() {
   if (sending.value || !thread.value?.can_reply || !replyTo.value || !body.value.trim()) return
   const name = activeThread.value
   const message = replyTo.value.name
-  replyRequestId ||= crypto.randomUUID()
+  replyRequestId ||= emailRequestId()
   sending.value = true
   replyError.value = ''
   try {
@@ -268,6 +337,7 @@ async function sendReply() {
     })
     if (name === activeThread.value) {
       clearReply()
+      notice.value = __('Reply queued.')
       await loadThread()
     }
     await loadList()
@@ -286,8 +356,12 @@ watch(activeThread, () => {
   nextMessages.value = null
   threadError.value = ''
   clearReply()
-  if (activeThread.value) loadThread()
+  action.value = ''
+  if (activeThread.value) loadThread(0, true)
 }, { immediate: true })
 
-onMounted(() => loadList())
+onMounted(() => {
+  loadSettings()
+  loadList()
+})
 </script>

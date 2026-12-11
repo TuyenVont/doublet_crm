@@ -19,9 +19,9 @@ Phạm vi `CC-01` / `SCP-07`, tương thích với Quotation Email `R2-04`. Cont
    }
    ```
 
-   Thứ tự fallback là User của mailbox → owner mặc định cấp site → Administrator. Hai mức đầu cần User đang bật và có quyền Sales hoặc quản lý. Nếu không có owner hợp lệ, thư vào hàng chờ `Needs Review`. Khi cấu hình rỗng, B16 không xử lý nhận diện hoặc tạo Lead. Frappe tiếp tục pull theo cấu hình Email Account hiện có. Thêm Email Account vào bảng **User Emails** của Sales User nếu họ cần được xử lý hàng chờ của mailbox đó.
+   Với khách mới, dùng owner hợp lệ của mailbox, tiếp đến owner mặc định cấp site. Nếu cả hai không hợp lệ, giữ Communication trong Needs Review. Thư duyệt rule này ngày 08/12. Khi cấu hình rỗng, Frappe vẫn pull theo cấu hình gốc. Gán Email Account vào User Emails cho Sales User cần xử lý hàng chờ hoặc soạn thư mới từ mailbox đó.
 
-   Worktree hiện dùng Administrator làm fallback cuối. Mốc 05/12 có phương án đưa vào review khi thiếu owner; Thư cần xác nhận fallback Administrator ở bước review. QA có thể cấu hình owner Sales hợp lệ ngay ở mailbox để tránh dùng fallback cuối.
+   Inbox → Email → Settings hiển thị cấu hình incoming/outgoing của các mailbox được phép. Người có quyền sửa Email Account có thể kiểm kết nối riêng từng chiều và mở Email Account của Frappe để cập nhật cấu hình. Kết quả SMTP xác nhận kết nối tại thời điểm kiểm. Delivery dùng Email Queue và bằng chứng ở mailbox đích.
 
 ## Luồng dữ liệu và nhận diện
 
@@ -30,7 +30,7 @@ Phạm vi `CC-01` / `SCP-07`, tương thích với Quotation Email `R2-04`. Cont
 - Email trùng nhiều Lead/Contact độc lập vào `Needs Review`. Lead và Contact được liên kết bởi `converted_contact` được coi là cùng một khách. Với một Deal mở duy nhất của khách, thư độc lập liên kết Deal đó. Khi có nhiều Deal mở, dùng Contact/Lead đã xác định. Thư thuộc chuỗi có hồ sơ đã xác minh giữ tham chiếu của chuỗi, bao gồm Quotation cũ khi địa chỉ người gửi và mailbox khớp.
 - Thư có dấu hiệu spam, bounce, thư tự động hoặc danh sách gửi hàng loạt giữ bản gốc Frappe với projection `Ignored`. Với chuỗi đang xử lý, ưu tiên `In-Reply-To`, tiếp đến `References`. Chỉ dùng Subject cho thư có tiền tố reply, cùng người gửi, mailbox, hồ sơ và đúng một chuỗi ứng viên. Thư đến sau có thể nối với thư đến trước kể cả khi worker xử lý ngược thứ tự.
 - Lead/Contact/Deal/Quotation lưu liên kết chính xác trên `reference_doctype` và `reference_name`. Các Custom Field nội bộ `custom_doublet_email_{state,thread,headers,fingerprint}` phục vụ projection. `thread` là tên Communication gốc, các trạng thái Inbox đang hiển thị là `Linked` và `Needs Review`. Migration không quét lại thư lịch sử. Email lịch sử có thể được nối khi một thư mới tham chiếu đích danh cùng hồ sơ và người nhận/người gửi.
-- Hàng `Needs Review` giữ liên kết hồ sơ trống và hiển thị tại filter cùng tên. Sales có quyền mailbox hoặc Manager có thể đọc và reply trong hàng chờ theo địa chỉ gửi gốc. B16 cung cấp hàng chờ review và reply, việc phân giải hồ sơ thủ công chưa có thao tác riêng trong màn hình này.
+- Hàng `Needs Review` giữ liên kết hồ sơ trống và hiển thị tại filter cùng tên. Sales có quyền mailbox hoặc Manager có thể đọc và reply trong hàng chờ theo địa chỉ gửi gốc. Link record yêu cầu quyền hàng chờ và quyền đọc/ghi Lead hoặc Contact có email khớp người gửi. Cả thread chuyển scope trong một giao dịch. Khi From và địa chỉ Frappe dùng làm sender khác nhau, thư vào review và Inbox chặn reply/link qua địa chỉ chưa xác minh.
 
 ## API projection cho B03
 
@@ -38,9 +38,16 @@ Các endpoint có tiền tố `/api/method/doublet_crm.email_inbox.`. Frappe b�
 
 | Endpoint | Tham số | Kết quả |
 | --- | --- | --- |
-| `list_threads` GET hoặc POST | `search`, `status` (`Linked`, `Needs Review` hoặc rỗng), `offset=0`, `reference_doctype` và `reference_name` nếu nhúng vào hồ sơ | `{items, next_offset}`. Mỗi item có `name` (thread ID), `channel`, `mailbox`, `subject`, `sender`, `sender_full_name`, `communication_date`, `identity_status`, `reference_doctype`, `reference_name`, `can_reply`. |
+| `list_threads` GET hoặc POST | `search`, `status` (`Linked`, `Needs Review` hoặc rỗng), `read_status` (Read/Unread hoặc rỗng), `offset=0`, `reference_doctype` và `reference_name` nếu nhúng vào hồ sơ | `{items, next_offset}`. Mỗi item có `name` (thread ID), `channel`, `mailbox`, `subject`, `sender`, `sender_full_name`, `communication_date`, `identity_status`, `reference_doctype`, `reference_name`, `can_reply`. |
 | `get_thread` GET hoặc POST | `thread`, `offset=0`; tiếp tục bằng `next_offset` | Các trường tóm tắt và `messages` theo thời gian trong từng trang. Trang đầu chứa thư mới nhất. Message gồm `name`, `sent_or_received`, `sender`, `sender_full_name`, `recipients`, `subject`, `communication_date`, `content`, `message_id`, `in_reply_to`, `reply_to`, `delivery_status`, `attachments`. |
 | `reply` POST | `thread`, `communication` (thư Received thuộc chuỗi), `body` (plain text), `request_id` (UUID ổn định khi retry) | `{communication}`. Tạo một Communication Sent và một Email Queue, với In-Reply-To/References phù hợp. Retry cùng thread, cùng User và UUID trả lại Communication đã tạo. |
+| `mailbox_settings` GET/POST | Không có tham số | Mailbox trong scope, cờ incoming/outgoing, awaiting password, số lần lỗi và quyền mở cấu hình. |
+| `check_connection` POST | `mailbox` | Yêu cầu quyền sửa Email Account đã bật cho B16. Trả về Connected, Disabled hoặc Connection failed cho từng chiều. |
+| `customer_address` GET/POST, `compose` POST | Cả hai nhận `reference_doctype`, `reference_name`. Compose nhận thêm `mailbox`, `recipient`, `subject`, `body`, `request_id`. | CRM lấy địa chỉ từ Lead/Contact được đọc và ghi. Compose kiểm lại địa chỉ người dùng đã xem, quyền mailbox và gửi qua Email Queue. Thread hiển thị ngay sau commit. |
+| `set_read` POST | `thread`, `communication` (receipt_message), `read` (0/1) | Cập nhật _seen của người hiện tại trên thư nhận gần nhất hoặc thư đi khi chưa có thư nhận. GET detail trả về receipt_message và unread. |
+| `link_record` POST | `thread`, `reference_doctype`, `reference_name` | Gắn thread Needs Review vào Lead/Contact đã xác minh. Kiểm quyền mailbox và hồ sơ đích. |
+
+Worker phục hồi hằng giờ đưa Communication đã được MIME hook ghi fingerprint nhưng còn thiếu projection vào lại queue. Thư báo giá mới từ mailbox B16 xuất hiện trong Inbox ngay khi queued. API gửi/reply báo giá nhận thêm `request_id` tùy chọn. Client CRM giữ nguyên ID khi retry cùng lượt gửi. Cột fingerprint của thư đi báo giá lưu khóa request có tiền tố `request-`. Fingerprint thư đến vẫn là SHA-256 của MIME.
 
 - Deep link dùng route `Inbox`, query `{ channel: 'email', thread: '<Communication gốc>' }`. URL tương ứng là `/doublet-crm/contact-center/inbox?channel=email&thread=…`.
 - Backend kiểm lại quyền từng hồ sơ và chuỗi. Sales User cần read hồ sơ để xem và write để reply. Thư chưa gắn chỉ xuất hiện theo quyền mailbox đã nêu; Guest nhận 403. API từ chối reply dùng Communication nằm ngoài chuỗi. Reply dùng địa chỉ người gửi hợp lệ của thư gốc.

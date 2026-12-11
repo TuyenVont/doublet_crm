@@ -18,7 +18,7 @@ Không tự đặt mã. B04b không xuất hiện trong bảng kế hoạch hi�
 | B06 | Tuyền | Dự phòng trước freeze | Lõi/UI blocker đạt, còn quota; chốt mapping/policy. | [Campaign & UTM](B06_CAMPAIGN_UTM.md) | BLOCKED_SPEC |
 | QA2 | Tuyền | 06/12 | Main ổn; backup; isolated QA được phép. | [Standalone & migration rehearsal](QA2_STANDALONE_MIGRATION_REHEARSAL.md) | WAIT_DEPENDENCY |
 | B07 | Tuyền | Dự phòng trước freeze | QA2 đạt, lõi/UI blocker đạt; chốt mapping/policy. | [Custom Fields & Tags](B07_CUSTOM_FIELDS_TAGS.md) | BLOCKED_SPEC |
-| B16 | Thư | 05–06/12 | Inbox/Incoming đã có [contract B03](../features/contact-center/EMAIL_INBOX_CONTRACT.md); còn review fallback owner và mailbox QA. EXT-22/CC-06 giữ gate riêng. | [Email Inbox & Quick Replies](B16_EMAIL_INBOX_QUICK_REPLIES.md) | BLOCKED_SPEC |
+| B16 | Thư | 05–06/12 | Inbox/Incoming đã có [contract B03](../features/contact-center/EMAIL_INBOX_CONTRACT.md); Thư đã duyệt thiếu owner vào Needs Review. Còn mailbox QA và manual/review. EXT-22/CC-06 giữ gate riêng. | [Email Inbox & Quick Replies](B16_EMAIL_INBOX_QUICK_REPLIES.md) | BLOCKED_SPEC |
 | B02b | Tuyền | 04/12 đang làm; 05/12 review/gate; 09–10/12 hồi quy | FIX R2-F01–04 đã duyệt sau B02 merge + đúng checkout/review; FINALIZE cần review/manual và Product QA migration được duyệt riêng. | [Navigation & Sales regression](B02B_NAVIGATION_SALES_REGRESSION.md) | WAIT_DEPENDENCY |
 | B17 | Thư | Dự phòng trước freeze | B05+B16 liên quan, lõi/UI blocker đạt; chốt policy. | [Queue, SLA & CSAT](B17_QUEUE_SLA_CSAT.md) | BLOCKED_SPEC |
 | B18 | Thư | 09/12 | Sales và Contact Center data ổn, role/report population được xác minh. | [Reports & Smart Insights](B18_REPORTS_SMART_INSIGHTS.md) | WAIT_DEPENDENCY |

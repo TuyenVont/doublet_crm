@@ -1,6 +1,7 @@
 """Inbound Communication integration for explicitly enabled Contact Center mailboxes."""
 
 import re
+from email.header import decode_header, make_header
 from email.utils import getaddresses
 from hashlib import sha256
 
@@ -50,7 +51,11 @@ def sender_address(value):
 
 
 def message_ids(value):
-    return list(dict.fromkeys(MESSAGE_ID.findall(value or "")))[-50:]
+    try:
+        decoded = str(make_header(decode_header(value or "")))
+    except (LookupError, UnicodeError, ValueError):
+        decoded = value or ""
+    return list(dict.fromkeys(MESSAGE_ID.findall(decoded)))[-50:]
 
 
 def header_metadata(message):
@@ -91,6 +96,9 @@ class InboxInboundMail:
         # that commit so simultaneous pulls cannot both insert the same delivery.
         frappe.db.get_value("Email Account", account, "name", for_update=True)
         filters = {"email_account": account, "sent_or_received": "Received", "communication_medium": "Email"}
+        raw_ids = message_ids(mail.mail.get("Message-ID"))
+        if len(raw_ids) == 1:
+            mail.message_id = raw_ids[0]
         filters["message_id" if mail.message_id else FINGERPRINT] = mail.message_id or fingerprint
         existing = frappe.db.get_value(COMM, filters, "name", for_update=True)
         if existing:
@@ -107,7 +115,12 @@ class InboxInboundMail:
             return doc
 
         previous = frappe.flags.get("doublet_inbound_email")
-        frappe.flags.doublet_inbound_email = (account, fingerprint, header_metadata(mail.mail))
+        metadata = header_metadata(mail.mail)
+        from_headers = mail.mail.get_all("From") or []
+        origin = getaddresses(from_headers)
+        if len(origin) != 1 or not mail.from_email or sender_address(origin[0][1]) != mail.from_email.lower():
+            metadata["unverified_sender"] = True
+        frappe.flags.doublet_inbound_email = (account, fingerprint, metadata)
         try:
             return mail.process()
         finally:
@@ -154,19 +167,37 @@ def _is_inbound(doc):
 
 
 def enqueue_inbound(doc, method=None):
-    if _is_inbound(doc) and doc.email_account in mailboxes():
-        frappe.enqueue(
-            "doublet_crm.email_inbound.process_inbound",
-            queue="short",
-            enqueue_after_commit=True,
-            job_id=f"doublet-email-inbound-{doc.name}",
-            deduplicate=True,
-            name=doc.name,
-        )
+    if _is_inbound(doc) and doc.get(FINGERPRINT) and doc.email_account in mailboxes():
+        _enqueue_projection(doc.name)
+
+
+def _enqueue_projection(name):
+    frappe.enqueue(
+        "doublet_crm.email_inbound.process_inbound", queue="short", enqueue_after_commit=True,
+        job_id=f"doublet-email-inbound-{name}", deduplicate=True, name=name,
+    )
+
+
+def retry_pending():
+    accounts = list(mailboxes())
+    if not accounts:
+        return
+    # Only recover CRM deliveries captured by our MIME hook, never historical imports.
+    names = frappe.get_all(COMM, filters={
+        "email_account": ["in", accounts], "communication_medium": "Email", "sent_or_received": "Received",
+        FINGERPRINT: ["is", "set"], STATE: ["is", "not set"], "reference_doctype": ["is", "not set"],
+    }, pluck="name")
+    for name in names:
+        _enqueue_projection(name)
 
 
 def headers(doc):
     return frappe.parse_json(doc.get(HEADERS) or "{}")
+
+
+def reply_address(doc):
+    if not headers(doc).get("unverified_sender"):
+        return sender_address(doc.sender)
 
 
 def _excluded(doc, sender):
@@ -234,7 +265,7 @@ def _same_correspondent(candidate, doc, sender, mailbox_email):
     if candidate.communication_medium != "Email":
         return False
     if candidate.sent_or_received == "Received":
-        return candidate.email_account == doc.email_account and sender_address(candidate.sender) == sender
+        return candidate.email_account == doc.email_account and reply_address(candidate) == sender
     return (
         candidate.sent_or_received == "Sent"
         and candidate.email_account in (None, "", doc.email_account)
@@ -294,7 +325,7 @@ def _subject_parent(doc, sender, target):
 
 
 def _fallback_owner(mailbox):
-    for user in (mailboxes().get(mailbox), frappe.conf.get("doublet_email_inbox_default_owner"), "Administrator"):
+    for user in (mailboxes().get(mailbox), frappe.conf.get("doublet_email_inbox_default_owner")):
         if user and frappe.db.get_value("User", user, "enabled") and (
             user == "Administrator" or set(frappe.get_roles(user)) & {"Sales User", "Sales Manager", "System Manager"}
         ):
@@ -373,7 +404,7 @@ def _process(doc, seen):
     if _excluded(doc, sender):
         _set_projection(doc, "Ignored")
         return
-    if not sender:
+    if not sender or headers(doc).get("unverified_sender"):
         _set_projection(doc, REVIEW, root=doc.name)
         return
     if doc.message_id:
@@ -396,13 +427,12 @@ def _process(doc, seen):
         parent.reload()
         if parent.get(STATE) not in ACTIVE_STATES:
             parent = None
+    if parent and parent.get(STATE) == REVIEW:
+        _set_projection(doc, REVIEW, root=parent.get(THREAD), parent=parent.name)
+        return
     target, ambiguous = _identity(sender)
-    if ambiguous and not _reference(doc):
-        review_parent = parent if parent and parent.get(STATE) == REVIEW else None
-        _set_projection(
-            doc, REVIEW, root=review_parent.get(THREAD) if review_parent else doc.name,
-            parent=review_parent.name if review_parent else None,
-        )
+    if ambiguous and not (_reference(doc) or (parent and _reference(parent))):
+        _set_projection(doc, REVIEW, root=doc.name)
         return
 
     target = _reference(doc) or (parent and _reference(parent)) or target or _create_lead(doc, sender)

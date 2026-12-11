@@ -66,9 +66,10 @@ def send_quotation_email(
 	body: str,
 	modified: str,
 	confirm_expired: int | str = 0,
+	request_id: str | None = None,
 ):
 	# Keep the original endpoint stable for existing clients while the email
 	# implementation lives with quotation history and threaded replies.
 	from doublet_crm.doublet_crm.doctype.doublet_quotation.quotation_email import send_quotation_email as send
 
-	return send(name, recipient, subject, body, modified, confirm_expired)
+	return send(name, recipient, subject, body, modified, confirm_expired, request_id)

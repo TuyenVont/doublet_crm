@@ -1,6 +1,7 @@
 """Permission-scoped Contact Center Email Inbox and reply API."""
 
 import re
+from hashlib import sha256
 from html import escape
 from uuid import UUID
 
@@ -17,8 +18,8 @@ from doublet_crm.doublet_crm.doctype.doublet_quotation.quotation_email import (
     _send_email_queue,
 )
 from doublet_crm.email_inbound import (
-    ACTIVE_STATES, COMM, HEADERS, LINKED, RECORD_TYPES, REVIEW, STATE, THREAD,
-    _reference, headers, mailboxes, sender_address,
+    ACTIVE_STATES, COMM, CONTACT, HEADERS, LEAD, LINKED, RECORD_TYPES, REVIEW, STATE, THREAD,
+    _reference, _set_projection, headers, mailboxes, reply_address, sender_address, SOURCE,
 )
 from doublet_crm.permissions import CRM_MANAGER_ROLES
 
@@ -58,13 +59,15 @@ def _allowed(doc, principal, queue_accounts, permission="read"):
     return doc.get(STATE) == REVIEW and doc.email_account in queue_accounts
 
 
-def _summary(doc, last_activity, principal, queue_accounts):
+def _summary(doc, receipt, principal, queue_accounts):
     return {
         "name": doc.get(THREAD), "channel": "Email", "mailbox": doc.email_account,
         "subject": doc.subject, "sender": doc.sender, "sender_full_name": doc.sender_full_name,
-        "communication_date": last_activity, "identity_status": doc.get(STATE),
+        "communication_date": doc.communication_date, "identity_status": doc.get(STATE),
         "reference_doctype": doc.reference_doctype, "reference_name": doc.reference_name,
-        "can_reply": _allowed(doc, principal, queue_accounts, "write"),
+        "can_reply": bool(receipt.sent_or_received == "Received" and reply_address(receipt)
+                          and _allowed(receipt, principal, queue_accounts, "write")
+                          and frappe.db.get_value("Email Account", doc.email_account, "enable_outgoing")),
     }
 
 
@@ -77,20 +80,20 @@ def _root(thread, principal, queue_accounts, for_update=False):
     return doc
 
 
-def _incoming_filters():
+def _thread_filters():
     return {
-        "communication_medium": "Email", "sent_or_received": "Received",
+        "communication_medium": "Email", "sent_or_received": ["in", ["Received", "Sent"]],
         "email_account": ["in", sorted(mailboxes())], STATE: ["in", ACTIVE_STATES], THREAD: ["is", "set"],
     }
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET", "POST"])
 def list_threads(search: str = "", status: str = "", offset: int = 0,
-                 reference_doctype: str = "", reference_name: str = ""):
+                 reference_doctype: str = "", reference_name: str = "", read_status: str = ""):
     principal = _principal()
     queues = _queue_accounts(*principal)
     offset = max(0, cint(offset))
-    filters = _incoming_filters()
+    filters = _thread_filters()
     if reference_doctype or reference_name:
         if reference_doctype not in RECORD_TYPES or not reference_name:
             frappe.throw(_("Select a valid CRM record."))
@@ -105,7 +108,7 @@ def list_threads(search: str = "", status: str = "", offset: int = 0,
     or_filters = {}
     if search:
         search = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        or_filters = {field: ["like", f"%{search}%"] for field in ("sender", "sender_full_name", "subject")}
+        or_filters = {field: ["like", f"%{search}%"] for field in ("sender", "sender_full_name", "subject", "recipients")}
 
     # The grouping query only finds candidates. Check record/queue rights on
     # both the representative inbound message and the root before projecting.
@@ -130,16 +133,56 @@ def list_threads(search: str = "", status: str = "", offset: int = 0,
         doc = frappe.get_doc(COMM, latest[0])
         if _reference(root) != _reference(doc) or not _allowed(doc, principal, queues):
             continue
+        receipt = _receipt_message(thread, doc)
+        unread = _unread(receipt, principal[0])
+        if (read_status == "Unread" and not unread) or (read_status == "Read" and unread):
+            continue
         if skip:
             skip -= 1
             continue
-        visible.append(_summary(doc, group.last_activity, principal, queues))
+        visible.append({**_summary(doc, receipt, principal, queues), "unread": unread})
         if len(visible) > PAGE_SIZE:
             break
     return {
         "items": visible[:PAGE_SIZE],
         "next_offset": offset + PAGE_SIZE if len(visible) > PAGE_SIZE else None,
     }
+
+
+def _receipt_message(thread, latest):
+    if latest.sent_or_received == "Received":
+        return latest
+    name = frappe.db.get_value(
+        COMM, {THREAD: thread, STATE: latest.get(STATE), "sent_or_received": "Received",
+               "email_account": latest.email_account, "reference_doctype": latest.reference_doctype or ["is", "not set"],
+               "reference_name": latest.reference_name or ["is", "not set"]}, "name",
+        order_by="communication_date desc, creation desc, name desc",
+    )
+    return frappe.get_doc(COMM, name) if name and name != latest.name else latest
+
+
+def _unread(doc, user):
+    return user not in frappe.parse_json(doc.get("_seen") or "[]")
+
+
+@frappe.whitelist(methods=["POST"])
+def set_read(thread: str, communication: str, read: int):
+    principal = _principal()
+    queues = _queue_accounts(*principal)
+    root = _root(thread, principal, queues)
+    doc = frappe.get_doc(COMM, communication, for_update=True)
+    if (doc.get(THREAD) != thread or _reference(doc) != _reference(root)
+            or doc.email_account not in mailboxes() or not _allowed(doc, principal, queues)):
+        _deny()
+    seen = frappe.parse_json(doc.get("_seen") or "[]")
+    user = principal[0]
+    if cint(read) and user not in seen:
+        seen.append(user)
+    elif not cint(read) and user in seen:
+        seen.remove(user)
+    else:
+        return
+    frappe.db.set_value(COMM, doc.name, "_seen", frappe.as_json(seen), update_modified=False)
 
 
 def _message(doc):
@@ -150,7 +193,7 @@ def _message(doc):
         "recipients": doc.recipients, "subject": doc.subject,
         "communication_date": doc.communication_date or doc.creation,
         "content": sanitize_html(doc.content or escape(doc.text_content or "").replace("\n", "<br>"), always_sanitize=True),
-        "reply_to": sender_address(doc.sender) if doc.sent_or_received == "Received" else None,
+        "reply_to": reply_address(doc) if doc.sent_or_received == "Received" else None,
         "message_id": doc.message_id, "in_reply_to": doc.in_reply_to,
         "delivery_status": _display_status(doc, queue) if doc.sent_or_received == "Sent" else None,
         "attachments": _attachments(doc.name),
@@ -162,13 +205,13 @@ def get_thread(thread: str, offset: int = 0):
     principal = _principal()
     queues = _queue_accounts(*principal)
     root = _root(thread, principal, queues)
-    inbound = frappe.get_all(
-        COMM, filters={**_incoming_filters(), THREAD: thread}, pluck="name",
+    scoped = frappe.get_all(
+        COMM, filters={**_thread_filters(), THREAD: thread}, pluck="name",
         order_by="communication_date desc, creation desc, name desc", limit=1,
     )
-    if not inbound:
+    if not scoped:
         _deny()
-    latest = frappe.get_doc(COMM, inbound[0])
+    latest = frappe.get_doc(COMM, scoped[0])
     if _reference(root) != _reference(latest) or not _allowed(latest, principal, queues):
         _deny()
 
@@ -194,15 +237,13 @@ def get_thread(thread: str, offset: int = 0):
         if len(visible) > MESSAGE_SIZE:
             break
 
-    can_reply = (
-        _allowed(latest, principal, queues, "write") and sender_address(latest.sender)
-        and frappe.db.get_value("Email Account", latest.email_account, "enable_outgoing")
-    )
+    receipt = _receipt_message(thread, latest)
     return {
-        **_summary(latest, latest.communication_date, principal, queues),
+        **_summary(latest, receipt, principal, queues),
         "messages": [_message(doc) for doc in reversed(visible[:MESSAGE_SIZE])],
         "next_offset": offset + MESSAGE_SIZE if len(visible) > MESSAGE_SIZE else None,
-        "can_reply": bool(can_reply),
+        "receipt_message": receipt.name, "unread": _unread(receipt, principal[0]),
+        "can_link": root.get(STATE) == REVIEW and root.email_account in queues,
     }
 
 
@@ -248,7 +289,7 @@ def reply(thread: str, communication: str, body: str, request_id: str):
     if existing:
         return {"communication": existing}
 
-    recipient = sender_address(original.sender)
+    recipient = reply_address(original)
     body = (body or "").strip()
     if not recipient or not body or len(body) > 10000:
         frappe.throw(_("A valid sender and a message of up to 10,000 characters are required."))
@@ -265,28 +306,165 @@ def reply(thread: str, communication: str, body: str, request_id: str):
     references = metadata.get("references") or metadata.get("in_reply_to") or []
     references = list(dict.fromkeys(references + ([original.message_id] if original.message_id else [])))[-50:]
     references = [value for value in references if re.fullmatch(r"[^<>\s]+", value)]
+    return _queue_message(account, recipient, subject, body, message_id, target, thread, original, references)
+
+
+def _request_message_id(request_id, user, scope, operation):
+    try:
+        token = UUID(request_id).hex
+    except (ValueError, TypeError, AttributeError):
+        frappe.throw(_("Invalid email request ID."))
+    key = sha256(f"{user}/{scope}/{token}".encode()).hexdigest()
+    return f"doublet-{operation}-{key}@{frappe.local.site}"
+
+
+def _queue_message(account, recipient, subject, body, message_id, target, thread=None, original=None, references=None):
+    references = references or []
     content = escape(body).replace("\n", "<br>")
     doc = frappe.get_doc({
         "doctype": COMM, "communication_type": "Communication", "communication_medium": "Email",
         "sent_or_received": "Sent", "sender": account.email_id, "recipients": recipient,
         "subject": subject, "content": content, "email_account": account.name,
         "reference_doctype": target[0] if target else None, "reference_name": target[1] if target else None,
-        "in_reply_to": original.name, "message_id": message_id, THREAD: thread,
+        "in_reply_to": original.name if original else None, "message_id": message_id, THREAD: thread,
         STATE: LINKED if target else REVIEW, HEADERS: frappe.as_json({"references": references}),
     })
     doc.flags.doublet_email_reply = True
     doc.flags.skip_add_signature = True
     doc.insert(ignore_permissions=True)
+    if not thread:
+        doc.db_set(THREAD, doc.name, update_modified=False)
     queue = ThreadQueueBuilder(
         account, references, recipients=[recipient], sender=account.email_id, reply_to=account.email_id,
         subject=subject, message=content, communication=doc.name, message_id=message_id,
-        in_reply_to=original.name if original.message_id else None, add_unsubscribe_link=0,
+        in_reply_to=original.name if original and original.message_id else None, add_unsubscribe_link=0,
         reference_doctype=doc.reference_doctype, reference_name=doc.reference_name,
     ).process()
     if not queue:
-        frappe.throw(_("The reply could not be queued."))
+        frappe.throw(_("The email could not be queued."))
     frappe.enqueue(
         _send_email_queue, queue="short", enqueue_after_commit=True, email_queue=queue.name,
         job_id=f"doublet-inbox-reply-{queue.name}", deduplicate=True,
     )
     return {"communication": doc.name}
+
+
+@frappe.whitelist(methods=["GET", "POST"])
+def mailbox_settings():
+    principal = _principal()
+    allowed = _queue_accounts(*principal)
+    accounts = frappe.get_all(
+        "Email Account", filters={"name": ["in", sorted(allowed)]},
+        fields=["name", "email_id", "enable_incoming", "enable_outgoing", "awaiting_password", "no_failed", "append_to"],
+        order_by="name",
+    ) if allowed else []
+    return {
+        "accounts": accounts,
+        "can_configure": bool(frappe.has_permission("Email Account", "write")),
+    }
+
+
+def _customer(doctype, name):
+    if doctype not in {LEAD, CONTACT} or not name or not frappe.db.exists(doctype, name):
+        _deny()
+    doc = frappe.get_doc(doctype, name)
+    doc.check_permission("read")
+    doc.check_permission("write")
+    doc.apply_fieldlevel_read_permissions()
+    return doc
+
+
+@frappe.whitelist(methods=["GET", "POST"])
+def customer_address(reference_doctype: str, reference_name: str):
+    _principal()
+    record = _customer(reference_doctype, reference_name)
+    return sender_address(record.get("email"))
+
+
+@frappe.whitelist(methods=["POST"])
+def compose(mailbox: str, reference_doctype: str, reference_name: str, recipient: str,
+            subject: str, body: str, request_id: str):
+    user, manager = _principal()
+    if mailbox not in _queue_accounts(user, manager):
+        _deny()
+    record = _customer(reference_doctype, reference_name)
+    # Concurrent sends with the same request must see the first committed queue entry.
+    account = frappe.get_doc("Email Account", mailbox, for_update=True)
+    message_id = _request_message_id(request_id, user, mailbox, "compose")
+    previous = frappe.db.get_value(COMM, {"message_id": message_id, "owner": user}, "name", for_update=True)
+    if previous:
+        sent = frappe.get_doc(COMM, previous, for_update=True)
+        expected_content = escape((body or "").strip()).replace("\n", "<br>")
+        if (_reference(sent) != (record.doctype, record.name) or sent.recipients != recipient
+                or sent.subject != (subject or "").strip() or sent.content != expected_content):
+            frappe.throw(_("This request already queued a different message. Start a new email."))
+        return {"communication": previous}
+    if not account.enable_outgoing or not sender_address(account.email_id):
+        frappe.throw(_("Enable outgoing mail for this Inbox Email Account."), frappe.OutgoingEmailError)
+    if not recipient or recipient != sender_address(record.get("email")):
+        frappe.throw(_("Verify the current email address of the selected customer."))
+    subject = (subject or "").strip()
+    body = (body or "").strip()
+    if not subject or len(subject) > 140 or "\r" in subject or "\n" in subject or not body or len(body) > 10000:
+        frappe.throw(_("Enter a single-line subject (up to 140 characters) and a message (up to 10,000 characters)."))
+    return _queue_message(account, recipient, subject, body, message_id, (record.doctype, record.name))
+
+
+@frappe.whitelist(methods=["POST"])
+def link_record(thread: str, reference_doctype: str, reference_name: str):
+    principal = _principal()
+    queues = _queue_accounts(*principal)
+    # Serialize with inbound processing, then with replies and other review actions.
+    frappe.db.get_value("DoubleT Lead Source", SOURCE, "name", for_update=True)
+    root = _root(thread, principal, queues, for_update=True)
+    if root.email_account not in queues:
+        _deny()
+    record = _customer(reference_doctype, reference_name)
+    target = (record.doctype, record.name)
+    if root.get(STATE) == LINKED and _reference(root) == target:
+        return
+    if root.get(STATE) != REVIEW or _reference(root):
+        frappe.throw(_("This thread has already been linked. Refresh the Inbox."))
+    sender = reply_address(root)
+    if not sender or sender != sender_address(record.get("email")):
+        frappe.throw(_("Select a Lead or Contact whose email matches the original sender."))
+    names = frappe.get_all(
+        COMM, filters={THREAD: thread, STATE: REVIEW, "email_account": root.email_account,
+                       "communication_medium": "Email"}, pluck="name",
+    )
+    for name in names:
+        doc = frappe.get_doc(COMM, name, for_update=True)
+        if _reference(doc) or not _allowed(doc, principal, queues, "write"):
+            _deny()
+        _set_projection(doc, LINKED, target=target, root=thread)
+
+
+@frappe.whitelist(methods=["POST"])
+def check_connection(mailbox: str):
+    _principal()
+    if mailbox not in mailboxes():
+        _deny()
+    account = frappe.get_doc("Email Account", mailbox)
+    account.check_permission("write")
+    account.flags.validate_imap_pop_connection = True
+    account.flags.validate_smtp_connection = True
+    result = {"incoming": "Disabled", "outgoing": "Disabled"}
+    if account.enable_incoming:
+        try:
+            server = account.get_incoming_server()
+            if not account.use_imap:
+                server.logout()
+            result["incoming"] = "Connected"
+        except Exception:
+            frappe.clear_messages()
+            result["incoming"] = "Connection failed"
+    if account.enable_outgoing:
+        try:
+            smtp = account.get_smtp_server()
+            smtp.session
+            smtp.quit()
+            result["outgoing"] = "Connected"
+        except Exception:
+            frappe.clear_messages()
+            result["outgoing"] = "Connection failed"
+    return result

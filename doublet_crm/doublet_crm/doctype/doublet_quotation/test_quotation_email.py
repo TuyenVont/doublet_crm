@@ -452,3 +452,51 @@ class TestQuotationEmail(FrappeTestCase):
 				"Re: Quotation question",
 				"This should not be sent.",
 			)
+
+	def test_inbox_quotation_pdf_and_mime_reply_keep_one_thread(self):
+		from email.message import EmailMessage
+		from uuid import uuid4
+
+		from frappe.email.receive import InboundMail
+
+		from doublet_crm import email_inbound as inbound
+		from doublet_crm import email_inbox as inbox
+
+		quotation = self.quotation()
+		account = frappe.get_doc({
+			"doctype": "Email Account", "name": f"WF03-{self.tag}", "email_account_name": f"WF03-{self.tag}",
+			"email_id": f"wf03-{self.tag}@example.invalid", "enable_incoming": 1, "enable_outgoing": 1,
+			"default_outgoing": 1, "use_imap": 1, "append_to": "Communication", "smtp_server": "localhost",
+		})
+		account.db_insert()
+		recipient = f"qa-{self.tag}@example.invalid"
+		with patch.dict(frappe.conf, {"doublet_email_inbox_accounts": {account.name: "Administrator"}}), \
+				patch("frappe.enqueue"):
+			args = (quotation.name, recipient, "QA quotation", "Please review.", str(quotation.modified))
+			token = str(uuid4())
+			result = send_quotation_email(*args, request_id=token)
+			sent = result["communication"]
+			self.assertEqual(send_quotation_email(*args, request_id=token)["communication"], sent)
+			self.assertEqual(frappe.db.count("Email Queue", {"communication": sent}), 1)
+			detail = inbox.get_thread(sent)
+			attachment = detail["messages"][0]["attachments"][0]
+			self.assertTrue(attachment["is_private"])
+			self.assertTrue(frappe.get_doc("File", attachment["name"]).get_content().startswith(b"%PDF"))
+			message = EmailMessage()
+			message["From"] = recipient
+			message["To"] = account.email_id
+			message["Subject"] = "Re: QA quotation"
+			message["In-Reply-To"] = f'<{detail["messages"][0]["message_id"]}>'
+			message["Message-ID"] = f"<{uuid4().hex}@example.invalid>"
+			message.set_content("QA reply")
+			for _ in range(2):
+				doc = inbound.InboxInboundMail(InboundMail(message.as_bytes(), account, uid="102")).process()
+				inbound.process_inbound(doc.name)
+			self.assertEqual({row["name"] for row in inbox.get_thread(sent)["messages"]}, {sent, doc.name})
+			history = get_record_emails(quotation.doctype, quotation.name)["emails"]
+			self.assertEqual({row["name"] for row in history}, {sent, doc.name})
+			token = str(uuid4())
+			reply_args = (quotation.name, doc.name, recipient, "Re: QA quotation", "Thank you")
+			first = reply_quotation_email(*reply_args, request_id=token)
+			self.assertEqual(reply_quotation_email(*reply_args, request_id=token)["communication"], first["communication"])
+			self.assertEqual(len(inbox.get_thread(sent)["messages"]), 3)

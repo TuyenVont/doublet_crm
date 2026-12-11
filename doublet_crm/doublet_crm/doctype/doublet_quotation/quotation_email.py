@@ -1,11 +1,15 @@
 from email.utils import getaddresses
+from hashlib import sha256
 from html import escape
+from uuid import UUID
 
 import frappe
 from frappe import _
 from frappe.core.doctype.communication.email import _make as make_communication
 from frappe.email.doctype.email_account.email_account import EmailAccount
 from frappe.utils import cint, getdate, get_datetime, nowdate, validate_email_address
+
+from doublet_crm.email_inbound import COMM, FINGERPRINT, LINKED, STATE, THREAD, mailboxes
 
 from doublet_crm.doublet_crm.doctype.doublet_quotation.doublet_quotation import (
 	ensure_quotation_can_send,
@@ -79,10 +83,10 @@ def _display_status(communication, queue):
 		return "Sent"
 	if communication.delivery_status in FAILED_DELIVERY_STATUS:
 		return "Failed"
-	if communication.delivery_status in QUEUED_DELIVERY_STATUS:
-		return "Queued"
 	if queue:
 		return QUEUE_STATUS.get(queue.status, "Queued")
+	if communication.delivery_status in QUEUED_DELIVERY_STATUS:
+		return "Queued"
 	if communication.sent_or_received == "Sent":
 		return "Unknown"
 	return None
@@ -157,7 +161,9 @@ def _email_targets(reference_doctype, reference_name):
 		return targets
 
 	if record.doctype == "DoubleT Lead":
-		deals = frappe.get_list(
+		# Query only saved links. A share-only reader can open a document even
+		# when the role-scoped CRM list excludes it. Check each candidate below.
+		deals = frappe.get_all(
 			"DoubleT Deal",
 			filters={"source_lead": record.name},
 			fields=["name"],
@@ -168,15 +174,17 @@ def _email_targets(reference_doctype, reference_name):
 
 	for row in deals:
 		deal = frappe.get_doc("DoubleT Deal", row.get("name"))
-		deal.check_permission("read")
-		for quotation_row in frappe.get_list(
+		if not deal.has_permission("read"):
+			continue
+		for quotation_row in frappe.get_all(
 			"DoubleT Quotation",
 			filters={"deal": deal.name},
 			fields=["name"],
 			limit_page_length=0,
 		):
 			quotation = frappe.get_doc("DoubleT Quotation", quotation_row.get("name"))
-			quotation.check_permission("read")
+			if not quotation.has_permission("read"):
+				continue
 			targets.append((quotation.doctype, quotation.name, quotation.name))
 
 	return targets
@@ -244,7 +252,33 @@ def _send_email_queue(email_queue):
 	queue.send()
 
 
-def _queue_email(quotation, recipient, subject, content, attachments=None, in_reply_to=None):
+def _request_key(quotation, request_id, parent=None):
+	if not request_id:
+		return None
+	try:
+		token = UUID(request_id).hex
+	except (TypeError, ValueError, AttributeError):
+		frappe.throw(_("Invalid email request ID."))
+	value = f"{frappe.session.user}/{quotation.name}/{parent or ''}/{token}"
+	return "request-" + sha256(value.encode()).hexdigest()
+
+
+def _previous_send(quotation, key):
+	if not key:
+		return None
+	name = frappe.db.get_value(COMM, {
+		FINGERPRINT: key, "reference_doctype": quotation.doctype, "reference_name": quotation.name,
+		"sent_or_received": "Sent", "communication_medium": "Email", "owner": frappe.session.user,
+	}, "name", for_update=True)
+	if name:
+		doc = frappe.get_doc(COMM, name, for_update=True)
+		queue = frappe.db.get_value("Email Queue", {"communication": name}, ["name", "status"],
+			as_dict=True, order_by="creation desc", for_update=True)
+		return {"communication": name, "email_queue": queue.name if queue else None,
+			"delivery_status": _display_status(doc, queue), "sender": doc.sender, "reply_to": doc.sender}
+
+
+def _queue_email(quotation, recipient, subject, content, attachments=None, in_reply_to=None, key=None):
 	outgoing, incoming = _crm_email_accounts(quotation)
 	result = make_communication(
 		doctype=quotation.doctype,
@@ -267,6 +301,16 @@ def _queue_email(quotation, recipient, subject, content, attachments=None, in_re
 	queue = _queue_for_communication(communication)
 	if not communication or not queue:
 		frappe.throw(_("The email could not be queued. Check the outgoing email account."))
+	values = {FINGERPRINT: key} if key else {}
+	if incoming.name == outgoing.name and incoming.name in mailboxes():
+		root = communication
+		if in_reply_to:
+			parent = frappe.get_doc(COMM, in_reply_to)
+			if parent.email_account == incoming.name and parent.get(STATE) == LINKED:
+				root = parent.get(THREAD) or communication
+		values.update({THREAD: root, STATE: LINKED, "email_account": incoming.name})
+	if values:
+		frappe.db.set_value(COMM, communication, values, update_modified=False)
 	frappe.enqueue(
 		"doublet_crm.doublet_crm.doctype.doublet_quotation.quotation_email._send_email_queue",
 		queue="short",
@@ -361,6 +405,7 @@ def send_quotation_email(
 	body: str,
 	modified: str,
 	confirm_expired: int | str = 0,
+	request_id: str | None = None,
 ):
 	if not isinstance(name, str) or not name.strip():
 		frappe.throw(_("Quotation is required."), frappe.ValidationError)
@@ -369,6 +414,9 @@ def send_quotation_email(
 	quotation = frappe.get_doc("DoubleT Quotation", name.strip(), for_update=True)
 	quotation.check_permission("read")
 	quotation.check_permission("write")
+	key = _request_key(quotation, request_id)
+	if previous := _previous_send(quotation, key):
+		return previous
 	if quotation.status != "Draft" or str(quotation.modified) != str(modified):
 		frappe.throw(_("Reload the latest draft before sending this quotation."))
 	ensure_quotation_can_send(quotation)
@@ -388,12 +436,16 @@ def send_quotation_email(
 		subject,
 		content,
 		attachments=[{"fname": _pdf_filename(quotation.name), "fcontent": pdf}],
+		key=key,
 	)
 
 
 @frappe.whitelist(methods=["POST"])
-def reply_quotation_email(name: str, communication: str, recipient: str, subject: str, body: str):
-	quotation = _quotation(name, "write")
+def reply_quotation_email(name: str, communication: str, recipient: str, subject: str, body: str,
+		request_id: str | None = None):
+	quotation = frappe.get_doc("DoubleT Quotation", name, for_update=True)
+	quotation.check_permission("read")
+	quotation.check_permission("write")
 	original = frappe.get_doc("Communication", communication)
 	original.check_permission("read")
 	if (
@@ -403,6 +455,9 @@ def reply_quotation_email(name: str, communication: str, recipient: str, subject
 		or original.sent_or_received != "Received"
 	):
 		frappe.throw(_("Only a received email linked to this quotation can be replied to."), frappe.PermissionError)
+	key = _request_key(quotation, request_id, original.name)
+	if previous := _previous_send(quotation, key):
+		return previous
 	reply_recipient = _validated_email(_reply_recipient(original))
 	if recipient and _validated_email(recipient) != reply_recipient:
 		frappe.throw(_("The reply recipient must match the original email sender."), frappe.ValidationError)
@@ -413,4 +468,5 @@ def reply_quotation_email(name: str, communication: str, recipient: str, subject
 		subject,
 		content,
 		in_reply_to=original.name,
+		key=key,
 	)
