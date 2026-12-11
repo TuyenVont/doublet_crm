@@ -116,19 +116,20 @@ Bảng này là ánh xạ chính: mỗi checklist ID xuất hiện đúng một 
 | REP-12 | Xuất báo cáo và lưu bộ lọc cá nhân | analytics | [REPORT_PLATFORM](../features/analytics/REPORT_PLATFORM.md#feature-rep-12) | report_tools.py · ReportActions.vue · test_smart_insights.py | Có; source reference report_tools.py · ReportActions.vue · test_smart_insights.py. | Cần kiểm |
 | REP-13 | AI diễn giải báo cáo dựa trên số liệu đã kiểm chứng | analytics | [AI_INSIGHTS](../features/analytics/AI_INSIGHTS.md#feature-rep-13) | smart_insights.py · reports.py (nguồn dự kiến) | Không có source baseline; evidence ngoài main không được tính PASS. | Đang làm |
 | REP-14 | Nâng cấp Dashboard cũ thành trung tâm điều hành hằng ngày | analytics | [DASHBOARD](../features/analytics/DASHBOARD.md#feature-rep-14) | dashboard.py · Dashboard.vue · smart_insights.py | Có; source reference dashboard.py · Dashboard.vue · smart_insights.py. | Cần kiểm |
+| X-01 | Campaign & UTM Tracking (Lead → Deal attribution & thống kê theo quyền) | crm | [B06_CAMPAIGN_UTM](../batches/B06_CAMPAIGN_UTM.md) | `doublet_campaign.py`; `api/campaigns.py`; `CampaignsView.vue`; `CampaignAttributionSection.vue` | Có (PR #60 `6b1d3af`); B06_REVIEW.md FINALIZED. | Đã xong |
 
 ## Coverage self-check
 
 | Chỉ số | Kết quả |
 | --- | --- |
-| Dòng checklist | 110 |
-| ID unique | 110 |
-| ID đã ánh xạ | 110 |
+| Dòng checklist | 111 |
+| ID unique | 111 |
+| ID đã ánh xạ | 111 |
 | ID thiếu | 0 |
 | ID trùng | 0 |
 | Coverage | 100% |
-| Phân bố đánh giá checklist | Có 54; Có một phần 23; Cần xác minh 7; Chưa thấy 17; Đề xuất 6; Cần chốt 2; Bản cũ/ngoài repo 1 |
-| Phân bố acceptance checklist | Cần kiểm 63; Cần làm 17; Chờ phụ thuộc 2; Cần chốt 3; Đề xuất 22; Đã xong 2; Đang làm 1 |
+| Phân bố đánh giá checklist | Có 55; Có một phần 23; Cần xác minh 7; Chưa thấy 17; Đề xuất 6; Cần chốt 2; Bản cũ/ngoài repo 1 |
+| Phân bố acceptance checklist | Cần kiểm 63; Cần làm 17; Chờ phụ thuộc 2; Cần chốt 3; Đề xuất 22; Đã xong 3; Đang làm 1 |
 
 ## Khác biệt checklist và source baseline
 
