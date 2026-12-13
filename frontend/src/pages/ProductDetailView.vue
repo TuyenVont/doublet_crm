@@ -8,14 +8,24 @@
         </span>
       </template>
       <template #right-header>
-        <Button
-          v-if="product && canWrite"
-          variant="solid"
-          :label="__('Edit Product')"
-          :loading="optionsLoading"
-          :disabled="Boolean(optionsError)"
-          @click="showProductModal = true"
-        />
+        <div class="flex flex-wrap items-center gap-2">
+          <Button
+            v-if="product && canPushWooPrice && primaryWooConnection"
+            variant="subtle"
+            :label="__('Push price to WooCommerce')"
+            :loading="pushingWoo"
+            :disabled="!primaryWooConnection.rest_credentials_configured || !primaryWooConnection.sku_matches"
+            @click="wooPushConfirmOpen = true"
+          />
+          <Button
+            v-if="product && canWrite"
+            variant="solid"
+            :label="__('Edit Product')"
+            :loading="optionsLoading"
+            :disabled="Boolean(optionsError)"
+            @click="showProductModal = true"
+          />
+        </div>
       </template>
     </LayoutHeader>
 
@@ -76,6 +86,27 @@
                 </span>
               </div>
               <p v-else class="mt-1 text-sm text-ink-gray-5">—</p>
+            </div>
+
+            <div
+              v-if="canPushWooPrice && wooStatus?.mapped && primaryWooConnection"
+              class="rounded-lg border border-outline-gray-2 bg-surface-gray-1 p-3 text-sm"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="font-medium text-ink-gray-9">{{ __('WooCommerce Price Sync') }}</span>
+                  <span class="ml-2 text-xs text-ink-gray-6">{{ primaryWooConnection.connection_name }}</span>
+                </div>
+                <Badge
+                  :label="__(priceStatusMeta(primaryWooConnection.price_status).label)"
+                  :theme="priceStatusMeta(primaryWooConnection.price_status).theme"
+                />
+              </div>
+              <p class="mt-1 tabular-nums text-xs text-ink-gray-7">
+                CRM: ${{ Number(wooStatus.crm_price || 0).toFixed(2) }} · Woo: ${{ primaryWooConnection.woo_price == null ? '—' : Number(primaryWooConnection.woo_price).toFixed(2) }}
+              </p>
+              <p v-if="wooPushFeedback" class="mt-1 text-xs text-green-700">{{ wooPushFeedback }}</p>
+              <p v-else-if="wooPushError || primaryWooConnection.error" class="mt-1 text-xs text-ink-red-3">{{ wooPushError || primaryWooConnection.error }}</p>
             </div>
 
             <div>
@@ -141,19 +172,38 @@
       @saved="handleSaved"
       @reload-latest="loadProduct"
     />
+
+    <Dialog
+      v-model:open="wooPushConfirmOpen"
+      :options="{
+        title: __('Push price to WooCommerce?'),
+        message: wooPushConfirmMessage,
+        actions: [
+          {
+            label: __('Push price'),
+            variant: 'solid',
+            onClick: () => {
+              wooPushConfirmOpen = false
+              confirmPushWooPrice()
+            },
+          },
+        ],
+      }"
+    />
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Button, call } from 'frappe-ui'
+import { Badge, Button, Dialog, call } from 'frappe-ui'
 
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import ProductModal from '@/components/Modals/ProductModal.vue'
 import ProductThumbnail from '@/components/ProductThumbnail.vue'
 import { formatCurrency } from '@/utils'
 import { groupVariantAttributes, hasProductWritePermission, productDetailLocation, resolveProductImage } from '@/utils/productCatalog'
+import { priceStatusMeta } from '@/utils/wooSettings'
 
 const props = defineProps({ productId: { type: String, default: '' } })
 const route = useRoute()
@@ -172,12 +222,31 @@ const variants = ref([])
 const variantAttributes = ref({})
 const variantsLoading = ref(false)
 const variantsError = ref('')
+const canPushWooPrice = ref(false)
+const wooStatus = ref(null)
+const wooPushConfirmOpen = ref(false)
+const pushingWoo = ref(false)
+const wooPushError = ref('')
+const wooPushFeedback = ref('')
 let productRequestId = 0
 let variantsRequestId = 0
 let optionsRequestId = 0
 
 const currentProductId = computed(() => String(route.params.productId || props.productId || ''))
 const resolvedImage = computed(() => resolveProductImage(product.value, templates.value))
+const primaryWooConnection = computed(() => wooStatus.value?.connections?.[0] || null)
+const wooPushConfirmMessage = computed(() => {
+  if (!product.value || !primaryWooConnection.value) return ''
+  const crmPrice = Number(product.value.price || 0).toFixed(2)
+  const wooPrice = primaryWooConnection.value.woo_price == null ? '—' : Number(primaryWooConnection.value.woo_price).toFixed(2)
+  return __('Push price for {0} ({1}) from CRM (${2}) to {3} (current Woo: ${4})? Only regular_price will be updated; name, description, image, and sale_price stay unchanged.', [
+    product.value.product_name || product.value.name,
+    product.value.sku || product.value.name,
+    crmPrice,
+    primaryWooConnection.value.connection_name,
+    wooPrice,
+  ])
+})
 const productCategories = computed(() => {
   if (!product.value) return []
   const names = [product.value.category, ...(product.value.categories || []).map((row) => row.category)]
@@ -246,6 +315,7 @@ async function loadProduct(name = currentProductId.value) {
       if (requestId === productRequestId) canWrite.value = false
     })
 
+    void loadWooPriceStatus(document, requestId)
     void loadSupportingOptions()
     if (document.product_kind === 'Template') void loadVariants(document.name)
   } catch (exception) {
@@ -326,6 +396,55 @@ async function loadVariants(templateName) {
     }
   } finally {
     if (requestId === variantsRequestId) variantsLoading.value = false
+  }
+}
+
+async function loadWooPriceStatus(document, requestId) {
+  canPushWooPrice.value = false
+  wooStatus.value = null
+  wooPushError.value = ''
+  wooPushFeedback.value = ''
+  if (!document || document.product_kind === 'Template') return
+  try {
+    const perm = await call('frappe.client.has_permission', {
+      doctype: 'DoubleT WooCommerce Connection',
+      docname: '',
+      perm_type: 'write',
+    })
+    if (requestId !== productRequestId || !perm?.has_permission) return
+    canPushWooPrice.value = true
+    const status = await call('doublet_crm.woocommerce_catalog.get_price_status', {
+      product: document.name,
+    })
+    if (requestId === productRequestId) wooStatus.value = status || null
+  } catch {
+    if (requestId === productRequestId) canPushWooPrice.value = false
+  }
+}
+
+async function confirmPushWooPrice() {
+  if (!product.value || !primaryWooConnection.value || pushingWoo.value) return
+  pushingWoo.value = true
+  wooPushError.value = ''
+  wooPushFeedback.value = ''
+  try {
+    const result = await call('doublet_crm.woocommerce_catalog.push_price', {
+      connection: primaryWooConnection.value.connection,
+      product: product.value.name,
+    })
+    if (wooStatus.value?.connections?.[0]) {
+      Object.assign(wooStatus.value.connections[0], {
+        woo_price: result.woo_price,
+        price_status: result.price_status,
+        error: null,
+      })
+      wooStatus.value.crm_price = result.crm_price
+    }
+    wooPushFeedback.value = __('Pushed ${0} to WooCommerce.', [Number(result.woo_price).toFixed(2)])
+  } catch (exception) {
+    wooPushError.value = errorMessage(exception, __('Unable to push price to WooCommerce.'))
+  } finally {
+    pushingWoo.value = false
   }
 }
 

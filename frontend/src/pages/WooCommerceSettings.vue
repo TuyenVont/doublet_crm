@@ -144,7 +144,7 @@
                 </div>
               </div>
             </div>
-            <p class="text-xs text-ink-gray-6">{{ __('WooCommerce → Settings → Advanced → REST API → Add key, permission Read. Leave both blank for webhook-only orders. Saved credentials are never returned. Catalog access is a separate optional capability.') }}</p>
+            <p class="text-xs text-ink-gray-6">{{ __('WooCommerce → Settings → Advanced → REST API → Add key: use Read for catalog import, or Read/Write to also push CRM prices back to WooCommerce. Leave both blank for webhook-only orders. Saved credentials are never returned.') }}</p>
             <Button v-if="selectedName" type="button" class="h-9 touch-manipulation" :label="__('Check REST connection')" :loading="probing" :disabled="busy || !selected?.rest_credentials_configured" @click="probeRest" />
             <p v-if="selected" class="text-sm">{{ __('REST') }}: {{ __(selected.rest_probe_status) }} <span v-if="selected.rest_probe_at">· {{ selected.rest_probe_at }}</span></p>
           </div>
@@ -236,13 +236,13 @@
 
       <section v-if="selectedName && activeTab === 'catalog' && !wizardOpen" class="min-w-0 space-y-3 rounded-lg border border-outline-gray-2 bg-surface-white p-4">
         <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="font-medium">{{ __('Catalog') }}</h2><Button :label="__('Refresh preview')" :loading="catalogLoading" :disabled="busy || !selected?.rest_credentials_configured" @click="previewCatalog" /></div>
-        <p class="text-sm text-ink-gray-6">{{ __('Preview does not sync. Select eligible rows and enter USD initial prices for new sellable Products. Existing CRM prices and images are preserved; only missing representative images are added. Missing SKU: edit Woo Product data and every variation, save, then refresh.') }}</p>
-        <p v-if="!selected?.rest_credentials_configured" class="text-sm">{{ __('Catalog REST is not configured. Add a Read key in Settings; webhook orders remain available.') }}</p>
+        <p class="text-sm text-ink-gray-6">{{ __('Preview does not sync. Existing CRM prices are preserved by default; when CRM and WooCommerce prices differ, choose per row whether to keep CRM price, pull from WooCommerce, or push CRM price to WooCommerce (requires Read/Write key). Missing SKU: edit Woo Product data and every variation, save, then refresh.') }}</p>
+        <p v-if="!selected?.rest_credentials_configured" class="text-sm">{{ __('Catalog REST is not configured. Add a Read or Read/Write key in Settings; webhook orders remain available.') }}</p>
         <ErrorMessage v-if="catalogError" :message="catalogError" />
         <p v-if="catalogLoading" role="status">{{ __('Loading catalog preview…') }}</p>
         <p v-else-if="!catalogRows.length" class="text-sm text-ink-gray-6">{{ __('No preview rows. Use Refresh preview to read the store catalog.') }}</p>
-        <div v-if="syncSummary" role="status" class="rounded bg-surface-gray-1 p-3 text-sm">{{ __('Created') }}: {{ syncSummary.create }} · {{ __('Linked') }}: {{ syncSummary.match }} · {{ __('Updated') }}: {{ syncSummary.update }} · {{ __('Image warnings') }}: {{ syncSummary.warnings }}<p v-for="item in syncWarnings" :key="item.product" class="mt-1">{{ item.product }}: {{ item.warning }}</p></div>
-        <div v-if="catalogRows.length" class="overflow-x-auto"><table class="w-full min-w-[820px] text-left text-sm"><thead class="border-b border-outline-gray-2"><tr><th class="p-2">{{ __('Sync') }}</th><th class="p-2">{{ __('Product / SKU') }}</th><th class="p-2">{{ __('Type') }}</th><th class="p-2">{{ __('Action') }}</th><th class="p-2 text-right">{{ __('USD price') }}</th><th class="p-2">{{ __('Image') }}</th></tr></thead><tbody><tr v-for="row in catalogRows" :key="`${row.external_product_id}:${row.external_variation_id}`" class="border-b border-outline-gray-1"><td class="p-2"><input v-model="row.selected" type="checkbox" :aria-label="__('Sync') + ' ' + row.source_name" :disabled="busy || row.action === 'review'" /></td><td class="p-2">{{ row.source_name }}<span class="block text-xs text-ink-gray-6">{{ row.source_sku || __('Missing SKU') }}</span></td><td class="p-2">{{ __(row.expected_kind) }}</td><td class="p-2">{{ __(actionLabels[row.action]) }}<p v-if="row.reason" class="max-w-xs text-xs text-ink-gray-7">{{ row.reason }}</p></td><td class="p-2 text-right"><label v-if="row.action === 'create' && row.source_type !== 'variable'" class="flex flex-col gap-1"><span class="text-xs">{{ __('Initial USD price') }} *</span><TextInput v-model="row.initial_price" type="number" min="0" step="0.01" :disabled="busy" :aria-invalid="Boolean(row.priceError)" /><span v-if="row.priceError" role="alert" class="max-w-xs text-xs text-ink-red-3">{{ __(row.priceError) }}</span></label><span v-else>{{ row.source_type === 'variable' ? '—' : (row.crm_price == null ? '—' : Number(row.crm_price).toFixed(2) + ' USD') }}<small v-if="row.crm_product && row.source_type !== 'variable'" class="block">{{ __('Preserved') }}</small></span></td><td class="p-2"><img v-if="row.crm_image" :src="row.crm_image" :alt="row.source_name" class="h-10 w-10 rounded object-cover" /><span v-else class="text-xs text-ink-gray-6">{{ row.image_available ? __('Add if safe') : __('No source image') }}</span></td></tr></tbody></table></div>
+        <div v-if="syncSummary" role="status" class="rounded bg-surface-gray-1 p-3 text-sm">{{ __('Created') }}: {{ syncSummary.create }} · {{ __('Linked') }}: {{ syncSummary.match }} · {{ __('Updated') }}: {{ syncSummary.update }} · {{ __('Prices pulled') }}: {{ syncPriceSummary.pricesPulled }} · {{ __('Prices pushed') }}: {{ syncPriceSummary.pricesPushed }}<span v-if="syncPriceSummary.pushFailed"> · {{ __('Push failed') }}: {{ syncPriceSummary.pushFailed }}</span> · {{ __('Image warnings') }}: {{ syncSummary.warnings }}<p v-for="item in syncWarnings" :key="item.product" class="mt-1">{{ item.product }}: {{ item.warning }}</p></div>
+        <div v-if="catalogRows.length" class="overflow-x-auto"><table class="w-full min-w-[960px] text-left text-sm"><thead class="border-b border-outline-gray-2"><tr><th class="p-2">{{ __('Sync') }}</th><th class="p-2">{{ __('Product / SKU') }}</th><th class="p-2">{{ __('Type') }}</th><th class="p-2">{{ __('Action') }}</th><th class="p-2 text-right">{{ __('CRM / Woo price (USD)') }}</th><th class="p-2">{{ __('Price sync') }}</th><th class="p-2">{{ __('Image') }}</th></tr></thead><tbody><tr v-for="row in catalogRows" :key="`${row.external_product_id}:${row.external_variation_id}`" class="border-b border-outline-gray-1"><td class="p-2"><input v-model="row.selected" type="checkbox" :aria-label="__('Sync') + ' ' + row.source_name" :disabled="busy || row.action === 'review'" /></td><td class="p-2">{{ row.source_name }}<span class="block text-xs text-ink-gray-6">{{ row.source_sku || __('Missing SKU') }}</span></td><td class="p-2">{{ __(row.expected_kind) }}</td><td class="p-2">{{ __(actionLabels[row.action]) }}<p v-if="row.reason" class="max-w-xs text-xs text-ink-gray-7">{{ row.reason }}</p></td><td class="p-2 text-right tabular-nums"><label v-if="row.action === 'create' && row.source_type !== 'variable'" class="flex flex-col gap-1"><span class="text-xs">{{ __('Initial USD price') }} *</span><TextInput v-model="row.initial_price" type="number" min="0" step="0.01" :disabled="busy" :aria-invalid="Boolean(row.priceError)" /><span v-if="row.woo_price != null" class="text-xs text-ink-gray-6">Woo: ${{ Number(row.woo_price).toFixed(2) }}</span><span v-if="row.priceError" role="alert" class="max-w-xs text-xs text-ink-red-3">{{ __(row.priceError) }}</span></label><span v-else-if="row.source_type === 'variable'">—</span><div v-else class="space-y-1"><div>CRM ${{ row.crm_price == null ? '—' : Number(row.crm_price).toFixed(2) }} · Woo ${{ row.woo_price == null ? '—' : Number(row.woo_price).toFixed(2) }}</div><Badge v-if="row.price_status" :label="__(priceStatusMeta(row.price_status).label)" :theme="priceStatusMeta(row.price_status).theme" /></div></td><td class="p-2"><div v-if="row.crm_product && row.source_type !== 'variable'" class="space-y-1"><select v-model="row.priceAction" :aria-label="__('Price action for') + ' ' + row.source_name" :disabled="busy || !row.selected" class="h-9 rounded-md border border-outline-gray-2 bg-surface-gray-2 px-2 py-1 text-xs text-ink-gray-9"><option value="keep">{{ __('Keep CRM price') }}</option><option value="pull" :disabled="row.price_status !== 'crm_differs' || row.woo_price == null">{{ __('Update price from Woo') }}</option><option value="push" :disabled="row.price_status !== 'crm_differs' && row.price_status !== 'woo_missing'">{{ __('Push CRM price to Woo') }}</option></select><p v-if="row.pushStatus === 'ok'" class="text-xs text-green-700">{{ __('Pushed to Woo') }}</p><p v-else-if="row.pushError" class="max-w-xs text-xs text-ink-red-3">{{ row.pushError }}</p></div><span v-else class="text-xs text-ink-gray-6">—</span></td><td class="p-2"><img v-if="row.crm_image" :src="row.crm_image" :alt="row.source_name" class="h-10 w-10 rounded object-cover" /><span v-else class="text-xs text-ink-gray-6">{{ row.image_available ? __('Add if safe') : __('No source image') }}</span></td></tr></tbody></table></div>
         <div class="flex justify-end"><Button variant="solid" :label="__('Sync selected')" :loading="catalogApplying" :disabled="busy || !catalogRows.some(row => row.selected)" @click="applyCatalog" /></div>
       </section>
 
@@ -279,7 +279,7 @@ import RecordLoadError from '@/components/RecordLoadError.vue'
 import { message } from '@/utils/quotation'
 import { wooCommerceConnectionStatus } from '@/utils/integrations'
 
-import { WOO_TABS, wooTab, catalogPriceError, catalogSummary, wizardCanContinue } from '@/utils/wooSettings'
+import { WOO_TABS, wooTab, catalogPriceError, catalogSummary, catalogPriceSummary, priceStatusMeta, wizardCanContinue } from '@/utils/wooSettings'
 const route = useRoute(), router = useRouter()
 const tabs = WOO_TABS.map((key, i) => ({ key, label: ['Overview', 'Catalog', 'Delivery Logs', 'Settings'][i] }))
 const activeTab = computed(() => wooTab(route.query.tab))
@@ -306,6 +306,7 @@ const retrying = ref('')
 const categories = ref([])
 const identityReview = ref(null), resolutionContact = ref(''), resolutionReason = ref(''), resolutionError = ref(''), resolving = ref(false)
 const catalogRows = ref([]), catalogLoading = ref(false), catalogApplying = ref(false), catalogError = ref('')
+const syncPriceSummary = ref({ pricesPulled: 0, pricesPushed: 0, pushFailed: 0 })
 const form = reactive({ connectionName: '', storeUrl: '', deliveryBaseUrl: '', restBaseUrl: '', restConsumerKey: '', restConsumerSecret: '', catalogDefaultCategory: '', webhookSecret: '', defaultOwner: '', executionUser: '', enabled: false })
 const showRestKey = ref(false)
 const showRestSecret = ref(false)
@@ -357,7 +358,7 @@ function selectConnection(connection) {
   formError.value = ''
   oneTimeSecret.value = ''
   identityReview.value = null
-  catalogRows.value = []; syncSummary.value = null; syncWarnings.value = []
+  catalogRows.value = []; syncSummary.value = null; syncPriceSummary.value = { pricesPulled: 0, pricesPushed: 0, pushFailed: 0 }; syncWarnings.value = []
   logs.value = []; logsStart.value = 0
   loadLogs()
 }
@@ -461,7 +462,7 @@ async function saveResolution(action) {
 async function previewCatalog() {
   if (busy.value) return
   catalogLoading.value = true; catalogError.value = ''
-  try { catalogRows.value = ((await call('doublet_crm.woocommerce_catalog.preview_catalog', { connection: selectedName.value })) || []).map(row => ({ ...row, selected: row.action !== 'review', initial_price: '' })) }
+  try { catalogRows.value = ((await call('doublet_crm.woocommerce_catalog.preview_catalog', { connection: selectedName.value })) || []).map(row => ({ ...row, selected: row.action !== 'review', initial_price: '', priceAction: 'keep', pushStatus: '', pushError: '' })) }
   catch (error) { catalogError.value = message(error) }
   finally { catalogLoading.value = false }
 }
@@ -471,16 +472,39 @@ async function applyCatalog() {
   const selected = catalogRows.value.filter(row => row.selected)
   for (const row of catalogRows.value) row.priceError = catalogPriceError(row)
   if (selected.some(row => row.priceError)) { catalogError.value = __('Check the price on each marked row. Selection and input are preserved.'); return }
-  catalogApplying.value = true; catalogError.value = ''; syncSummary.value = null; syncWarnings.value = []
+  catalogApplying.value = true; catalogError.value = ''; syncSummary.value = null; syncPriceSummary.value = { pricesPulled: 0, pricesPushed: 0, pushFailed: 0 }; syncWarnings.value = []
   try {
-    const results = await call('doublet_crm.woocommerce_catalog.apply_catalog', { connection: selectedName.value, decisions: selected.map(row => ({ external_product_id: row.external_product_id, external_variation_id: row.external_variation_id, initial_price: row.initial_price })) })
+    const results = await call('doublet_crm.woocommerce_catalog.apply_catalog', { connection: selectedName.value, decisions: selected.map(row => ({ external_product_id: row.external_product_id, external_variation_id: row.external_variation_id, initial_price: row.initial_price, update_price: row.priceAction === 'pull' })) })
     syncSummary.value = catalogSummary(results)
     syncWarnings.value = (results || []).filter(row => row.warning)
-    // Keep rows/input after Apply. Refresh is an explicit read action.
+    const pushRows = selected.filter(row => row.priceAction === 'push')
+    const pushResults = []
     for (const result of results || []) {
       const row = catalogRows.value.find(item => item.external_product_id === result.external_product_id && item.external_variation_id === result.external_variation_id)
-      if (row) { row.action = 'update'; row.crm_product = result.product; row.crm_price = result.price; row.selected = false }
+      if (row) {
+        row.action = 'update'; row.crm_product = result.product; row.crm_price = result.price
+        if (result.price_status !== undefined) row.price_status = result.price_status
+        if (result.price_updated) row.priceAction = 'keep'
+        if (row.priceAction !== 'push') row.selected = false
+      }
     }
+    for (const row of pushRows) {
+      row.pushStatus = ''; row.pushError = ''
+      try {
+        const pushed = await call('doublet_crm.woocommerce_catalog.push_price', { connection: selectedName.value, product: row.crm_product })
+        row.woo_price = pushed.woo_price
+        row.price_status = pushed.price_status
+        row.priceAction = 'keep'
+        row.pushStatus = 'ok'
+        row.selected = false
+        pushResults.push({ ok: true })
+      } catch (pushErr) {
+        row.pushStatus = 'error'
+        row.pushError = message(pushErr)
+        pushResults.push({ ok: false })
+      }
+    }
+    syncPriceSummary.value = catalogPriceSummary(results, pushResults)
   } catch (error) { catalogError.value = message(error) }
   finally { catalogApplying.value = false }
 }

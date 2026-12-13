@@ -123,3 +123,24 @@
 - **Lỗi Blocker phát sinh:** Không có lỗi code app. *(Lưu ý hạ tầng đã xử lý khi kiểm thử: `common_site_config.json` trước đó trỏ `default_site = baseline-qa-v2.localhost`, `serve_default_site = false` khiến webhook qua `localhost:8000` rơi sai site; đã cấu hình lại `default_site = doublet.localhost` và `serve_default_site = true` và khởi động lại `crm-frappe-1`.)*
 - **Quyết định:** `PASS / FINALIZED` *(5/5 nhóm kiểm chứng API/DB/RBAC + 5 ảnh minh chứng UI đạt yêu cầu)*.
 - **Cập nhật Checklist:** Đã đủ điều kiện đánh dấu hoàn thành `R2-05`, `R2-06`, `FR-13..FR-16` và ghi nhận số liệu `SM-04` (`9/9 = 100%`) trên tab `12-17/12 V2` của Google Sheet CHECKLIST.
+
+---
+
+## 6. B12 Enhancement — Two-Way Product Price Sync MVP (`feat/b12-woo-price-sync` · 13/12/2026)
+
+- **Branch / Worktree / Baseline:** `feat/b12-woo-price-sync` · `/home/tuyen/frappe-crm/worktrees/b12-woo-price-sync` · `origin/main` (`637f2bb`)
+- **Graphify:** `REUSED` (`graphify-out/graph.json`, truy vấn WooCommerce trước đó) + đối chiếu source trực tiếp. Không rebuild Graphify.
+- **Phạm vi triển khai:**
+  - `doublet_crm/woocommerce_catalog.py`: bổ sung `woo_price` (`regular_price`) và `price_status` (`in_sync` | `crm_differs` | `woo_missing`, bỏ qua Template) vào `_source_row`; bổ sung `update_price` (mặc định `False`) vào `apply_catalog` lấy `woo_price` từ `fresh` server trong savepoint; thêm `method="GET"` cho `_oauth_transport_url`, `_rest_write_json`, `get_price_status` và `push_price` (chỉ đẩy `regular_price` khi USD & SKU khớp, chặn non-System Manager, chuyển 401/403 thành thông báo Read/Write).
+  - `frontend/src/utils/wooSettings.js`, `frontend/src/pages/WooCommerceSettings.vue`, `frontend/src/pages/ProductDetailView.vue`: hiển thị `CRM $X · Woo $Y`, badge lệch giá, lựa chọn từng dòng (`Keep CRM price` / `Update price from Woo` / `Push CRM price to Woo`), nút & Dialog **Push price to WooCommerce** trên `ProductDetailView.vue`.
+  - Không thêm `doc_events`, không đổi schema, không cần `bench migrate`, không đụng `woocommerce.py` (snapshot đơn hàng), không đụng WordPress/n8n.
+- **Kiểm thử tự động & Build (`doublet.localhost`):**
+  - Backend: `test_doublet_woocommerce_connection` **8/8**, `test_woocommerce` **24/24**, `test_woocommerce_catalog` **15/15**, `test_woocommerce_media` **8/8**, `test_woocommerce_price_sync` **5/5** — tổng **60/60 PASS**.
+  - Frontend: `wooSettings.test.mjs` **7/7 PASS**; `vite build --base=/assets/doublet_crm/frontend/` **PASS** (2517 modules, 1m 20s).
+- **LIVE E2E Verification (`doublet.localhost` ↔ `http://localhost:8081` ↔ AI Chat B13-1):**
+  1. Preview Catalog `PRD-00003` (`ext_id=27`): `crm_price=45.0`, `woo_price=80.0`, `price_status="crm_differs"` — **PASS**.
+  2. `push_price` (`CRM → Woo`, `$45.00`): WooCommerce trả `regular_price="45.00"`, `sale_price=""` — **PASS**.
+  3. `apply_catalog(update_price=True)` (`Woo → CRM`): đặt CRM `$50.00` → kéo lại `$45.00` từ Woo (`price_updated=True`, `price_status="in_sync"`); sau đó đồng bộ cả 2 bên lên `$80.00` (`get_price_status` trả `crm_price=80.0`, `woo_price=80.0`, `price_status="in_sync"`, `sku_matches=True`) và `http://localhost:8081/shop/` hiển thị `$80.00` — **PASS**.
+  4. AI Chat B13-1 (`http://localhost:5678/webhook/doublet-ai-chat-advisor/chat`) hỏi giá `Tư vấn KH (PRD-00003)`: trả về đúng **`$80.00`**, khớp 100% CRM – WooCommerce – AI Chat — **PASS**.
+  5. RBAC: `Sales User` (`salesuser@gmail.com`) bị chặn `PermissionError` và `Guest` bị chặn `HTTP 403` cho cả `get_price_status` và `push_price` — **PASS**.
+- **Scoped Diff & Secret Scan:** `/tmp/b12-price-sync-review.diff` (loại trừ `doublet_crm/public/frontend/**`, `doublet_crm/www/doublet_crm.html`); kiểm tra không chứa credential/secret thật.
