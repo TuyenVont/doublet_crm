@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { WOO_TABS, wooTab, catalogPriceError, catalogSummary, wizardCanContinue } from '../src/utils/wooSettings.js'
+import { WOO_TABS, wooTab, catalogPriceError, catalogSummary, catalogPriceSummary, priceStatusMeta, wizardCanContinue } from '../src/utils/wooSettings.js'
 
 test('four tabs have a stable overview default and accept deep links', () => {
   assert.deepEqual(WOO_TABS, ['overview', 'catalog', 'logs', 'settings'])
@@ -54,4 +54,21 @@ test('REST consumer key and secret inputs provide accessible visibility toggles 
   assert.match(source, /Hide REST consumer secret/)
   assert.match(source, /showRestKey \? 'eye-off' : 'eye'/)
   assert.match(source, /showRestSecret \? 'eye-off' : 'eye'/)
+})
+test('two-way price sync helpers and UI controls handle mismatch, pull and explicit push', () => {
+  assert.deepEqual(priceStatusMeta('in_sync'), { label: 'In sync', theme: 'green', differs: false })
+  assert.deepEqual(priceStatusMeta('crm_differs'), { label: 'Price mismatch', theme: 'orange', differs: true })
+  assert.deepEqual(priceStatusMeta('woo_missing'), { label: 'Missing Woo price', theme: 'gray', differs: false })
+  assert.deepEqual(
+    catalogPriceSummary([{ price_updated: true }, { price_updated: false }], [{ ok: true }, { ok: false }]),
+    { pricesPulled: 1, pricesPushed: 1, pushFailed: 1 }
+  )
+  const wooVue = readFileSync(new URL('../src/pages/WooCommerceSettings.vue', import.meta.url), 'utf8')
+  assert.match(wooVue, /update_price:\s*row\.priceAction === 'pull'/)
+  assert.match(wooVue, /doublet_crm\.woocommerce_catalog\.push_price/)
+  assert.match(wooVue, /Read\/Write/)
+  const prodVue = readFileSync(new URL('../src/pages/ProductDetailView.vue', import.meta.url), 'utf8')
+  assert.match(prodVue, /doublet_crm\.woocommerce_catalog\.get_price_status/)
+  assert.match(prodVue, /doublet_crm\.woocommerce_catalog\.push_price/)
+  assert.doesNotMatch(prodVue, /window\.confirm/)
 })

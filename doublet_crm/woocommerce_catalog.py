@@ -65,15 +65,15 @@ def _rest_targets(connection, path):
     return canonical, transport, parsed_transport.scheme
 
 
-def _oauth_transport_url(canonical_url, transport_url, params, key, secret):
-    prepared = requests.Request("GET", canonical_url, params=params or {}).prepare()
+def _oauth_transport_url(canonical_url, transport_url, params, key, secret, method="GET"):
+    prepared = requests.Request(method, canonical_url, params=params or {}).prepare()
     client = OAuthClient(
         key,
         client_secret=secret,
         signature_method=SIGNATURE_HMAC_SHA256,
         signature_type=SIGNATURE_TYPE_QUERY,
     )
-    signed_uri, _, _ = client.sign(prepared.url, http_method="GET")
+    signed_uri, _, _ = client.sign(prepared.url, http_method=method)
     signed = urlsplit(signed_uri)
     target = urlsplit(transport_url)
     return urlunsplit((target.scheme, target.netloc, target.path, signed.query, ""))
@@ -141,6 +141,56 @@ def _rest_get(connection, path, params=None):
     return data
 
 
+def _rest_write_json(connection, method, path, body=None):
+    if method not in {"PUT", "POST"}:
+        frappe.throw(_("Unsupported WooCommerce REST write method."), frappe.ValidationError)
+    key = connection.get_password("rest_consumer_key", raise_exception=False)
+    secret = connection.get_password("rest_consumer_secret", raise_exception=False)
+    if not key or not secret:
+        frappe.throw(_("Configure WooCommerce REST Read/Write credentials first."), frappe.ValidationError)
+    canonical_url, transport_url, scheme = _rest_targets(connection, path)
+    request_url = transport_url
+    auth = None
+    if scheme == "https":
+        auth = (key, secret)
+    else:
+        request_url = _oauth_transport_url(canonical_url, transport_url, None, key, secret, method=method)
+    sender = requests.put if method == "PUT" else requests.post
+    response = None
+    try:
+        response = sender(
+            request_url,
+            json=body or {},
+            auth=auth,
+            timeout=(3, 10),
+            stream=True,
+            allow_redirects=False,
+            verify=True,
+            headers={"Accept": "application/json", "Content-Type": "application/json"},
+        )
+        if 300 <= response.status_code < 400:
+            frappe.throw(_("WooCommerce REST redirects are not allowed."), frappe.ValidationError)
+        if response.status_code in {401, 403}:
+            frappe.throw(
+                _("WooCommerce REST write failed (HTTP {0}). Ensure the REST key has Read/Write permission.").format(
+                    response.status_code
+                ),
+                frappe.ValidationError,
+            )
+        if response.status_code == 404:
+            frappe.throw(_("WooCommerce product was not found on the store (HTTP 404)."), frappe.ValidationError)
+        if response.status_code < 200 or response.status_code >= 300:
+            frappe.throw(_("WooCommerce REST returned an unexpected HTTP status."), frappe.ValidationError)
+        return _read_response(response)
+    except requests.Timeout:
+        frappe.throw(_("WooCommerce REST request timed out."), frappe.ValidationError)
+    except requests.RequestException:
+        frappe.throw(_("WooCommerce REST network request failed."), frappe.ValidationError)
+    finally:
+        if response is not None:
+            response.close()
+
+
 def get_order(connection, external_order_id):
     order_id = _positive_source_id(external_order_id, _("WooCommerce Order ID"))
     data = _rest_get_json(connection, f"orders/{order_id}")
@@ -153,6 +203,32 @@ def _positive_source_id(value, label):
     if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
         frappe.throw(_("{0} must be a positive integer.").format(label), frappe.ValidationError)
     return value
+
+
+def _parse_optional_woo_price(value):
+    if value is None or str(value).strip() == "":
+        return None
+    try:
+        parsed = Decimal(str(value).strip())
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    if not parsed.is_finite() or parsed < 0:
+        return None
+    return parsed.quantize(Decimal("0.01"))
+
+
+def _price_status(crm_price, woo_price, *, expected_kind):
+    if expected_kind == "Template":
+        return None
+    if woo_price is None:
+        return "woo_missing"
+    crm_decimal = _parse_optional_woo_price(crm_price)
+    if crm_decimal is None:
+        return None
+    woo_decimal = _parse_optional_woo_price(woo_price)
+    if woo_decimal is None:
+        return "woo_missing"
+    return "in_sync" if crm_decimal == woo_decimal else "crm_differs"
 
 
 def _source_row(connection, product, variation=None):
@@ -210,9 +286,14 @@ def _source_row(connection, product, variation=None):
     if not isinstance(image, dict) or not image.get("src"):
         images = product.get("images") or []
         image = images[0] if isinstance(images, list) and images and isinstance(images[0], dict) else {}
+    woo_decimal = None if expected_kind == "Template" else _parse_optional_woo_price((variation or product).get("regular_price"))
+    woo_price = float(woo_decimal) if woo_decimal is not None else None
+    crm_price = crm_product.price if crm_product else None
     return {
         "_image_source": str(image.get("src") or ""),
-        "crm_price": crm_product.price if crm_product else None,
+        "crm_price": crm_price,
+        "woo_price": woo_price,
+        "price_status": _price_status(crm_price, woo_price, expected_kind=expected_kind),
         "crm_image": crm_product.image if crm_product and str(crm_product.image or "").startswith(("/files/", "/private/files/")) else None,
         "image_available": bool(image.get("src")),
         "external_product_id": product_id,
@@ -315,12 +396,21 @@ def apply_catalog(connection, decisions):
             else:
                 parent_product = None
             product_name = row["crm_product"]
+            price_updated = False
             if product_name:
                 product = frappe.get_doc(PRODUCT, product_name, for_update=True)
                 if row["source_type"] == "variation" and product.variant_of != parent_product:
                     frappe.throw(_("CRM Variant belongs to a different Product Template."), frappe.ValidationError)
                 product.product_name = row["source_name"]
                 product.description = row["description"]
+                if bool(decision.get("update_price")) and row["source_type"] != "variable":
+                    if row.get("woo_price") is None:
+                        frappe.throw(
+                            _("WooCommerce product {0} has no valid regular_price to pull.").format(row["source_sku"]),
+                            frappe.ValidationError,
+                        )
+                    product.price = float(_price(row["woo_price"]))
+                    price_updated = True
                 product.save()
             else:
                 if not connection_doc.catalog_default_category or not frappe.db.exists("DoubleT Product Category", connection_doc.catalog_default_category):
@@ -340,7 +430,16 @@ def apply_catalog(connection, decisions):
                 }).insert()
                 product_name = product.name
             _save_mapping(connection_doc, row, product_name)
-            results.append({"external_product_id": key[0], "external_variation_id": key[1], "product": product_name, "action": row["action"], "price": product.price})
+            results.append({
+                "external_product_id": key[0],
+                "external_variation_id": key[1],
+                "product": product_name,
+                "action": row["action"],
+                "price": product.price,
+                "woo_price": row.get("woo_price"),
+                "price_status": _price_status(product.price, row.get("woo_price"), expected_kind=row["expected_kind"]),
+                "price_updated": price_updated,
+            })
     except Exception:
         frappe.db.rollback(save_point=savepoint)
         raise
@@ -383,3 +482,143 @@ def probe_rest(connection):
     checked_at = now()
     frappe.db.set_value(CONNECTION, doc.name, {"rest_probe_status": status, "rest_probe_at": checked_at, "rest_probe_error": error}, update_modified=False)
     return {"status": status, "checked_at": checked_at, "error": error}
+
+
+def _woo_product_path(external_product_id, external_variation_id=0):
+    try:
+        pid = _positive_source_id(int(external_product_id), _("WooCommerce Product ID"))
+        vid = int(external_variation_id or 0)
+    except (TypeError, ValueError):
+        frappe.throw(_("Invalid WooCommerce product mapping identity."), frappe.ValidationError)
+    if vid < 0:
+        frappe.throw(_("WooCommerce Variation ID must be a non-negative integer."), frappe.ValidationError)
+    return pid, vid, (f"products/{pid}/variations/{vid}" if vid > 0 else f"products/{pid}")
+
+
+def _verify_woo_usd_currency(connection_doc):
+    setting = _rest_get_json(connection_doc, "settings/general/woocommerce_currency")
+    currency = str((setting or {}).get("value") or "").strip().upper() if isinstance(setting, dict) else ""
+    if currency != "USD":
+        frappe.throw(
+            _("WooCommerce store currency must be USD to push CRM prices (found: {0}).").format(currency or "unknown"),
+            frappe.ValidationError,
+        )
+
+
+@frappe.whitelist()
+def get_price_status(product, connection=None):
+    _require_system_manager()
+    product_doc = frappe.get_doc(PRODUCT, product)
+    product_doc.check_permission("read")
+    crm_price = float(product_doc.price or 0)
+    if product_doc.product_kind == "Template":
+        return {"mapped": False, "product": product_doc.name, "sku": product_doc.sku, "crm_price": crm_price, "connections": []}
+    filters = {"product": product_doc.name}
+    if connection:
+        filters["connection"] = connection
+    mappings = frappe.get_all(
+        MAPPING,
+        filters=filters,
+        fields=["name", "connection", "external_product_id", "external_variation_id", "source_type", "source_sku", "last_synced_at"],
+        order_by="creation asc",
+    )
+    if not mappings:
+        return {"mapped": False, "product": product_doc.name, "sku": product_doc.sku, "crm_price": crm_price, "connections": []}
+    rows = []
+    for mapping in mappings:
+        conn_doc = frappe.get_doc(CONNECTION, mapping.connection)
+        conn_doc.check_permission("read")
+        pid, vid, woo_path = _woo_product_path(mapping.external_product_id, mapping.external_variation_id)
+        entry = {
+            "connection": conn_doc.name,
+            "connection_name": conn_doc.connection_name,
+            "store_url": conn_doc.store_url,
+            "enabled": bool(conn_doc.enabled),
+            "rest_credentials_configured": conn_doc.has_rest_credentials(),
+            "external_product_id": pid,
+            "external_variation_id": vid,
+            "source_type": mapping.source_type,
+            "source_sku": mapping.source_sku,
+            "last_synced_at": mapping.last_synced_at,
+            "crm_price": crm_price,
+            "woo_price": None,
+            "price_status": "woo_missing",
+            "sku_matches": False,
+            "error": None,
+        }
+        if not conn_doc.has_rest_credentials():
+            entry["error"] = _("REST credentials are not configured on this connection.")
+            rows.append(entry)
+            continue
+        try:
+            woo_item = _rest_get_json(conn_doc, woo_path)
+            if not isinstance(woo_item, dict):
+                frappe.throw(_("WooCommerce product response is invalid."), frappe.ValidationError)
+            woo_sku = str(woo_item.get("sku") or "").strip()
+            woo_decimal = _parse_optional_woo_price(woo_item.get("regular_price"))
+            woo_price = float(woo_decimal) if woo_decimal is not None else None
+            entry["woo_price"] = woo_price
+            entry["sku_matches"] = woo_sku == product_doc.sku
+            entry["price_status"] = _price_status(crm_price, woo_price, expected_kind=product_doc.product_kind)
+            if not entry["sku_matches"]:
+                entry["error"] = _("WooCommerce SKU ({0}) does not match CRM SKU ({1}).").format(
+                    woo_sku or _("empty"), product_doc.sku
+                )
+        except (frappe.ValidationError, requests.RequestException) as exc:
+            entry["error"] = str(exc)
+        rows.append(entry)
+    return {"mapped": True, "product": product_doc.name, "sku": product_doc.sku, "crm_price": crm_price, "connections": rows}
+
+
+@frappe.whitelist(methods=["POST"])
+def push_price(connection, product):
+    _require_system_manager()
+    connection_doc = frappe.get_doc(CONNECTION, connection)
+    connection_doc.check_permission("write")
+    product_doc = frappe.get_doc(PRODUCT, product)
+    product_doc.check_permission("read")
+    if product_doc.product_kind == "Template":
+        frappe.throw(_("Product Templates cannot be pushed to WooCommerce."), frappe.ValidationError)
+    mapping_name = frappe.db.get_value(MAPPING, {"connection": connection_doc.name, "product": product_doc.name}, "name")
+    if not mapping_name:
+        frappe.throw(
+            _("Product {0} is not mapped to this WooCommerce connection yet. Sync or match it in Catalog first.").format(
+                product_doc.name
+            ),
+            frappe.ValidationError,
+        )
+    mapping = frappe.get_doc(MAPPING, mapping_name)
+    pid, vid, woo_path = _woo_product_path(mapping.external_product_id, mapping.external_variation_id)
+    _verify_woo_usd_currency(connection_doc)
+    woo_item = _rest_get_json(connection_doc, woo_path)
+    if not isinstance(woo_item, dict):
+        frappe.throw(_("WooCommerce product response is invalid."), frappe.ValidationError)
+    woo_sku = str(woo_item.get("sku") or "").strip()
+    if woo_sku != product_doc.sku:
+        frappe.throw(
+            _("WooCommerce SKU ({0}) does not match CRM SKU ({1}). Refresh Catalog preview to review.").format(
+                woo_sku or _("empty"), product_doc.sku
+            ),
+            frappe.ValidationError,
+        )
+    regular_price = f"{_price(product_doc.price):.2f}"
+    updated = _rest_write_json(connection_doc, "PUT", woo_path, {"regular_price": regular_price})
+    if not isinstance(updated, dict):
+        frappe.throw(_("WooCommerce REST update response is invalid."), frappe.ValidationError)
+    mapping.last_synced_at = now()
+    mapping.flags.allow_woocommerce_write = True
+    mapping.save()
+    confirmed_price = _parse_optional_woo_price(updated.get("regular_price"))
+    final_woo = float(confirmed_price) if confirmed_price is not None else float(regular_price)
+    return {
+        "connection": connection_doc.name,
+        "product": product_doc.name,
+        "sku": product_doc.sku,
+        "external_product_id": pid,
+        "external_variation_id": vid,
+        "regular_price": float(regular_price),
+        "crm_price": float(regular_price),
+        "woo_price": final_woo,
+        "price_status": _price_status(regular_price, final_woo, expected_kind=product_doc.product_kind),
+        "sale_price": str(updated.get("sale_price") if "sale_price" in updated else (woo_item.get("sale_price") or "")),
+    }
