@@ -5,13 +5,14 @@
 - **Môi trường:**
   - CRM: `http://frappe:8000` (`Host: doublet.localhost`, Credential `DoubleT CRM Header Auth` — ID `pXPHjIuCX6On8409`)
   - n8n: container `n8n` v`2.35.3`, Workflow ID `B131AiChatAdv001` (`active = 1`)
-  - Public Chat URL: `http://localhost:5678/webhook/doublet-ai-chat-advisor/chat` (`Chat Trigger` v1.4, `public: true`, `availableInChat: true`, tiêu đề `"Trợ lý AI DoubleT CRM"`)
+  - Public Chat URL: `http://localhost:5678/webhook/doublet-ai-chat-advisor/chat` (`Chat Trigger` v1.4, `public: true`, `availableInChat: true`, tiêu đề `"Trợ lý AI DoubleT CRM"`, subtitle `"Tư vấn sản phẩm và báo giá chính xác từ DoubleT CRM"`)
+  - WooCommerce Storefront Widget: `http://localhost:8081/` (MU-Plugin `wp-content/mu-plugins/doublet-ai-chat-widget.php` trong `wordpress-demo-web`)
   - LLM: `https://platform.beeknoee.com/api/v1/chat/completions` (`deepseek/deepseek-v4-flash-0731`, Credential `Beeknoee API Header Auth` — ID `34XDTzVodbfu1MNJ`)
-- **Trạng thái tổng thể:** `PASS / FINALIZED` *(4/4 kịch bản LIVE E2E đạt yêu cầu; không sửa code app CRM; không lộ secret)*
+- **Trạng thái tổng thể:** `PASS / FINALIZED` *(Đạt cả 4 kịch bản nền + 3 kịch bản Consent NĐ13 + nhúng Widget WooCommerce; không sửa code app CRM; không lộ secret)*
 
 ---
 
-## 1. Kết quả kiểm chứng LIVE E2E (4/4 ca PASS)
+## 1. Kết quả kiểm chứng LIVE E2E — Đợt 1 (4/4 ca nền)
 
 | Kịch bản | Input / Session | Kết quả thực tế & Chứng từ | Trạng thái |
 | :--- | :--- | :--- | :---: |
@@ -22,7 +23,18 @@
 
 ---
 
-## 2. Dọn dẹp & Bảo mật
+## 2. Kết quả kiểm chứng Polish — WooCommerce Widget & Consent Nghị định 13/2023/NĐ-CP
 
-- Đã xóa sạch dữ liệu test tạm sau khi lấy đủ chứng từ (`DoubleT Lead` `26fl3a190h`, `DoubleT n8n Log` `26f8coun6n`) và xóa script `/tmp/verify_b13_1.sh`.
-- Kiểm tra `docs/integrations/workflow_doublet_ai_chat_advisor.json`, `docs/integrations/B13_1_AI_CHAT_ADVISOR.md` và `docs/reviews/B13_1_REVIEW.md`: không chứa API key, token hay secret thật (chỉ tham chiếu Credential ID `pXPHjIuCX6On8409` và `34XDTzVodbfu1MNJ`).
+| Hạng mục / Kịch bản | Input / Kiểm tra | Kết quả thực tế & Chứng từ | Trạng thái |
+| :--- | :--- | :--- | :---: |
+| **Subtitle & WooCommerce Chat Widget** | `curl -s http://localhost:5678/webhook/doublet-ai-chat-advisor/chat` & `curl -s http://localhost:8081/` | Subtitle hiển thị sạch `"Tư vấn sản phẩm và báo giá chính xác từ DoubleT CRM"` (không còn `&amp;`). Trang `http://localhost:8081/` trả **HTTP 200**, HTML chứa `#n8n-chat`, `createChat` trỏ `http://localhost:5678/webhook/doublet-ai-chat-advisor/chat`, MU-Plugin `doublet-ai-chat-widget.php` | `PASS` |
+| **Ca A · Gửi SĐT/Email chưa đồng ý** | `sessionId: b13-nd13-sa-1797148604` — gửi Tên + SĐT + Email hỏi giá `PRD-00003` | Bot báo giá `$45.00` kèm lời nhắc xin xác nhận theo Nghị định 13/2023/NĐ-CP (`Đồng ý` / `Không đồng ý`); `Leads after Case A: 0` | `PASS` |
+| **Ca B · Nhắn `Không đồng ý` + hỏi tiếp** | `sessionId: b13-nd13-sa-1797148604` — `"Không đồng ý"`, sau đó hỏi SP `098` | Bot xác nhận xóa thông tin cá nhân khỏi phiên chat và trả lời câu hỏi `098` (`$5.00`) bình thường; `Leads after Case B: 0` | `PASS` |
+| **Ca C · Hỏi `PRD-00003` → SĐT/Email → `Đồng ý`** | `sessionId: b13-nd13-sc-1797148604` — `Hùng Trần`, `0982228604`, `b13qa-cc-1797148604@example.com` → `"Đồng ý"` | Turn 2 chưa tạo Lead (`0`); Turn 3 sau `"Đồng ý"` tạo đúng 1 `DoubleT Lead` **`7q55m8e7rf`** (`notes` chứa `[NĐ13 Consent: Đã xác nhận đồng ý lưu thông tin tư vấn \| 2026-12-13T07:57:25.631Z]` và `Tư vấn KH (PRD-00003 - $45.00)`); kích hoạt B21/B08b ghi `DoubleT n8n Log` **`7q6qg9tp3g`** (`http_status=200`) | `PASS` |
+
+---
+
+## 3. Dọn dẹp & Bảo mật
+
+- Đã xóa sạch toàn bộ dữ liệu test tạm sau khi lấy đủ chứng từ (`26fl3a190h`, `26f8coun6n`, `7q55m8e7rf`, `7q6qg9tp3g` — `Cleanup remaining: 0`) và xóa `/tmp/verify_b13_1.sh`, `/tmp/verify_b13_1_consent.sh`.
+- Kiểm tra `docs/integrations/workflow_doublet_ai_chat_advisor.json`, `doublet-ai-chat-widget.php`, `docs/integrations/B13_1_AI_CHAT_ADVISOR.md` và `docs/reviews/B13_1_REVIEW.md`: không chứa API key, token hay secret thật.
