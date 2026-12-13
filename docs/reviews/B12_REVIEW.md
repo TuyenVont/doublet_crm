@@ -144,3 +144,21 @@
   4. AI Chat B13-1 (`http://localhost:5678/webhook/doublet-ai-chat-advisor/chat`) hỏi giá `Tư vấn KH (PRD-00003)`: trả về đúng **`$80.00`**, khớp 100% CRM – WooCommerce – AI Chat — **PASS**.
   5. RBAC: `Sales User` (`salesuser@gmail.com`) bị chặn `PermissionError` và `Guest` bị chặn `HTTP 403` cho cả `get_price_status` và `push_price` — **PASS**.
 - **Scoped Diff & Secret Scan:** `/tmp/b12-price-sync-review.diff` (loại trừ `doublet_crm/public/frontend/**`, `doublet_crm/www/doublet_crm.html`); kiểm tra không chứa credential/secret thật.
+
+
+---
+
+## 7. Browser QA & UI Polish (Chrome 100% · `1440×900`, `1366×768`, `360×844` · 13/12/2026)
+
+- **Phạm vi:** Kiểm chứng trực tiếp trên Chrome (`http://doublet.localhost:8000` + `http://localhost:8081/shop/`), áp dụng 4 skill UI (`emil-design-eng`, `break-ui`, `fix-layout-shift`, `mobile-native`) + `UI_DESIGN_STANDARD.md`.
+- **Các điểm UI đã tinh chỉnh (Pass re-verify sau rebuild):**
+  1. `frontend/src/pages/WooCommerceSettings.vue`: sửa `<label class="min-w-[180px] flex-1 ...">` để `Connection` `<select>` không bị ép còn `"Do"` trên `360×844`; đổi tiêu đề `Store and read-only REST access` → `Store and REST access`; sửa hiển thị `Woo $—` khi giá Woo null thành `Woo: —`.
+  2. `frontend/src/pages/ProductDetailView.vue`: bổ sung nút **Cancel** bên trái **Push price** trong `Dialog` xác nhận (`DLG-01`); sửa `Woo: $—` thành `Woo: —` cả trên card và trong message xác nhận; thêm `max-w-full shrink-0 touch-manipulation` cho nút header.
+  3. `wordpress-demo-web:/var/www/html/wp-content/mu-plugins/doublet-ai-chat-widget.php`: gắn `role="button"`, `tabindex="0"`, `aria-label="Mở Trợ lý AI DoubleT CRM"` và Enter/Space handler cho `.chat-window-toggle` qua `MutationObserver`; bổ sung CSS mobile (`100dvh`, `calc(100vw - 24px)` dưới `480px`, `font-size: 16px` chống zoom iOS, `:active` scale & `@media (hover: hover)`).
+- **Kết quả Chrome QA sau chỉnh:**
+  - `WooCommerceSettings.vue` (`tab=settings`, `tab=catalog`) & `ProductDetailView.vue` (`PRD-00003` edit `$80→$85` → `Push price` → restore `$80`): **PASS** (`1440×900`, `1366×768`, `PRD-00003` chốt `$80.00` `In sync`).
+  - `http://localhost:8081/shop/` AI Chat Widget: **PASS** — hỏi `Tư vấn KH` trả `$80.00`, gửi thông tin test hỏi xin xác nhận NĐ13, nhắn `Đồng ý` tạo `DoubleT Lead` `s73kabkt1j` (`Source=Website`, `utm_source=ai_chat`, `utm_medium=n8n_chat_trigger`, `notes` có `[NĐ13 Consent: ...]`; đã dọn sạch `s73kabkt1j` sau kiểm chứng).
+  - `N8nSettings.vue` (`1440×900`, `1366×768`): **PASS**.
+  - **Ghi chú tồn đọng ngoài scope B12:** Trên `360×844` khi resize trực tiếp không reload, sidebar vẫn giữ expanded do `isMobileView` trong `frontend/src/composables/settings.js` đọc `window.innerWidth` không reactive; trên `FrappeLead.vue` có log `417 (EXPECTATION FAILED)` & `Attachments` hơi hẹp ở `1440×900`, và `Uncaught TypeError: Cannot read properties of null (reading 'addEventListener')` xuất hiện chung khi điều hướng.
+- **Kiểm thử & Build sau chỉnh:** `wooSettings.test.mjs` **7/7 PASS**, `vite build --base=/assets/doublet_crm/frontend/` **PASS** (2517 modules, 42.61s), `bench --site doublet.localhost clear-cache` **PASS**.
+- **Scoped Diff:** `/tmp/b12-woo-n8n-ui-polish.diff` (loại trừ `doublet_crm/public/frontend/**` & `doublet_crm/www/doublet_crm.html`, quét secret `0 hits`).

@@ -8,11 +8,12 @@
         </span>
       </template>
       <template #right-header>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center justify-end gap-2">
           <Button
             v-if="product && canPushWooPrice && primaryWooConnection"
             variant="subtle"
             :label="__('Push price to WooCommerce')"
+            class="max-w-full shrink-0 touch-manipulation"
             :loading="pushingWoo"
             :disabled="!primaryWooConnection.rest_credentials_configured || !primaryWooConnection.sku_matches"
             @click="wooPushConfirmOpen = true"
@@ -21,6 +22,7 @@
             v-if="product && canWrite"
             variant="solid"
             :label="__('Edit Product')"
+            class="shrink-0 touch-manipulation"
             :loading="optionsLoading"
             :disabled="Boolean(optionsError)"
             @click="showProductModal = true"
@@ -103,7 +105,7 @@
                 />
               </div>
               <p class="mt-1 tabular-nums text-xs text-ink-gray-7">
-                CRM: ${{ Number(wooStatus.crm_price || 0).toFixed(2) }} · Woo: ${{ primaryWooConnection.woo_price == null ? '—' : Number(primaryWooConnection.woo_price).toFixed(2) }}
+                CRM: ${{ Number(wooStatus.crm_price || 0).toFixed(2) }} · Woo: {{ primaryWooConnection.woo_price == null ? '—' : `$${Number(primaryWooConnection.woo_price).toFixed(2)}` }}
               </p>
               <p v-if="wooPushFeedback" class="mt-1 text-xs text-green-700">{{ wooPushFeedback }}</p>
               <p v-else-if="wooPushError || primaryWooConnection.error" class="mt-1 text-xs text-ink-red-3">{{ wooPushError || primaryWooConnection.error }}</p>
@@ -180,6 +182,13 @@
         message: wooPushConfirmMessage,
         actions: [
           {
+            label: __('Cancel'),
+            variant: 'subtle',
+            onClick: () => {
+              wooPushConfirmOpen = false
+            },
+          },
+          {
             label: __('Push price'),
             variant: 'solid',
             onClick: () => {
@@ -238,8 +247,8 @@ const primaryWooConnection = computed(() => wooStatus.value?.connections?.[0] ||
 const wooPushConfirmMessage = computed(() => {
   if (!product.value || !primaryWooConnection.value) return ''
   const crmPrice = Number(product.value.price || 0).toFixed(2)
-  const wooPrice = primaryWooConnection.value.woo_price == null ? '—' : Number(primaryWooConnection.value.woo_price).toFixed(2)
-  return __('Push price for {0} ({1}) from CRM (${2}) to {3} (current Woo: ${4})? Only regular_price will be updated; name, description, image, and sale_price stay unchanged.', [
+  const wooPrice = primaryWooConnection.value.woo_price == null ? '—' : `$${Number(primaryWooConnection.value.woo_price).toFixed(2)}`
+  return __('Push price for {0} ({1}) from CRM (${2}) to {3} (current Woo: {4})? Only regular_price will be updated; name, description, image, and sale_price stay unchanged.', [
     product.value.product_name || product.value.name,
     product.value.sku || product.value.name,
     crmPrice,
