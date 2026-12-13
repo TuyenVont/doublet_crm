@@ -1,3 +1,15 @@
+# CURRENT TASK — B13-1 AI Chat tư vấn khách hàng · FINALIZED 13/12/2026
+
+- **Batch / Luồng:** `B13-1` · AI Chat tư vấn khách hàng (`EXT-24`, `R3-01`, `R3-04` · `FR-08`, `FR-29`)
+- **Owner:** Tuyền | **Baseline:** `main` (`637f2bb`) | **Trạng thái:** `FINALIZED` (không sửa code app CRM)
+- **Triển khai:**
+  - Đặc tả: [B13_1_AI_CHAT_ADVISOR.md](integrations/B13_1_AI_CHAT_ADVISOR.md)
+  - Workflow n8n sạch secret: [workflow_doublet_ai_chat_advisor.json](integrations/workflow_doublet_ai_chat_advisor.json) — đã import & publish `active=1` trên container `n8n` (ID `B131AiChatAdv001`, Public Chat URL `http://localhost:5678/webhook/doublet-ai-chat-advisor/chat`).
+  - Dùng `Chat Trigger` v1.4 (`public: true`, `availableInChat: true`, `responseMode: lastNode`), bộ nhớ hội thoại theo `sessionId` qua `$getWorkflowStaticData('global')`, đọc `DoubleT Product` qua `http://frappe:8000` (`Host: doublet.localhost`), gọi Beeknoee LLM (`deepseek/deepseek-v4-flash-0731`), Guardrail chống bịa giá/prompt injection, chống trùng `check_duplicate_lead` và tạo `DoubleT Lead` (`source=Website`, `utm_source=ai_chat`) tự kích hoạt B21/B08b.
+- **Verification LIVE E2E (4/4 PASS):** [B13_1_REVIEW.md](reviews/B13_1_REVIEW.md) — Ca 1 (`PRD-00003` `$45.00`, 0 Lead), Ca 2 (Guardrail chặn prompt injection/VIP 90%), Ca 3 (cùng `sessionId` tạo `DoubleT Lead` `26fl3a190h` giữ ngữ cảnh `PRD-00003` & kích hoạt `DoubleT n8n Log` `26f8coun6n` `http_status=200`), Ca 4 (chống trùng trả `DoubleT Lead: 26fl3a190h`, 0 Lead thứ 2). Đã dọn sạch dữ liệu test tạm.
+
+---
+
 # CURRENT TASK — B16 Email End-to-End · HANDOFF 08/12/2026
 
 **Cập nhật 09/12.** Manual browser desktop/360 px và SCP-07 LIVE đã PASS. QUO-00001 có Email Queue Sent và PDF private. DB chưa có reply Received cùng thread. Test connection trả Connected cả hai chiều, UI đã bổ sung phản hồi tại nút. Thư kiểm lại nút và đối chiếu reply trước FINALIZE. [Evidence và Message-ID](reviews/B16_REVIEW.md)
