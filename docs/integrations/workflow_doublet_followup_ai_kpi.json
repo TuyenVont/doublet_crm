@@ -1,0 +1,1620 @@
+{
+  "id": "B132FollowUpKpi1",
+  "name": "DoubleT CRM - Follow-up, Aftercare Email & AI KPI Digest (B13-2, NEW-02, REP-13)",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "b1320001-0001-4000-8000-000000000001",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1600,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "doublet-followup-ai-kpi",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b1320001-0001-4000-8000-000000000002",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1600,
+        360
+      ],
+      "webhookId": "doublet-followup-ai-kpi"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first() || {};\nconst json = item.json || {};\nconst isWebhook = Boolean(json.headers && (json.body !== undefined || json.webhookUrl !== undefined));\nlet body = {};\nif (json.body && typeof json.body === 'object') body = json.body;\nelse if (typeof json.body === 'string') { try { body = JSON.parse(json.body); } catch { body = {}; } }\n\nconst flowRaw = String(body.flow || 'all').trim().toLowerCase();\nconst flow = ['all', 'followup', 'aftercare', 'kpi'].includes(flowRaw) ? flowRaw : 'all';\nconst numOr = (v, d) => (v !== undefined && v !== null && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0) ? Number(v) : d;\n\nconst dealStaleDays = numOr(body.deal_stale_days, 3);\nconst quoteExpiringDays = numOr(body.quote_expiring_days, 2);\nconst orderAftercareDays = numOr(body.order_aftercare_days, 7);\nconst dryRun = Boolean(body.dry_run);\nconst sendTelegram = body.send_telegram !== undefined ? Boolean(body.send_telegram) : true;\nconst telegramChatId = String(body.telegram_chat_id || '').trim();\n\nconst targetDeal = String(body.target_deal || '').trim();\nconst targetQuotation = String(body.target_quotation || '').trim();\nconst targetOrder = String(body.target_order || '').trim();\n\n// Site timezone Asia/Ho_Chi_Minh (UTC+7)\nconst tzOffsetMs = 7 * 3600 * 1000;\nconst nowLocalMs = Date.now() + tzOffsetMs;\nconst fmtDate = (ms) => new Date(ms).toISOString().slice(0, 10);\nconst fmtDateTime = (ms) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');\n\nconst today = fmtDate(nowLocalMs);\nconst tomorrow = fmtDate(nowLocalMs + 86400000);\nconst dealCutoffDt = fmtDateTime(nowLocalMs - dealStaleDays * 86400000);\nconst quoteMaxDate = fmtDate(nowLocalMs + quoteExpiringDays * 86400000);\nconst orderCutoffDate = fmtDate(nowLocalMs - orderAftercareDays * 86400000);\nconst reportStartDate = fmtDate(nowLocalMs - 30 * 86400000);\n\nreturn [\n  {\n    json: {\n      isWebhook,\n      flow,\n      runFollowup: flow === 'all' || flow === 'followup',\n      runAftercare: flow === 'all' || flow === 'aftercare',\n      runKpi: flow === 'all' || flow === 'kpi',\n      dryRun,\n      sendTelegram,\n      telegram_chat_id: telegramChatId,\n      dealStaleDays,\n      quoteExpiringDays,\n      orderAftercareDays,\n      targetDeal,\n      targetQuotation,\n      targetOrder,\n      today,\n      tomorrow,\n      dealCutoffDt,\n      quoteMaxDate,\n      orderCutoffDate,\n      reportStartDate,\n    },\n  },\n];"
+      },
+      "id": "b1320001-0001-4000-8000-000000000003",
+      "name": "Normalize Input & Mode",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1360,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-run-followup",
+              "leftValue": "={{ Boolean($json.runFollowup) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1320001-0001-4000-8000-000000000010",
+      "name": "IF Run Follow-up",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -1080,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { branch: 'followup', skipped: true, created_tasks: [], skipped_duplicates: 0 } }];"
+      },
+      "id": "b1320001-0001-4000-8000-000000000011",
+      "name": "Skip Follow-up",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://frappe:8000/api/resource/DoubleT%20Deal%20Stage",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "[\"name\",\"stage_type\"]"
+            },
+            {
+              "name": "filters",
+              "value": "[[\"stage_type\",\"=\",\"OPEN\"],[\"enabled\",\"=\",1]]"
+            },
+            {
+              "name": "limit_page_length",
+              "value": "50"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "doublet.localhost"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1320001-0001-4000-8000-000000000012",
+      "name": "Fetch Open Deal Stages",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -860,
+        -220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pXPHjIuCX6On8409",
+          "name": "DoubleT CRM Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "http://frappe:8000/api/resource/DoubleT%20Deal",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "[\"name\",\"deal_title\",\"stage\",\"deal_owner\",\"owner\",\"amount\",\"expected_close_date\",\"modified\"]"
+            },
+            {
+              "name": "filters",
+              "value": "={{ JSON.stringify((() => { const cfg = $('Normalize Input & Mode').first().json; const stages = ($json.data || []).map(s => s.name); const f = [['stage', 'in', stages.length ? stages : ['__NONE__']], ['modified', '<', cfg.dealCutoffDt]]; if (cfg.targetDeal) f.push(['name', '=', cfg.targetDeal]); return f; })()) }}"
+            },
+            {
+              "name": "limit_page_length",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "doublet.localhost"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1320001-0001-4000-8000-000000000013",
+      "name": "Fetch Stale Deals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -640,
+        -220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pXPHjIuCX6On8409",
+          "name": "DoubleT CRM Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "http://frappe:8000/api/resource/DoubleT%20Quotation",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "[\"name\",\"deal\",\"contact\",\"company\",\"valid_until\",\"status\",\"grand_total\",\"owner\"]"
+            },
+            {
+              "name": "filters",
+              "value": "={{ JSON.stringify((() => { const cfg = $('Normalize Input & Mode').first().json; const f = [['status', '=', 'Sent'], ['valid_until', '>=', cfg.today], ['valid_until', '<=', cfg.quoteMaxDate]]; if (cfg.targetQuotation) f.push(['name', '=', cfg.targetQuotation]); return f; })()) }}"
+            },
+            {
+              "name": "limit_page_length",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "doublet.localhost"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1320001-0001-4000-8000-000000000014",
+      "name": "Fetch Expiring Quotations",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -420,
+        -220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pXPHjIuCX6On8409",
+          "name": "DoubleT CRM Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "http://frappe:8000/api/resource/DoubleT%20Task",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "[\"name\",\"title\",\"status\",\"reference_doctype\",\"reference_docname\"]"
+            },
+            {
+              "name": "filters",
+              "value": "[[\"reference_doctype\",\"in\",[\"DoubleT Deal\",\"DoubleT Contact\"]],[\"status\",\"in\",[\"Backlog\",\"Todo\",\"In Progress\"]]]"
+            },
+            {
+              "name": "limit_page_length",
+              "value": "500"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "doublet.localhost"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1320001-0001-4000-8000-000000000015",
+      "name": "Fetch Open Tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -200,
+        -220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pXPHjIuCX6On8409",
+          "name": "DoubleT CRM Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Normalize Input & Mode').first().json;\nconst deals = ($('Fetch Stale Deals').first().json?.data || []);\nconst quotes = ($('Fetch Expiring Quotations').first().json?.data || []);\nconst openTasks = ($('Fetch Open Tasks').first().json?.data || []);\n\nconst dealOwnerMap = new Map();\nfor (const d of deals) dealOwnerMap.set(d.name, d.deal_owner || d.owner || '');\n\nconst hasOpenTaskTag = (refType, refName, tag) => openTasks.some(\n  (t) => t.reference_doctype === refType && t.reference_docname === refName && String(t.title || '').includes(tag)\n);\n\nconst tasksToCreate = [];\nlet skippedDuplicates = 0;\nconst dueDt = `${cfg.tomorrow} 17:00:00`;\n\nfor (const d of deals) {\n  if (cfg.targetQuotation && !cfg.targetDeal) continue;\n  const tag = `[AUTO-FOLLOWUP-DEAL:${d.name}]`;\n  if (hasOpenTaskTag('DoubleT Deal', d.name, tag)) {\n    skippedDuplicates += 1;\n    continue;\n  }\n  tasksToCreate.push({\n    title: `[Follow-up Deal] ${d.deal_title || d.name} ${tag}`,\n    status: 'Todo',\n    priority: 'High',\n    due_date: dueDt,\n    assigned_to: d.deal_owner || d.owner || 'Administrator',\n    reference_doctype: 'DoubleT Deal',\n    reference_docname: d.name,\n    description: `Deal \"${d.deal_title || d.name}\" (${d.stage}) chưa cập nhật quá ${cfg.dealStaleDays} ngày (cập nhật cuối: ${d.modified}). Giá trị: $${Number(d.amount || 0).toFixed(2)}.`,\n  });\n}\n\nfor (const q of quotes) {\n  if (cfg.targetDeal && !cfg.targetQuotation) continue;\n  let refType = '';\n  let refName = '';\n  if (q.deal) { refType = 'DoubleT Deal'; refName = q.deal; }\n  else if (q.contact) { refType = 'DoubleT Contact'; refName = q.contact; }\n  else continue;\n\n  const tag = `[AUTO-FOLLOWUP-QUO:${q.name}]`;\n  if (hasOpenTaskTag(refType, refName, tag)) {\n    skippedDuplicates += 1;\n    continue;\n  }\n  const assignee = dealOwnerMap.get(q.deal) || q.owner || 'Administrator';\n  tasksToCreate.push({\n    title: `[Follow-up Quotation] ${q.name} sắp hết hạn ${tag}`,\n    status: 'Todo',\n    priority: 'High',\n    due_date: `${q.valid_until || cfg.tomorrow} 17:00:00`,\n    assigned_to: assignee,\n    reference_doctype: refType,\n    reference_docname: refName,\n    description: `Báo giá ${q.name} (Sent, tổng $${Number(q.grand_total || 0).toFixed(2)}) hết hạn ngày ${q.valid_until}. Vui lòng liên hệ khách hàng trước khi hết hạn.`,\n  });\n}\n\nreturn [{\n  json: {\n    dryRun: Boolean(cfg.dryRun),\n    tasksToCreate,\n    hasTasksToCreate: !cfg.dryRun && tasksToCreate.length > 0,\n    skippedDuplicates,\n    evaluatedDeals: deals.length,\n    evaluatedQuotations: quotes.length,\n  },\n}];"
+      },
+      "id": "b1320001-0001-4000-8000-000000000016",
+      "name": "Plan Follow-up Tasks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        20,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-create-tasks",
+              "leftValue": "={{ Boolean($json.hasTasksToCreate) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1320001-0001-4000-8000-000000000017",
+      "name": "IF Tasks To Create",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        240,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Plan Follow-up Tasks').first().json;\nreturn (plan.tasksToCreate || []).map((t) => ({ json: t }));"
+      },
+      "id": "b1320001-0001-4000-8000-000000000018",
+      "name": "Split Tasks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://frappe:8000/api/resource/DoubleT%20Task",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "doublet.localhost"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1320001-0001-4000-8000-000000000019",
+      "name": "Create DoubleT Task (CRM)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        -320
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pXPHjIuCX6On8409",
+          "name": "DoubleT CRM Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Plan Follow-up Tasks').first().json;\nconst created = $input.all().map((i) => i.json?.data).filter(Boolean).map((d) => ({ name: d.name, title: d.title, assigned_to: d.assigned_to, reference_doctype: d.reference_doctype, reference_docname: d.reference_docname }));\nreturn [{ json: { branch: 'followup', skipped: false, dry_run: false, evaluated_deals: plan.evaluatedDeals, evaluated_quotations: plan.evaluatedQuotations, skipped_duplicates: plan.skippedDuplicates, created_tasks: created } }];"
+      },
+      "id": "b1320001-0001-4000-8000-000000000020",
+      "name": "Summarize Follow-up",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Plan Follow-up Tasks').first().json;\nreturn [{ json: { branch: 'followup', skipped: false, dry_run: plan.dryRun, evaluated_deals: plan.evaluatedDeals, evaluated_quotations: plan.evaluatedQuotations, skipped_duplicates: plan.skippedDuplicates, planned_tasks: plan.dryRun ? plan.tasksToCreate.length : 0, created_tasks: [] } }];"
+      },
+      "id": "b1320001-0001-4000-8000-000000000021",
+      "name": "Summarize Follow-up (No Writes)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-run-aftercare",
+              "leftValue": "={{ Boolean($json.runAftercare) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1320001-0001-4000-8000-000000000030",
+      "name": "IF Run Aftercare",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -1080,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { branch: 'aftercare', skipped: true, sent_emails: [], skipped_duplicates: 0 } }];"
+      },
+      "id": "b1320001-0001-4000-8000-000000000031",
+      "name": "Skip Aftercare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://frappe:8000/api/resource/DoubleT%20Order",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "[\"name\",\"order_date\",\"status\",\"contact\",\"company\",\"billing_name\",\"billing_email\",\"total\",\"order_source\"]"
+            },
+            {
+              "name": "filters",
+              "value": "={{ JSON.stringify((() => { const cfg = $('Normalize Input & Mode').first().json; const f = [['status', 'in', ['Confirmed', 'Completed']], ['order_date', '<=', cfg.orderCutoffDate]]; if (cfg.targetOrder) f.push(['name', '=', cfg.targetOrder]); return f; })()) }}"
+            },
+            {
+              "name": "limit_page_length",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "doublet.localhost"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1320001-0001-4000-8000-000000000032",
+      "name": "Fetch Eligible Orders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -860,
+        180
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pXPHjIuCX6On8409",
+          "name": "DoubleT CRM Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "http://frappe:8000/api/resource/DoubleT%20Contact",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "[\"name\",\"first_name\",\"last_name\",\"email\"]"
+            },
+            {
+              "name": "filters",
+              "value": "={{ JSON.stringify((() => { const ids = [...new Set(($json.data || []).map(o => o.contact).filter(Boolean))]; return [['name', 'in', ids.length ? ids : ['__NONE__']]]; })()) }}"
+            },
+            {
+              "name": "limit_page_length",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "doublet.localhost"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1320001-0001-4000-8000-000000000033",
+      "name": "Fetch Order Contacts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -640,
+        180
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pXPHjIuCX6On8409",
+          "name": "DoubleT CRM Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "http://frappe:8000/api/resource/Communication",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "[\"name\",\"reference_doctype\",\"reference_name\",\"subject\",\"communication_date\"]"
+            },
+            {
+              "name": "filters",
+              "value": "[[\"reference_doctype\",\"=\",\"DoubleT Contact\"],[\"sent_or_received\",\"=\",\"Sent\"],[\"subject\",\"like\",\"%[Aftercare %\"]]"
+            },
+            {
+              "name": "limit_page_length",
+              "value": "500"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "doublet.localhost"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1320001-0001-4000-8000-000000000034",
+      "name": "Fetch Sent Aftercare Comms",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -420,
+        180
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pXPHjIuCX6On8409",
+          "name": "DoubleT CRM Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "function sha256Hex(str) {\n  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];\n  const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];\n  const bytes = [];\n  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); if (c < 128) bytes.push(c); else if (c < 2048) bytes.push(0xc0|(c>>6),0x80|(c&63)); else bytes.push(0xe0|(c>>12),0x80|((c>>6)&63),0x80|(c&63)); }\n  const bitLen = bytes.length * 8;\n  bytes.push(0x80);\n  while (bytes.length % 64 !== 56) bytes.push(0);\n  const hi = Math.floor(bitLen / 0x100000000), lo = bitLen >>> 0;\n  bytes.push((hi>>>24)&255,(hi>>>16)&255,(hi>>>8)&255,hi&255,(lo>>>24)&255,(lo>>>16)&255,(lo>>>8)&255,lo&255);\n  const rotr = (x, n) => (x >>> n) | (x << (32 - n));\n  const w = new Array(64);\n  for (let i = 0; i < bytes.length; i += 64) {\n    for (let t = 0; t < 16; t++) { const j = i + t*4; w[t] = ((bytes[j]<<24)|(bytes[j+1]<<16)|(bytes[j+2]<<8)|bytes[j+3])>>>0; }\n    for (let t = 16; t < 64; t++) { const s0 = rotr(w[t-15],7)^rotr(w[t-15],18)^(w[t-15]>>>3); const s1 = rotr(w[t-2],17)^rotr(w[t-2],19)^(w[t-2]>>>10); w[t] = (w[t-16]+s0+w[t-7]+s1)>>>0; }\n    let [a,b,c,d,e,f,g,h] = H;\n    for (let t = 0; t < 64; t++) { const S1=rotr(e,6)^rotr(e,11)^rotr(e,25); const ch=(e&f)^(~e&g); const t1=(h+S1+ch+K[t]+w[t])>>>0; const S0=rotr(a,2)^rotr(a,13)^rotr(a,22); const maj=(a&b)^(a&c)^(b&c); const t2=(S0+maj)>>>0; h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0; }\n    H[0]=(H[0]+a)>>>0;H[1]=(H[1]+b)>>>0;H[2]=(H[2]+c)>>>0;H[3]=(H[3]+d)>>>0;H[4]=(H[4]+e)>>>0;H[5]=(H[5]+f)>>>0;H[6]=(H[6]+g)>>>0;H[7]=(H[7]+h)>>>0;\n  }\n  return H.map(v => [(v>>>24)&255,(v>>>16)&255,(v>>>8)&255,v&255].map(b => b.toString(16).padStart(2,'0')).join('')).join('');\n}\n\nfunction deterministicUuid(seed) {\n  const h = sha256Hex(seed);\n  return `${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`;\n}\n\nconst cfg = $('Normalize Input & Mode').first().json;\nconst orders = $('Fetch Eligible Orders').first().json?.data || [];\nconst contacts = $('Fetch Order Contacts').first().json?.data || [];\nconst comms = $('Fetch Sent Aftercare Comms').first().json?.data || [];\n\nconst contactMap = new Map();\nfor (const c of contacts) contactMap.set(c.name, c);\n\nconst emailsToSend = [];\nlet skippedDuplicates = 0;\nlet skippedNoContactEmail = 0;\n\nfor (const ord of orders) {\n  const contact = ord.contact ? contactMap.get(ord.contact) : null;\n  const recipient = String(contact?.email || '').trim().toLowerCase();\n  if (!ord.contact || !recipient) {\n    skippedNoContactEmail += 1;\n    continue;\n  }\n  const tag = `[Aftercare ${ord.name}]`;\n  const alreadySent = comms.some((cm) => cm.reference_name === ord.contact && String(cm.subject || '').includes(tag));\n  if (alreadySent) {\n    skippedDuplicates += 1;\n    continue;\n  }\n  const customerName = [contact.first_name, contact.last_name].filter(Boolean).join(' ') || ord.billing_name || 'Quý khách';\n  emailsToSend.push({\n    order_name: ord.name,\n    mailbox: 'DoubleT CRM',\n    reference_doctype: 'DoubleT Contact',\n    reference_name: ord.contact,\n    recipient,\n    subject: `Chăm sóc sau mua đơn hàng ${ord.name} ${tag}`,\n    body: `Xin chào ${customerName},\\n\\nCảm ơn bạn đã tin tưởng sử dụng sản phẩm/dịch vụ của DoubleT CRM qua đơn hàng ${ord.name} (ngày ${ord.order_date}, tổng $${Number(ord.total || 0).toFixed(2)}).\\nSau ${cfg.orderAftercareDays} ngày trải nghiệm, nếu bạn cần hỗ trợ kỹ thuật hoặc tư vấn thêm, vui lòng phản hồi trực tiếp email này để chuyên viên của chúng tôi hỗ trợ ngay.\\n\\nTrân trọng,\\nDoubleT CRM`,\n    request_id: deterministicUuid(`b13-2-aftercare:${ord.name}`),\n  });\n}\n\nreturn [{\n  json: {\n    dryRun: Boolean(cfg.dryRun),\n    emailsToSend,\n    hasEmailsToSend: !cfg.dryRun && emailsToSend.length > 0,\n    skippedDuplicates,\n    skippedNoContactEmail,\n    evaluatedOrders: orders.length,\n  },\n}];"
+      },
+      "id": "b1320001-0001-4000-8000-000000000035",
+      "name": "Plan Aftercare Emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -200,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-send-emails",
+              "leftValue": "={{ Boolean($json.hasEmailsToSend) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1320001-0001-4000-8000-000000000036",
+      "name": "IF Emails To Send",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        20,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Plan Aftercare Emails').first().json;\nreturn (plan.emailsToSend || []).map((e) => ({ json: e }));"
+      },
+      "id": "b1320001-0001-4000-8000-000000000037",
+      "name": "Split Emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://frappe:8000/api/method/doublet_crm.email_inbox.compose",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "doublet.localhost"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ mailbox: $json.mailbox, reference_doctype: $json.reference_doctype, reference_name: $json.reference_name, recipient: $json.recipient, subject: $json.subject, body: $json.body, request_id: $json.request_id }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "b1320001-0001-4000-8000-000000000038",
+      "name": "Send Aftercare Email (CRM)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pXPHjIuCX6On8409",
+          "name": "DoubleT CRM Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Plan Aftercare Emails').first().json;\nconst sent = $input.all().map((i, idx) => ({\n  order_name: plan.emailsToSend?.[idx]?.order_name || null,\n  communication: i.json?.message?.communication || null,\n  email_queue: i.json?.message?.email_queue || null,\n  delivery_status: i.json?.message?.delivery_status || null,\n}));\nreturn [{ json: { branch: 'aftercare', skipped: false, dry_run: false, evaluated_orders: plan.evaluatedOrders, skipped_duplicates: plan.skippedDuplicates, skipped_no_contact_email: plan.skippedNoContactEmail, sent_emails: sent } }];"
+      },
+      "id": "b1320001-0001-4000-8000-000000000039",
+      "name": "Summarize Aftercare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Plan Aftercare Emails').first().json;\nreturn [{ json: { branch: 'aftercare', skipped: false, dry_run: plan.dryRun, evaluated_orders: plan.evaluatedOrders, skipped_duplicates: plan.skippedDuplicates, skipped_no_contact_email: plan.skippedNoContactEmail, planned_emails: plan.dryRun ? plan.emailsToSend.length : 0, sent_emails: [] } }];"
+      },
+      "id": "b1320001-0001-4000-8000-000000000040",
+      "name": "Summarize Aftercare (No Sends)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-run-kpi",
+              "leftValue": "={{ Boolean($json.runKpi) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1320001-0001-4000-8000-000000000050",
+      "name": "IF Run KPI",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -1080,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { branch: 'kpi', skipped: true, telegram_sent: false } }];"
+      },
+      "id": "b1320001-0001-4000-8000-000000000051",
+      "name": "Skip KPI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        740
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://frappe:8000/api/method/doublet_crm.dashboard.get_overview",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "doublet.localhost"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1320001-0001-4000-8000-000000000052",
+      "name": "Fetch Dashboard Overview",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -860,
+        560
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pXPHjIuCX6On8409",
+          "name": "DoubleT CRM Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "http://frappe:8000/api/method/doublet_crm.reports.get_sales_performance",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "start_date",
+              "value": "={{ $('Normalize Input & Mode').first().json.reportStartDate }}"
+            },
+            {
+              "name": "end_date",
+              "value": "={{ $('Normalize Input & Mode').first().json.today }}"
+            },
+            {
+              "name": "compare_previous",
+              "value": "1"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "doublet.localhost"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1320001-0001-4000-8000-000000000053",
+      "name": "Fetch Sales Performance",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -640,
+        560
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pXPHjIuCX6On8409",
+          "name": "DoubleT CRM Header Auth"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Normalize Input & Mode').first().json;\nconst ov = $('Fetch Dashboard Overview').first().json?.message || {};\nconst perf = $input.first().json?.message || {};\n\nconst kpis = ov.kpis || {};\nconst attention = ov.needs_attention?.summary || {};\nconst sanitizedMetrics = {\n  as_of_date: cfg.today,\n  leads: Number(kpis.leads || 0),\n  open_deals: Number(kpis.open_deals || 0),\n  won_deals: Number(kpis.won_deals || 0),\n  draft_quotations: Number(kpis.draft_quotations || 0),\n  booked_orders: Number(kpis.booked_orders || 0),\n  booked_sales: Number(kpis.booked_sales || 0),\n  critical_alerts: Number(kpis.critical_alerts || 0),\n  attention_total: Number(attention.total || 0),\n  lead_sources: (ov.lead_sources || []).map((s) => ({ label: s.label, count: Number(s.count || 0) })),\n  deal_stages: (ov.deal_stages || []).map((s) => ({ label: s.label, stage_type: s.stage_type, count: Number(s.count || 0) })),\n  period_30d_order_total: perf.order_summary ? Number(perf.order_summary.total_amount || 0) : null,\n  period_30d_win_rate: perf.outcomes ? perf.outcomes.win_rate : null,\n};\n\nconst systemPrompt = [\n  'Bạn là trợ lý phân tích KPI điều hành của DoubleT CRM. Viết ngắn gọn, rõ ràng bằng tiếng Việt.',\n  'QUY TẮC BẮT BUỘC:',\n  '1. CHỈ sử dụng đúng các con số có trong JSON KPI bên dưới. TUYỆT ĐỐI KHÔNG tự bịa số, tỷ lệ hay doanh thu.',\n  '2. KHÔNG nhắc tên khách hàng, SĐT, email hoặc bất kỳ dữ liệu cá nhân (PII) nào.',\n  '3. Trả về JSON object đúng schema: {\"headline\": \"...\", \"highlights\": [\"...\", \"...\"], \"action_focus\": \"...\"}.'\n].join('\\n');\n\nconst userPrompt = `Dữ liệu KPI thật ngày ${cfg.today} (KHÔNG PII):\\n${JSON.stringify(sanitizedMetrics)}`;\n\nreturn [{\n  json: {\n    ...cfg,\n    sanitizedMetrics,\n    system_prompt: systemPrompt,\n    user_prompt: userPrompt,\n  },\n}];"
+      },
+      "id": "b1320001-0001-4000-8000-000000000054",
+      "name": "Build KPI Prompt (No PII)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -420,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://platform.beeknoee.com/api/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'deepseek/deepseek-v4-flash-0731', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: $json.system_prompt }, { role: 'user', content: $json.user_prompt }] }) }}",
+        "options": {
+          "timeout": 25000
+        }
+      },
+      "id": "b1320001-0001-4000-8000-000000000055",
+      "name": "Call Beeknoee LLM (KPI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -200,
+        560
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "34XDTzVodbfu1MNJ",
+          "name": "Beeknoee API Header Auth"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Build KPI Prompt (No PII)').first().json;\nconst m = ctx.sanitizedMetrics;\nconst llmRes = $input.first().json || {};\n\nconst allowedNums = new Set([\n  m.leads, m.open_deals, m.won_deals, m.draft_quotations, m.booked_orders, m.booked_sales, m.critical_alerts, m.attention_total,\n  ...(m.lead_sources || []).map(x => x.count),\n  ...(m.deal_stages || []).map(x => x.count),\n  m.period_30d_order_total, m.period_30d_win_rate,\n  2026, 12, 13, 30,\n].filter(v => v !== null && v !== undefined && Number.isFinite(Number(v))).map(v => Number(v)));\n\nlet parsed = null;\nconst rawContent = llmRes?.choices?.[0]?.message?.content;\nif (typeof rawContent === 'string' && rawContent.trim()) {\n  const cleaned = rawContent.replace(/^```json\\s*/i, '').replace(/```$/i, '').trim();\n  try { parsed = JSON.parse(cleaned); } catch { parsed = null; }\n}\n\nconst piiRegex = /([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}|(?:\\+?84|0)\\d{8,10})|(<[^>]+>)/;\nlet aiSummary = '';\nlet guardrailFallback = false;\nif (parsed && typeof parsed.headline === 'string') {\n  const lines = [parsed.headline, ...(Array.isArray(parsed.highlights) ? parsed.highlights : []), parsed.action_focus || ''].filter(Boolean);\n  const candidateText = lines.join(' | ');\n  const nums = (candidateText.match(/\\b\\d+(?:\\.\\d+)?\\b/g) || []).map(Number);\n  const hasHallucinatedNum = nums.some((n) => !allowedNums.has(n));\n  if (!piiRegex.test(candidateText) && !hasHallucinatedNum) {\n    aiSummary = lines.map((l) => `- ${String(l).replace(/[*_`<>]/g, '')}`).join('\\n');\n  } else {\n    guardrailFallback = true;\n  }\n} else {\n  guardrailFallback = true;\n}\n\nif (guardrailFallback || !aiSummary) {\n  aiSummary = `- Tổng hợp từ CRM: ${m.leads} Leads, ${m.open_deals} Deals đang mở (${m.won_deals} Won), ${m.booked_orders} Orders ($${m.booked_sales.toFixed(2)}).\\n- Cần chú ý ${m.critical_alerts} cảnh báo quá hạn trên Pipeline.`;\n}\n\nconst telegramText = [\n  `BẢN TIN AI KPI DOUBLET CRM (${m.as_of_date})`,\n  '',\n  `1. Chỉ số tổng quan (CRM):`,\n  `- Leads: ${m.leads}`,\n  `- Open Deals: ${m.open_deals} | Won Deals: ${m.won_deals}`,\n  `- Draft Quotations: ${m.draft_quotations}`,\n  `- Booked Orders: ${m.booked_orders} | Doanh số: $${Number(m.booked_sales).toFixed(2)}`,\n  `- Cảnh báo quá hạn: ${m.critical_alerts}`,\n  '',\n  `2. Phân tích AI:`,\n  aiSummary,\n].join('\\n');\n\nreturn [{\n  json: {\n    dryRun: Boolean(ctx.dryRun),\n    sendTelegram: Boolean(ctx.sendTelegram && !ctx.dryRun),\n    telegram_chat_id: ctx.telegram_chat_id || '',\n    telegram_text: telegramText,\n    kpis: m,\n    guardrailFallback,\n  },\n}];"
+      },
+      "id": "b1320001-0001-4000-8000-000000000056",
+      "name": "Guardrail KPI Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        20,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-send-telegram",
+              "leftValue": "={{ Boolean($json.sendTelegram) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1320001-0001-4000-8000-000000000057",
+      "name": "IF Send Telegram",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        240,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.telegram_chat_id || $env.DOUBLET_TELEGRAM_CHAT_ID || 'YOUR_TELEGRAM_CHAT_ID' }}",
+        "text": "={{ $json.telegram_text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b1320001-0001-4000-8000-000000000058",
+      "name": "Send Telegram KPI",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        460,
+        480
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "uRG5v0K9pxlxfmHh",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const kpi = $('Guardrail KPI Output').first().json;\nconst tg = $input.first().json || {};\nconst ok = Boolean(tg.ok && tg.result?.message_id);\nreturn [{\n  json: {\n    branch: 'kpi',\n    skipped: false,\n    dry_run: kpi.dryRun,\n    kpis: kpi.kpis,\n    guardrail_fallback: kpi.guardrailFallback,\n    telegram_sent: ok,\n    telegram_message_id: tg.result?.message_id || null,\n    telegram_error: ok ? null : (tg.description || tg.error || null),\n    telegram_text: kpi.telegram_text,\n  },\n}];"
+      },
+      "id": "b1320001-0001-4000-8000-000000000059",
+      "name": "Summarize KPI (Telegram)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const kpi = $('Guardrail KPI Output').first().json;\nreturn [{\n  json: {\n    branch: 'kpi',\n    skipped: false,\n    dry_run: kpi.dryRun,\n    kpis: kpi.kpis,\n    guardrail_fallback: kpi.guardrailFallback,\n    telegram_sent: false,\n    telegram_message_id: null,\n    telegram_text: kpi.telegram_text,\n  },\n}];"
+      },
+      "id": "b1320001-0001-4000-8000-000000000060",
+      "name": "Summarize KPI (Dry Run / Skip)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      },
+      "id": "b1320001-0001-4000-8000-000000000070",
+      "name": "Merge All Branches",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1160,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Normalize Input & Mode').first().json;\nconst parts = $input.all().map((i) => i.json);\nconst out = { ok: true, flow: cfg.flow, dry_run: cfg.dryRun, is_webhook: cfg.isWebhook };\nfor (const p of parts) {\n  if (p && p.branch) out[p.branch] = p;\n}\nreturn [{ json: out }];"
+      },
+      "id": "b1320001-0001-4000-8000-000000000071",
+      "name": "Aggregate Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1380,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-is-webhook",
+              "leftValue": "={{ Boolean($json.is_webhook) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1320001-0001-4000-8000-000000000072",
+      "name": "IF Is Webhook",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "b1320001-0001-4000-8000-000000000073",
+      "name": "Respond Summary",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1840,
+        140
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b1320001-0001-4000-8000-000000000074",
+      "name": "Schedule Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        340
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input & Mode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input & Mode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input & Mode": {
+      "main": [
+        [
+          {
+            "node": "IF Run Follow-up",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF Run Aftercare",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF Run KPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Run Follow-up": {
+      "main": [
+        [
+          {
+            "node": "Fetch Open Deal Stages",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Follow-up": {
+      "main": [
+        [
+          {
+            "node": "Merge All Branches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Open Deal Stages": {
+      "main": [
+        [
+          {
+            "node": "Fetch Stale Deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Stale Deals": {
+      "main": [
+        [
+          {
+            "node": "Fetch Expiring Quotations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Expiring Quotations": {
+      "main": [
+        [
+          {
+            "node": "Fetch Open Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Open Tasks": {
+      "main": [
+        [
+          {
+            "node": "Plan Follow-up Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Follow-up Tasks": {
+      "main": [
+        [
+          {
+            "node": "IF Tasks To Create",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Tasks To Create": {
+      "main": [
+        [
+          {
+            "node": "Split Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarize Follow-up (No Writes)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Tasks": {
+      "main": [
+        [
+          {
+            "node": "Create DoubleT Task (CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create DoubleT Task (CRM)": {
+      "main": [
+        [
+          {
+            "node": "Summarize Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Follow-up": {
+      "main": [
+        [
+          {
+            "node": "Merge All Branches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Follow-up (No Writes)": {
+      "main": [
+        [
+          {
+            "node": "Merge All Branches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Run Aftercare": {
+      "main": [
+        [
+          {
+            "node": "Fetch Eligible Orders",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip Aftercare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Aftercare": {
+      "main": [
+        [
+          {
+            "node": "Merge All Branches",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Fetch Eligible Orders": {
+      "main": [
+        [
+          {
+            "node": "Fetch Order Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Order Contacts": {
+      "main": [
+        [
+          {
+            "node": "Fetch Sent Aftercare Comms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Sent Aftercare Comms": {
+      "main": [
+        [
+          {
+            "node": "Plan Aftercare Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Aftercare Emails": {
+      "main": [
+        [
+          {
+            "node": "IF Emails To Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Emails To Send": {
+      "main": [
+        [
+          {
+            "node": "Split Emails",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarize Aftercare (No Sends)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Emails": {
+      "main": [
+        [
+          {
+            "node": "Send Aftercare Email (CRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Aftercare Email (CRM)": {
+      "main": [
+        [
+          {
+            "node": "Summarize Aftercare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Aftercare": {
+      "main": [
+        [
+          {
+            "node": "Merge All Branches",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Summarize Aftercare (No Sends)": {
+      "main": [
+        [
+          {
+            "node": "Merge All Branches",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "IF Run KPI": {
+      "main": [
+        [
+          {
+            "node": "Fetch Dashboard Overview",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip KPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip KPI": {
+      "main": [
+        [
+          {
+            "node": "Merge All Branches",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Fetch Dashboard Overview": {
+      "main": [
+        [
+          {
+            "node": "Fetch Sales Performance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Sales Performance": {
+      "main": [
+        [
+          {
+            "node": "Build KPI Prompt (No PII)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build KPI Prompt (No PII)": {
+      "main": [
+        [
+          {
+            "node": "Call Beeknoee LLM (KPI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Beeknoee LLM (KPI)": {
+      "main": [
+        [
+          {
+            "node": "Guardrail KPI Output",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Guardrail KPI Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardrail KPI Output": {
+      "main": [
+        [
+          {
+            "node": "IF Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Send Telegram": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram KPI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarize KPI (Dry Run / Skip)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram KPI": {
+      "main": [
+        [
+          {
+            "node": "Summarize KPI (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize KPI (Telegram)": {
+      "main": [
+        [
+          {
+            "node": "Merge All Branches",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Summarize KPI (Dry Run / Skip)": {
+      "main": [
+        [
+          {
+            "node": "Merge All Branches",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge All Branches": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Summary": {
+      "main": [
+        [
+          {
+            "node": "IF Is Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Is Webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond Summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Schedule Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

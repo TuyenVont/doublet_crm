@@ -1,3 +1,15 @@
+# CURRENT TASK — B13-2 n8n Workflow #2 (Follow-up, Aftercare Email & AI KPI Telegram) · FINALIZED 13/12/2026
+
+- **Batch / Luồng:** `B13-2` · n8n Workflow #2 (`NEW-02`, `REP-13`)
+- **Owner:** Tuyền | **Baseline:** `main` (`cdfe539`) | **Trạng thái:** `FINALIZED` (không sửa code app CRM)
+- **Triển khai:**
+  - Đặc tả: [B13_2_FOLLOWUP_AI_KPI.md](integrations/B13_2_FOLLOWUP_AI_KPI.md)
+  - Workflow n8n sạch secret: [workflow_doublet_followup_ai_kpi.json](integrations/workflow_doublet_followup_ai_kpi.json) — đã import & publish `active=1` trên container `n8n` (ID `B132FollowUpKpi1`, Webhook `http://localhost:5678/webhook/doublet-followup-ai-kpi`, Schedule `08:30` hằng ngày).
+  - Bật `doublet_email_inbox_accounts = {"DoubleT CRM": "Administrator"}` trên `doublet.localhost` để API `doublet_crm.email_inbox.compose` gửi email chăm sóc sau mua qua mailbox `DoubleT CRM`.
+- **Verification LIVE E2E (PASS 3/3 nhánh):** [B13_2_REVIEW.md](reviews/B13_2_REVIEW.md) — Nhánh 1 tạo Task `bcolshnk69`/`bco0mhhn93` & chống trùng 2/2; Nhánh 2 tạo `Communication` `bd9ca4mtcn` + `Email Queue` `bdhqb6lp4e` gửi `23521756@gm.uit.edu.vn` & chống trùng 1/1; Nhánh 3 KPI khớp 100% `dashboard.get_overview`, AI `deepseek/deepseek-v4-flash-0731` qua guardrail (`guardrail_fallback=false`), không PII, gửi Telegram `message_id=35`. Đã dọn sạch dữ liệu test tạm.
+
+---
+
 # CURRENT TASK — B13-1 AI Chat tư vấn khách hàng · FINALIZED 13/12/2026
 
 - **Batch / Luồng:** `B13-1` · AI Chat tư vấn khách hàng (`EXT-24`, `R3-01`, `R3-04` · `FR-08`, `FR-29`)
