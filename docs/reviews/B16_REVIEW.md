@@ -1,3 +1,24 @@
+# B16 · FINALIZED · Email Inbox & Quotation Reply · 13/12/2026
+
+**Trạng thái: `FINALIZED`** | **Owner:** Thư | **Baseline:** `d01c4bc` (`origin/main`) | **Branch:** `docs/b16-b05b-finalize`  
+**Checklist IDs:** `CC-01`, `R2-04`, `SALE-07` | **BA:** `FR-03`, `FR-07`, `FR-08`, `FR-19`  
+**Runtime:** container `crm-frappe-1`, site `doublet.localhost` (`http://doublet.localhost:8000/doublet-crm`)
+
+## Kết quả nghiệm thu Checklist
+
+| Checklist ID | BA | Trạng thái | Bằng chứng nghiệm thu |
+|---|---|---|---|
+| `CC-01` | `FR-03`, `FR-07`, `FR-08`, `FR-19` | **PASS / Đã xong** | Nút `Test Connection` trong `EmailActionDialog` hiển thị `Incoming · Connected / Outgoing · Connected` sau hard reload trên baseline `d01c4bc`. Xác nhận nhận/gửi LIVE trên `doublet.localhost` (`jp5ie7pqu5`, `579bvtskst`, `31mgiku2s9`) cùng manual browser QA (desktop & 360 px, search/filter, read/unread, reload) và backend suite `test_email_inbox` (16/16) ở lượt review trước. |
+| `R2-04` | `FR-08`, `FR-19` | **PASS / Đã xong** | Email gửi PDF báo giá `QUO-00001` (`er42vfa19g`, queue `erhf2cmoum` Sent, file PDF `995ec13d1c`) & reply của khách (`p8u3nhrgbj`) gắn đúng 1 thread trong DB. Kết hợp xác nhận nhận/gửi LIVE trên `doublet.localhost` (`jp5ie7pqu5`, `579bvtskst`, `31mgiku2s9`). |
+| `SALE-07` | `FR-08`, `FR-19` | **PASS / Đã xong** | Luồng gửi báo giá PDF `QUO-00001` (`er42vfa19g`) & reply khách (`p8u3nhrgbj`) gắn đúng 1 thread trong DB, xác nhận nhận/gửi LIVE trên `doublet.localhost` (`jp5ie7pqu5`, `579bvtskst`, `31mgiku2s9`), cùng focused backend suite `test_quotation_email` (10/10) và `test_doublet_quotation` (25/25) trên baseline đã review. |
+| `EXT-22` | — | **Deferred (Hoãn)** | Email Template — giữ nguyên trạng thái hoãn, chờ policy và lượt triển khai riêng. |
+| `CC-06` | — | **Deferred (Hoãn)** | Quick Reply — giữ nguyên trạng thái hoãn, chờ policy và lượt triển khai riêng. |
+
+- **Phạm vi cập nhật:** Documentation-only trên `docs/reviews/B16_REVIEW.md` tại nhánh `docs/b16-b05b-finalize` (từ `main` `d01c4bc`), không sửa code Python/Vue.
+- **Graphify:** `NOT REQUIRED` (documentation-only FINALIZE update dựa trên baseline `d01c4bc` và bằng chứng runtime/manual đã xác nhận; không điều tra source mới và không rebuild `graphify-out/`).
+
+---
+
 # B16 · Kiểm chứng LIVE và Manual Browser QA · 09/12/2026
 
 **Owner Thư. Có thể mở draft PR. Gate FINALIZE đang chờ đối chiếu thư reply báo giá.** Site `qa-b16-completion.localhost:18080`, Email Account `DoubleT QA Mail`. Kiểm DB bằng transaction `START TRANSACTION READ ONLY` trên `doublet-b16-live-bench-1`. Thời điểm bên dưới theo giờ site (UTC+7). Thư đã báo PASS cả hai luồng LIVE và các thao tác browser được liệt kê.
