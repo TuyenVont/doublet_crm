@@ -181,7 +181,7 @@ const legend = [
 const maxDaily = computed(() => Math.max(...(data.value?.trend || []).map(point => legend.reduce((sum, item) => sum + (Number(point[item.key]) || 0), 0)), 1))
 const metric = value => value == null ? __('Unavailable') : new Intl.NumberFormat('en-US').format(value)
 const duration = seconds => seconds == null ? __('Unavailable') : `${Math.floor(Number(seconds) / 60)}m ${Number(seconds) % 60}s`
-const displayDateTime = value => value ? new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(String(value).replace(' ', 'T') + 'Z')) : ''
+const displayDateTime = value => value ? new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(String(value).replace(' ', 'T'))) : ''
 const shortDate = value => value.slice(5).replace('-', '/')
 const pointTotal = point => legend.reduce((sum, item) => sum + (Number(point[item.key]) || 0), 0)
 const barHeight = point => `${Math.max(pointTotal(point) / maxDaily.value * 112, pointTotal(point) ? 4 : 0)}px`

@@ -146,6 +146,8 @@ def _readable_labels(doctype, names, fields, formatter):
 @frappe.whitelist()
 def get_overview():
 	"""Return the permission-scoped data used by the custom CRM overview."""
+	if frappe.session.user == "Guest":
+		frappe.throw(_("Authentication required."), frappe.PermissionError)
 	result = {"permissions": {}, "kpis": {}, "lead_sources": [], "deal_stages": [], "quotations": [], "upcoming_activities": [], "needs_attention": None}
 
 	for doctype, key in (("DoubleT Lead", "leads"), ("DoubleT Deal", "deals"), ("DoubleT Quotation", "quotations"), ("DoubleT Deal Stage", "stages"), ("DoubleT Order", "orders"), ("DoubleT Appointment", "appointments"), ("DoubleT Task", "tasks")):

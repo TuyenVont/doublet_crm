@@ -23,12 +23,22 @@ test('Smart Insights is a live report with current alert and health UI', () => {
 test('follow-up is explicit and Dashboard reuses the shared summary routes', () => {
   assert.match(report, /create_follow_up_task/)
   assert.match(report, /Create follow-up/)
+  assert.match(report, /Follow-up created/)
+  assert.match(report, /Open Task/)
+  assert.match(report, /Next Step/)
+  assert.match(report, /alert\.next_step/)
+  assert.match(report, /toast\.success/)
+  assert.match(report, /toast\.error/)
   assert.match(report, /!alert\.follow_up\?\.available/)
   assert.match(dashboard, /data\.needs_attention/)
   assert.match(dashboard, /data\.insights_error/)
   assert.match(dashboard, /Existing Dashboard metrics are still available/)
   assert.match(dashboard, /name: 'SmartInsightsReport'/)
   assert.match(dashboard, /router\.push\(alert\.route\)/)
+  assert.doesNotMatch(dashboard, /EmptyState/)
+  assert.match(dashboard, /No upcoming activities scheduled yet\./)
+  assert.match(dashboard, /All valid sent and draft quotations are up to date\./)
+  assert.match(dashboard, /open\('Quotations', \{\}\)/)
 })
 
 test('live reports expose backend export and personal saved filters', () => {

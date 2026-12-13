@@ -339,3 +339,64 @@ class TestReportExportSafety(FrappeTestCase):
 		self.assertTrue(result["content"].startswith("\ufeff"))
 		self.assertIn("Khách hàng Đà Nẵng", result["content"])
 		self.assertIn("'=HYPERLINK", result["content"])
+
+	def test_guest_is_denied_dashboard_overview(self):
+		with patch.object(frappe, "session", frappe._dict(user="Guest")):
+			with self.assertRaises(frappe.PermissionError):
+				get_overview()
+
+	def test_pipeline_forecast_export_handles_none_probability_source(self):
+		data = {"forecast": {
+			"available": True,
+			"probability_fields": {"deal": None, "stage": None},
+			"months": [],
+			"missing_close_date_deals": [{"name": "D-1", "deal_title": "No Prob", "amount": 100, "expected_close_date": None, "stage": "Open", "probability": None, "probability_source": None, "weighted_value": None}],
+		}}
+		all_fields = {"name", "deal_title", "amount", "expected_close_date", "stage"}
+		with patch("doublet_crm.report_tools._permitted_fields", return_value=(all_fields, all_fields)):
+			rows = _export_rows("pipeline-analytics", data, {"DoubleT Deal": True, "DoubleT Deal Stage": True})
+		self.assertTrue(any(item.get("section") == "forecast_missing_close_date" and item.get("name") == "D-1" for item in rows))
+
+	def test_smart_insights_filters_accept_severity_and_owner_and_export_next_step(self):
+		cleaned = _filters("smart-insights", {"as_of_date": "2026-12-13", "severity": "critical", "alert_type": "stale_deal", "owner": "owner@example.com"})
+		self.assertEqual(cleaned, {"as_of_date": "2026-12-13", "severity": "critical", "alert_type": "stale_deal", "salesperson": "owner@example.com"})
+		data = {"alerts": [{
+			"source_doctype": "DoubleT Deal", "source_id": "D-1", "source_label": "QA Company Deal",
+			"type": "stale_deal", "severity": "critical", "reason": "Open Deal has not been updated for 77 day(s).",
+			"next_step": "Contact customer to confirm status, log latest interaction, or update Deal stage.",
+			"relevant_date": "2026-09-27", "days": 77, "owner": None,
+		}]}
+		policies = {
+			"DoubleT Deal": ({"name", "deal_title", "deal_owner", "modified", "expected_close_date", "won_on", "lost_on", "stage"}, {"name", "deal_title", "deal_owner", "modified", "expected_close_date", "won_on", "lost_on", "stage"}),
+			"DoubleT Deal Stage": ({"name", "stage_type"}, {"name", "stage_type"}),
+		}
+		with patch("doublet_crm.report_tools._permitted_fields", side_effect=lambda doctype: policies[doctype]):
+			rows = _export_rows("smart-insights", data, {"DoubleT Deal": True, "DoubleT Deal Stage": True})
+		self.assertEqual(rows[0]["next_step"], "Contact customer to confirm status, log latest interaction, or update Deal stage.")
+
+	@patch("doublet_crm.smart_insights.build_smart_insights")
+	@patch("doublet_crm.smart_insights._transaction_lock")
+	@patch("doublet_crm.smart_insights._task_reference", return_value=("DoubleT Deal", "D-UNASSIGNED"))
+	@patch("doublet_crm.smart_insights.frappe.get_list")
+	@patch("doublet_crm.smart_insights.frappe.has_permission", return_value=True)
+	def test_follow_up_falls_back_to_session_user_when_owner_unassigned(self, _permission, get_list, _reference, transaction_lock, insights):
+		insights.return_value = {"alerts": [{
+			"type": "stale_deal", "source_doctype": "DoubleT Deal", "source_id": "D-UNASSIGNED",
+			"source_label": "QA Company Deal", "reason": "Open Deal has not been updated for 77 day(s).",
+			"next_step": "Contact customer to confirm status, log latest interaction, or update Deal stage.",
+			"severity": "critical", "owner": None, "days": 77,
+		}]}
+		get_list.side_effect = lambda doctype, **kwargs: ["Administrator"] if kwargs.get("filters", {}).get("name") == "Administrator" else []
+		release = Mock(); transaction_lock.return_value = release
+		inserted_doc = Mock(name="TASK-NEW"); inserted_doc.name = "TASK-NEW"
+		with patch.object(frappe, "session", frappe._dict(user="Administrator")):
+			with patch("doublet_crm.smart_insights.frappe.db.get_value", return_value=None):
+				with patch("doublet_crm.smart_insights.frappe.get_doc", return_value=inserted_doc) as get_doc:
+					result = create_follow_up_task("stale_deal", "D-UNASSIGNED", assigned_to="Unassigned")
+		self.assertTrue(result["created"])
+		self.assertEqual(result["assigned_to"], "Administrator")
+		self.assertEqual(result["task"], "TASK-NEW")
+		self.assertEqual(result["task_route"], {"name": "Tasks", "params": {}, "query": {"task": "TASK-NEW"}})
+		payload = get_doc.call_args.args[0]
+		self.assertEqual(payload["assigned_to"], "Administrator")
+		self.assertIn("Next step:", payload["description"])
