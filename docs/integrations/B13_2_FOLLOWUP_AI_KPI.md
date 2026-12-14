@@ -31,8 +31,8 @@
 
 3. **Nhánh 3 · Bản tin AI KPI Telegram (`REP-13`):**
    - Đọc `doublet_crm.dashboard.get_overview` và `doublet_crm.reports.get_sales_performance`, **loại bỏ hoàn toàn** danh sách chi tiết/PII trước khi gọi LLM.
-   - Gọi Beeknoee LLM (`https://platform.beeknoee.com/api/v1/chat/completions`, `deepseek/deepseek-v4-flash-0731`, Credential `34XDTzVodbfu1MNJ`, `onError: continueErrorOutput`).
-   - Guardrail đối chiếu mọi con số AI viết ra với số liệu KPI thật từ CRM và lọc PII; gửi plain text qua node `n8n-nodes-base.telegram` (Credential `uRG5v0K9pxlxfmHh`, biểu thức `={{ $json.telegram_chat_id || $env.DOUBLET_TELEGRAM_CHAT_ID || 'YOUR_TELEGRAM_CHAT_ID' }}`).
+   - Gọi Beeknoee LLM (`https://platform.beeknoee.com/api/v1/chat/completions`, `deepseek/deepseek-v4-flash-0731`, `temperature: 0.45`, Credential `34XDTzVodbfu1MNJ`, `onError: continueErrorOutput`). Prompt yêu cầu AI đóng vai **Trợ lý Kinh doanh báo cáo nhanh cho Quản lý**, diễn đạt thuần Việt tự nhiên thành 3 ý (tình hình doanh số & nguồn khách nổi bật, điểm nghẽn Pipeline, 1–2 hành động ưu tiên), cấm lặp lại tên biến JSON tiếng Anh.
+   - Guardrail tách ngày động theo `cfg.today` (`cfg.today.split('-').map(Number)`) kèm `[1, 2, 3, 7, 30]`, đối chiếu mọi con số AI viết ra với số liệu KPI thật từ CRM và lọc PII; xuất bản tin gọn trên mobile (`📊`, `💡`, `🎯`, plain text không Markdown/HTML) qua node `n8n-nodes-base.telegram` (Credential `uRG5v0K9pxlxfmHh`, biểu thức `={{ $json.telegram_chat_id || $env.DOUBLET_TELEGRAM_CHAT_ID || 'YOUR_TELEGRAM_CHAT_ID' }}`).
 
 ---
 
