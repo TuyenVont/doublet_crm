@@ -93,7 +93,7 @@
   <!-- ĐÃ CONVERT -->
   <template v-else>
     <Button
-      label="Converted"
+      :label="__('Converted')"
       variant="subtle"
       disabled
     />

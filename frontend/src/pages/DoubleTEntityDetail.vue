@@ -527,7 +527,7 @@ const EntityField = defineComponent({
 						size: "control",
 						value: fieldProps.form[field.key],
 						doctype: field.link,
-						placeholder: __("Select {0}", [field.label]),
+						placeholder: __("Select {0}", [__(field.label)]),
 						onChange: (value) => emit("link-change", field, value),
 					});
 				} else {

@@ -2,6 +2,8 @@ import { computed, ref, toValue, watch } from 'vue'
 import { call, createListResource } from 'frappe-ui'
 import { formatDate, timeAgo } from '@/utils'
 
+const tr = (msg) => (typeof globalThis.__ === 'function' ? globalThis.__(msg) : msg)
+
 export function useDoubleTLeads(options = {}) {
   const campaignLabels = ref({})
 
@@ -110,17 +112,17 @@ export function useDoubleTLeads(options = {}) {
     }
   }
 
-  const columns = [
-    { label: 'Full Name', key: 'full_name', width: '200px' },
-    { label: 'Email', key: 'email', width: '220px' },
-    { label: 'Company', key: 'company_name', width: '180px' },
-    { label: 'Status', key: 'status', width: '140px' },
-    { label: 'Source', key: 'source', width: '140px' },
-    { label: 'Campaign', key: 'campaign', width: '160px' },
-    { label: 'Phone', key: 'phone', width: '150px' },
-    { label: 'Owner', key: 'lead_owner', width: '160px' },
-    { label: 'Last Modified', key: 'modified', width: '140px' },
-  ]
+  const columns = computed(() => [
+    { label: tr('Full Name'), key: 'full_name', width: '200px' },
+    { label: tr('Email'), key: 'email', width: '220px' },
+    { label: tr('Company'), key: 'company_name', width: '180px' },
+    { label: tr('Status'), key: 'status', width: '140px' },
+    { label: tr('Source'), key: 'source', width: '140px' },
+    { label: tr('Campaign'), key: 'campaign', width: '160px' },
+    { label: tr('Phone'), key: 'phone', width: '150px' },
+    { label: tr('Owner'), key: 'lead_owner', width: '160px' },
+    { label: tr('Last Modified'), key: 'modified', width: '140px' },
+  ])
 
   const rows = computed(() => {
     if (!leadsResource.data) return []
@@ -137,7 +139,7 @@ export function useDoubleTLeads(options = {}) {
         email: lead.email || '-',
         company_name: lead.company_name || '-',
         status: {
-          label: lead.status || 'NEW',
+          label: tr(lead.status || 'NEW'),
           color: getStatusColor(lead.status),
         },
         source: lead.source || '-',
@@ -150,8 +152,8 @@ export function useDoubleTLeads(options = {}) {
         utm_term: lead.utm_term || '',
         phone: lead.phone || '-',
         lead_owner: {
-          label: lead.lead_owner || lead.owner || 'Unassigned',
-          full_name: lead.lead_owner || lead.owner || 'Unassigned',
+          label: lead.lead_owner || lead.owner || tr('Unassigned'),
+          full_name: lead.lead_owner || lead.owner || tr('Unassigned'),
         },
         modified: {
           label: formatDate(lead.modified),

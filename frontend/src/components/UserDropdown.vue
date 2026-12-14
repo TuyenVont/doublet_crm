@@ -50,8 +50,8 @@ import BrandLogo from '@/components/BrandLogo.vue'
 import { sessionStore } from '@/stores/session'
 import { usersStore } from '@/stores/users'
 import { currentUserDisplayName } from '@/utils/userDisplay'
-import { Dropdown } from 'frappe-ui'
-import { computed } from 'vue'
+import { Dropdown, call, toast } from 'frappe-ui'
+import { computed, ref } from 'vue'
 
 defineProps({
   isCollapsed: { type: Boolean, default: false },
@@ -59,6 +59,30 @@ defineProps({
 
 const session = sessionStore()
 const { getUser } = usersStore()
+const switchingLanguage = ref(false)
+
+const currentLanguage = computed(() => {
+  const lang = typeof window !== 'undefined' ? String(window.lang || 'en').toLowerCase() : 'en'
+  return lang.startsWith('vi') ? 'vi' : 'en'
+})
+
+async function switchLanguage() {
+  if (switchingLanguage.value || !session.user) return
+  const nextLang = currentLanguage.value === 'vi' ? 'en' : 'vi'
+  switchingLanguage.value = true
+  try {
+    await call('frappe.client.set_value', {
+      doctype: 'User',
+      name: session.user,
+      fieldname: 'language',
+      value: nextLang,
+    })
+    window.location.reload()
+  } catch (error) {
+    switchingLanguage.value = false
+    toast.error(error?.messages?.[0] || error?.message || __('Unable to switch language.'))
+  }
+}
 
 const brandName = computed(() => 'DoubleT CRM')
 const userFullName = computed(() =>
@@ -71,12 +95,20 @@ const dropdownItems = computed(() => [
     hideLabel: true,
     items: [
       {
-        label: 'Frappe Desk',
+        label: __('Frappe Desk'),
         icon: 'external-link',
         onClick: () => window.open('/app', '_blank'),
       },
       {
-        label: 'Switch Theme',
+        label:
+          currentLanguage.value === 'vi'
+            ? __('Language: English')
+            : __('Language: Tiếng Việt'),
+        icon: 'globe',
+        onClick: switchLanguage,
+      },
+      {
+        label: __('Switch Theme'),
         icon: 'sun',
         onClick: () => {
           const current = localStorage.getItem('theme') || 'light'
@@ -86,7 +118,7 @@ const dropdownItems = computed(() => [
         },
       },
       {
-        label: 'Log out',
+        label: __('Log out'),
         icon: 'log-out',
         onClick: () => {
           window.location.href = '/api/method/logout'

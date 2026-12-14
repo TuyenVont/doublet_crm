@@ -242,20 +242,20 @@ const companyDefault = ref({
   company: null,
 })
 
-const companyOptions = [
+const companyOptions = computed(() => [
   {
-    label: 'No Company',
+    label: __('No Company'),
     value: 'none',
   },
   {
-    label: 'Use Existing Company',
+    label: __('Use Existing Company'),
     value: 'existing',
   },
   {
-    label: 'Create New Company',
+    label: __('Create New Company'),
     value: 'new',
   },
-]
+])
 
 const leadDisplayName = computed(() => {
   return (

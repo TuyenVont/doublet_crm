@@ -46,7 +46,7 @@
               variant="subtle"
               :label="
                 selectedStatus
-                  ? selectedStatus
+                  ? __(selectedStatus)
                   : __('All Statuses')
               "
               :iconRight="

@@ -60,7 +60,7 @@
               @click="openLead(lead.name)"
             >
               <span class="block truncate text-sm font-medium text-blue-600">{{ lead.label }}</span>
-              <span class="mt-1 block text-xs text-ink-gray-5">{{ lead.status }}<template v-if="lead.source"> · {{ lead.source }}</template></span>
+              <span class="mt-1 block text-xs text-ink-gray-5">{{ __(lead.status) }}<template v-if="lead.source"> · {{ lead.source }}</template></span>
             </button>
           </div>
           <div v-else-if="!sourceLeadsError" class="text-sm text-ink-gray-8">-</div>

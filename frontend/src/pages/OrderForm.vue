@@ -20,7 +20,7 @@
         <Button v-if="conflict" class="mb-4" :label="__('Reload latest Order')" @click="loadDocument" />
         <div v-if="doc" class="mx-auto max-w-5xl space-y-5">
           <div class="flex flex-wrap items-center gap-3">
-            <span class="rounded bg-surface-gray-2 px-3 py-1 text-sm">{{ doc.status }}</span>
+            <span class="rounded bg-surface-gray-2 px-3 py-1 text-sm">{{ __(doc.status) }}</span>
             <span class="text-sm text-ink-gray-6">{{ doc.currency }}</span>
             <Button v-for="action in statusActions" :key="action.status" :label="__(action.label)" :variant="action.status === 'Confirmed' ? 'solid' : 'subtle'" :theme="action.status === 'Cancelled' ? 'red' : 'gray'" :loading="saving" @click="action.status === 'Cancelled' ? pendingConfirmation = 'cancel' : changeStatus(action.status)" />
           </div>
@@ -52,7 +52,7 @@
             <section class="space-y-2 rounded-xl border border-outline-gray-2 p-4">
               <h2 class="text-sm font-semibold">1. {{ __('Customer Type') }} *</h2>
               <label class="field"><span class="sr-only">{{ __('Customer Type') }}</span>
-                <select v-model="doc.customer_type" :disabled="customerLocked" @change="customerTypeChanged"><option value="">{{ __('Select') }}</option><option value="PERSONAL">Personal</option><option value="COMPANY">Company</option></select>
+                <select v-model="doc.customer_type" :disabled="customerLocked" @change="customerTypeChanged"><option value="">{{ __('Select') }}</option><option value="PERSONAL">{{ __('Personal') }}</option><option value="COMPANY">{{ __('Company') }}</option></select>
               </label>
               <p v-if="customerLocked" class="text-xs text-ink-gray-5">{{ __('The source Quotation determines the customer.') }}</p>
             </section>

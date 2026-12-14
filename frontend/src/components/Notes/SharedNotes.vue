@@ -32,7 +32,7 @@
         >
           <option value="">{{ __('All record types') }}</option>
           <option v-for="doctype in referenceDoctypes" :key="doctype" :value="doctype">
-            {{ doctype.replace('DoubleT ', '') }}
+            {{ __(doctype.replace('DoubleT ', '')) }}
           </option>
         </select>
         <Button :label="__('Search')" variant="subtle" :loading="loading" @click="applyManagementFilters" />
@@ -62,7 +62,7 @@
             >
               <option value="">{{ __('Select type') }}</option>
               <option v-for="doctype in referenceDoctypes" :key="doctype" :value="doctype">
-                {{ doctype.replace('DoubleT ', '') }}
+                {{ __(doctype.replace('DoubleT ', '')) }}
               </option>
             </select>
           </label>

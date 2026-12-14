@@ -250,7 +250,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="font-medium">{{ __('Delivery Logs') }}</h2><Button :label="__('Refresh')" :loading="logsLoading" :disabled="busy" @click="loadLogs" /></div>
         <p class="text-xs text-ink-gray-6">{{ __('Protected payloads and secrets are never displayed. Filters apply on the server; pages contain up to 20 deliveries.') }}</p>
         <form class="flex flex-wrap items-end gap-3" @submit.prevent="logsStart = 0; loadLogs()">
-          <label class="flex flex-col gap-1 text-sm">{{ __('Status') }}<select v-model="logFilters.status" class="rounded border p-2"><option value="">{{ __('All') }}</option><option>Success</option><option>Failed</option><option>Needs Review</option></select></label>
+          <label class="flex flex-col gap-1 text-sm">{{ __('Status') }}<select v-model="logFilters.status" class="rounded border p-2"><option value="">{{ __('All') }}</option><option value="Success">{{ __('Success') }}</option><option value="Failed">{{ __('Failed') }}</option><option value="Needs Review">{{ __('Needs Review') }}</option></select></label>
           <label class="flex flex-col gap-1 text-sm">{{ __('Event') }}<select v-model="logFilters.topic" class="rounded border p-2"><option value="">{{ __('All') }}</option><option>order.created</option><option>order.updated</option></select></label>
           <label class="flex flex-col gap-1 text-sm">{{ __('Woo order ID') }}<TextInput v-model="logFilters.external_order_id" /></label><Button type="submit" :label="__('Filter logs')" :disabled="logsLoading || busy" />
         </form>

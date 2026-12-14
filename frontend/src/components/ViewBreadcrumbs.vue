@@ -10,7 +10,7 @@
       /
     </span>
     <span class="text-lg-medium text-ink-gray-9">
-      {{ 'All ' + routeName }}
+      {{ __('All {0}', [__(routeName)]) }}
     </span>
   </div>
 </template>
