@@ -53,7 +53,7 @@
 
         <InfoRow
           :label="__('Deal Type')"
-          :value="deal.deal_type"
+          :value="deal.deal_type === 'COMPANY' ? __('Company') : deal.deal_type === 'PERSONAL' ? __('Personal') : (deal.deal_type ? __(deal.deal_type) : '')"
         />
       </div>
 

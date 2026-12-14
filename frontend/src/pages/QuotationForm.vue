@@ -107,8 +107,8 @@
                   <span class="sr-only">{{ __('Customer Type') }}</span>
                   <select v-model="doc.customer_type" :disabled="Boolean(doc.deal)" @change="customerChanged">
                     <option value="">{{ __('Select customer type') }}</option>
-                    <option value="PERSONAL">Personal</option>
-                    <option value="COMPANY">Company</option>
+                    <option value="PERSONAL">{{ __('Personal') }}</option>
+                    <option value="COMPANY">{{ __('Company') }}</option>
                   </select>
                 </label>
                 <p v-if="doc.deal" class="setup-guidance">{{ __('Unlink the Deal before changing Customer Type.') }}</p>

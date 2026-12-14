@@ -24,6 +24,11 @@ import {
 } from 'frappe-ui'
 
 setConfig('resourceFetcher', frappeRequest)
+setConfig('translatedMessages', window.translated_messages || {})
+
+if (typeof document !== 'undefined' && window.lang) {
+  document.documentElement.lang = String(window.lang)
+}
 
 const app = createApp(App)
 const pinia = createPinia()

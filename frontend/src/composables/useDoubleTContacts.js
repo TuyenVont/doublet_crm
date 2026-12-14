@@ -3,6 +3,7 @@ import { call } from 'frappe-ui'
 import { formatDate, timeAgo } from '@/utils'
 
 const PAGE_SIZE = 20
+const tr = (msg) => (typeof globalThis.__ === 'function' ? globalThis.__(msg) : msg)
 
 export function useDoubleTContacts() {
   const contacts = ref([])
@@ -21,16 +22,16 @@ export function useDoubleTContacts() {
   let searchTimer = null
   let activeRequest = 0
 
-  const columns = [
-    { label: 'Full Name', key: 'full_name', width: '200px' },
-    { label: 'Company', key: 'company', width: '180px' },
-    { label: 'Job Title', key: 'job_title', width: '160px' },
-    { label: 'Email', key: 'email', width: '220px' },
-    { label: 'Phone', key: 'phone', width: '150px' },
-    { label: 'Source', key: 'source', width: '140px' },
-    { label: 'Owner', key: 'contact_owner', width: '160px' },
-    { label: 'Last Modified', key: 'modified', width: '140px' },
-  ]
+  const columns = computed(() => [
+    { label: tr('Full Name'), key: 'full_name', width: '200px' },
+    { label: tr('Company'), key: 'company', width: '180px' },
+    { label: tr('Job Title'), key: 'job_title', width: '160px' },
+    { label: tr('Email'), key: 'email', width: '220px' },
+    { label: tr('Phone'), key: 'phone', width: '150px' },
+    { label: tr('Source'), key: 'source', width: '140px' },
+    { label: tr('Owner'), key: 'contact_owner', width: '160px' },
+    { label: tr('Last Modified'), key: 'modified', width: '140px' },
+  ])
 
   const rows = computed(() =>
     contacts.value.map((contact) => {
@@ -54,8 +55,8 @@ export function useDoubleTContacts() {
         source: contact.source || '-',
 
         contact_owner: {
-          label: contact.contact_owner || 'Unassigned',
-          full_name: contact.contact_owner || 'Unassigned',
+          label: contact.contact_owner || tr('Unassigned'),
+          full_name: contact.contact_owner || tr('Unassigned'),
         },
 
         modified: {

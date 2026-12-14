@@ -3,6 +3,7 @@ import { call } from 'frappe-ui'
 import { formatDate, timeAgo } from '@/utils'
 
 const PAGE_SIZE = 20
+const tr = (msg) => (typeof globalThis.__ === 'function' ? globalThis.__(msg) : msg)
 
 export function useDoubleTCompanies() {
   const companiesResource = reactive({
@@ -37,16 +38,16 @@ export function useDoubleTCompanies() {
     'owner',
   ]
 
-  const columns = [
-    { label: 'Company Name', key: 'company_name', width: '220px' },
-    { label: 'Industry', key: 'industry', width: '170px' },
-    { label: 'Size', key: 'size', width: '120px' },
-    { label: 'Email', key: 'email', width: '210px' },
-    { label: 'Phone', key: 'phone', width: '150px' },
-    { label: 'Website', key: 'website', width: '200px' },
-    { label: 'Owner', key: 'company_owner', width: '160px' },
-    { label: 'Last Modified', key: 'modified', width: '140px' },
-  ]
+  const columns = computed(() => [
+    { label: tr('Company Name'), key: 'company_name', width: '220px' },
+    { label: tr('Industry'), key: 'industry', width: '170px' },
+    { label: tr('Size'), key: 'size', width: '120px' },
+    { label: tr('Email'), key: 'email', width: '210px' },
+    { label: tr('Phone'), key: 'phone', width: '150px' },
+    { label: tr('Website'), key: 'website', width: '200px' },
+    { label: tr('Owner'), key: 'company_owner', width: '160px' },
+    { label: tr('Last Modified'), key: 'modified', width: '140px' },
+  ])
 
   const rows = computed(() =>
     companiesResource.data.map((company) => ({
@@ -71,8 +72,8 @@ export function useDoubleTCompanies() {
         company.website || '-',
 
       company_owner: {
-        label: company.company_owner || 'Unassigned',
-        full_name: company.company_owner || 'Unassigned',
+        label: company.company_owner || tr('Unassigned'),
+        full_name: company.company_owner || tr('Unassigned'),
       },
 
       modified: {

@@ -4,6 +4,8 @@ import { call } from 'frappe-ui'
 import { formatCurrency } from '@/utils'
 import { buildProductListRequest } from '@/utils/productCatalog'
 
+const tr = (msg) => (typeof globalThis.__ === 'function' ? globalThis.__(msg) : msg)
+
 export function useDoubleTProducts() {
   const pageLength = 20
   const productFields = [
@@ -46,14 +48,14 @@ export function useDoubleTProducts() {
   let templateRequestVersion = 0
   let assignmentRequestVersion = 0
 
-  const columns = [
-    { label: 'Product Name', key: 'product_name', width: '240px' },
-    { label: 'SKU', key: 'sku', width: '150px' },
-    { label: 'Kind', key: 'product_kind', width: '130px' },
-    { label: 'Category', key: 'category', width: '180px' },
-    { label: 'Price', key: 'price', width: '150px', align: 'right' },
-    { label: 'Status', key: 'status', width: '130px' },
-  ]
+  const columns = computed(() => [
+    { label: tr('Product Name'), key: 'product_name', width: '240px' },
+    { label: tr('SKU'), key: 'sku', width: '150px' },
+    { label: tr('Kind'), key: 'product_kind', width: '130px' },
+    { label: tr('Category'), key: 'category', width: '180px' },
+    { label: tr('Price'), key: 'price', width: '150px', align: 'right' },
+    { label: tr('Status'), key: 'status', width: '130px' },
+  ])
 
   const rows = computed(() => {
     return (productsResource.data || []).map((product) => ({

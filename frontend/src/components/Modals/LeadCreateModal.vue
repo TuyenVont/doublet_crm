@@ -207,7 +207,7 @@
 
         <div v-if="item.email">
           <span class="text-ink-gray-5">
-            Email:
+            {{ __('Email') }}:
           </span>
 
           {{ item.email }}
@@ -215,7 +215,7 @@
 
         <div v-if="item.phone">
           <span class="text-ink-gray-5">
-            Phone:
+            {{ __('Phone') }}:
           </span>
 
           {{ item.phone }}
@@ -223,7 +223,7 @@
 
         <div v-if="item.company">
           <span class="text-ink-gray-5">
-            Company:
+            {{ __('Company') }}:
           </span>
 
           {{ item.company }}
@@ -231,10 +231,10 @@
 
         <div v-if="item.status">
           <span class="text-ink-gray-5">
-            Status:
+            {{ __('Status') }}:
           </span>
 
-          {{ item.status }}
+          {{ __(item.status) }}
         </div>
 
       </div>
@@ -308,6 +308,7 @@ import {
 } from 'frappe-ui'
 
 import {
+  computed,
   reactive,
   ref,
   watch,
@@ -327,14 +328,14 @@ const session = sessionStore()
 const error = ref('')
 const duplicateMatches = ref([])
 
-const statusOptions = [
-  { label: 'NEW', value: 'NEW' },
-  { label: 'CONTACTED', value: 'CONTACTED' },
-  { label: 'NURTURE', value: 'NURTURE' },
-  { label: 'QUALIFIED', value: 'QUALIFIED' },
-  { label: 'UNQUALIFIED', value: 'UNQUALIFIED' },
-  { label: 'JUNK', value: 'JUNK' },
-]
+const statusOptions = computed(() => [
+  { label: __('NEW'), value: 'NEW' },
+  { label: __('CONTACTED'), value: 'CONTACTED' },
+  { label: __('NURTURE'), value: 'NURTURE' },
+  { label: __('QUALIFIED'), value: 'QUALIFIED' },
+  { label: __('UNQUALIFIED'), value: 'UNQUALIFIED' },
+  { label: __('JUNK'), value: 'JUNK' },
+])
 
 function getEmptyLead() {
   return {

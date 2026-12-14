@@ -78,6 +78,7 @@ def get_boot():
             "site_name": frappe.local.site,
             "socketio_port": frappe.conf.get("socketio_port"),
             "user": frappe.session.user,
+            "lang": getattr(frappe.local, "lang", None) or frappe.db.get_default("lang") or "en",
             "csrf_token": frappe.sessions.get_csrf_token(),
             "translated_messages": get_messages_for_boot(),
             "doublet_crm_settings": get_doublet_crm_settings(),
