@@ -1,8 +1,9 @@
 import frappe
 from frappe.desk.doctype.kanban_board.kanban_board import add_card, update_order, update_order_for_single_card
 from frappe.tests.utils import FrappeTestCase
+from frappe.utils import add_days, now_datetime
 
-from doublet_crm.kanban import DEAL_BOARD_NAME, sync_deal_kanban_board
+from doublet_crm.kanban import DEAL_BOARD_NAME, get_overdue_task_counts, sync_deal_kanban_board
 
 
 class TestDoubleTDealKanban(FrappeTestCase):
@@ -193,3 +194,82 @@ class TestDoubleTDealKanban(FrappeTestCase):
 		board.save(ignore_permissions=True)
 
 		self.assertEqual([column.column_name for column in board.columns], ["Open", "Closed"])
+
+	def make_sales_user(self, prefix, role="Sales User"):
+		email = f"{prefix}-{frappe.generate_hash(length=8)}@example.com"
+		return frappe.get_doc({
+			"doctype": "User",
+			"email": email,
+			"first_name": prefix,
+			"send_welcome_email": 0,
+			"roles": [{"role": role}],
+		}).insert(ignore_permissions=True)
+
+	def make_task(self, reference_doctype, reference_docname, **values):
+		return frappe.get_doc({
+			"doctype": "DoubleT Task",
+			"title": f"Task {frappe.generate_hash(length=6)}",
+			"status": "Todo",
+			"reference_doctype": reference_doctype,
+			"reference_docname": reference_docname,
+			**values,
+		}).insert(ignore_permissions=True)
+
+	def test_overdue_task_counts_filters_status_due_date_and_deal(self):
+		deal_a = self.make_card()
+		deal_b = self.make_card()
+		past = add_days(now_datetime(), -1)
+		future = add_days(now_datetime(), 2)
+
+		self.make_task("DoubleT Deal", deal_a.name, status="Todo", due_date=past)
+		self.make_task("DoubleT Deal", deal_a.name, status="In Progress", due_date=past)
+		self.make_task("DoubleT Deal", deal_a.name, status="Done", due_date=past)
+		self.make_task("DoubleT Deal", deal_a.name, status="Canceled", due_date=past)
+		self.make_task("DoubleT Deal", deal_a.name, status="Todo", due_date=future)
+		self.make_task("DoubleT Deal", deal_a.name, status="Todo", due_date=None)
+		self.make_task("DoubleT Deal", deal_b.name, status="Backlog", due_date=past)
+		self.make_task("DoubleT Contact", self.contact.name, status="Todo", due_date=past)
+
+		res = get_overdue_task_counts([deal_a.name, deal_b.name])
+		self.assertEqual(res["restricted"], False)
+		self.assertEqual(res["counts"], {deal_a.name: 2, deal_b.name: 1})
+
+	def test_overdue_task_counts_respects_user_and_guest_permissions(self):
+		user_a = self.make_sales_user("kanbana")
+		user_b = self.make_sales_user("kanbanb")
+		sys_mgr = self.make_sales_user("kanbansys", role="System Manager")
+		past = add_days(now_datetime(), -1)
+
+		deal_a = self.make_card(deal_owner=user_a.name)
+		deal_b = self.make_card(deal_owner=user_b.name)
+		task_a = self.make_task("DoubleT Deal", deal_a.name, status="Todo", due_date=past, assigned_to=user_a.name)
+		task_a_other = self.make_task("DoubleT Deal", deal_a.name, status="Todo", due_date=past, assigned_to=user_b.name)
+		task_b = self.make_task("DoubleT Deal", deal_b.name, status="Todo", due_date=past, assigned_to=user_b.name)
+		frappe.share.add("DoubleT Task", task_a.name, user_a.name, read=1)
+		frappe.db.set_value("DoubleT Task", task_a_other.name, "owner", user_b.name, update_modified=False)
+		frappe.db.set_value("DoubleT Task", task_b.name, "owner", user_b.name, update_modified=False)
+
+		previous_user = frappe.session.user
+		try:
+			frappe.set_user(user_a.name)
+			res_a = get_overdue_task_counts([deal_a.name, deal_b.name])
+			self.assertEqual(res_a["counts"], {deal_a.name: 1})
+			self.assertNotIn(deal_b.name, res_a["counts"])
+
+			frappe.set_user(sys_mgr.name)
+			res_mgr = get_overdue_task_counts([deal_a.name, deal_b.name])
+			self.assertEqual(res_mgr["counts"].get(deal_a.name), 2)
+			self.assertEqual(res_mgr["counts"].get(deal_b.name), 1)
+
+			frappe.set_user("Guest")
+			with self.assertRaises(frappe.PermissionError):
+				get_overdue_task_counts([deal_a.name])
+		finally:
+			frappe.set_user(previous_user)
+
+	def test_overdue_task_counts_validates_payload(self):
+		self.assertEqual(get_overdue_task_counts([]), {"counts": {}, "restricted": False})
+		with self.assertRaises(frappe.ValidationError):
+			get_overdue_task_counts("not-json")
+		with self.assertRaises(frappe.ValidationError):
+			get_overdue_task_counts({"deal": "DEAL-1"})

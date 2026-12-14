@@ -3,7 +3,9 @@ from decimal import Decimal
 from unittest.mock import patch
 from frappe.permissions import get_role_permissions
 from frappe.tests.utils import FrappeTestCase
-from frappe.utils import nowdate
+from frappe.utils import add_days, getdate, nowdate
+
+from doublet_crm.doublet_crm.doctype.doublet_quotation.doublet_quotation import create_revision
 
 
 class TestDoubleTQuotation(FrappeTestCase):
@@ -574,3 +576,115 @@ class TestDoubleTQuotation(FrappeTestCase):
 		finally:
 			frappe.set_user("Administrator")
 			update_discount_approval_settings(0, 0, 0)
+
+	def test_create_revision_from_sent_and_rejected_preserves_snapshot_and_is_idempotent(self):
+		price_list = frappe.get_doc({
+			"doctype": "DoubleT Price List",
+			"price_list_name": f"Rev PL {self.tag}",
+			"is_active": 1,
+			"items": [{"product": self.product.name, "price": 80}],
+		}).insert()
+		stage = frappe.get_doc({
+			"doctype": "DoubleT Deal Stage",
+			"stage_name": f"Rev Stage {self.tag}",
+			"stage_type": "OPEN",
+			"sort_order": 99,
+			"enabled": 1,
+		}).insert()
+		deal = frappe.get_doc({
+			"doctype": "DoubleT Deal",
+			"deal_title": f"Rev Deal {self.tag}",
+			"deal_type": "COMPANY",
+			"company": self.company.name,
+			"contact": self.contact.name,
+			"stage": stage.name,
+		}).insert()
+
+		source = self.quotation(
+			deal=deal.name,
+			price_list=price_list.name,
+			quotation_date=add_days(nowdate(), -10),
+			valid_until=add_days(nowdate(), -3),
+			terms="Original terms",
+			notes="Original notes",
+			items=[{"product": self.product.name, "quantity": 3, "unit_price": 80, "discount_type": "Percentage", "discount_percent": 5}],
+		).insert()
+
+		# Draft cannot be revised
+		with self.assertRaises(frappe.ValidationError):
+			create_revision(source.name)
+
+		source.status = "Sent"
+		source.save()
+
+		# Change Price List price after sending; revision must keep original unit_price (80)
+		price_list.items[0].price = 150
+		price_list.save()
+
+		res1 = create_revision(source.name)
+		self.assertFalse(res1["existing"])
+		rev = frappe.get_doc("DoubleT Quotation", res1["name"])
+		self.assertEqual(rev.status, "Draft")
+		self.assertEqual(rev.revision_of, source.name)
+		self.assertEqual(rev.deal, deal.name)
+		self.assertEqual(rev.price_list, price_list.name)
+		self.assertEqual(rev.terms, "Original terms")
+		self.assertEqual(rev.notes, "Original notes")
+		self.assertEqual(str(getdate(rev.quotation_date)), str(getdate(nowdate())))
+		self.assertEqual(str(getdate(rev.valid_until)), str(getdate(add_days(nowdate(), 7))))
+		self.assertEqual(len(rev.items), 1)
+		self.assertEqual(Decimal(str(rev.items[0].unit_price)), Decimal("80"))
+		self.assertEqual(Decimal(str(rev.items[0].discount_percent)), Decimal("5"))
+
+		# Second call returns existing Draft revision instead of creating duplicate
+		res2 = create_revision(source.name)
+		self.assertTrue(res2["existing"])
+		self.assertEqual(res2["name"], rev.name)
+
+		# Editing revision does not mutate source snapshot
+		rev.items[0].quantity = 10
+		rev.save()
+		source.reload()
+		self.assertEqual(Decimal(str(source.items[0].quantity)), Decimal("3"))
+
+		# Cannot tamper with revision_of on normal insert or update
+		tampered = self.quotation(revision_of=source.name)
+		with self.assertRaises(frappe.ValidationError):
+			tampered.insert()
+
+		# Rejected can also be revised (once Draft is no longer Draft)
+		rev.status = "Sent"
+		rev.save()
+		source.status = "Rejected"
+		source.save()
+		res3 = create_revision(source.name)
+		self.assertFalse(res3["existing"])
+		self.assertEqual(frappe.db.get_value("DoubleT Quotation", res3["name"], "revision_of"), source.name)
+
+		# Accepted cannot be revised
+		rev.status = "Accepted"
+		rev.save()
+		with self.assertRaises(frappe.ValidationError):
+			create_revision(rev.name)
+
+	def test_create_revision_blocks_inactive_product_and_guest(self):
+		inactive_prod = self.make_product("Inactive Rev")
+		source = self.quotation(
+			items=[{"product": inactive_prod.name, "quantity": 1, "unit_price": 101}],
+		).insert()
+		source.status = "Sent"
+		source.save()
+
+		inactive_prod.is_active = 0
+		inactive_prod.save()
+
+		with self.assertRaises(frappe.ValidationError):
+			create_revision(source.name)
+
+		previous_user = frappe.session.user
+		try:
+			frappe.set_user("Guest")
+			with self.assertRaises(frappe.PermissionError):
+				create_revision(source.name)
+		finally:
+			frappe.set_user(previous_user)

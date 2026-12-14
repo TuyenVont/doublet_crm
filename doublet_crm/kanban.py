@@ -1,11 +1,17 @@
 """Keep the native DoubleT Deal Kanban columns aligned with Deal Stages."""
 
+from collections import Counter
+import json
+
 import frappe
 from frappe import _
 from frappe.desk.doctype.kanban_board.kanban_board import get_order_for_column
+from frappe.utils import now_datetime
 
 
 DEAL_BOARD_NAME = "DoubleT Deal Pipeline"
+OPEN_TASK_EXCLUDED_STATUSES = ("Done", "Canceled")
+MAX_OVERDUE_DEAL_BATCH = 500
 
 
 def validate_deal_kanban_board(board, method=None):
@@ -75,3 +81,72 @@ def sync_deal_kanban_board(doc=None, method=None, *args):
 	else:
 		board.save(ignore_permissions=True)
 	return board
+
+
+def _parse_deal_names(deals):
+	if deals is None or deals == "":
+		return []
+	if isinstance(deals, str):
+		try:
+			deals = json.loads(deals)
+		except ValueError:
+			frappe.throw(_("Invalid deals filter payload."), frappe.ValidationError)
+	if not isinstance(deals, (list, tuple)):
+		frappe.throw(_("Deals must be a list of Deal IDs."), frappe.ValidationError)
+
+	seen = set()
+	names = []
+	for item in deals:
+		if not isinstance(item, str):
+			frappe.throw(_("Deal ID must be a string."), frappe.ValidationError)
+		name = item.strip()
+		if name and name not in seen:
+			seen.add(name)
+			names.append(name)
+
+	if len(names) > MAX_OVERDUE_DEAL_BATCH:
+		frappe.throw(
+			_("Cannot request overdue task counts for more than {0} deals.").format(MAX_OVERDUE_DEAL_BATCH),
+			frappe.ValidationError,
+		)
+	return names
+
+
+@frappe.whitelist()
+def get_overdue_task_counts(deals=None):
+	"""Return permission-scoped overdue DoubleT Task counts keyed by Deal name."""
+	if frappe.session.user == "Guest" or not frappe.has_permission("DoubleT Deal", "read"):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+	names = _parse_deal_names(deals)
+	if not names:
+		return {"counts": {}, "restricted": False}
+
+	readable_deals = frappe.get_list(
+		"DoubleT Deal",
+		filters={"name": ["in", names]},
+		pluck="name",
+		limit_page_length=0,
+	)
+	if not readable_deals:
+		return {"counts": {}, "restricted": False}
+
+	if not frappe.has_permission("DoubleT Task", "read"):
+		return {"counts": {}, "restricted": True}
+
+	overdue_deal_names = frappe.get_list(
+		"DoubleT Task",
+		filters=[
+			["reference_doctype", "=", "DoubleT Deal"],
+			["reference_docname", "in", readable_deals],
+			["status", "not in", OPEN_TASK_EXCLUDED_STATUSES],
+			["due_date", "is", "set"],
+			["due_date", "<", now_datetime()],
+		],
+		pluck="reference_docname",
+		limit_page_length=0,
+	)
+	return {
+		"counts": dict(Counter(overdue_deal_names)),
+		"restricted": False,
+	}

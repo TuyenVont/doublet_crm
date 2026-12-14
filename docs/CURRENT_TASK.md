@@ -1,3 +1,38 @@
+# CURRENT_TASK — Worktree `sales-quick-wins`
+
+- **Batch / Luồng:** `Chặng 1 · Sales Quick-Wins` (`EXT-34`, `EXT-03`, `NEW-01`, `EXT-10`)
+- **Owner:** Tuyền | **Branch:** `feat/sales-quick-wins` | **Baseline:** `origin/main` (`d01c4bc`)
+- **Cập nhật gần nhất:** 14/12/2026
+- **Trạng thái:** `HANDOFF` (Chờ review & Manual Browser QA Chrome `100%` & `360px`)
+
+## Checkpoint Sales Quick-Wins IMPLEMENT → HANDOFF (14/12/2026)
+- **Graphify:** Frontend `USED` (`frontend/graphify-out/graph.json`, 3298 nodes, query `DoubleTDealKanban ContactDetailView QuotationForm Tasks filter status priority due reset badge` → định vị `DoubleTDealKanban.vue`, `DealsView.vue`, `Tasks.vue`, `QuotationForm.vue`, `ContactDetailView.vue`); Root `FALLBACK` (`graphify-out/graph.json`, 10178 nodes, query `kanban deal task overdue` / `quotation revision amended_from status` không trả về node `kanban.py` / `doublet_quotation.py` → đối chiếu trực tiếp source theo chỉ định). Không rebuild Graphify.
+- **EXT-10 (Task filters):**
+  - `frontend/src/utils/taskFilters.js` + `frontend/tests/taskFilters.test.mjs`: `TASK_STATUSES`, `TASK_PRIORITIES`, `TASK_DUE_FILTERS`, `parseTaskFilterQuery`, `buildTaskFilters`, `buildTaskFilterQuery`, `isDefaultTaskFilter`.
+  - `frontend/src/pages/Tasks.vue`: thêm bộ lọc `Priority` (All/Low/Medium/High/Urgent), đồng bộ `status` & `priority` lên URL query, thêm nút `Reset` & `aria-label`; nâng cấp UI/UX (`bg-gray-50/70` surface layering, 3 KPI cards có icon + `tabular-nums` + skeleton chống giật layout, select chuẩn `h-9 rounded-md`, batch fetch tên thật cho `Related Record` & `full_name` cho `Assigned To`, `break-words`/`line-clamp-2`, card layout `< 640px`).
+- **EXT-34 (Kanban overdue task counter):**
+  - `doublet_crm/kanban.py` (`get_overdue_task_counts`): tính số `DoubleT Task` quá hạn (`due_date < now_datetime()`, `status not in ("Done", "Canceled")`) theo từng Deal, kiểm quyền `DoubleT Deal` & `DoubleT Task` qua `frappe.get_list`, chặn `Guest` (`403`) và validate payload (cap 500).
+  - `doublet_crm/doublet_crm/doctype/doublet_deal/test_doublet_deal_kanban.py`: bổ sung 3 test cases (14/14 PASS).
+  - `frontend/src/utils/dealOverdue.js` + `frontend/tests/dealOverdue.test.mjs`, `frontend/src/pages/DealsView.vue`, `frontend/src/components/DoubleTDealKanban.vue`: hiển thị badge đỏ nhỏ kèm icon `alert-circle`, `title` & `aria-label` trên thẻ Deal Kanban.
+- **EXT-03 (Returning customer badge):**
+  - `doublet_crm/api/history.py` (`get_returning_customer_status`): read-only (không đổi schema), đếm `DoubleT Order` (`status != "Cancelled"`) và `DoubleT Deal` (`stage_type = "WON"`) trên tập dữ liệu đã scope theo quyền (`None` khi thiếu quyền read, không coi unknown là 0); đạt ngưỡng `>= 2` ở một trong hai chỉ số → `is_returning=True`.
+  - `doublet_crm/test_history.py`: bổ sung test Orders/Won Deals/permissions/Guest 403 (12/12 PASS).
+  - `frontend/src/utils/returningCustomer.js` + `frontend/tests/returningCustomer.test.mjs`, `frontend/src/pages/ContactDetailView.vue`: hiển thị badge xanh lá `Returning Customer` kèm tooltip số liệu (`—` nếu restricted).
+- **NEW-01 (Quotation revision):**
+  - `doublet_crm/doublet_crm/doctype/doublet_quotation/doublet_quotation.json`: thêm field additive `revision_of` (`Link → DoubleT Quotation`, `read_only=1`, `no_copy=1`, `search_index=1`).
+  - `doublet_crm/doublet_crm/doctype/doublet_quotation/doublet_quotation.py`: thêm `create_revision(name)` (`POST`), cho phép `Sent` (gồm đã hết hạn) & `Rejected`, khóa dòng chống tạo trùng Draft, sao chép khách/Deal/Price List/template/terms/notes/dòng sản phẩm (giữ `unit_price` & chiết khấu), ngày mới `today` + `valid_until = today + validity gốc`, kiểm quyền read/create và khóa `revision_of` khỏi sửa tay.
+  - `doublet_crm/doublet_crm/doctype/doublet_quotation/test_doublet_quotation.py`: bổ sung 2 test cases (27/27 PASS).
+  - `frontend/src/utils/quotation.js` (`canCreateRevision`), `frontend/tests/quotation.test.mjs`, `frontend/src/pages/QuotationForm.vue`: nút `Create Revision` + Dialog xác nhận + chip `Revision of ...` & danh sách `Revisions: ...` link 2 chiều.
+- **Verification (`baseline-qa-v2.localhost`, `PYTHONPATH=/workspace/worktrees/sales-quick-wins`):**
+  - QA Backup (`20261214_075658`) + `bench --site baseline-qa-v2.localhost migrate`: **PASS**.
+  - Backend focused (**103/103 PASS**): `test_doublet_deal_kanban` **14/14**, `test_history` **12/12**, `test_doublet_quotation` **27/27**, regression `test_doublet_deal` **29/29**, `test_doublet_order` **21/21**.
+  - Frontend focused (**25/25 PASS**): `taskFilters.test.mjs` (chạy lại sau nâng cấp UI `Tasks.vue`: **3/3 PASS**), `dealOverdue.test.mjs`, `returningCustomer.test.mjs`, `quotation.test.mjs`, `dealsResource.test.mjs`, `permissions.test.mjs`.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (`built in 51.31s`; đã gỡ symlink `frontend/node_modules`).
+  - Manual Browser QA (Chrome `100%` & `360px`): **NOT RUN**.
+- **Scoped diff:** `/tmp/sales-quick-wins-review.diff` (loại trừ `doublet_crm/public/frontend/**`, `doublet_crm/www/doublet_crm.html`, `graphify-out/**`, `frontend/graphify-out/**`). **0 file** thuộc scope Thư.
+
+---
+
 # CURRENT TASK — B13-2 n8n Workflow #2 (Follow-up, Aftercare Email & AI KPI Telegram) · FINALIZED 13/12/2026
 
 - **Batch / Luồng:** `B13-2` · n8n Workflow #2 (`NEW-02`, `REP-13`)

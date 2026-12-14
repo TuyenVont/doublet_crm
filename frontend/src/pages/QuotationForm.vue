@@ -4,6 +4,7 @@
       <template #left-header><Button variant="subtle" :label="__('Quotations')" @click="router.push({ name: 'Quotations' })" /><span class="ml-2 text-base font-semibold">{{ isNew ? __('New Quotation') : (doc?.name || __('Quotation')) }}</span></template>
       <template #right-header>
         <Button v-if="!isNew && doc && !editing && (existingOrder || (canCreateOrder && doc.status === 'Accepted'))" :label="existingOrder ? __('Open Order') : __('Create Order')" :loading="creatingOrder" :disabled="saving" @click="createOrder" />
+        <Button v-if="!isNew && doc && !editing && canCreateRevision(doc, canCreateQuotation)" :label="__('Create Revision')" :loading="creatingRevision" :disabled="saving" @click="showRevisionDialog = true" />
         <Button v-if="!isNew && doc && !editing" :label="__('Export PDF')" :loading="exporting" @click="exportPdf" />
         <Button v-if="!isNew && doc?.deal" :label="__('Back to Deal')" @click="router.push({ name: 'DealDetail', params: { dealId: doc.deal }, hash: '#quotations' })" />
         <Button v-if="!isNew && doc && canWrite && doc.status === 'Draft' && !editing" :label="__('Edit')" @click="startEditing" />
@@ -51,6 +52,14 @@
               {{ __('Approval') }}: {{ __(doc.approval_status) }}
             </span>
             <span v-if="doc.deal">{{ __('Deal') }}: <button v-if="dealLabel" class="font-medium hover:underline" @click="openDeal">{{ dealLabel }}</button><span v-else>—</span></span>
+            <span v-if="doc.revision_of" class="inline-flex items-center gap-1 rounded-full bg-surface-gray-2 px-2.5 py-0.5 text-xs font-medium text-ink-gray-7">
+              {{ __('Revision of') }}
+              <button type="button" class="font-semibold underline hover:text-ink-gray-9" @click="openQuotation(doc.revision_of)">{{ doc.revision_of }}</button>
+            </span>
+            <span v-if="childRevisions.length" class="inline-flex flex-wrap items-center gap-1.5 text-xs text-ink-gray-6">
+              {{ __('Revisions') }}:
+              <button v-for="rev in childRevisions" :key="rev.name" type="button" class="font-medium underline hover:text-ink-gray-9" @click="openQuotation(rev.name)">{{ rev.name }} ({{ __(rev.status) }})</button>
+            </span>
             <template v-if="!isNew && !editing && canWrite">
               <Button v-if="doc.status === 'Draft'" :label="__('Send by Email')" :disabled="saving || sendingEmail || approvalBlockingSend" :tooltip="approvalBlockingSend ? __('Discount approval is required before sending.') : ''" @click="openEmailDialog" />
               <Button v-if="doc.status === 'Draft'" :label="__('Mark as Sent')" :loading="saving" :disabled="approvalBlockingSend" :tooltip="approvalBlockingSend ? __('Discount approval is required before sending.') : ''" @click="showMarkSentDialog = true" />
@@ -310,6 +319,16 @@
         </div>
       </div>
     </Dialog>
+    <Dialog v-model:open="showRevisionDialog" :title="__('Create Quotation Revision')" size="md" :dismissible="!creatingRevision" :showCloseButton="!creatingRevision">
+      <div class="space-y-4">
+        <p class="text-sm text-ink-gray-7">{{ __('Create a new Draft revision copying customer, Deal, price list, items and discounts from {0}? The original quotation will remain unchanged.', [doc?.name || '']) }}</p>
+        <ErrorMessage v-if="error" :message="error" />
+        <div class="flex flex-wrap justify-end gap-2 border-t border-outline-gray-2 pt-3">
+          <Button variant="subtle" :label="__('Cancel')" :disabled="creatingRevision" @click="showRevisionDialog = false" />
+          <Button variant="solid" :label="__('Create Revision')" :loading="creatingRevision" @click="confirmCreateRevision" />
+        </div>
+      </div>
+    </Dialog>
     <Dialog v-model:open="showEmailDialog" :title="__('Send Quotation by Email')" size="3xl" :dismissible="!sendingEmail" :showCloseButton="!sendingEmail">
       <form class="flex max-h-[80vh] min-h-0 flex-col" @submit.prevent="sendEmail">
         <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-1 pb-4">
@@ -371,12 +390,12 @@
 import { emailRequestId } from '@/utils/emailInbox'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Button, Dialog, TextInput, call } from 'frappe-ui'
+import { Button, Dialog, TextInput, call, toast } from 'frappe-ui'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import Link from '@/components/Controls/Link.vue'
 import ProductThumbnail from '@/components/ProductThumbnail.vue'
 import QuotationEmails from '@/components/QuotationEmails.vue'
-import { appendCatalogSelections, approvalBadgeClass, buildQuotationItemsFromTemplate, contactsForCustomer, createQuotationItem, customerFromDeal, dealsForCustomer, isApprovalBlockingSend, isQuotationExpired, lineAmounts, message, money, productOptionsForItem, quotationDraftFromContext, shouldRepriceItem } from '@/utils/quotation'
+import { appendCatalogSelections, approvalBadgeClass, buildQuotationItemsFromTemplate, canCreateRevision, contactsForCustomer, createQuotationItem, customerFromDeal, dealsForCustomer, isApprovalBlockingSend, isQuotationExpired, lineAmounts, message, money, productOptionsForItem, quotationDraftFromContext, shouldRepriceItem } from '@/utils/quotation'
 import { useSellableProducts } from '@/composables/useSellableProducts'
 
 const route = useRoute(), router = useRouter()
@@ -385,6 +404,7 @@ const doc = ref(null), loading = ref(true), saving = ref(false), editing = ref(f
 const exporting = ref(false)
 const activeTab = ref('details'), emailRefreshKey = ref(0)
 const creatingOrder = ref(false), canCreateOrder = ref(false), existingOrder = ref('')
+const canCreateQuotation = ref(false), showRevisionDialog = ref(false), creatingRevision = ref(false), childRevisions = ref([])
 const showEmailDialog = ref(false), sendingEmail = ref(false), emailError = ref(''), emailQueue = ref('')
 const showCatalogDialog = ref(false), catalogAdding = ref(false)
 const showMarkSentDialog = ref(false)
@@ -467,10 +487,10 @@ watch(emailContactSearch, () => {
 async function loadDocument() {
   const version = ++documentVersion
   optionsVersion += 1
-  showMarkSentDialog.value = false; showDeleteDialog.value = false; showTemplateReplaceDialog.value = false; showRejectDialog.value = false
+  showMarkSentDialog.value = false; showDeleteDialog.value = false; showTemplateReplaceDialog.value = false; showRejectDialog.value = false; showRevisionDialog.value = false
   rejectionReason.value = ''; email.expiredConfirmed = false
   loading.value = true; error.value = ''; dealError.value = ''; customerNotice.value = ''; dealNotice.value = ''; conflict.value = false
-  existingOrder.value = ''
+  existingOrder.value = ''; childRevisions.value = []
   try {
     if (isNew.value) {
       const permission = await call('frappe.client.has_permission', { doctype: 'DoubleT Quotation', docname: '', perm_type: 'create' })
@@ -489,6 +509,9 @@ async function loadDocument() {
         const linkedOrders = await list('DoubleT Order', ['name'], { quotation: data.name })
         existingOrder.value = linkedOrders?.[0]?.name || ''
       } catch { /* A restricted Order is not exposed from the Quotation. */ }
+      try {
+        childRevisions.value = await list('DoubleT Quotation', ['name', 'status'], { revision_of: data.name }) || []
+      } catch { childRevisions.value = [] }
       await loadDealLabel(data.deal)
     }
     if (version !== documentVersion) return
@@ -1033,10 +1056,40 @@ async function remove() {
   saving.value = true
   try { await call('frappe.client.delete', { doctype: 'DoubleT Quotation', name: doc.value.name }); await router.push({ name: 'Quotations' }) } catch (e) { setError(e) } finally { saving.value = false }
 }
+function openQuotation(quotationId) {
+  if (!quotationId) return
+  router.push({ name: 'QuotationDetail', params: { quotationId } })
+}
+async function confirmCreateRevision() {
+  if (creatingRevision.value || !doc.value?.name || !canCreateRevision(doc.value, canCreateQuotation.value)) return
+  creatingRevision.value = true
+  error.value = ''
+  try {
+    const res = await call('doublet_crm.doublet_crm.doctype.doublet_quotation.doublet_quotation.create_revision', {
+      name: doc.value.name,
+    })
+    showRevisionDialog.value = false
+    if (res?.name) {
+      if (res.existing) {
+        toast.info(__('Opened existing Draft revision {0}.', [res.name]))
+      } else {
+        toast.success(__('Created Draft revision {0}.', [res.name]))
+      }
+      await router.push({ name: 'QuotationDetail', params: { quotationId: res.name } })
+    }
+  } catch (e) {
+    setError(e)
+  } finally {
+    creatingRevision.value = false
+  }
+}
 onMounted(async () => {
   call('frappe.client.has_permission', { doctype: 'DoubleT Order', docname: '', perm_type: 'create' })
     .then(result => { canCreateOrder.value = Boolean(result?.has_permission) })
     .catch(() => { canCreateOrder.value = false })
+  call('frappe.client.has_permission', { doctype: 'DoubleT Quotation', docname: '', perm_type: 'create' })
+    .then(result => { canCreateQuotation.value = Boolean(result?.has_permission) })
+    .catch(() => { canCreateQuotation.value = false })
   call('doublet_crm.doublet_crm.doctype.doublet_quotation.doublet_quotation.get_site_today')
     .then(result => { if (result?.today) siteToday.value = result.today })
     .catch(() => {})
