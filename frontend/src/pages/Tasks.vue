@@ -1,206 +1,325 @@
-
 <template>
-  <div class="task-page flex h-full flex-col overflow-hidden bg-gray-50/70">
-    <!-- Header -->
-    <header class="task-header">
-      <div class="min-w-0">
-        <h1 class="task-heading">{{ __('Tasks') }}</h1>
-        <p class="task-subtitle">
-          {{ __('Manage, organize and track your work') }}
-        </p>
-      </div>
-      <Button
-        v-if="canCreate && !focusedTask"
-        variant="solid"
-        iconLeft="plus"
-        :label="__('Create Task')"
-        @click="startCreate"
-      />
-    </header>
+  <div class="flex h-full flex-col overflow-hidden bg-surface-white">
+    <LayoutHeader>
+      <template #left-header>
+        <ViewBreadcrumbs routeName="Tasks" />
+      </template>
 
-    <!-- Statistics -->
-    <section class="task-stats" :aria-busy="loading && !tasks.length">
-      <div class="task-stat-card rounded-xl border border-outline-gray-2 bg-surface-white p-4 shadow-sm">
-        <div class="flex items-center justify-between gap-2">
-          <span class="stat-label">{{ __('Total tasks') }}</span>
-          <span class="inline-flex size-7 items-center justify-center rounded-lg bg-surface-gray-2 text-ink-gray-7">
-            <FeatherIcon name="check-square" class="size-4" />
-          </span>
-        </div>
-        <div v-if="loading && !tasks.length" class="h-8 w-16 animate-pulse rounded-md bg-surface-gray-2" />
-        <strong v-else class="stat-number tabular-nums">{{ tasks.length }}</strong>
-        <span class="stat-hint">{{ __('Currently loaded') }}</span>
-      </div>
-
-      <div class="task-stat-card rounded-xl border border-outline-gray-2 bg-surface-white p-4 shadow-sm">
-        <div class="flex items-center justify-between gap-2">
-          <span class="stat-label">{{ __('In progress') }}</span>
-          <span class="inline-flex size-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-            <FeatherIcon name="clock" class="size-4" />
-          </span>
-        </div>
-        <div v-if="loading && !tasks.length" class="h-8 w-16 animate-pulse rounded-md bg-surface-gray-2" />
-        <strong v-else class="stat-number tabular-nums">
-          {{ tasks.filter(t => t.status === 'In Progress').length }}
-        </strong>
-        <span class="stat-hint">{{ __('Active tasks') }}</span>
-      </div>
-
-      <div class="task-stat-card rounded-xl border border-outline-gray-2 bg-surface-white p-4 shadow-sm">
-        <div class="flex items-center justify-between gap-2">
-          <span class="stat-label">{{ __('Overdue') }}</span>
-          <span class="inline-flex size-7 items-center justify-center rounded-lg bg-red-50 text-red-600">
-            <FeatherIcon name="alert-circle" class="size-4" />
-          </span>
-        </div>
-        <div v-if="loading && !tasks.length" class="h-8 w-16 animate-pulse rounded-md bg-surface-gray-2" />
-        <strong v-else class="stat-number stat-danger tabular-nums">
-          {{ tasks.filter(t => isOverdue(t)).length }}
-        </strong>
-        <span class="stat-hint">{{ __('Need attention') }}</span>
-      </div>
-    </section>
-
-    <!-- Filters -->
-    <section class="task-toolbar rounded-xl border border-outline-gray-2 bg-surface-white shadow-sm">
-      <div v-if="focusedTask" class="flex flex-wrap items-center gap-2.5">
-        <Button :label="__('All tasks')" icon="arrow-left" @click="clearFocusedTask" />
-        <span class="text-sm text-ink-gray-6">{{ __('Task') }} {{ focusedTask }}</span>
-      </div>
-      <div v-else class="flex min-w-0 flex-1 flex-wrap items-center gap-3">
-        <label class="task-check flex h-9 cursor-pointer items-center gap-2 rounded-md border border-outline-gray-2 bg-surface-white px-2.5 text-sm font-medium text-ink-gray-8">
-          <input v-model="myTasks" type="checkbox" />
-          <span>{{ __('My Tasks') }}</span>
-        </label>
-
-        <label class="flex items-center gap-1.5 text-sm text-ink-gray-7">
-          <span class="shrink-0 font-medium">{{ __('Status') }}</span>
-          <select
-            v-model="statusFilter"
-            :aria-label="__('Status')"
-            class="h-9 rounded-md border border-outline-gray-2 bg-surface-white px-2.5 text-sm text-ink-gray-8 focus:border-outline-gray-4 focus:outline-none"
-          >
-            <option value="">{{ __('All') }}</option>
-            <option
-              v-for="status in statuses"
-              :key="status"
-              :value="status"
-            >
-              {{ __(status) }}
-            </option>
-          </select>
-        </label>
-
-        <label class="flex items-center gap-1.5 text-sm text-ink-gray-7">
-          <span class="shrink-0 font-medium">{{ __('Priority') }}</span>
-          <select
-            v-model="priorityFilter"
-            :aria-label="__('Priority')"
-            class="h-9 rounded-md border border-outline-gray-2 bg-surface-white px-2.5 text-sm text-ink-gray-8 focus:border-outline-gray-4 focus:outline-none"
-          >
-            <option value="">{{ __('All') }}</option>
-            <option
-              v-for="priority in priorities"
-              :key="priority"
-              :value="priority"
-            >
-              {{ __(priority) }}
-            </option>
-          </select>
-        </label>
-
-        <label class="flex items-center gap-1.5 text-sm text-ink-gray-7">
-          <span class="shrink-0 font-medium">{{ __('Due Date') }}</span>
-          <select
-            v-model="dueFilter"
-            :aria-label="__('Due Date')"
-            class="h-9 rounded-md border border-outline-gray-2 bg-surface-white px-2.5 text-sm text-ink-gray-8 focus:border-outline-gray-4 focus:outline-none"
-          >
-            <option
-              v-for="option in dueFilters"
-              :key="option"
-              :value="option"
-            >
-              {{ __(option) }}
-            </option>
-          </select>
-        </label>
-      </div>
-
-      <div class="flex shrink-0 items-center gap-2">
+      <template #right-header>
         <Button
-          v-if="!focusedTask && hasActiveFilters"
+          v-if="canCreate && !focusedTask"
+          variant="solid"
+          :label="__('Create Task')"
+          iconLeft="plus"
+          @click="startCreate"
+        />
+      </template>
+    </LayoutHeader>
+
+    <!-- Compact Summary Strip -->
+    <div
+      v-if="!focusedTask"
+      class="grid grid-cols-3 gap-2 border-b border-outline-gray-2/60 bg-surface-white px-3 py-2.5 sm:gap-3 sm:px-5"
+      :aria-busy="loading && !tasks.length"
+    >
+      <!-- Total tasks -->
+      <div class="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-outline-gray-2 bg-surface-white px-2.5 py-2 sm:px-3.5 sm:py-2.5">
+        <div class="min-w-0">
+          <div class="truncate text-xs font-medium text-ink-gray-6">
+            {{ __('Total tasks') }}
+          </div>
+          <div
+            v-if="loading && !tasks.length"
+            class="mt-1 h-5 w-10 animate-pulse rounded bg-surface-gray-2"
+          />
+          <div
+            v-else
+            class="mt-0.5 text-lg font-semibold leading-tight text-ink-gray-9 tabular-nums"
+          >
+            {{ tasks.length }}
+          </div>
+        </div>
+        <span class="hidden size-7 shrink-0 items-center justify-center rounded-md bg-surface-gray-2 text-ink-gray-7 sm:inline-flex">
+          <FeatherIcon name="check-square" class="size-4" />
+        </span>
+      </div>
+
+      <!-- In progress (quick filter) -->
+      <button
+        type="button"
+        class="flex min-w-0 items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors sm:px-3.5 sm:py-2.5"
+        :class="
+          statusFilter === 'In Progress'
+            ? 'border-blue-300 bg-blue-50/70 ring-1 ring-blue-200'
+            : 'border-outline-gray-2 bg-surface-white hover:bg-surface-gray-1/60'
+        "
+        :aria-pressed="statusFilter === 'In Progress'"
+        @click="statusFilter = statusFilter === 'In Progress' ? '' : 'In Progress'"
+      >
+        <div class="min-w-0">
+          <div class="truncate text-xs font-medium text-ink-gray-6">
+            {{ __('In progress') }}
+          </div>
+          <div
+            v-if="loading && !tasks.length"
+            class="mt-1 h-5 w-10 animate-pulse rounded bg-surface-gray-2"
+          />
+          <div
+            v-else
+            class="mt-0.5 text-lg font-semibold leading-tight text-ink-gray-9 tabular-nums"
+          >
+            {{ tasks.filter((t) => t.status === 'In Progress').length }}
+          </div>
+        </div>
+        <span class="hidden size-7 shrink-0 items-center justify-center rounded-md bg-blue-50 text-blue-600 sm:inline-flex">
+          <FeatherIcon name="clock" class="size-4" />
+        </span>
+      </button>
+
+      <!-- Overdue (quick filter) -->
+      <button
+        type="button"
+        class="flex min-w-0 items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors sm:px-3.5 sm:py-2.5"
+        :class="
+          dueFilter === 'Overdue'
+            ? 'border-red-400 bg-red-50 ring-1 ring-red-300'
+            : 'border-red-200/80 bg-red-50/60 hover:bg-red-50'
+        "
+        :aria-pressed="dueFilter === 'Overdue'"
+        @click="dueFilter = dueFilter === 'Overdue' ? 'All' : 'Overdue'"
+      >
+        <div class="min-w-0">
+          <div class="truncate text-xs font-medium text-red-600">
+            {{ __('Overdue') }}
+          </div>
+          <div
+            v-if="loading && !tasks.length"
+            class="mt-1 h-5 w-10 animate-pulse rounded bg-red-100"
+          />
+          <div
+            v-else
+            class="mt-0.5 text-lg font-semibold leading-tight text-red-600 tabular-nums"
+          >
+            {{ tasks.filter((t) => isOverdue(t)).length }}
+          </div>
+        </div>
+        <span class="hidden size-7 shrink-0 items-center justify-center rounded-md bg-red-100/80 text-red-600 sm:inline-flex">
+          <FeatherIcon name="alert-circle" class="size-4" />
+        </span>
+      </button>
+    </div>
+
+    <!-- Filter Toolbar (synced with LeadsView.vue) -->
+    <div
+      class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-3 py-2.5 sm:px-5 sm:py-3"
+    >
+      <div
+        v-if="focusedTask"
+        class="flex min-w-0 flex-wrap items-center gap-2"
+      >
+        <Button
           variant="subtle"
-          icon="x"
+          iconLeft="arrow-left"
+          :label="__('All tasks')"
+          @click="clearFocusedTask"
+        />
+        <span class="truncate text-sm text-ink-gray-6">
+          {{ __('Task') }} {{ focusedTask }}
+        </span>
+      </div>
+
+      <div
+        v-else
+        class="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+      >
+        <!-- My Tasks -->
+        <button
+          type="button"
+          class="inline-flex h-7 cursor-pointer select-none items-center gap-1.5 rounded border px-2.5 text-sm font-medium transition-colors"
+          :class="
+            myTasks
+              ? 'border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-100/70'
+              : 'border-outline-gray-2 bg-surface-white text-ink-gray-7 hover:bg-surface-gray-1'
+          "
+          :aria-pressed="myTasks"
+          @click="myTasks = !myTasks"
+        >
+          <FeatherIcon
+            :name="myTasks ? 'check' : 'users'"
+            class="size-3.5 shrink-0"
+            :class="myTasks ? 'text-blue-600' : 'text-ink-gray-5'"
+          />
+          <span>{{ __('My Tasks') }}</span>
+        </button>
+
+        <!-- Status -->
+        <Dropdown :options="statusDropdownOptions">
+          <template #default="{ open }">
+            <Button
+              variant="subtle"
+              :label="statusFilter ? __(statusFilter) : __('All Statuses')"
+              :iconRight="open ? 'chevron-up' : 'chevron-down'"
+            >
+              <template #prefix>
+                <FilterIcon class="h-4 w-4" />
+              </template>
+            </Button>
+          </template>
+        </Dropdown>
+
+        <!-- Priority -->
+        <Dropdown :options="priorityDropdownOptions">
+          <template #default="{ open }">
+            <Button
+              variant="subtle"
+              :label="priorityFilter ? __(priorityFilter) : __('All Priorities')"
+              :iconRight="open ? 'chevron-up' : 'chevron-down'"
+            />
+          </template>
+        </Dropdown>
+
+        <!-- Due Date -->
+        <Dropdown :options="dueDropdownOptions">
+          <template #default="{ open }">
+            <Button
+              variant="subtle"
+              :label="dueFilter === 'All' ? __('All Due Dates') : __(dueFilter)"
+              :iconRight="open ? 'chevron-up' : 'chevron-down'"
+            />
+          </template>
+        </Dropdown>
+
+        <!-- Reset -->
+        <Button
+          v-if="hasActiveFilters"
+          variant="subtle"
+          iconLeft="x"
           :label="__('Reset')"
           @click="resetFilters"
         />
+      </div>
+
+      <!-- Refresh -->
+      <div class="flex shrink-0 items-center gap-2">
         <Button
-          variant="subtle"
-          icon="refresh-cw"
-          :label="__('Refresh')"
+          :tooltip="__('Refresh')"
+          :aria-label="__('Refresh')"
+          :icon="RefreshIcon"
           :loading="loading"
           @click="loadTasks"
         />
       </div>
-    </section>
+    </div>
 
-    <!-- Content -->
-    <main class="task-content rounded-xl border border-outline-gray-2 bg-surface-white shadow-sm">
-      <div v-if="loading && !tasks.length" class="divide-y divide-outline-gray-1 p-4" :aria-label="__('Loading tasks...')">
-        <div v-for="idx in 5" :key="idx" class="flex items-center justify-between gap-4 py-3.5">
+    <!-- List Content -->
+    <div class="relative flex-1 overflow-auto bg-surface-white">
+      <!-- Loading Skeleton -->
+      <div
+        v-if="loading && !tasks.length"
+        class="divide-y divide-outline-gray-1 px-3 sm:px-5"
+        :aria-label="__('Loading tasks...')"
+      >
+        <div
+          v-for="idx in 6"
+          :key="idx"
+          class="flex items-center justify-between gap-4 py-3"
+        >
           <div class="min-w-0 flex-1 space-y-2">
             <div class="h-4 w-48 max-w-full animate-pulse rounded bg-surface-gray-2" />
             <div class="h-3 w-72 max-w-full animate-pulse rounded bg-surface-gray-1" />
           </div>
           <div class="hidden h-5 w-20 animate-pulse rounded-full bg-surface-gray-2 sm:block" />
           <div class="hidden h-5 w-16 animate-pulse rounded-full bg-surface-gray-2 md:block" />
-          <div class="h-8 w-14 animate-pulse rounded-md bg-surface-gray-2" />
+          <div class="hidden h-4 w-24 animate-pulse rounded bg-surface-gray-1 lg:block" />
+          <div class="h-7 w-14 animate-pulse rounded bg-surface-gray-2" />
         </div>
       </div>
 
-      <div v-else-if="error" class="task-error">
-        <span>{{ error }}</span>
-        <Button variant="subtle" :label="__('Retry')" @click="loadTasks" />
-      </div>
-
-      <div v-else-if="!tasks.length" class="task-empty">
-        <div class="empty-icon">✓</div>
-        <h3>{{ __('No tasks found') }}</h3>
-        <p v-if="!focusedTask">{{ __('Adjust your filters to see more tasks.') }}</p>
+      <!-- Error State -->
+      <div
+        v-else-if="error"
+        class="m-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-outline-red-2 bg-surface-red-1/50 px-4 py-3 text-sm text-ink-red-3 sm:m-5"
+      >
+        <span class="min-w-0 break-words">{{ error }}</span>
         <Button
-          v-if="canCreate && !focusedTask"
-          variant="solid"
-          iconLeft="plus"
-          :label="__('Create Task')"
-          @click="startCreate"
+          variant="subtle"
+          :label="__('Retry')"
+          @click="loadTasks"
         />
       </div>
 
-      <div v-else class="task-list-container">
+      <!-- Empty State -->
+      <div
+        v-else-if="!tasks.length"
+        class="flex h-full min-h-[320px] flex-col items-center justify-center px-4 py-10 text-center"
+      >
+        <EmptyState
+          name="Tasks"
+          icon="check-square"
+          :title="__('No tasks found')"
+          :description="
+            focusedTask
+              ? __('The requested task could not be found.')
+              : hasActiveFilters
+                ? __('No tasks match the selected filters.')
+                : __('There are no tasks yet. Create one to get started.')
+          "
+          top="auto"
+          width="lg"
+          class="!h-auto"
+        />
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <Button
+            v-if="!focusedTask && hasActiveFilters"
+            variant="subtle"
+            iconLeft="x"
+            :label="__('Reset filters')"
+            @click="resetFilters"
+          />
+          <Button
+            v-if="canCreate && !focusedTask"
+            variant="solid"
+            iconLeft="plus"
+            :label="__('Create Task')"
+            @click="startCreate"
+          />
+        </div>
+      </div>
+
+      <!-- Task List -->
+      <div v-else>
         <!-- Mobile Card List (< 640px) -->
         <div class="divide-y divide-outline-gray-1 sm:hidden">
           <article
             v-for="task in tasks"
             :key="`mobile-${task.name}`"
-            class="space-y-2.5 p-4"
+            class="min-w-0 space-y-2.5 px-3 py-3 transition-colors hover:bg-surface-gray-1/60"
           >
-            <div class="flex items-start justify-between gap-2">
+            <div class="flex min-w-0 items-start justify-between gap-2">
               <div class="min-w-0 flex-1">
                 <button
                   type="button"
-                  class="task-title-button line-clamp-2 break-words text-left"
+                  class="line-clamp-2 break-words text-left text-sm font-medium text-ink-gray-9 hover:text-ink-gray-7 focus:outline-none focus-visible:underline"
                   @click="startEdit(task)"
                 >
                   {{ task.title }}
                 </button>
-                <p v-if="task.description" class="mt-1 line-clamp-2 break-words text-xs text-ink-gray-5">
+                <p
+                  v-if="task.description"
+                  class="mt-1 line-clamp-2 break-words text-xs text-ink-gray-5"
+                >
                   {{ task.description }}
                 </p>
-                <p v-if="task.callback_result" class="mt-1 break-words text-xs text-ink-gray-5">
+                <p
+                  v-if="task.callback_result"
+                  class="mt-1 break-words text-xs text-ink-gray-5"
+                >
                   {{ __('Last callback outcome') }} · {{ __(task.callback_result) }}
                 </p>
-                <p v-if="task.callback_notes" class="mt-1 whitespace-pre-wrap break-words text-xs text-ink-gray-5">
+                <p
+                  v-if="task.callback_notes"
+                  class="mt-1 whitespace-pre-wrap break-words text-xs text-ink-gray-5"
+                >
                   {{ task.callback_notes }}
                 </p>
               </div>
@@ -213,32 +332,32 @@
               />
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
               <span
-                class="task-status"
-                :class="'status-' + task.status.toLowerCase().replaceAll(' ', '-')"
+                class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium"
+                :class="statusBadgeClass(task.status)"
               >
-                <span class="status-dot"></span>
+                <span class="size-1.5 rounded-full bg-current" />
                 {{ __(task.status) }}
               </span>
               <span
-                class="task-priority"
-                :class="'priority-' + (task.priority || 'low').toLowerCase()"
+                class="inline-flex items-center gap-1.5 text-xs font-medium"
+                :class="priorityTextClass(task.priority)"
               >
-                <span class="priority-dot"></span>
+                <span class="size-1.5 rounded-full bg-current" />
                 {{ __(task.priority || 'Low') }}
               </span>
               <span
-                class="task-due text-xs tabular-nums"
-                :class="{ 'task-due-overdue': isOverdue(task) }"
+                class="text-xs tabular-nums"
+                :class="isOverdue(task) ? 'font-medium text-red-600' : 'text-ink-gray-7'"
               >
                 {{ displayDue(task.due_date) }}
               </span>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-gray-6">
-              <span class="task-assignee">
-                <span class="assignee-avatar">
+            <div class="flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs text-ink-gray-6">
+              <span class="inline-flex min-w-0 max-w-full items-center gap-1.5">
+                <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-gray-2 text-[11px] font-semibold text-ink-gray-7">
                   {{ assigneeInitial(task) }}
                 </span>
                 <span class="truncate">
@@ -248,219 +367,277 @@
               <button
                 v-if="task.reference_docname && routeFor(task)"
                 type="button"
-                class="task-related-link max-w-full truncate"
-                :title="relatedRecordText(task)"
-                @click="goToRecord(task)"
+                class="inline-flex max-w-full items-center gap-1 truncate font-medium text-ink-gray-7 hover:text-ink-gray-9 hover:underline"
+                :title="relatedRecordTooltip(task)"
+                @click.stop="goToRecord(task)"
               >
-                {{ relatedLabel(task.reference_doctype) }}:
-                {{ relatedRecordText(task) }}
-                ↗
+                <span class="truncate">
+                  {{ relatedLabel(task.reference_doctype) }}<template v-if="relatedRecordDisplay(task)">: {{ relatedRecordDisplay(task) }}</template>
+                </span>
+                <FeatherIcon name="arrow-up-right" class="size-3 shrink-0" />
               </button>
             </div>
           </article>
         </div>
 
         <!-- Desktop Table (>= 640px) -->
-        <div class="task-table-wrap hidden sm:block">
-        <table class="task-table">
-          <thead>
-            <tr>
-              <th>{{ __('Task') }}</th>
-              <th>{{ __('Status') }}</th>
-              <th>{{ __('Priority') }}</th>
-              <th>{{ __('Due Date') }}</th>
-              <th>{{ __('Assigned To') }}</th>
-              <th>{{ __('Related Record') }}</th>
-              <th></th>
-            </tr>
-          </thead>
+        <div class="hidden overflow-x-auto sm:block">
+          <table class="w-full border-collapse text-left text-sm">
+            <thead class="sticky top-0 z-10 border-b border-outline-gray-2/60 bg-surface-white text-xs font-medium text-ink-gray-5">
+              <tr>
+                <th class="py-2.5 pl-5 pr-3 font-medium">{{ __('Task') }}</th>
+                <th class="px-3 py-2.5 font-medium">{{ __('Status') }}</th>
+                <th class="px-3 py-2.5 font-medium">{{ __('Priority') }}</th>
+                <th class="px-3 py-2.5 font-medium">{{ __('Due Date') }}</th>
+                <th class="px-3 py-2.5 font-medium">{{ __('Assigned To') }}</th>
+                <th class="px-3 py-2.5 font-medium">{{ __('Related Record') }}</th>
+                <th class="py-2.5 pl-3 pr-5 text-right font-medium" />
+              </tr>
+            </thead>
 
-          <tbody>
-            <tr v-for="task in tasks" :key="task.name">
-              <td class="whitespace-normal">
-                <button
-                  type="button"
-                  class="task-title-button line-clamp-2 max-w-[320px] break-words"
-                  @click="startEdit(task)"
-                >
-                  {{ task.title }}
-                </button>
-                <div v-if="task.description" class="task-description line-clamp-2 break-words">
-                  {{ task.description }}
-                </div>
-                <div v-if="task.callback_result" class="task-description break-words">
-                  {{ __('Last callback outcome') }} · {{ __(task.callback_result) }}
-                </div>
-                <p v-if="task.callback_notes" class="task-description whitespace-pre-wrap break-words">
-                  {{ task.callback_notes }}
-                </p>
-              </td>
+            <tbody class="divide-y divide-outline-gray-1">
+              <tr
+                v-for="task in tasks"
+                :key="task.name"
+                class="cursor-pointer transition-colors hover:bg-surface-gray-1/60"
+                @click="startEdit(task)"
+              >
+                <td class="min-w-[220px] max-w-[360px] py-2.5 pl-5 pr-3 align-top">
+                  <button
+                    type="button"
+                    class="line-clamp-2 break-words text-left font-medium text-ink-gray-9 hover:text-ink-gray-7 focus:outline-none focus-visible:underline"
+                    @click.stop="startEdit(task)"
+                  >
+                    {{ task.title }}
+                  </button>
+                  <div
+                    v-if="task.description"
+                    class="mt-0.5 line-clamp-2 break-words text-xs text-ink-gray-5"
+                  >
+                    {{ task.description }}
+                  </div>
+                  <div
+                    v-if="task.callback_result"
+                    class="mt-0.5 break-words text-xs text-ink-gray-5"
+                  >
+                    {{ __('Last callback outcome') }} · {{ __(task.callback_result) }}
+                  </div>
+                  <p
+                    v-if="task.callback_notes"
+                    class="mt-0.5 line-clamp-2 whitespace-pre-wrap break-words text-xs text-ink-gray-5"
+                  >
+                    {{ task.callback_notes }}
+                  </p>
+                </td>
 
-              <td>
-                <span
-                  class="task-status"
-                  :class="'status-' + task.status.toLowerCase().replaceAll(' ', '-')"
-                >
-                  <span class="status-dot"></span>
-                  {{ __(task.status) }}
-                </span>
-              </td>
-
-              <td>
-                <span
-                  class="task-priority"
-                  :class="'priority-' + (task.priority || 'low').toLowerCase()"
-                >
-                  <span class="priority-dot"></span>
-                  {{ __(task.priority || 'Low') }}
-                </span>
-              </td>
-
-              <td>
-                <span
-                  class="task-due tabular-nums"
-                  :class="{ 'task-due-overdue': isOverdue(task) }"
-                >
-                  {{ displayDue(task.due_date) }}
-                </span>
-              </td>
-
-              <td>
-                <span class="task-assignee">
-                  <span class="assignee-avatar">
-                    {{ assigneeInitial(task) }}
+                <td class="whitespace-nowrap px-3 py-2.5 align-middle">
+                  <span
+                    class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium"
+                    :class="statusBadgeClass(task.status)"
+                  >
+                    <span class="size-1.5 rounded-full bg-current" />
+                    {{ __(task.status) }}
                   </span>
-                  <span class="max-w-[160px] truncate">
-                    {{ assigneeName(task) }}
+                </td>
+
+                <td class="whitespace-nowrap px-3 py-2.5 align-middle">
+                  <span
+                    class="inline-flex items-center gap-1.5 text-xs font-medium"
+                    :class="priorityTextClass(task.priority)"
+                  >
+                    <span class="size-1.5 rounded-full bg-current" />
+                    {{ __(task.priority || 'Low') }}
                   </span>
-                </span>
-              </td>
+                </td>
 
-              <td>
-                <button
-                  v-if="task.reference_docname && routeFor(task)"
-                  type="button"
-                  class="task-related-link max-w-[220px] truncate"
-                  :title="`${relatedLabel(task.reference_doctype)}: ${relatedRecordText(task)} (${task.reference_docname})`"
-                  @click="goToRecord(task)"
-                >
-                  {{ relatedLabel(task.reference_doctype) }}:
-                  {{ relatedRecordText(task) }}
-                  ↗
-                </button>
-                <span v-else class="task-muted">—</span>
-              </td>
+                <td class="whitespace-nowrap px-3 py-2.5 align-middle">
+                  <span
+                    class="text-xs tabular-nums"
+                    :class="isOverdue(task) ? 'font-medium text-red-600' : 'text-ink-gray-7'"
+                  >
+                    {{ displayDue(task.due_date) }}
+                  </span>
+                </td>
 
-              <td class="task-action-cell">
-                <Button
-                  size="sm"
-                  variant="subtle"
-                  :label="__(task.callback_call_log ? (task.status === 'Done' ? 'View call' : 'Record callback') : 'Edit')"
-                  @click="startEdit(task)"
-                />
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                <td class="whitespace-nowrap px-3 py-2.5 align-middle">
+                  <span class="inline-flex items-center gap-2 text-ink-gray-8">
+                    <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-gray-2 text-xs font-semibold text-ink-gray-7">
+                      {{ assigneeInitial(task) }}
+                    </span>
+                    <span class="max-w-[160px] truncate text-sm">
+                      {{ assigneeName(task) }}
+                    </span>
+                  </span>
+                </td>
+
+                <td class="whitespace-nowrap px-3 py-2.5 align-middle">
+                  <button
+                    v-if="task.reference_docname && routeFor(task)"
+                    type="button"
+                    class="inline-flex max-w-[220px] items-center gap-1 truncate text-sm font-medium text-ink-gray-7 hover:text-ink-gray-9 hover:underline focus:outline-none focus-visible:underline"
+                    :title="relatedRecordTooltip(task)"
+                    @click.stop="goToRecord(task)"
+                  >
+                    <span class="truncate">
+                      {{ relatedLabel(task.reference_doctype) }}<template v-if="relatedRecordDisplay(task)">: {{ relatedRecordDisplay(task) }}</template>
+                    </span>
+                    <FeatherIcon name="arrow-up-right" class="size-3.5 shrink-0 text-ink-gray-5" />
+                  </button>
+                  <span v-else class="text-ink-gray-4">—</span>
+                </td>
+
+                <td class="whitespace-nowrap py-2.5 pl-3 pr-5 text-right align-middle">
+                  <Button
+                    size="sm"
+                    variant="subtle"
+                    :label="__(task.callback_call_log ? (task.status === 'Done' ? 'View call' : 'Record callback') : 'Edit')"
+                    @click.stop="startEdit(task)"
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
-        <div v-if="hasMore" class="task-load-more">
+        <!-- Load More -->
+        <div
+          v-if="hasMore"
+          class="flex justify-center border-t border-outline-gray-1 py-4"
+        >
           <Button
+            variant="subtle"
             :label="__('Load more')"
             :loading="loadingMore"
             @click="loadMore"
           />
         </div>
       </div>
-    </main>
+    </div>
 
-    <!-- Create/Edit modal -->
-    <div
-      v-if="editorOpen"
-      class="task-modal-overlay"
-      @click.self="!saving && (editorOpen = false)"
+    <!-- Create / Edit Task Dialog (synced with LeadCreateModal size="2xl") -->
+    <Dialog
+      v-model:open="editorOpen"
+      :title="editingName ? __('Edit Task') : __('Create Task')"
+      size="2xl"
     >
-      <div
-        class="task-modal"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="editingName ? 'Edit Task' : 'Create Task'"
-      >
-        <div class="task-modal-header">
-          <div>
-            <h2>{{ editingName ? __('Edit Task') : __('Create Task') }}</h2>
-            <p>Keep your work organized and on track.</p>
+      <template #default>
+        <form
+          id="task-editor-form"
+          class="flex max-h-[68vh] flex-col gap-4 overflow-y-auto pr-1"
+          @submit.prevent="saveTask"
+        >
+          <!-- Title -->
+          <div class="min-w-0">
+            <label
+              for="task-title-input"
+              class="mb-1.5 block text-sm text-ink-gray-5"
+            >
+              {{ __('Title') }} <span class="text-ink-red-3">*</span>
+            </label>
+            <input
+              id="task-title-input"
+              v-model.trim="form.title"
+              required
+              maxlength="140"
+              :placeholder="__('What needs to be done?')"
+              class="h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm text-ink-gray-9 placeholder:text-ink-gray-4 focus:border-outline-gray-4 focus:outline-none"
+            />
           </div>
-          <button
-            type="button"
-            class="task-close"
-            :disabled="saving"
-            @click="editorOpen = false"
-          >
-            ✕
-          </button>
-        </div>
 
-        <form @submit.prevent="saveTask">
-          <div class="task-modal-body">
-            <label class="task-field">
-              <span>{{ __('Title') }} <b>*</b></span>
-              <input
-                v-model.trim="form.title"
-                required
-                maxlength="140"
-                placeholder="What needs to be done?"
-              />
+          <!-- Description (expanded for multi-line Copilot / Guardrail drafts) -->
+          <div class="min-w-0">
+            <label
+              for="task-description-input"
+              class="mb-1.5 block text-sm text-ink-gray-5"
+            >
+              {{ __('Description') }}
             </label>
+            <textarea
+              id="task-description-input"
+              v-model="form.description"
+              rows="8"
+              :placeholder="__('Add more details about this task...')"
+              class="min-h-[180px] max-h-[50vh] w-full min-w-0 resize-y rounded-md border border-outline-gray-2 bg-surface-white px-3 py-2 text-sm leading-relaxed text-ink-gray-9 placeholder:text-ink-gray-4 focus:border-outline-gray-4 focus:outline-none"
+            />
+          </div>
 
-            <label class="task-field">
-              <span>{{ __('Description') }}</span>
-              <textarea
-                v-model="form.description"
-                rows="3"
-                placeholder="Add more details about this task..."
-              ></textarea>
-            </label>
-
-            <div class="task-form-grid">
-              <label class="task-field">
-                <span>{{ __('Status') }}</span>
-                <select v-model="form.status">
-                  <option
-                    v-for="value in statuses"
-                    :key="value"
-                    :value="value"
-                  >
-                    {{ __(value) }}
-                  </option>
-                </select>
+          <!-- 2-Column Compact Metadata Grid -->
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <!-- Status -->
+            <div class="min-w-0">
+              <label
+                for="task-status-select"
+                class="mb-1.5 block text-sm text-ink-gray-5"
+              >
+                {{ __('Status') }}
               </label>
-
-              <label class="task-field">
-                <span>{{ __('Priority') }}</span>
-                <select v-model="form.priority">
-                  <option
-                    v-for="value in priorities"
-                    :key="value"
-                    :value="value"
-                  >
-                    {{ __(value) }}
-                  </option>
-                </select>
-              </label>
+              <select
+                id="task-status-select"
+                v-model="form.status"
+                class="h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white px-2.5 text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
+              >
+                <option
+                  v-for="value in statuses"
+                  :key="value"
+                  :value="value"
+                >
+                  {{ __(value) }}
+                </option>
+              </select>
             </div>
 
-            <label class="task-field">
-              <span>{{ __('Due Date') }}</span>
+            <!-- Priority -->
+            <div class="min-w-0">
+              <label
+                for="task-priority-select"
+                class="mb-1.5 block text-sm text-ink-gray-5"
+              >
+                {{ __('Priority') }}
+              </label>
+              <select
+                id="task-priority-select"
+                v-model="form.priority"
+                class="h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white px-2.5 text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
+              >
+                <option
+                  v-for="value in priorities"
+                  :key="value"
+                  :value="value"
+                >
+                  {{ __(value) }}
+                </option>
+              </select>
+            </div>
+
+            <!-- Due Date -->
+            <div class="min-w-0">
+              <label
+                for="task-due-input"
+                class="mb-1.5 block text-sm text-ink-gray-5"
+              >
+                {{ __('Due Date') }}
+              </label>
               <input
+                id="task-due-input"
                 v-model="form.due_date"
                 type="datetime-local"
+                class="h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white px-2.5 text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
               />
-            </label>
+            </div>
 
-            <label class="task-field">
-              <span>{{ __('Assign To') }}</span>
-              <select v-model="form.assigned_to">
+            <!-- Assign To -->
+            <div class="min-w-0">
+              <label
+                for="task-assign-select"
+                class="mb-1.5 block text-sm text-ink-gray-5"
+              >
+                {{ __('Assign To') }}
+              </label>
+              <select
+                id="task-assign-select"
+                v-model="form.assigned_to"
+                class="h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white px-2.5 text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
+              >
                 <option value="">{{ __('Unassigned') }}</option>
                 <option
                   v-for="u in users"
@@ -470,84 +647,140 @@
                   {{ u.full_name || u.name }}
                 </option>
               </select>
-            </label>
-
-            <div class="task-section-title">Related record</div>
-
-            <div class="task-form-grid">
-              <label class="task-field">
-                <span>{{ __('Related Type') }}</span>
-                <select
-                  v-model="form.reference_doctype"
-                  @change="form.reference_docname = ''"
-                >
-                  <option value="">{{ __('None') }}</option>
-                  <option
-                    v-for="value in referenceTypes"
-                    :key="value"
-                    :value="value"
-                  >
-                    {{ relatedLabel(value) }}
-                  </option>
-                </select>
-              </label>
-
-              <label
-                v-if="form.reference_doctype"
-                class="task-field"
-              >
-                <span>{{ __('Related Record') }} <b>*</b></span>
-                <select v-model="form.reference_docname" required>
-                  <option value="">{{ __('Select record') }}</option>
-                  <option
-                    v-for="record in relatedRecords"
-                    :key="record.name"
-                    :value="record.name"
-                  >
-                    {{ record.label }}
-                  </option>
-                </select>
-              </label>
             </div>
 
-            <p v-if="saveError" class="task-error">
-              {{ saveError }}
-            </p>
+            <!-- Related Type -->
+            <div class="min-w-0">
+              <label
+                for="task-related-type-select"
+                class="mb-1.5 block text-sm text-ink-gray-5"
+              >
+                {{ __('Related Type') }}
+              </label>
+              <select
+                id="task-related-type-select"
+                v-model="form.reference_doctype"
+                class="h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white px-2.5 text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
+                @change="form.reference_docname = ''"
+              >
+                <option value="">{{ __('None') }}</option>
+                <option
+                  v-for="value in referenceTypes"
+                  :key="value"
+                  :value="value"
+                >
+                  {{ relatedLabel(value) }}
+                </option>
+              </select>
+            </div>
+
+            <!-- Related Record -->
+            <div class="min-w-0">
+              <label
+                for="task-related-record-select"
+                class="mb-1.5 block text-sm text-ink-gray-5"
+              >
+                {{ __('Related Record') }}
+                <span v-if="form.reference_doctype" class="text-ink-red-3">*</span>
+              </label>
+              <select
+                id="task-related-record-select"
+                v-model="form.reference_docname"
+                :disabled="!form.reference_doctype"
+                :required="Boolean(form.reference_doctype)"
+                class="h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white px-2.5 text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-gray-1 disabled:text-ink-gray-4"
+              >
+                <option value="">
+                  {{ form.reference_doctype ? __('Select record') : __('Select type first') }}
+                </option>
+                <option
+                  v-for="record in relatedRecords"
+                  :key="record.name"
+                  :value="record.name"
+                >
+                  {{ record.label }}
+                </option>
+              </select>
+            </div>
           </div>
 
-          <div class="task-modal-footer">
+          <!-- Delete Confirmation Banner (replaces window.confirm per DLG-01) -->
+          <div
+            v-if="confirmingDelete"
+            class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-outline-red-2 bg-surface-red-1/60 px-3.5 py-2.5 text-sm text-ink-red-3"
+          >
+            <span>{{ __('Are you sure you want to delete this task? This action cannot be undone.') }}</span>
+            <div class="flex shrink-0 items-center gap-2">
+              <Button
+                size="sm"
+                variant="subtle"
+                :label="__('Keep Task')"
+                :disabled="saving"
+                @click="confirmingDelete = false"
+              />
+              <Button
+                size="sm"
+                variant="solid"
+                theme="red"
+                :label="__('Confirm Delete')"
+                :loading="saving"
+                @click="deleteTask"
+              />
+            </div>
+          </div>
+
+          <!-- Error Message -->
+          <ErrorMessage
+            v-if="saveError"
+            :message="saveError"
+          />
+        </form>
+      </template>
+
+      <template #actions>
+        <div class="flex w-full flex-wrap items-center justify-between gap-2">
+          <div>
             <Button
-              v-if="editingName"
+              v-if="editingName && !confirmingDelete"
               variant="subtle"
+              theme="red"
+              iconLeft="trash-2"
               :label="__('Delete')"
-              :loading="saving"
-              @click="deleteTask"
+              :disabled="saving"
+              @click="confirmingDelete = true"
             />
+          </div>
 
-            <div class="task-footer-spacer"></div>
-
+          <div class="flex items-center gap-2">
             <Button
               :label="__('Cancel')"
               :disabled="saving"
-              @click="editorOpen = false"
+              @click="closeEditor"
             />
             <Button
               variant="solid"
               type="submit"
+              form="task-editor-form"
               :loading="saving"
               :label="editingName ? __('Save Changes') : __('Create Task')"
             />
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+      </template>
+    </Dialog>
   </div>
 </template>
 
 <script setup>
-import { Button, FeatherIcon, call } from 'frappe-ui'
+import { Button, Dialog, Dropdown, ErrorMessage, FeatherIcon, call } from 'frappe-ui'
+import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import LayoutHeader from '@/components/LayoutHeader.vue'
+import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
+import EmptyState from '@/components/ListViews/EmptyState.vue'
+import FilterIcon from '@/components/Icons/FilterIcon.vue'
+import RefreshIcon from '@/components/Icons/RefreshIcon.vue'
 import { sessionStore } from '@/stores/session'
 import { getCreatePermission } from '@/utils/permissions'
 import {
@@ -558,8 +791,6 @@ import {
   buildTaskFilters,
   defaultTaskFilterState,
   isDefaultTaskFilter,
-  localDate,
-  localDateTime,
   parseTaskFilterQuery,
 } from '@/utils/taskFilters'
 
@@ -574,39 +805,115 @@ const referenceRouteNames = {
   'DoubleT Contact': ['ContactDetail', 'contactId'],
   'DoubleT Company': ['CompanyDetail', 'companyId'],
 }
+const referenceTitleFields = {
+  'DoubleT Lead': ['first_name', 'last_name', 'company_name'],
+  'DoubleT Deal': ['deal_title'],
+  'DoubleT Contact': ['first_name', 'last_name'],
+  'DoubleT Company': ['company_name'],
+}
+
 const route = useRoute()
 const router = useRouter()
-const { user } = sessionStore()
+const { user } = storeToRefs(sessionStore())
 const canCreate = ref(false)
-const focusedTask = computed(() => typeof route.query.task === 'string' ? route.query.task : '')
+const focusedTask = computed(() => (typeof route.query.task === 'string' ? route.query.task : ''))
 const initialFilters = parseTaskFilterQuery(route.query)
 const myTasks = ref(initialFilters.myTasks)
 const statusFilter = ref(initialFilters.status)
 const priorityFilter = ref(initialFilters.priority)
 const dueFilter = ref(initialFilters.due)
-const hasActiveFilters = computed(() => !isDefaultTaskFilter({
-  myTasks: myTasks.value,
-  status: statusFilter.value,
-  priority: priorityFilter.value,
-  due: dueFilter.value,
-}))
+const hasActiveFilters = computed(
+  () =>
+    !isDefaultTaskFilter({
+      myTasks: myTasks.value,
+      status: statusFilter.value,
+      priority: priorityFilter.value,
+      due: dueFilter.value,
+    }),
+)
+
+const statusDropdownOptions = computed(() => [
+  { label: __('All Statuses'), onClick: () => { statusFilter.value = '' } },
+  ...statuses.map((status) => ({
+    label: __(status),
+    onClick: () => { statusFilter.value = status },
+  })),
+])
+
+const priorityDropdownOptions = computed(() => [
+  { label: __('All Priorities'), onClick: () => { priorityFilter.value = '' } },
+  ...priorities.map((priority) => ({
+    label: __(priority),
+    onClick: () => { priorityFilter.value = priority },
+  })),
+])
+
+const dueDropdownOptions = computed(() =>
+  dueFilters.map((option) => ({
+    label: option === 'All' ? __('All Due Dates') : __(option),
+    onClick: () => { dueFilter.value = option },
+  })),
+)
+
 const tasks = ref([])
 const users = ref([])
 const relatedRecords = ref([])
 const relatedLabels = ref({})
-const usersMap = computed(() => Object.fromEntries(users.value.map((u) => [u.name, u.full_name || u.name])))
+const usersMap = computed(() =>
+  Object.fromEntries(users.value.map((u) => [u.name, u.full_name || u.name])),
+)
+
 function assigneeName(task) {
   if (!task?.assigned_to) return __('Unassigned')
   return usersMap.value[task.assigned_to] || task.assigned_to
 }
+
 function assigneeInitial(task) {
   return (assigneeName(task) || '?').charAt(0).toUpperCase()
 }
-function relatedRecordText(task) {
+
+function relatedRecordDisplay(task) {
   if (!task?.reference_docname) return ''
   const key = `${task.reference_doctype}:${task.reference_docname}`
-  return relatedLabels.value[key] || task.reference_docname
+  return relatedLabels.value[key] || ''
 }
+
+function relatedRecordTooltip(task) {
+  if (!task?.reference_docname) return ''
+  const label = relatedRecordDisplay(task)
+  return label
+    ? `${relatedLabel(task.reference_doctype)}: ${label}`
+    : relatedLabel(task.reference_doctype)
+}
+
+function statusBadgeClass(status) {
+  switch (status) {
+    case 'Todo':
+      return 'bg-blue-50 text-blue-700'
+    case 'In Progress':
+      return 'bg-orange-50 text-orange-700'
+    case 'Done':
+      return 'bg-green-50 text-green-700'
+    case 'Canceled':
+      return 'bg-red-50 text-red-700'
+    default:
+      return 'bg-surface-gray-2 text-ink-gray-6'
+  }
+}
+
+function priorityTextClass(priority) {
+  switch (priority) {
+    case 'Urgent':
+      return 'text-red-600'
+    case 'High':
+      return 'text-orange-600'
+    case 'Medium':
+      return 'text-blue-600'
+    default:
+      return 'text-ink-gray-6'
+  }
+}
+
 const loading = ref(false)
 const loadingMore = ref(false)
 const error = ref('')
@@ -614,34 +921,90 @@ const editorOpen = ref(false)
 const editingName = ref('')
 const saving = ref(false)
 const saveError = ref('')
+const confirmingDelete = ref(false)
 const pageSize = 100
 const page = ref(0)
 const hasMore = ref(false)
-const emptyForm = () => ({ title: '', description: '', status: 'Backlog', priority: 'Low', due_date: '', assigned_to: user.value || '', reference_doctype: '', reference_docname: '' })
+const emptyForm = () => ({
+  title: '',
+  description: '',
+  status: 'Backlog',
+  priority: 'Low',
+  due_date: '',
+  assigned_to: user.value || '',
+  reference_doctype: '',
+  reference_docname: '',
+})
 const form = ref(emptyForm())
 
-function dateValue(value) { return value ? new Date(value.replace(' ', 'T')) : null }
-function isOverdue(task) { const value = dateValue(task.due_date); return value && value < new Date() && !['Done', 'Canceled'].includes(task.status) }
-function displayDue(value) { const date = dateValue(value); return date && !Number.isNaN(date.getTime()) ? date.toLocaleString() : '—' }
-function relatedLabel(value) { return value?.replace('DoubleT ', '') || '' }
+function dateValue(value) {
+  return value ? new Date(value.replace(' ', 'T')) : null
+}
+
+function isOverdue(task) {
+  const value = dateValue(task.due_date)
+  return Boolean(value && value < new Date() && !['Done', 'Canceled'].includes(task.status))
+}
+
+function displayDue(value) {
+  const date = dateValue(value)
+  return date && !Number.isNaN(date.getTime()) ? date.toLocaleString() : '—'
+}
+
+function relatedLabel(value) {
+  return value?.replace('DoubleT ', '') || ''
+}
+
 function routeFor(task) {
   const target = referenceRouteNames[task.reference_doctype]
-  return task.reference_docname && target ? { name: target[0], params: { [target[1]]: task.reference_docname } } : null
+  return task.reference_docname && target
+    ? { name: target[0], params: { [target[1]]: task.reference_docname } }
+    : null
 }
-function goToRecord(task) { const target = routeFor(task); if (target) router.push(target) }
 
-const filters = computed(() => buildTaskFilters({
-  focusedTask: focusedTask.value,
-  myTasks: myTasks.value,
-  user: user.value,
-  status: statusFilter.value,
-  priority: priorityFilter.value,
-  due: dueFilter.value,
-}))
-const taskFields = ['name', 'title', 'description', 'status', 'priority', 'due_date', 'assigned_to', 'reference_doctype', 'reference_docname', 'modified', 'callback_call_log', 'callback_result', 'callback_notes']
-async function fetchPage(index) {
-  return call('frappe.client.get_list', { doctype: TASK_DOCTYPE, fields: taskFields, filters: filters.value, order_by: 'modified desc', limit_start: index * pageSize, limit_page_length: pageSize })
+function goToRecord(task) {
+  const target = routeFor(task)
+  if (target) router.push(target)
 }
+
+const filters = computed(() =>
+  buildTaskFilters({
+    focusedTask: focusedTask.value,
+    myTasks: myTasks.value,
+    user: user.value,
+    status: statusFilter.value,
+    priority: priorityFilter.value,
+    due: dueFilter.value,
+  }),
+)
+
+const taskFields = [
+  'name',
+  'title',
+  'description',
+  'status',
+  'priority',
+  'due_date',
+  'assigned_to',
+  'reference_doctype',
+  'reference_docname',
+  'modified',
+  'callback_call_log',
+  'callback_result',
+  'callback_notes',
+]
+
+async function fetchPage(index) {
+  return call('frappe.client.get_list', {
+    doctype: TASK_DOCTYPE,
+    fields: taskFields,
+    filters: filters.value,
+    order_by: 'modified desc',
+    limit_start: index * pageSize,
+    limit_page_length: pageSize,
+  })
+}
+
 let fetchId = 0
 async function loadTasks() {
   const currentId = ++fetchId
@@ -656,10 +1019,14 @@ async function loadTasks() {
     tasks.value = result || []
     page.value = 1
     hasMore.value = tasks.value.length === pageSize
-    loadRelatedLabels(tasks.value)
-  } catch (e) { if (currentId === fetchId) error.value = e.message || __('Unable to load tasks') }
-  finally { if (currentId === fetchId) loading.value = false }
+    await loadRelatedLabels(tasks.value)
+  } catch (e) {
+    if (currentId === fetchId) error.value = e.message || __('Unable to load tasks')
+  } finally {
+    if (currentId === fetchId) loading.value = false
+  }
 }
+
 async function loadMore() {
   if (loadingMore.value || loading.value || !hasMore.value) return
 
@@ -679,13 +1046,14 @@ async function loadMore() {
     ]
     page.value = currentPage + 1
     hasMore.value = nextTasks.length === pageSize
-    loadRelatedLabels(tasks.value)
+    await loadRelatedLabels(tasks.value)
   } catch (e) {
     if (currentId === fetchId) error.value = e.message || __('Unable to load more tasks')
   } finally {
     if (currentId === fetchId) loadingMore.value = false
   }
 }
+
 watch([myTasks, statusFilter, priorityFilter, dueFilter], () => {
   router.replace({
     query: buildTaskFilterQuery(route.query, {
@@ -697,6 +1065,7 @@ watch([myTasks, statusFilter, priorityFilter, dueFilter], () => {
   })
   loadTasks()
 })
+
 function resetFilters() {
   const defaults = defaultTaskFilterState()
   myTasks.value = defaults.myTasks
@@ -704,77 +1073,161 @@ function resetFilters() {
   priorityFilter.value = defaults.priority
   dueFilter.value = defaults.due
 }
+
 async function loadUsers() {
-  try { users.value = await call('frappe.client.get_list', { doctype: 'User', fields: ['name', 'full_name'], filters: [['enabled', '=', 1], ['name', '!=', 'Guest']], limit_page_length: 500 }) || [] }
-  catch (e) { users.value = user.value ? [{ name: user.value, full_name: user.value }] : [] }
-}
-const referenceTitleField = { 'DoubleT Lead': 'first_name', 'DoubleT Deal': 'deal_title', 'DoubleT Contact': 'first_name', 'DoubleT Company': 'company_name' }
-let referenceFetchId = 0
-watch(() => form.value.reference_doctype, async (doctype) => {
-  const currentId = ++referenceFetchId
-  relatedRecords.value = []
-  if (!doctype) return
   try {
-    const titleField = referenceTitleField[doctype]
-    const data = await call('frappe.client.get_list', { doctype, fields: ['name', titleField], limit_page_length: 500, order_by: 'modified desc' })
-    if (currentId !== referenceFetchId) return
-    relatedRecords.value = (data || []).map((item) => ({ name: item.name, label: `${item[titleField] || item.name} (${item.name})` }))
-    if (form.value.reference_docname && !relatedRecords.value.some((r) => r.name === form.value.reference_docname)) relatedRecords.value.unshift({ name: form.value.reference_docname, label: form.value.reference_docname })
-  } catch (e) { saveError.value = e.message || __('Unable to load related records') }
-})
-function startCreate() { editingName.value = ''; form.value = emptyForm(); saveError.value = ''; editorOpen.value = true; loadUsers() }
-function startEdit(task) {
-  if (task.callback_call_log) {
-    router.push({ name: 'CallDetail', params: { callId: task.callback_call_log }, query: { from: 'task' } })
-    return
+    users.value =
+      (await call('frappe.client.get_list', {
+        doctype: 'User',
+        fields: ['name', 'full_name'],
+        filters: [
+          ['enabled', '=', 1],
+          ['name', '!=', 'Guest'],
+        ],
+        limit_page_length: 500,
+      })) || []
+  } catch {
+    users.value = user.value ? [{ name: user.value, full_name: user.value }] : []
   }
-  editingName.value = task.name
-  form.value = { ...emptyForm(), ...task, due_date: task.due_date ? task.due_date.replace(' ', 'T').slice(0, 16) : '' }
-  saveError.value = ''; editorOpen.value = true; loadUsers()
-}
-async function saveTask() {
-  saving.value = true; saveError.value = ''
-  try {
-    const data = { ...form.value }
-    delete data.name; delete data.modified
-    delete data.callback_call_log; delete data.callback_result; delete data.callback_notes
-    data.due_date = data.due_date ? `${data.due_date.replace('T', ' ')}:00` : null
-    if (!data.reference_doctype) data.reference_docname = ''
-    if (editingName.value) {
-      await call('frappe.client.set_value', { doctype: TASK_DOCTYPE, name: editingName.value, fieldname: data })
-    } else {
-      await call('frappe.client.insert', { doc: { doctype: TASK_DOCTYPE, ...data } })
-    }
-    editorOpen.value = false
-    await loadTasks()
-  } catch (e) { saveError.value = e.message || __('Unable to save task') }
-  finally { saving.value = false }
-}
-async function deleteTask() {
-  if (!window.confirm(__('Delete this task?'))) return
-  saving.value = true; saveError.value = ''
-  try { await call('frappe.client.delete', { doctype: TASK_DOCTYPE, name: editingName.value }); editorOpen.value = false; await loadTasks() }
-  catch (e) { saveError.value = e.message || __('Unable to delete task') }
-  finally { saving.value = false }
-}
-function clearFocusedTask() {
-  const { task, ...query } = route.query
-  return router.push({ name: 'Tasks', query })
 }
 
-watch(focusedTask, () => loadTasks())
-const referenceTitleFields = {
-  'DoubleT Lead': ['first_name', 'last_name', 'company_name'],
-  'DoubleT Deal': ['deal_title'],
-  'DoubleT Contact': ['first_name', 'last_name'],
-  'DoubleT Company': ['company_name'],
-}
 function formatReferenceLabel(doctype, row) {
   if (!row) return ''
   if (doctype === 'DoubleT Deal') return row.deal_title || row.name
   if (doctype === 'DoubleT Company') return row.company_name || row.name
   return [row.first_name, row.last_name].filter(Boolean).join(' ') || row.company_name || row.name
 }
+
+let referenceFetchId = 0
+watch(
+  () => form.value.reference_doctype,
+  async (doctype) => {
+    const currentId = ++referenceFetchId
+    relatedRecords.value = []
+    if (!doctype) return
+    try {
+      const titleFields = referenceTitleFields[doctype] || []
+      const data = await call('frappe.client.get_list', {
+        doctype,
+        fields: ['name', ...titleFields],
+        limit_page_length: 500,
+        order_by: 'modified desc',
+      })
+      if (currentId !== referenceFetchId) return
+      relatedRecords.value = (data || []).map((item) => ({
+        name: item.name,
+        label: formatReferenceLabel(doctype, item) || item.name,
+      }))
+      if (
+        form.value.reference_docname &&
+        !relatedRecords.value.some((r) => r.name === form.value.reference_docname)
+      ) {
+        const key = `${doctype}:${form.value.reference_docname}`
+        relatedRecords.value.unshift({
+          name: form.value.reference_docname,
+          label: relatedLabels.value[key] || relatedLabel(doctype),
+        })
+      }
+    } catch (e) {
+      saveError.value = e.message || __('Unable to load related records')
+    }
+  },
+)
+
+function startCreate() {
+  editingName.value = ''
+  form.value = emptyForm()
+  saveError.value = ''
+  confirmingDelete.value = false
+  editorOpen.value = true
+  loadUsers()
+}
+
+function startEdit(task) {
+  if (task.callback_call_log) {
+    router.push({
+      name: 'CallDetail',
+      params: { callId: task.callback_call_log },
+      query: { from: 'task' },
+    })
+    return
+  }
+  editingName.value = task.name
+  form.value = {
+    ...emptyForm(),
+    ...task,
+    due_date: task.due_date ? task.due_date.replace(' ', 'T').slice(0, 16) : '',
+  }
+  saveError.value = ''
+  confirmingDelete.value = false
+  editorOpen.value = true
+  loadUsers()
+}
+
+function closeEditor() {
+  if (saving.value) return
+  confirmingDelete.value = false
+  editorOpen.value = false
+}
+
+async function saveTask() {
+  saving.value = true
+  saveError.value = ''
+  try {
+    const data = { ...form.value }
+    delete data.name
+    delete data.modified
+    delete data.callback_call_log
+    delete data.callback_result
+    delete data.callback_notes
+    data.due_date = data.due_date ? `${data.due_date.replace('T', ' ')}:00` : null
+    if (!data.reference_doctype) data.reference_docname = ''
+    if (editingName.value) {
+      await call('frappe.client.set_value', {
+        doctype: TASK_DOCTYPE,
+        name: editingName.value,
+        fieldname: data,
+      })
+    } else {
+      await call('frappe.client.insert', {
+        doc: { doctype: TASK_DOCTYPE, ...data },
+      })
+    }
+    editorOpen.value = false
+    await loadTasks()
+  } catch (e) {
+    saveError.value = e.message || __('Unable to save task')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function deleteTask() {
+  if (!editingName.value) return
+  saving.value = true
+  saveError.value = ''
+  try {
+    await call('frappe.client.delete', {
+      doctype: TASK_DOCTYPE,
+      name: editingName.value,
+    })
+    confirmingDelete.value = false
+    editorOpen.value = false
+    await loadTasks()
+  } catch (e) {
+    saveError.value = e.message || __('Unable to delete task')
+  } finally {
+    saving.value = false
+  }
+}
+
+function clearFocusedTask() {
+  const { task, ...query } = route.query
+  return router.push({ name: 'Tasks', query })
+}
+
+watch(focusedTask, () => loadTasks())
+
 let relatedLabelsFetchId = 0
 async function loadRelatedLabels(taskRows) {
   const currentId = ++relatedLabelsFetchId
@@ -790,22 +1243,24 @@ async function loadRelatedLabels(taskRows) {
   const entries = Object.entries(grouped)
   if (!entries.length) return
   const updates = {}
-  await Promise.all(entries.map(async ([doctype, nameSet]) => {
-    const names = [...nameSet]
-    try {
-      const rows = await call('frappe.client.get_list', {
-        doctype,
-        fields: ['name', ...referenceTitleFields[doctype]],
-        filters: { name: ['in', names] },
-        limit_page_length: names.length,
-      })
-      for (const row of rows || []) {
-        updates[`${doctype}:${row.name}`] = formatReferenceLabel(doctype, row) || row.name
+  await Promise.all(
+    entries.map(async ([doctype, nameSet]) => {
+      const names = [...nameSet]
+      try {
+        const rows = await call('frappe.client.get_list', {
+          doctype,
+          fields: ['name', ...referenceTitleFields[doctype]],
+          filters: [['name', 'in', names]],
+          limit_page_length: Math.max(names.length, 20),
+        })
+        for (const row of rows || []) {
+          updates[`${doctype}:${row.name}`] = formatReferenceLabel(doctype, row) || row.name
+        }
+      } catch {
+        // Restricted records fall back to generic type label without exposing raw IDs.
       }
-    } catch {
-      // Restricted records fall back to their ID without blocking the task list.
-    }
-  }))
+    }),
+  )
   if (currentId === relatedLabelsFetchId && Object.keys(updates).length) {
     relatedLabels.value = { ...relatedLabels.value, ...updates }
   }
@@ -817,474 +1272,3 @@ onMounted(async () => {
   canCreate.value = (await getCreatePermission(call, TASK_DOCTYPE)).allowed
 })
 </script>
-
-<style scoped>
-.task-page {
-  color: #172033;
-}
-
-.task-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 24px 30px;
-  background: #fff;
-  border-bottom: 1px solid #e9edf3;
-}
-
-.task-heading {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.7px;
-}
-
-.task-subtitle {
-  margin-top: 4px;
-  color: #8893a3;
-  font-size: 13px;
-}
-
-.task-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  padding: 20px 30px 16px;
-}
-
-.task-stat-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.stat-label {
-  font-size: 13px;
-  color: #778397;
-}
-
-.stat-number {
-  font-size: 29px;
-  font-weight: 700;
-  letter-spacing: -1px;
-}
-
-.stat-danger {
-  color: #dc4545;
-}
-
-.stat-hint {
-  font-size: 12px;
-  color: #a0a8b6;
-}
-
-.task-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin: 0 30px 16px;
-  padding: 12px 16px;
-}
-
-.task-toolbar-left {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 20px;
-}
-
-.task-check,
-.task-filter {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.task-check input {
-  width: 15px;
-  height: 15px;
-  accent-color: #4f46e5;
-}
-
-.task-filter select {
-  padding: 8px 30px 8px 12px;
-  background: #fff;
-  border: 1px solid #e1e6ee;
-  border-radius: 8px;
-  outline: none;
-}
-
-.task-filter select:focus {
-  border-color: #818cf8;
-}
-
-.task-content {
-  margin: 0 30px 24px;
-  overflow: auto;
-  min-height: 0;
-  background: #fff;
-  border: 1px solid #e9edf3;
-  border-radius: 12px;
-  flex: 1;
-}
-
-.task-table-wrap {
-  overflow-x: auto;
-}
-
-.task-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-.task-table th {
-  padding: 17px 20px;
-  background: #fafbfc;
-  color: #8490a2;
-  font-weight: 600;
-  border-bottom: 1px solid #edf0f5;
-}
-
-.task-table td {
-  padding: 18px 20px;
-  border-bottom: 1px solid #f0f2f6;
-}
-
-.task-table tbody tr:hover {
-  background: #f8faff;
-}
-
-.task-title-button {
-  font-weight: 600;
-  color: #253047;
-  text-align: left;
-}
-
-.task-title-button:hover {
-  color: #4f46e5;
-}
-
-.task-description {
-  margin-top: 4px;
-  color: #98a2b3;
-  font-size: 12px;
-  max-width: 320px;
-}
-
-.task-status,
-.task-priority {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.task-status {
-  padding: 6px 10px;
-  border-radius: 20px;
-  background: #f1f3f6;
-  color: #64748b;
-}
-
-.status-dot,
-.priority-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.status-todo {
-  background: #eff6ff;
-  color: #2563eb;
-}
-
-.status-in-progress {
-  background: #fff7ed;
-  color: #ea580c;
-}
-
-.status-done {
-  background: #ecfdf5;
-  color: #059669;
-}
-
-.status-canceled {
-  background: #fef2f2;
-  color: #dc2626;
-}
-
-.priority-low {
-  color: #64748b;
-}
-
-.priority-medium {
-  color: #2563eb;
-}
-
-.priority-high {
-  color: #ea580c;
-}
-
-.priority-urgent {
-  color: #dc2626;
-}
-
-.task-due {
-  color: #68758a;
-  font-size: 12px;
-}
-
-.task-due-overdue {
-  color: #dc2626;
-  font-weight: 600;
-}
-
-.task-assignee {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.assignee-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 29px;
-  height: 29px;
-  border-radius: 50%;
-  background: #eef2ff;
-  color: #4f46e5;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.task-related-link {
-  color: #4f46e5;
-  font-weight: 500;
-}
-
-.task-related-link:hover {
-  text-decoration: underline;
-}
-
-.task-muted {
-  color: #a0a8b6;
-}
-
-.task-action-cell {
-  text-align: right;
-}
-
-.task-load-more {
-  display: flex;
-  justify-content: center;
-  padding: 18px;
-}
-
-.task-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  min-height: 340px;
-  color: #8993a3;
-}
-
-.task-empty h3 {
-  font-size: 17px;
-  font-weight: 600;
-  color: #344054;
-}
-
-.task-empty p {
-  font-size: 13px;
-}
-
-.empty-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 58px;
-  height: 58px;
-  border-radius: 16px;
-  background: #eef2ff;
-  color: #4f46e5;
-  font-size: 28px;
-}
-
-/* Modal */
-.task-modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: rgba(15, 23, 42, .48);
-  backdrop-filter: blur(3px);
-}
-
-.task-modal {
-  width: 100%;
-  max-width: 580px;
-  max-height: 90vh;
-  overflow-y: auto;
-  background: #fff;
-  border-radius: 16px;
-  box-shadow: 0 25px 70px rgba(0, 0, 0, .16);
-}
-
-.task-modal-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 24px 26px 20px;
-  border-bottom: 1px solid #edf0f4;
-}
-
-.task-modal-header h2 {
-  font-size: 19px;
-  font-weight: 700;
-}
-
-.task-modal-header p {
-  margin-top: 5px;
-  font-size: 12px;
-  color: #98a2b3;
-}
-
-.task-close {
-  border: none;
-  background: #f3f5f8;
-  border-radius: 8px;
-  width: 30px;
-  height: 30px;
-  cursor: pointer;
-}
-
-.task-modal-body {
-  display: grid;
-  gap: 18px;
-  padding: 24px 26px;
-}
-
-.task-field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.task-field > span {
-  font-size: 12px;
-  font-weight: 600;
-  color: #475467;
-}
-
-.task-field b {
-  color: #ef4444;
-}
-
-.task-field input,
-.task-field select,
-.task-field textarea {
-  width: 100%;
-  min-width: 0;
-  padding: 11px 13px;
-  border: 1px solid #dfe4ec;
-  border-radius: 9px;
-  background: #fff;
-  color: #253047;
-  font-size: 13px;
-  outline: none;
-  transition: border-color .15s, box-shadow .15s;
-}
-
-.task-field textarea {
-  resize: vertical;
-}
-
-.task-field input:focus,
-.task-field select:focus,
-.task-field textarea:focus {
-  border-color: #818cf8;
-  box-shadow: 0 0 0 3px rgba(99,102,241,.1);
-}
-
-.task-form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.task-section-title {
-  padding-top: 10px;
-  border-top: 1px solid #edf0f4;
-  font-size: 13px;
-  font-weight: 700;
-  color: #344054;
-}
-
-.task-modal-footer {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 17px 26px;
-  background: #fafbfc;
-  border-top: 1px solid #edf0f4;
-}
-
-.task-footer-spacer {
-  flex: 1;
-}
-
-.task-error {
-  margin: 12px 0;
-  padding: 12px;
-  background: #fef2f2;
-  border-radius: 8px;
-  color: #dc2626;
-  font-size: 12px;
-}
-
-@media (max-width: 768px) {
-  .task-header {
-    padding: 18px;
-  }
-
-  .task-stats {
-    padding: 16px;
-    gap: 8px;
-  }
-
-  .task-stat-card {
-    padding: 12px;
-  }
-
-  .stat-number {
-    font-size: 23px;
-  }
-
-  .task-toolbar {
-    margin: 0 16px 16px;
-  }
-
-  .task-content {
-    margin: 0 16px 16px;
-  }
-
-  .task-form-grid {
-    grid-template-columns: 1fr;
-  }
-}
-</style>
