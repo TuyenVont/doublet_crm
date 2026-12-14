@@ -139,6 +139,7 @@
         v-else-if="viewMode === 'kanban'"
         :stages="stages"
         :deals="rawDeals"
+        :overdue-counts="overdueCounts"
         @create="openDeskCreate"
         @move="handleDealMove"
       />
@@ -339,6 +340,7 @@ import {
   onMounted,
 } from 'vue'
 import { matchesUtmQuery } from '@/utils/campaigns'
+import { dealNamesKey, normalizeOverdueCounts } from '@/utils/dealOverdue'
 import DealCreateModal from '@/components/Modals/DealCreateModal.vue'
 
 import {
@@ -416,8 +418,36 @@ const viewMode = ref(initialView)
 const searchQuery = ref('')
 const utmQuery = ref(String(route.query.utm || ''))
 const campaigns = ref([])
+const overdueCounts = ref({})
 const selectedStage = computed(() => route.query.stage || '')
 const selectedCampaign = computed(() => route.query.campaign || '')
+
+watch(
+  [() => viewMode.value === 'kanban', () => dealNamesKey(rawDeals.value)],
+  async ([isKanban, namesKey], _, onCleanup) => {
+    let stale = false
+    onCleanup(() => { stale = true })
+
+    if (!isKanban) return
+    const names = JSON.parse(namesKey)
+    if (!names.length) {
+      overdueCounts.value = {}
+      return
+    }
+
+    try {
+      const res = await call('doublet_crm.kanban.get_overdue_task_counts', {
+        deals: names,
+      })
+      if (!stale) {
+        overdueCounts.value = normalizeOverdueCounts(res)
+      }
+    } catch {
+      if (!stale) overdueCounts.value = {}
+    }
+  },
+  { immediate: true },
+)
 
 onMounted(async () => {
   try {

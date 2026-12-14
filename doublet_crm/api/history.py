@@ -6,6 +6,7 @@ from frappe.utils import cint, get_datetime
 
 SUPPORTED_HISTORY_DOCTYPES = frozenset({"DoubleT Contact", "DoubleT Company", "DoubleT Deal"})
 ASSIGNABLE_ROLES = ("System Manager", "Sales Manager", "Sales User")
+RETURNING_CUSTOMER_MIN_COUNT = 2
 
 
 def _require_crm_user() -> None:
@@ -418,6 +419,46 @@ def get_customer_history(doctype: str, docname: str):
 	doc = _check_target_access(doctype, docname)
 	summary, _, _ = _collect_customer_scopes(doc)
 	return summary
+
+
+def _scoped_count(doctype: str, filters: list) -> int | None:
+	if not frappe.has_permission(doctype, "read"):
+		return None
+	return len(
+		frappe.get_list(
+			doctype,
+			filters=filters,
+			pluck="name",
+			limit_page_length=0,
+		)
+	)
+
+
+@frappe.whitelist()
+def get_returning_customer_status(contact: str):
+	"""Return read-only returning customer status for a Contact based on permitted Orders/Won Deals."""
+	_check_target_access("DoubleT Contact", contact)
+	won_stages = frappe.get_all("DoubleT Deal Stage", filters={"stage_type": "WON"}, pluck="name")
+	order_count = _scoped_count(
+		"DoubleT Order",
+		[["contact", "=", contact], ["status", "!=", "Cancelled"]],
+	)
+	if won_stages:
+		won_deal_count = _scoped_count(
+			"DoubleT Deal",
+			[["contact", "=", contact], ["stage", "in", won_stages]],
+		)
+	else:
+		won_deal_count = 0 if frappe.has_permission("DoubleT Deal", "read") else None
+
+	known_counts = [count for count in (order_count, won_deal_count) if count is not None]
+	return {
+		"is_returning": any(count >= RETURNING_CUSTOMER_MIN_COUNT for count in known_counts),
+		"order_count": order_count,
+		"won_deal_count": won_deal_count,
+		"complete": order_count is not None and won_deal_count is not None,
+		"threshold": RETURNING_CUSTOMER_MIN_COUNT,
+	}
 
 
 def _sort_timestamp(value) -> float:

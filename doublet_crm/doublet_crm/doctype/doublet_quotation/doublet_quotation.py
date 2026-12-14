@@ -5,12 +5,13 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cint, getdate, now_datetime, nowdate
+from frappe.utils import add_days, cint, date_diff, getdate, now_datetime, nowdate
 
 from doublet_crm.pricing import readable_doc as pricing_readable_doc, resolve_product_price
 
 
 EXPIRABLE_STATUSES = {"Draft", "Sent"}
+REVISABLE_STATUSES = {"Sent", "Rejected"}
 MANAGER_APPROVAL_ROLES = {"Sales Manager", "System Manager"}
 APPROVAL_AUDIT_FIELDS = (
 	"approval_status",
@@ -191,11 +192,15 @@ class DoubleTQuotation(Document):
 		if not previous:
 			if self.status != "Draft":
 				frappe.throw(_("A new quotation must be Draft."))
+			if self.get("revision_of") and not self.flags.get("from_revision_action"):
+				frappe.throw(_("Revision reference can only be set when creating a revision."))
 			return
+		if self.has_value_changed("revision_of"):
+			frappe.throw(_("Revision reference cannot be changed."))
 		if self.status not in allowed.get(previous.status, set()):
 			frappe.throw(_("Invalid quotation status transition."))
 		if previous.status != "Draft":
-			fields = ("deal", "customer_type", "contact", "company", "price_list", "quotation_template", "quotation_date", "valid_until", "terms", "notes")
+			fields = ("deal", "customer_type", "contact", "company", "price_list", "quotation_template", "quotation_date", "valid_until", "terms", "notes", "revision_of")
 			if any(self.has_value_changed(field) for field in fields):
 				frappe.throw(_("Quotation fields are locked after Draft."))
 			old_items = [self.item_snapshot(row) for row in previous.items]
@@ -327,6 +332,74 @@ def get_site_today():
 	if frappe.session.user == "Guest":
 		frappe.throw(_("Authentication required."), frappe.PermissionError)
 	return {"today": str(getdate(nowdate()))}
+
+
+@frappe.whitelist(methods=["POST"])
+def create_revision(name: str):
+	"""Create (or return existing) Draft revision of a Sent or Rejected quotation."""
+	if not isinstance(name, str) or not name.strip():
+		frappe.throw(_("Quotation name is required."), frappe.ValidationError)
+
+	source = frappe.get_doc("DoubleT Quotation", name)
+	source.check_permission("read")
+	if not frappe.has_permission("DoubleT Quotation", "create"):
+		frappe.throw(_("You do not have permission to create quotations."), frappe.PermissionError)
+
+	if source.status not in REVISABLE_STATUSES:
+		frappe.throw(
+			_("Only Sent, Rejected, or expired quotations can be revised."),
+			frappe.ValidationError,
+		)
+
+	frappe.db.get_value("DoubleT Quotation", source.name, "name", for_update=True)
+	existing = frappe.get_list(
+		"DoubleT Quotation",
+		filters={"revision_of": source.name, "status": "Draft"},
+		pluck="name",
+		order_by="creation desc",
+		limit_page_length=1,
+	)
+	if existing:
+		return {"name": existing[0], "existing": True}
+
+	validity_days = 0
+	if source.valid_until and source.quotation_date:
+		validity_days = max(0, date_diff(source.valid_until, source.quotation_date))
+	today = nowdate()
+
+	revision = frappe.new_doc("DoubleT Quotation")
+	for field in (
+		"deal",
+		"customer_type",
+		"contact",
+		"company",
+		"price_list",
+		"quotation_template",
+		"terms",
+		"notes",
+	):
+		revision.set(field, source.get(field))
+	revision.status = "Draft"
+	revision.quotation_date = today
+	revision.valid_until = add_days(today, validity_days)
+	revision.revision_of = source.name
+
+	for row in source.items:
+		revision.append(
+			"items",
+			{
+				"product": row.product,
+				"quantity": row.quantity,
+				"unit_price": row.unit_price,
+				"discount_type": row.discount_type or "Percentage",
+				"discount_percent": row.discount_percent or 0,
+				"discount_amount": row.discount_amount or 0,
+			},
+		)
+
+	revision.flags.from_revision_action = True
+	revision.insert()
+	return {"name": revision.name, "existing": False}
 
 
 def _check_approval_doc(name, modified=None):

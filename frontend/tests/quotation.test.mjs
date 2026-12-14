@@ -6,6 +6,7 @@ import {
   appendCatalogSelections,
   approvalBadgeClass,
   buildQuotationItemsFromTemplate,
+  canCreateRevision,
   contactsForCustomer,
   createQuotationItem,
   customerFromDeal,
@@ -184,4 +185,13 @@ test('EXT-09: isApprovalBlockingSend and approvalBadgeClass reflect approval sta
   assert.equal(isApprovalBlockingSend({ approval_status: 'Not Required' }), false)
   assert.match(approvalBadgeClass('Approved'), /green/)
   assert.match(approvalBadgeClass('Rejected'), /red/)
+})
+
+test('NEW-01: canCreateRevision allows only Sent/Rejected quotations when user can create', () => {
+  assert.equal(canCreateRevision({ name: 'QUO-00001', status: 'Sent' }, true), true)
+  assert.equal(canCreateRevision({ name: 'QUO-00001', status: 'Rejected' }, true), true)
+  assert.equal(canCreateRevision({ name: 'QUO-00001', status: 'Draft' }, true), false)
+  assert.equal(canCreateRevision({ name: 'QUO-00001', status: 'Accepted' }, true), false)
+  assert.equal(canCreateRevision({ name: 'QUO-00001', status: 'Sent' }, false), false)
+  assert.equal(canCreateRevision(null, true), false)
 })

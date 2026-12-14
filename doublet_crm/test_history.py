@@ -726,3 +726,98 @@ class TestCustomerHistoryMariaDBIntegration(FrappeTestCase):
 		self.assertFalse(masked_deal_hist["complete"])
 		self.assertEqual(masked_deal_hist["linked_source_lead"], {"restricted": True})
 		self.assertEqual(masked_deal_hist["source_leads"], [])
+
+	def test_returning_customer_status_orders_won_deals_and_permissions(self):
+		frappe.set_user("Administrator")
+		contact = frappe.get_doc(
+			{
+				"doctype": "DoubleT Contact",
+				"first_name": f"Return {self.tag}",
+				"contact_owner": self.sales_1.name,
+			}
+		).insert()
+		won_stage = frappe.get_doc(
+			{
+				"doctype": "DoubleT Deal Stage",
+				"stage_name": f"Won-{self.tag}",
+				"stage_type": "WON",
+				"sort_order": 98,
+				"enabled": 1,
+			}
+		).insert()
+		product = frappe.get_doc(
+			{
+				"doctype": "DoubleT Product",
+				"product_name": f"Prod {self.tag}",
+				"sku": f"SKU-{self.tag}",
+				"price": 100,
+				"is_active": 1,
+			}
+		).insert()
+
+		def make_order(status="Draft"):
+			order = frappe.get_doc(
+				{
+					"doctype": "DoubleT Order",
+					"customer_type": "PERSONAL",
+					"contact": contact.name,
+					"status": "Draft",
+					"order_date": "2026-12-14",
+					"items": [{"product": product.name, "quantity": 1, "unit_price": 100}],
+				}
+			).insert()
+			if status != "Draft":
+				order.status = status
+				order.save()
+			return order
+
+		# 1 valid + 1 Cancelled Order -> False
+		make_order("Draft")
+		make_order("Cancelled")
+		status_one = history.get_returning_customer_status(contact.name)
+		self.assertFalse(status_one["is_returning"])
+		self.assertEqual(status_one["order_count"], 1)
+		self.assertEqual(status_one["won_deal_count"], 0)
+		self.assertTrue(status_one["complete"])
+
+		# 1 valid Order + 1 Won Deal -> False (each < 2)
+		frappe.get_doc(
+			{
+				"doctype": "DoubleT Deal",
+				"deal_title": f"Won Deal 1 {self.tag}",
+				"deal_type": "PERSONAL",
+				"contact": contact.name,
+				"stage": won_stage.name,
+			}
+		).insert()
+		status_split = history.get_returning_customer_status(contact.name)
+		self.assertFalse(status_split["is_returning"])
+		self.assertEqual(status_split["order_count"], 1)
+		self.assertEqual(status_split["won_deal_count"], 1)
+
+		# 2nd Won Deal -> True
+		frappe.get_doc(
+			{
+				"doctype": "DoubleT Deal",
+				"deal_title": f"Won Deal 2 {self.tag}",
+				"deal_type": "PERSONAL",
+				"contact": contact.name,
+				"stage": won_stage.name,
+			}
+		).insert()
+		status_won = history.get_returning_customer_status(contact.name)
+		self.assertTrue(status_won["is_returning"])
+		self.assertEqual(status_won["won_deal_count"], 2)
+
+		# Sales User 1 only sees own Deals (0) -> False, while 2nd valid Order makes order_count=2
+		make_order("Confirmed")
+		frappe.set_user(self.sales_1.name)
+		s1_status = history.get_returning_customer_status(contact.name)
+		self.assertEqual(s1_status["won_deal_count"], 0)
+		self.assertEqual(s1_status["order_count"], 2)
+		self.assertTrue(s1_status["is_returning"])
+
+		# Guest -> 403
+		frappe.set_user("Guest")
+		with self.assertRaises(frappe.PermissionError):
+			history.get_returning_customer_status(contact.name)

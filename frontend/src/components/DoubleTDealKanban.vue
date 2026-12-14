@@ -70,13 +70,25 @@
                   </div>
                 </div>
 
-                <Button
-                  icon="more-horizontal"
-                  variant="ghost"
-                  size="sm"
-                  class="opacity-0 group-hover:opacity-100"
-                  @click.stop
-                />
+                <div class="flex shrink-0 items-center gap-1">
+                  <span
+                    v-if="overdueCount(deal) > 0"
+                    class="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium tabular-nums text-red-700"
+                    :title="overdueBadgeLabel(overdueCount(deal))"
+                    :aria-label="overdueBadgeLabel(overdueCount(deal))"
+                  >
+                    <FeatherIcon name="alert-circle" class="size-3 shrink-0" />
+                    <span>{{ overdueCount(deal) }}</span>
+                  </span>
+
+                  <Button
+                    icon="more-horizontal"
+                    variant="ghost"
+                    size="sm"
+                    class="opacity-0 group-hover:opacity-100"
+                    @click.stop
+                  />
+                </div>
               </div>
 
               <div
@@ -130,6 +142,7 @@ import { nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Draggable from 'vuedraggable'
 import { Button, FeatherIcon } from 'frappe-ui'
+import { getDealOverdueCount } from '@/utils/dealOverdue'
 
 const props = defineProps({
   stages: {
@@ -139,6 +152,10 @@ const props = defineProps({
   deals: {
     type: Array,
     default: () => [],
+  },
+  overdueCounts: {
+    type: Object,
+    default: () => ({}),
   },
 })
 
@@ -305,6 +322,16 @@ function stageColor(column) {
   if (type === 'LOST') return 'bg-red-500'
 
   return 'bg-blue-500'
+}
+
+function overdueCount(deal) {
+  return getDealOverdueCount(props.overdueCounts, deal?.name)
+}
+
+function overdueBadgeLabel(count) {
+  return count === 1
+    ? __('1 overdue task')
+    : __('{0} overdue tasks', [count])
 }
 </script>
 

@@ -11,6 +11,15 @@
             </button>
             <span class="text-ink-gray-4">/</span>
             <span class="max-w-[420px] truncate">{{ isNew ? __('New Contact') : title }}</span>
+            <span
+              v-if="!isNew && returningBadge.show"
+              class="ml-1.5 inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800"
+              :title="returningBadge.tooltip"
+              :aria-label="`${returningBadge.label} (${returningBadge.tooltip})`"
+            >
+              <FeatherIcon name="repeat" class="size-3 shrink-0" />
+              <span>{{ returningBadge.label }}</span>
+            </span>
           </div>
         </div>
       </template>
@@ -175,7 +184,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Button, Tabs, call, toast } from 'frappe-ui'
+import { Button, FeatherIcon, Tabs, call, toast } from 'frappe-ui'
 
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import Activities from '@/components/Activities/Activities.vue'
@@ -207,6 +216,7 @@ import {
   getCreatePermission,
   getDocumentMutationPermissions,
 } from '@/utils/permissions'
+import { buildReturningBadge } from '@/utils/returningCustomer'
 
 const route = useRoute()
 const router = useRouter()
@@ -226,6 +236,8 @@ const canWrite = ref(false)
 const canDelete = ref(false)
 const canCreateDeal = ref(false)
 const showCreateDeal = ref(false)
+const returningStatus = ref(null)
+const returningBadge = computed(() => buildReturningBadge(returningStatus.value, __))
 
 const title = computed(() => {
   if (!contact.value) return __('Contact')
@@ -317,6 +329,7 @@ async function loadContact() {
   loadError.value = null
   canWrite.value = false
   canDelete.value = false
+  returningStatus.value = null
   try {
     if (isNew.value) {
       const permission = await getCreatePermission(call, 'DoubleT Contact')
@@ -350,7 +363,7 @@ async function loadContact() {
     canCreateDeal.value = dealPermission.allowed
     if (permissions.error) console.error('Load Contact permissions failed:', permissions.error)
     assignees.value = parseAssignees(result?._assign)
-    await loadCompanyLabel()
+    await Promise.all([loadCompanyLabel(), loadReturningStatus(contactId.value)])
     return result
   } catch (e) {
     console.error('Load Contact failed:', e)
@@ -360,6 +373,27 @@ async function loadContact() {
     return null
   } finally {
     loading.value = false
+  }
+}
+
+let returningRequestId = 0
+async function loadReturningStatus(targetContactId) {
+  const currentId = ++returningRequestId
+  if (!targetContactId) {
+    returningStatus.value = null
+    return
+  }
+  try {
+    const res = await call('doublet_crm.api.history.get_returning_customer_status', {
+      contact: targetContactId,
+    })
+    if (currentId === returningRequestId && contactId.value === targetContactId) {
+      returningStatus.value = res || null
+    }
+  } catch {
+    if (currentId === returningRequestId) {
+      returningStatus.value = null
+    }
   }
 }
 

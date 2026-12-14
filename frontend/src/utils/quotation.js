@@ -1,5 +1,10 @@
 export const EXPIRABLE_STATUSES = new Set(['Draft', 'Sent'])
+export const REVISABLE_STATUSES = new Set(['Sent', 'Rejected'])
 export const BLOCKING_APPROVAL_STATUSES = new Set(['Required', 'Pending', 'Rejected'])
+
+export function canCreateRevision(quotation, canCreate = true) {
+  return Boolean(canCreate && quotation?.name && REVISABLE_STATUSES.has(quotation.status))
+}
 
 export function isQuotationExpired(quotation, siteToday) {
   if (!quotation?.valid_until || !EXPIRABLE_STATUSES.has(quotation.status)) return false
