@@ -38,7 +38,7 @@
           <button
             v-for="card in cards"
             :key="card.key"
-            class="rounded-lg border p-4 text-left shadow-sm hover:border-outline-gray-4 disabled:cursor-not-allowed"
+            class="min-w-0 rounded-lg border p-4 text-left shadow-sm hover:border-outline-gray-4 disabled:cursor-not-allowed"
             :disabled="!canAccess(card)"
             @click="open(card.route, card.query)"
           >
@@ -51,7 +51,7 @@
             </div>
             <div
               v-else
-              class="mt-1 text-2xl font-semibold"
+              class="mt-1 text-2xl font-semibold tabular-nums"
             >
               {{ card.format === 'money' && data.kpis[card.key] != null ? money(data.kpis[card.key]) : (data.kpis[card.key] ?? '—') }}
             </div>
@@ -63,9 +63,10 @@
           <section class="rounded-lg border p-4">
             <h2 class="mb-4 font-semibold">{{ __('Leads by source') }}</h2>
             <Restricted v-if="!data.permissions.leads" />
-            <EmptyState
+            <DashboardEmpty
               v-else-if="!data.lead_sources.length"
               :title="__('No leads yet')"
+              :description="__('New leads from web, email, or Zalo OA will appear here.')"
             />
             <Bars
               v-else
@@ -76,9 +77,10 @@
           <section class="rounded-lg border p-4">
             <h2 class="mb-4 font-semibold">{{ __('Deals by current stage') }}</h2>
             <Restricted v-if="!data.permissions.deals || !data.permissions.stages" />
-            <EmptyState
+            <DashboardEmpty
               v-else-if="!data.deal_stages.length"
               :title="__('No deal stages configured')"
+              :description="__('Active pipeline stages and deal counts will appear here.')"
             />
             <Bars
               v-else
@@ -94,7 +96,12 @@
           </div>
           <p v-if="data.insights_error" class="mt-3 text-sm text-ink-gray-5" role="status">{{ __('Smart Insights is temporarily unavailable. Existing Dashboard metrics are still available.') }}</p>
           <Restricted v-else-if="!data.permissions.insights" />
-          <EmptyState v-else-if="!data.needs_attention?.alerts?.length" class="mt-3" :title="__('No current alerts')" />
+          <DashboardEmpty
+            v-else-if="!data.needs_attention?.alerts?.length"
+            class="mt-3"
+            :title="__('No current alerts')"
+            :description="__('All readable open deals, quotations, and tasks are currently on track.')"
+          />
           <div v-else class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <button v-for="alert in data.needs_attention.alerts" :key="`${alert.type}-${alert.source_id}`" class="rounded-lg border border-outline-gray-2 p-3 text-left hover:bg-surface-gray-1" @click="router.push(alert.route)">
               <div class="flex items-center justify-between gap-2"><span class="truncate font-medium">{{ alert.source_label }}</span><span class="rounded px-2 py-0.5 text-xs font-medium" :class="severityClass(alert.severity)">{{ __(alert.severity) }}</span></div>
@@ -104,9 +111,20 @@
         </section>
 
         <section class="rounded-lg border p-4">
-          <div class="flex items-center justify-between gap-3"><div><h2 class="font-semibold">{{ __('Upcoming Activities') }}</h2><p class="mt-1 text-xs text-ink-gray-5">{{ __('Readable scheduled appointments and unfinished tasks, ordered by due time.') }}</p></div><Button :label="__('Appointments')" @click="open('Appointments', {})" /></div>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="font-semibold">{{ __('Upcoming Activities') }}</h2><p class="mt-1 text-xs text-ink-gray-5">{{ __('Readable scheduled appointments and unfinished tasks, ordered by due time.') }}</p></div>
+            <div class="flex flex-wrap items-center gap-2">
+              <Button :label="__('Tasks')" @click="open('Tasks', {})" />
+              <Button :label="__('Appointments')" @click="open('Appointments', {})" />
+            </div>
+          </div>
           <Restricted v-if="!data.permissions.appointments && !data.permissions.tasks" />
-          <EmptyState v-else-if="!data.upcoming_activities.length" class="mt-3" :title="__('No upcoming activities')" />
+          <DashboardEmpty
+            v-else-if="!data.upcoming_activities.length"
+            class="mt-3"
+            :title="__('No upcoming activities')"
+            :description="__('No upcoming activities scheduled yet.')"
+          />
           <div v-else class="mt-3 divide-y rounded border">
             <button v-for="item in data.upcoming_activities" :key="`${item.type}-${item.name}`" class="flex w-full flex-wrap items-center justify-between gap-3 p-3 text-left hover:bg-surface-gray-1" @click="router.push(item.route)">
               <div class="min-w-0"><div class="flex items-center gap-2"><span class="rounded bg-surface-gray-2 px-2 py-0.5 text-xs">{{ __(item.type) }}</span><span class="truncate font-medium">{{ item.title }}</span></div><div class="mt-1 text-xs text-ink-gray-5">{{ item.related || __('No related record') }} · {{ item.assigned_to || __('Unassigned') }}</div></div>
@@ -116,14 +134,20 @@
         </section>
 
         <section class="rounded-lg border p-4">
-          <h2 class="font-semibold">{{ __('Quotations to follow up') }}</h2>
-          <p class="mb-3 text-xs text-ink-gray-5">
-            {{ __('Sent means manually marked as sent and is included only while valid.') }}
-          </p>
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-semibold">{{ __('Quotations to follow up') }}</h2>
+              <p class="mt-1 text-xs text-ink-gray-5">
+                {{ __('Sent means manually marked as sent and is included only while valid.') }}
+              </p>
+            </div>
+            <Button :label="__('Quotations')" @click="open('Quotations', {})" />
+          </div>
           <Restricted v-if="!data.permissions.quotations" />
-          <EmptyState
+          <DashboardEmpty
             v-else-if="!data.quotations.length"
             :title="__('No quotations need follow-up')"
+            :description="__('All valid sent and draft quotations are up to date.')"
           />
           <div
             v-else
@@ -175,7 +199,6 @@ import { h, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button, call } from 'frappe-ui'
 
-import EmptyState from '@/components/ListViews/EmptyState.vue'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
 import { money } from '@/utils/quotation'
@@ -219,6 +242,20 @@ const Bars = {
           }),
         ]),
       ])),
+    )
+  },
+}
+
+const DashboardEmpty = {
+  props: ['title', 'description'],
+  setup(props) {
+    return () => h(
+      'div',
+      { class: 'rounded-lg border border-dashed border-outline-gray-2 bg-surface-gray-1 px-4 py-6 text-center' },
+      [
+        h('p', { class: 'text-sm font-medium text-ink-gray-8' }, props.title),
+        props.description ? h('p', { class: 'mt-1 text-xs text-ink-gray-5' }, props.description) : null,
+      ],
     )
   },
 }

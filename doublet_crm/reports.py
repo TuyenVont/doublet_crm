@@ -640,9 +640,14 @@ def _journey_leads(start, end):
 	"""Leads with creation in range."""
 	return frappe.get_list(
 		"DoubleT Lead", filters=[["creation", ">=", f"{start} 00:00:00"], ["creation", "<", f"{add_days(end, 1)} 00:00:00"]],
-		fields=["name", "lead_name", "lead_owner", "source", "creation", "converted_deal"],
+		fields=["name", "first_name", "last_name", "lead_owner", "source", "creation", "converted_deal"],
 		order_by="creation desc, name desc", limit_page_length=0,
 	)
+
+
+def _lead_display_name(lead):
+	full_name = " ".join(filter(None, [getattr(lead, "first_name", None), getattr(lead, "last_name", None)]))
+	return getattr(lead, "lead_name", None) or full_name or lead.name
 
 
 def _journey_deals_from_leads(leads):
@@ -760,7 +765,7 @@ def _journey_row(lead, deals=None, quotations=None, orders=None, permissions=Non
 		"link_type": "Quotation" if getattr(order, "quotation", None) else "Direct Deal",
 	} for order in orders] if permissions["orders"] else None
 	return {
-		"name": lead.name, "lead_name": lead.lead_name or lead.name, "lead_owner": lead.lead_owner,
+		"name": lead.name, "lead_name": _lead_display_name(lead), "lead_owner": lead.lead_owner,
 		"source": lead.source, "creation": lead.creation, "stage": stage,
 		"has_deal": bool(deals) if permissions["deals"] else None,
 		"deal": primary.name if primary else None, "deal_title": primary.deal_title if primary else None,
@@ -1247,6 +1252,8 @@ def _activity_trend(start, end, sources):
 @frappe.whitelist()
 def get_activity_contact_center(start_date, end_date, employee=None, channel=None):
 	"""Return permission-scoped activity metrics and the exact records behind them."""
+	if frappe.session.user == "Guest":
+		frappe.throw(_("Authentication required."), frappe.PermissionError)
 	start, end = _validated_range(start_date, end_date)
 	employee = (employee or "").strip() or None
 	channel = (channel or "").strip().title() or None

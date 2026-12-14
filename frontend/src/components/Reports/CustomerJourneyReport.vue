@@ -69,7 +69,7 @@
           <p class="mt-1 text-sm text-ink-gray-5">{{ __('Unique cohort Leads reaching each stage; entity totals are separate above.') }}</p>
           <div class="mt-5 overflow-x-auto pb-1">
             <div class="flex min-w-max items-end justify-between gap-2" role="img" :aria-label="__('Lead to Order funnel')">
-              <div v-for="(stage, index) in data.funnel" :key="stage.stage" class="flex flex-1 flex-col items-center gap-2">
+              <div v-for="(stage, index) in data.funnel" :key="stage.stage" class="flex w-20 flex-1 flex-col items-center gap-2 sm:w-28">
                 <span class="text-xs font-medium text-ink-gray-7">{{ moneyMetric(stage.value) }}</span>
                 <div class="flex h-32 w-full items-end justify-center rounded-md bg-surface-gray-1 px-2">
                   <div class="w-full rounded-t bg-surface-gray-7" :style="{ height: funnelHeight(stage.count) }" :title="`${stage.stage}: ${metric(stage.count)} cohort Leads`" />

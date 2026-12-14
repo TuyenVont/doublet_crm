@@ -831,3 +831,8 @@ class TestQuotationOrderReport(FrappeTestCase):
 	def test_quotation_permission_is_required(self, _has_permission):
 		with self.assertRaises(frappe.PermissionError):
 			get_quotation_order("2026-11-01", "2026-11-30")
+
+	def test_journey_row_uses_first_and_last_name_when_lead_name_absent(self):
+		lead = row(name="ka792ntpsb", first_name="Minh", last_name="Anh", lead_owner="a@example.com", creation="2026-11-01")
+		result = _journey_row(lead, [], [], [], {"deals": True, "quotations": True, "orders": True})
+		self.assertEqual(result["lead_name"], "Minh Anh")

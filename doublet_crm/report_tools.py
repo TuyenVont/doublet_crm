@@ -37,7 +37,7 @@ REPORTS = {
 	},
 	"smart-insights": {
 		"label": "Smart Insights", "sources": ("DoubleT Deal", "DoubleT Deal Stage", "DoubleT Quotation", "DoubleT Task", "DoubleT Call Log", "Communication", "DoubleT Lead", "DoubleT Contact", "DoubleT Company", "Version"), "method": build_smart_insights,
-		"filters": {"as_of_date", "salesperson", "alert_type"},
+		"filters": {"as_of_date", "salesperson", "owner", "alert_type", "severity"},
 	},
 }
 USER_SETTINGS_DOCTYPE = "DoubleT CRM Reports"
@@ -65,6 +65,7 @@ DERIVED_FIELDS = {
 		"type": (("DoubleT Deal", "modified"), ("DoubleT Deal", "expected_close_date"), ("DoubleT Deal", "won_on"), ("DoubleT Deal", "lost_on")),
 		"severity": (("DoubleT Deal", "modified"), ("DoubleT Deal", "expected_close_date")),
 		"reason": (("DoubleT Deal", "modified"), ("DoubleT Deal", "expected_close_date")),
+		"next_step": (("DoubleT Deal", "modified"), ("DoubleT Deal", "expected_close_date")),
 		"relevant_date": (("DoubleT Deal", "modified"), ("DoubleT Deal", "expected_close_date")),
 		"days": (("DoubleT Deal", "modified"), ("DoubleT Deal", "expected_close_date")),
 		"score": (), "category": (), "definition": (),
@@ -77,6 +78,7 @@ DERIVED_FIELDS = {
 		"source_doctype": (), "source_id": (("DoubleT Quotation", "name"),), "source_label": (("DoubleT Quotation", "name"),),
 		"type": (("DoubleT Quotation", "status"), ("DoubleT Quotation", "valid_until")),
 		"severity": (("DoubleT Quotation", "valid_until"),), "reason": (("DoubleT Quotation", "valid_until"),),
+		"next_step": (("DoubleT Quotation", "valid_until"),),
 		"relevant_date": (("DoubleT Quotation", "valid_until"),), "days": (("DoubleT Quotation", "valid_until"),),
 		"owner": (("DoubleT Quotation", "deal"), ("DoubleT Deal", "deal_owner")),
 		"linked_deal": (("DoubleT Quotation", "deal"), ("DoubleT Deal", "name")),
@@ -87,7 +89,8 @@ DERIVED_FIELDS = {
 	"DoubleT Task": {
 		"source_doctype": (), "source_id": (("DoubleT Task", "name"),), "source_label": (("DoubleT Task", "title"),),
 		"type": (("DoubleT Task", "status"), ("DoubleT Task", "due_date")), "severity": (("DoubleT Task", "due_date"),),
-		"reason": (("DoubleT Task", "status"), ("DoubleT Task", "due_date")), "relevant_date": (("DoubleT Task", "due_date"),),
+		"reason": (("DoubleT Task", "status"), ("DoubleT Task", "due_date")), "next_step": (("DoubleT Task", "status"), ("DoubleT Task", "due_date")),
+		"relevant_date": (("DoubleT Task", "due_date"),),
 		"days": (("DoubleT Task", "due_date"),), "owner": (("DoubleT Task", "assigned_to"),),
 	},
 	"DoubleT Order": {
@@ -98,6 +101,7 @@ DERIVED_FIELDS = {
 		"deal_restricted": (("DoubleT Order", "deal"), ("DoubleT Deal", "name")),
 	},
 	"DoubleT Lead": {
+		"lead_name": (("DoubleT Lead", "first_name"), ("DoubleT Lead", "last_name")),
 		"owner": (("DoubleT Lead", "lead_owner"),), "label": (("DoubleT Lead", "lead_owner"),),
 	},
 }
@@ -198,6 +202,8 @@ def _filters(report, value):
 			clean[key] = item
 		else:
 			frappe.throw(_("Filter value is invalid."), frappe.ValidationError)
+	if report == "smart-insights" and "owner" in clean:
+		clean.setdefault("salesperson", clean.pop("owner"))
 	return clean
 
 
@@ -342,7 +348,7 @@ def _export_rows(report, data, allowed):
 		):
 			for value in values or []:
 				row = dict(value)
-				key = "deal" if row.get("probability_source", "").startswith("DoubleT Deal.") else "stage"
+				key = "deal" if (row.get("probability_source") or "").startswith("DoubleT Deal.") else "stage"
 				fieldname = probability_fields.get(key)
 				probability_doctype = "DoubleT Deal" if key == "deal" else "DoubleT Deal Stage"
 				probability_dependency = tuple(
@@ -419,7 +425,7 @@ def _export_rows(report, data, allowed):
 			if dependencies is not None and authorized(dependencies):
 				extra_dependencies = None
 				if alert.get("type") == "prolonged_stage":
-					extra_dependencies = {key: dependencies for key in ("type", "severity", "reason", "relevant_date", "days", "stage_entry_actor", "evidence_source")}
+					extra_dependencies = {key: dependencies for key in ("type", "severity", "reason", "next_step", "relevant_date", "days", "stage_entry_actor", "evidence_source")}
 				add("alerts", [alert], doctype, extra_dependencies=extra_dependencies)
 		for health in data.get("health") or []:
 			eligibility = (("DoubleT Deal", "name"), ("DoubleT Deal", "won_on"), ("DoubleT Deal", "lost_on"), ("DoubleT Deal", "stage"), ("DoubleT Deal Stage", "stage_type"))

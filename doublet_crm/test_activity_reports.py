@@ -149,3 +149,8 @@ class TestActivityContactCenterReport(FrappeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			get_activity_contact_center("2026-11-01", "2026-11-30", channel="SMS")
 
+	def test_guest_is_denied_activity_report(self):
+		with patch.object(frappe, "session", frappe._dict(user="Guest")):
+			with self.assertRaises(frappe.PermissionError):
+				get_activity_contact_center("2026-11-01", "2026-11-30")
+
