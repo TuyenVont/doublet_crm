@@ -2039,3 +2039,13 @@ yesterday,hôm qua
 "⚠️ No class found for doctype: {0}, it is mandatory to have a class for the parent doctype. it can be empty, but it should be present.","⚠️ Không tìm thấy class cho doctype: {0}, bắt buộc phải có class cho doctype cha (có thể rỗng nhưng phải tồn tại)."
 ⚠️ No data found for parent field: {0},⚠️ Không tìm thấy dữ liệu cho trường cha: {0}
 ⚠️ No row found for idx: {0} in parent field: {1},⚠️ Không tìm thấy dòng idx: {0} trong trường cha: {1}
+Currency,Tiền tệ
+Currency & Exchange Rates,Tiền tệ & Tỷ giá
+Rate,Tỷ giá
+Unit Price,Đơn giá
+Line Total,Thành tiền
+Converted ({0}),Quy đổi ({0})
+CRM / Woo price,Giá CRM / Woo
+Initial price,Giá ban đầu
+"Push price for {0} ({1}) from CRM ({2}) to {3} (current Woo: {4})? Only regular_price will be updated; name, description, image, and sale_price stay unchanged.","Đẩy giá cho {0} ({1}) từ CRM ({2}) lên {3} (giá Woo hiện tại: {4})? Chỉ regular_price được cập nhật; tên, mô tả, ảnh và sale_price giữ nguyên."
+Pushed {0} to WooCommerce.,Đã đẩy {0} lên WooCommerce.
