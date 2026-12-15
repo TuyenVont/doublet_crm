@@ -62,6 +62,7 @@ import FieldLayout from '@/components/FieldLayout/FieldLayout.vue'
 import { Badge, createResource } from 'frappe-ui'
 import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 import { usersStore } from '@/stores/users'
+import { getSettings } from '@/stores/settings'
 import { useDocument } from '@/data/document'
 import { isMobileView } from '@/composables/settings'
 import { ref, watch, getCurrentInstance } from 'vue'
@@ -82,11 +83,16 @@ const showDataFieldsModal = ref(false)
 
 const { document } = useDocument(props.doctype, props.docname)
 
+const frappeCrmInstalled = Boolean(
+  getSettings().settings.value.frappe_crm_installed,
+)
+
 const tabs = createResource({
   url: 'crm.fcrm.doctype.crm_fields_layout.crm_fields_layout.get_fields_layout',
-  cache: ['DataFields', props.doctype],
+  cache: frappeCrmInstalled ? ['DataFields', props.doctype] : undefined,
   params: { doctype: props.doctype, type: 'Data Fields' },
-  auto: true,
+  initialData: [],
+  auto: frappeCrmInstalled,
 })
 
 function saveChanges() {

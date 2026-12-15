@@ -130,6 +130,7 @@ import Popover from '@/components/frappe-ui/Popover.vue'
 import { createResource } from 'frappe-ui'
 import { ref, computed, nextTick } from 'vue'
 import { watchDebounced } from '@vueuse/core'
+import { getSettings } from '@/stores/settings'
 
 const props = defineProps({
   validate: {
@@ -193,19 +194,59 @@ watchDebounced(
   { debounce: 300, immediate: true },
 )
 
+const frappeCrmInstalled = Boolean(
+  getSettings().settings.value.frappe_crm_installed,
+)
+
+function buildSearchParams(val) {
+  const txt = val || ''
+  if (frappeCrmInstalled) {
+    return { txt }
+  }
+  const params = {
+    doctype: 'DoubleT Contact',
+    fields: ['name', 'first_name', 'last_name', 'email'],
+    filters: [['email', 'is', 'set']],
+    limit_page_length: 20,
+  }
+  if (txt) {
+    params.or_filters = [
+      ['first_name', 'like', `%${txt}%`],
+      ['last_name', 'like', `%${txt}%`],
+      ['email', 'like', `%${txt}%`],
+    ]
+  }
+  return params
+}
+
 const filterOptions = createResource({
-  url: 'crm.api.contact.search_emails',
+  url: frappeCrmInstalled
+    ? 'crm.api.contact.search_emails'
+    : 'frappe.client.get_list',
   method: 'POST',
-  cache: [text.value, 'Contact'],
-  params: { txt: text.value },
+  cache: [
+    text.value,
+    frappeCrmInstalled ? 'Contact' : 'DoubleT Contact',
+  ],
+  params: buildSearchParams(text.value),
   transform: (data) => {
-    let allData = data.map((option) => {
-      let fullName = option[0]
-      let email = option[1]
-      let name = option[2]
+    let allData = (data || []).map((option) => {
+      if (Array.isArray(option)) {
+        let fullName = option[0]
+        let email = option[1]
+        let name = option[2]
+        return {
+          label: fullName || name || email,
+          value: email,
+        }
+      }
+      let fullName = [option.first_name, option.last_name]
+        .filter(Boolean)
+        .join(' ')
+        .trim()
       return {
-        label: fullName || name || email,
-        value: email,
+        label: fullName || option.name || option.email,
+        value: option.email,
       }
     })
 
@@ -235,7 +276,7 @@ function reload(val) {
   if (!props.fetchContacts) return
 
   filterOptions.update({
-    params: { txt: val },
+    params: buildSearchParams(val),
   })
   filterOptions.reload()
 }

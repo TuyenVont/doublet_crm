@@ -156,6 +156,7 @@
 
 <script setup>
 import { createResource, call } from 'frappe-ui'
+import { getSettings } from '@/stores/settings'
 import { useRouter } from 'vue-router'
 import { computed, ref } from 'vue'
 import { linkedDocLookupState } from '@/utils/linkedDocDelete'
@@ -227,17 +228,36 @@ const unlinkLinkedDoc = (doc) => {
     }))
   }
 
-  call('crm.api.doc.remove_linked_doc_reference', {
-    items: selectedDocs,
-    remove_contact: props.doctype == 'Contact',
-    delete: doc.delete,
-  }).then(() => {
+  const finishDelete = () => {
     linkedDocsResource.reload()
     confirmDeleteInfo.value = {
       show: false,
       title: '',
     }
-  })
+  }
+
+  if (getSettings().settings.value.frappe_crm_installed) {
+    call('crm.api.doc.remove_linked_doc_reference', {
+      items: selectedDocs,
+      remove_contact: props.doctype == 'Contact',
+      delete: doc.delete,
+    }).then(finishDelete)
+    return
+  }
+
+  if (!doc.delete) {
+    finishDelete()
+    return
+  }
+
+  Promise.all(
+    selectedDocs.map((item) =>
+      call('frappe.client.delete', {
+        doctype: item.doctype,
+        name: item.docname,
+      }),
+    ),
+  ).then(finishDelete)
 }
 
 const confirmDelete = () => {
