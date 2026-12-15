@@ -49,6 +49,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { useTelemetry } from 'frappe-ui/frappe'
 import { Dialog, Badge, call, createResource } from 'frappe-ui'
 import { ref, watch, onMounted, nextTick } from 'vue'
+import { getSettings } from '@/stores/settings'
 
 const props = defineProps({
   doctype: { type: String, default: 'CRM Lead' },
@@ -65,6 +66,10 @@ const loading = ref(false)
 const dirty = ref(false)
 const preview = ref(false)
 
+const frappeCrmInstalled = Boolean(
+  getSettings().settings.value.frappe_crm_installed,
+)
+
 function getParams() {
   return {
     doctype: _doctype.value,
@@ -75,8 +80,11 @@ function getParams() {
 
 const tabs = createResource({
   url: 'crm.fcrm.doctype.crm_fields_layout.crm_fields_layout.get_fields_layout',
-  cache: ['GridRowFieldsModal', _doctype.value, props.parentDoctype],
+  cache: frappeCrmInstalled
+    ? ['GridRowFieldsModal', _doctype.value, props.parentDoctype]
+    : undefined,
   params: getParams(),
+  initialData: [],
   onSuccess(data) {
     tabs.originalData = JSON.parse(JSON.stringify(data))
   },
@@ -91,9 +99,13 @@ watch(
   { deep: true },
 )
 
-onMounted(() => useDebounceFn(reload, 100)())
+onMounted(() => {
+  if (!frappeCrmInstalled) return
+  useDebounceFn(reload, 100)()
+})
 
 function reload() {
+  if (!frappeCrmInstalled) return
   nextTick(() => {
     tabs.params = getParams()
     tabs.reload()
@@ -101,6 +113,10 @@ function reload() {
 }
 
 function saveChanges() {
+  if (!frappeCrmInstalled) {
+    show.value = false
+    return
+  }
   let _tabs = JSON.parse(JSON.stringify(tabs.data))
   _tabs.forEach((tab) => {
     if (!tab.sections) return

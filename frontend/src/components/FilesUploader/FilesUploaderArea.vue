@@ -131,6 +131,7 @@ import FileTextIcon from '@/components/Icons/FileTextIcon.vue'
 import FileAudioIcon from '@/components/Icons/FileAudioIcon.vue'
 import FileVideoIcon from '@/components/Icons/FileVideoIcon.vue'
 import { formatDate, convertSize } from '@/utils'
+import { getSettings } from '@/stores/settings'
 import {
   FormControl,
   CircularProgressBar,
@@ -165,6 +166,9 @@ const restrictions = ref(props.options.restrictions || {})
 const makeAttachmentsPublic = ref(props.options.makeAttachmentsPublic || false)
 
 onMounted(() => {
+  if (!getSettings().settings.value.frappe_crm_installed) {
+    return
+  }
   createResource({
     url: 'crm.api.get_file_uploader_defaults',
     params: { doctype: props.doctype },

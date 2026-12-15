@@ -43,6 +43,7 @@
 import EditIcon from '@/components/Icons/EditIcon.vue'
 import FieldLayout from '@/components/FieldLayout/FieldLayout.vue'
 import { usersStore } from '@/stores/users'
+import { getSettings } from '@/stores/settings'
 import { createResource } from 'frappe-ui'
 import { nextTick, provide } from 'vue'
 
@@ -63,15 +64,22 @@ const showGridRowFieldsModal = defineModel('showGridRowFieldsModal', {
   type: Boolean,
 })
 
+const frappeCrmInstalled = Boolean(
+  getSettings().settings.value.frappe_crm_installed,
+)
+
 const tabs = createResource({
   url: 'crm.fcrm.doctype.crm_fields_layout.crm_fields_layout.get_fields_layout',
-  cache: ['Grid Row', props.doctype, props.parentDoctype],
+  cache: frappeCrmInstalled
+    ? ['Grid Row', props.doctype, props.parentDoctype]
+    : undefined,
   params: {
     doctype: props.doctype,
     type: 'Grid Row',
     parent_doctype: props.parentDoctype,
   },
-  auto: true,
+  initialData: [],
+  auto: frappeCrmInstalled,
 })
 
 function openGridRowFieldsModal() {

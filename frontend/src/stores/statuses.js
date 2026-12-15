@@ -4,8 +4,12 @@ import { defineStore } from 'pinia'
 import { useTelemetry } from 'frappe-ui/frappe'
 import { createListResource } from 'frappe-ui'
 import { reactive, h } from 'vue'
+import { getSettings } from './settings'
 
 export const statusesStore = defineStore('crm-statuses', () => {
+  const frappeCrmInstalled = Boolean(
+    getSettings().settings.value.frappe_crm_installed,
+  )
   let leadStatusesByName = reactive({})
   let dealStatusesByName = reactive({})
   let communicationStatusesByName = reactive({})
@@ -16,9 +20,9 @@ export const statusesStore = defineStore('crm-statuses', () => {
     doctype: 'CRM Lead Status',
     fields: ['name', 'color', 'position', 'type'],
     orderBy: 'position asc',
-    cache: 'lead-statuses',
+    cache: frappeCrmInstalled ? 'lead-statuses' : undefined,
     initialData: [],
-    auto: true,
+    auto: frappeCrmInstalled,
     transform(statuses) {
       for (let status of statuses) {
         status.color = parseColor(status.color)
@@ -32,9 +36,9 @@ export const statusesStore = defineStore('crm-statuses', () => {
     doctype: 'CRM Deal Status',
     fields: ['name', 'color', 'position', 'type'],
     orderBy: 'position asc',
-    cache: 'deal-statuses',
+    cache: frappeCrmInstalled ? 'deal-statuses' : undefined,
     initialData: [],
-    auto: true,
+    auto: frappeCrmInstalled,
     transform(statuses) {
       for (let status of statuses) {
         status.color = parseColor(status.color)
@@ -47,9 +51,9 @@ export const statusesStore = defineStore('crm-statuses', () => {
   const communicationStatuses = createListResource({
     doctype: 'CRM Communication Status',
     fields: ['name'],
-    cache: 'communication-statuses',
+    cache: frappeCrmInstalled ? 'communication-statuses' : undefined,
     initialData: [],
-    auto: true,
+    auto: frappeCrmInstalled,
     transform(statuses) {
       for (let status of statuses) {
         communicationStatusesByName[status.name] = status
@@ -60,23 +64,23 @@ export const statusesStore = defineStore('crm-statuses', () => {
 
   function getLeadStatus(name) {
     if (!name) {
-      name = leadStatuses.data[0].name
+      name = leadStatuses.data?.[0]?.name
     }
-    return leadStatusesByName[name]
+    return name ? leadStatusesByName[name] : undefined
   }
 
   function getDealStatus(name) {
     if (!name) {
-      name = dealStatuses.data[0].name
+      name = dealStatuses.data?.[0]?.name
     }
-    return dealStatusesByName[name]
+    return name ? dealStatusesByName[name] : undefined
   }
 
   function getCommunicationStatus(name) {
     if (!name) {
-      name = communicationStatuses.data[0].name
+      name = communicationStatuses.data?.[0]?.name
     }
-    return communicationStatuses[name]
+    return name ? communicationStatusesByName[name] : undefined
   }
 
   function statusOptions(doctype, statuses = [], triggerStatusChange = null) {
