@@ -1,3 +1,33 @@
+# CURRENT_TASK — Worktree `ux02-vi-localization`
+
+- **Batch / Luồng:** `Chặng 2 · Việt hóa UI phần Tuyền` (`UX-02`)
+- **Owner:** Tuyền | **Branch:** `feat/ux02-vi-localization` | **Baseline:** `main` (`0eb9e42`)
+- **Cập nhật gần nhất:** 14/12/2026
+- **Trạng thái:** `HANDOFF` (Chờ review & Manual Browser QA Chrome `100%` & `390px`)
+
+## Checkpoint UX-02 IMPLEMENT → HANDOFF (14/12/2026)
+- **Graphify:** Frontend `USED` + `FALLBACK` (`frontend/graphify-out/graph.json`, `3298 nodes`, `5872 links`, query `translation i18n AppSidebar LayoutHeader pagination` → định vị `translation.js`, `AppSidebar.vue`, `LayoutHeader.vue`; 40 file mới hơn snapshot nên đã đối chiếu trực tiếp trong `frontend/src/`); Root `USED` (`graphify-out/graph.json`, query `translate get_messages_for_boot doublet_crm.py boot locale language` → định vị `doublet_crm/www/doublet_crm.py`, `doublet_crm/test_ui_boot.py`). Không rebuild Graphify.
+- **Hạ tầng i18n & Language Switcher:**
+  - `doublet_crm/www/doublet_crm.py` (`get_boot`): bổ sung `"lang"` vào boot payload (`getattr(frappe.local, "lang", None) or frappe.db.get_default("lang") or "en"`).
+  - `frontend/src/main.js`: nạp `setConfig('translatedMessages', window.translated_messages || {})` và đồng bộ `document.documentElement.lang = String(window.lang)`.
+  - `frontend/src/translation.js`: tách pure helper `translateMessage()`, guard `if (!replace) return message`, fallback `window.translated_messages`.
+  - `frontend/src/components/UserDropdown.vue`: bọc `__()` cho `Frappe Desk`, `Switch Theme`, `Log out` và thêm nút chuyển nhanh ngôn ngữ (`Ngôn ngữ: Tiếng Việt / Language: English`) cập nhật `User.language` (`vi`/`en`) rồi reload trang.
+  - `frontend/src/utils/index.js`: bọc an toàn `timeAgo()` qua `globalThis.__` (`Just now`, `{0}m ago`, `{0}h ago`, `{0}d ago`).
+- **Rà soát & bọc `__()` các chuỗi còn sót (phạm vi Tuyền, 0 file scope Thư):**
+  - Shell & Common: `ViewBreadcrumbs.vue`, `recordErrors.js`.
+  - CRM lõi: `useDoubleTLeads.js`, `useDoubleTContacts.js`, `useDoubleTCompanies.js`, `useDoubleTDeals.js`, `LeadsView.vue`, `FrappeLead.vue`, `LeadCreateModal.vue`, `DoubleTConvertToDealModal.vue`, `DoubleTEntityDetail.vue`, `DoubleTLeadInfoPanel.vue`, `DoubleTContactInfoPanel.vue`, `DoubleTDealInfoPanel.vue`, `Activities.vue`.
+  - Bán hàng & Hoạt động & Tích hợp: `useDoubleTProducts.js`, `QuotationForm.vue`, `OrderForm.vue`, `SharedNotes.vue`, `WooCommerceSettings.vue`, `N8nSettings.vue`.
+- **Từ điển tiếng Việt chuẩn Frappe (`doublet_crm/translations/vi.csv`):**
+  - **2,041 dòng** UTF-8 CSV (0 missing keys, 0 placeholder mismatches) phủ 100% chuỗi `__()` toàn `frontend/src/` (bao gồm Chặng 1 Quick-Wins, Activities/Attachments/Comments, và toàn bộ chuỗi đã bọc `__()` của Dashboard/Reports/Contact Center mà **không sửa** file `.vue`/`.js` của Thư). Giữ nguyên thuật ngữ kỹ thuật (`Kanban`, `Pipeline`, `UTM`, `SKU`, `Webhook`, `API`, `PDF`, `WooCommerce`, `n8n`, `AI Copilot`) và giữ nguyên tên field DB, route, enum API.
+- **Verification:**
+  - Frontend tests (`frontend/tests/translation.test.mjs` 4/4 + 17 file regression): **PASS 88/88** (`translation.test.mjs` chạy lại sau vá cuối: **PASS 4/4**).
+  - Backend boot test (`bench --site baseline-qa-v2.localhost run-tests --app doublet_crm --module doublet_crm.test_ui_boot`): **PASS 3/3** (không đổi schema, không cần `bench migrate`).
+  - Production `vite build --base=/assets/doublet_crm/frontend/` & `clear-cache` / `clear-website-cache` (`doublet.localhost`): **PASS** (`built in 44.09s`; đã gỡ symlink `frontend/node_modules`).
+  - Manual Browser QA (Chrome `100%` & `390px`): **NOT RUN**.
+- **Scoped diff:** `/tmp/ux02-vi-localization-review.diff` (loại trừ `doublet_crm/public/frontend/**`, `doublet_crm/www/doublet_crm.html`, `graphify-out/**`, `frontend/graphify-out/**`). **0 file** thuộc scope Thư.
+
+---
+
 # CURRENT_TASK — Worktree `sales-quick-wins`
 
 - **Batch / Luồng:** `Chặng 1 · Sales Quick-Wins` (`EXT-34`, `EXT-03`, `NEW-01`, `EXT-10`)

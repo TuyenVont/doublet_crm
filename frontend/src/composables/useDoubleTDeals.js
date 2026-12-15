@@ -17,6 +17,8 @@ import {
 } from '@/utils'
 import { buildDealListFilters } from '@/utils/dealFilters'
 
+const tr = (msg) => (typeof globalThis.__ === 'function' ? globalThis.__(msg) : msg)
+
 export function useDoubleTDeals(options = {}) {
   const stages = ref([])
   const stagesLoaded = ref(false)
@@ -195,17 +197,17 @@ export function useDoubleTDeals(options = {}) {
     })),
   )
 
-  const columns = [
-    { label: 'Deal Title', key: 'deal_title', width: '220px' },
-    { label: 'Stage', key: 'stage', width: '150px' },
-    { label: 'Amount', key: 'amount', width: '130px', align: 'right' },
-    { label: 'Campaign', key: 'campaign', width: '160px' },
-    { label: 'Contact', key: 'contact', width: '160px' },
-    { label: 'Company', key: 'company', width: '160px' },
-    { label: 'Owner', key: 'deal_owner', width: '150px' },
-    { label: 'Close Date', key: 'expected_close_date', width: '130px' },
-    { label: 'Last Modified', key: 'modified', width: '130px' },
-  ]
+  const columns = computed(() => [
+    { label: tr('Deal Title'), key: 'deal_title', width: '220px' },
+    { label: tr('Stage'), key: 'stage', width: '150px' },
+    { label: tr('Amount'), key: 'amount', width: '130px', align: 'right' },
+    { label: tr('Campaign'), key: 'campaign', width: '160px' },
+    { label: tr('Contact'), key: 'contact', width: '160px' },
+    { label: tr('Company'), key: 'company', width: '160px' },
+    { label: tr('Owner'), key: 'deal_owner', width: '150px' },
+    { label: tr('Close Date'), key: 'expected_close_date', width: '130px' },
+    { label: tr('Last Modified'), key: 'modified', width: '130px' },
+  ])
 
   const rows = computed(() => {
     return dealsWithLabels.value.map((deal) => ({
@@ -215,7 +217,7 @@ export function useDoubleTDeals(options = {}) {
         label:
           stagesMap.value[deal.stage]?.stage_name ||
           deal.stage ||
-          'No Stage',
+          tr('No Stage'),
         color: getStageColor(deal.stage),
       },
       amount: formatCurrency(deal.amount, deal.currency),
@@ -225,8 +227,8 @@ export function useDoubleTDeals(options = {}) {
       company:
         deal.company_label || deal.company || '-',
       deal_owner: {
-        label: deal.deal_owner || deal.owner || 'Unassigned',
-        full_name: deal.deal_owner || deal.owner || 'Unassigned',
+        label: deal.deal_owner || deal.owner || tr('Unassigned'),
+        full_name: deal.deal_owner || deal.owner || tr('Unassigned'),
       },
       expected_close_date: deal.expected_close_date || '-',
       modified: {

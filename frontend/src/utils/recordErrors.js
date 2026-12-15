@@ -39,13 +39,24 @@ export function isRecordPermissionError(error) {
     || /\b(permission|not permitted|not allowed|access denied)\b|permissionerror/i.test(text)
 }
 
+function tr(message, replace) {
+  if (typeof globalThis.__ === 'function') {
+    return globalThis.__(message, replace)
+  }
+  if (!replace) return message
+  return String(message).replace(/{(\d+)}/g, (_, idx) =>
+    typeof replace[idx] !== 'undefined' ? replace[idx] : `{${idx}}`,
+  )
+}
+
 export function recordErrorState(error, entity) {
   const permission = isRecordPermissionError(error)
+  const translatedEntity = tr(entity)
   return {
     permission,
-    title: permission ? __('Access denied') : __('Unable to load {0}', [entity]),
+    title: permission ? tr('Access denied') : tr('Unable to load {0}', [translatedEntity]),
     message: permission
-      ? __('You do not have permission to view this {0}.', [entity.toLowerCase()])
-      : recordErrorText(error) || __('The record could not be loaded.'),
+      ? tr('You do not have permission to view this {0}.', [translatedEntity.toLowerCase()])
+      : recordErrorText(error) || tr('The record could not be loaded.'),
   }
 }

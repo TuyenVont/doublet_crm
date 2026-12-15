@@ -533,7 +533,7 @@
           <table class="w-full min-w-[680px] text-left text-sm">
             <thead class="border-b border-outline-gray-2 text-xs text-ink-gray-6">
               <tr>
-                <th class="w-8 p-2" aria-label="Expand" />
+                <th class="w-8 p-2" :aria-label="__('Expand')" />
                 <th class="p-2">{{ __('Lead') }}</th>
                 <th class="p-2">{{ __('Event') }}</th>
                 <th class="p-2">{{ __('Status') }}</th>
@@ -721,26 +721,26 @@ const pipelineSteps = computed(() => {
   return [
     {
       key: 'event',
-      title: 'Lead Event (HMAC)',
-      detail: webhookOn ? (form.authMode === 'HMAC-SHA256' ? 'HMAC-SHA256' : 'Header auth') : 'Disabled',
+      title: __('Lead Event (HMAC)'),
+      detail: webhookOn ? (form.authMode === 'HMAC-SHA256' ? 'HMAC-SHA256' : __('Header auth')) : __('Disabled'),
       active: webhookOn,
     },
     {
       key: 'scoring',
-      title: 'Scoring (Warm/Hot)',
-      detail: `${scoreBands.value.warm} / ${scoreBands.value.hot} pts`,
+      title: __('Scoring (Warm/Hot)'),
+      detail: __('{0} / {1} pts', [scoreBands.value.warm, scoreBands.value.hot]),
       active: webhookOn,
     },
     {
       key: 'ai',
       title: 'AI Copilot',
-      detail: form.enableAiCopilot ? 'Draft reply & action' : 'Skipped',
+      detail: form.enableAiCopilot ? __('Draft reply & action') : __('Skipped'),
       active: webhookOn && Boolean(form.enableAiCopilot),
     },
     {
       key: 'action',
-      title: 'Draft Task / Alert',
-      detail: form.enableTelegramAlert ? 'CRM Task + Telegram' : 'CRM Task only',
+      title: __('Draft Task / Alert'),
+      detail: form.enableTelegramAlert ? __('CRM Task + Telegram') : __('CRM Task only'),
       active: webhookOn,
     },
   ]

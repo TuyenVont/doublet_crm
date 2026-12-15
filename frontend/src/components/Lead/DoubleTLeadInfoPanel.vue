@@ -34,7 +34,7 @@
 
         <InfoRow
           :label="__('Status')"
-          :value="lead.status"
+          :value="lead.status ? __(lead.status) : ''"
         />
 
         <InfoRow
@@ -109,7 +109,7 @@
               :key="status"
               :value="status"
             >
-              {{ status }}
+              {{ __(status) }}
             </option>
           </select>
         </label>

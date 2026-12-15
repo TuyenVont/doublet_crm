@@ -6,30 +6,50 @@ export default function translationPlugin(app) {
 }
 
 function format(message, replace) {
+  if (!replace) return message
   return message.replace(/{(\d+)}/g, function (match, number) {
     return typeof replace[number] != 'undefined' ? replace[number] : match
   })
 }
 
-function translate(message, replace, context = null) {
-  let translatedMessages = getConfig('translatedMessages') || {}
+export function translateMessage(
+  message,
+  replace,
+  context = null,
+  translatedMessages = {},
+) {
+  if (message === null || message === undefined) return ''
+  const keyText = String(message)
+  const dict = translatedMessages || {}
   let translatedMessage = ''
 
   if (context) {
-    let key = `${message}:${context}`
-    if (translatedMessages[key]) {
-      translatedMessage = translatedMessages[key]
+    const key = `${keyText}:${context}`
+    if (dict[key]) {
+      translatedMessage = dict[key]
     }
   }
 
   if (!translatedMessage) {
-    translatedMessage = translatedMessages[message] || message
+    translatedMessage = dict[keyText] || keyText
   }
 
-  const hasPlaceholders = /{\d+}/.test(message)
+  const hasPlaceholders = /{\d+}/.test(translatedMessage)
   if (!hasPlaceholders) {
     return translatedMessage
   }
 
   return format(translatedMessage, replace)
+}
+
+export function translate(message, replace, context = null) {
+  const bootMessages =
+    typeof window !== 'undefined' && window.translated_messages
+      ? window.translated_messages
+      : {}
+  let translatedMessages = getConfig('translatedMessages')
+  if (!translatedMessages || Object.keys(translatedMessages).length === 0) {
+    translatedMessages = bootMessages
+  }
+  return translateMessage(message, replace, context, translatedMessages)
 }

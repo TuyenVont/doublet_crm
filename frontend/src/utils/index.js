@@ -23,6 +23,16 @@ export function formatDate(date, format, onlyDate = false, onlyTime = false) {
   }
 }
 
+function tr(message, replace) {
+  if (typeof globalThis.__ === 'function') {
+    return globalThis.__(message, replace)
+  }
+  if (!replace) return message
+  return String(message).replace(/{(\d+)}/g, (_, idx) =>
+    typeof replace[idx] !== 'undefined' ? replace[idx] : `{${idx}}`,
+  )
+}
+
 export function timeAgo(date) {
   if (!date) return ''
   try {
@@ -30,10 +40,10 @@ export function timeAgo(date) {
     const now = dayjs()
     const diffSec = now.diff(d, 'seconds')
 
-    if (diffSec < 60) return 'Just now'
-    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`
-    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`
-    if (diffSec < 86400 * 7) return `${Math.floor(diffSec / 86400)}d ago`
+    if (diffSec < 60) return tr('Just now')
+    if (diffSec < 3600) return tr('{0}m ago', [Math.floor(diffSec / 60)])
+    if (diffSec < 86400) return tr('{0}h ago', [Math.floor(diffSec / 3600)])
+    if (diffSec < 86400 * 7) return tr('{0}d ago', [Math.floor(diffSec / 86400)])
     return d.format('YYYY-MM-DD')
   } catch (e) {
     return String(date)
