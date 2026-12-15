@@ -21,8 +21,8 @@
           <TextInput v-model="form.thresholdPercent" type="number" min="0" max="100" step="any" :disabled="saving || loading || !form.enabled" />
         </label>
         <label class="flex flex-col gap-1 text-sm">
-          {{ __('Threshold Amount (USD)') }}
-          <TextInput v-model="form.thresholdAmount" type="number" min="0" step="0.01" :disabled="saving || loading || !form.enabled" />
+          {{ __('Threshold Amount') }} ({{ baseCurrency }})
+          <TextInput v-model="form.thresholdAmount" type="number" min="0" :step="amountStep" :disabled="saving || loading || !form.enabled" />
         </label>
       </div>
       <div class="flex justify-end gap-2 border-t border-outline-gray-2 pt-3">
@@ -37,6 +37,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { Button, Dialog, ErrorMessage, TextInput, call } from 'frappe-ui'
 import { message } from '@/utils/quotation'
+import { getBaseCurrency, getCurrencyStep } from '@/utils/currency'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -51,6 +52,8 @@ const open = computed({
 const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
+const baseCurrency = ref(getBaseCurrency())
+const amountStep = computed(() => getCurrencyStep(baseCurrency.value))
 const form = reactive({
   enabled: false,
   thresholdPercent: 0,
@@ -63,6 +66,7 @@ watch(open, async (visible) => {
   error.value = ''
   try {
     const res = await call('doublet_crm.doublet_crm.doctype.doublet_quotation.doublet_quotation.get_discount_approval_settings')
+    baseCurrency.value = res?.base_currency || getBaseCurrency()
     form.enabled = Boolean(res?.enable_discount_approval)
     form.thresholdPercent = res?.discount_approval_threshold_percent ?? 0
     form.thresholdAmount = res?.discount_approval_threshold_amount ?? 0

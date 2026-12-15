@@ -65,7 +65,7 @@
                 </span>
                 <span v-else class="rounded-full bg-surface-gray-2 px-2 py-0.5 text-xs text-ink-gray-6">{{ __('Legacy / Unknown') }}</span>
               </td>
-              <td class="p-3 text-right font-medium tabular-nums">{{ money(row.grand_total) }}</td>
+              <td class="p-3 text-right font-medium tabular-nums">{{ money(row.grand_total, row.currency) }}</td>
             </tr>
           </tbody>
         </table>

@@ -3,6 +3,7 @@
 import frappe
 from frappe import _
 
+from doublet_crm.currency import get_base_currency
 from doublet_crm.doublet_crm.doctype.doublet_deal.doublet_deal import positive_quantity
 from doublet_crm.pricing import readable_doc, resolve_product_price
 
@@ -73,6 +74,7 @@ def _quotation_context(deal, source_lead=None):
 	else:
 		frappe.throw(_("The Deal customer type is invalid."))
 
+	deal_currency = getattr(deal, "currency", None) or get_base_currency()
 	items = []
 	selected_price_list = None
 	for row in deal.interested_products or []:
@@ -82,6 +84,7 @@ def _quotation_context(deal, source_lead=None):
 			deal.deal_type,
 			contact=deal.contact,
 			company=deal.company,
+			target_currency=deal_currency,
 		)
 		quantity = positive_quantity(row.quantity)
 		if selected_price_list is None:
@@ -106,6 +109,7 @@ def _quotation_context(deal, source_lead=None):
 		"customer_type": deal.deal_type,
 		"contact": deal.contact,
 		"company": deal.company,
+		"currency": deal_currency,
 		"price_list": selected_price_list,
 		"items": items,
 	}

@@ -2,6 +2,8 @@ import frappe
 from frappe import _
 from frappe.utils import cstr, flt
 
+from doublet_crm.currency import get_base_currency, get_currency_precision
+
 
 CAMPAIGN = "DoubleT Campaign"
 LEAD = "DoubleT Lead"
@@ -9,8 +11,9 @@ DEAL = "DoubleT Deal"
 DEAL_STAGE = "DoubleT Deal Stage"
 
 
-def _serialize_campaign(doc, stats=None):
+def _serialize_campaign(doc, stats=None, base_currency=None):
 	stats = stats or {}
+	base_curr = base_currency or get_base_currency()
 	return {
 		"name": doc.get("name"),
 		"campaign_name": doc.get("campaign_name"),
@@ -18,7 +21,11 @@ def _serialize_campaign(doc, stats=None):
 		"status": doc.get("status"),
 		"start_date": cstr(doc.get("start_date") or ""),
 		"end_date": cstr(doc.get("end_date") or ""),
+		"currency": doc.get("currency") or base_curr,
 		"budget": flt(doc.get("budget")),
+		"exchange_rate": flt(doc.get("exchange_rate") or 1),
+		"base_budget": flt(doc.get("base_budget") if doc.get("base_budget") is not None else doc.get("budget")),
+		"base_currency": base_curr,
 		"description": doc.get("description") or "",
 		"modified": cstr(doc.get("modified") or ""),
 		"lead_count": stats.get("lead_count", 0),
@@ -59,7 +66,10 @@ def get_campaign_stats(search=None, status=None):
 			"status",
 			"start_date",
 			"end_date",
+			"currency",
 			"budget",
+			"exchange_rate",
+			"base_budget",
 			"description",
 			"modified",
 		],
@@ -103,14 +113,14 @@ def get_campaign_stats(search=None, status=None):
 			deals = frappe.get_list(
 				DEAL,
 				filters={"campaign": ["in", campaign_names]},
-				fields=["name", "campaign", "amount", "stage"],
+				fields=["name", "campaign", "amount", "base_amount", "stage"],
 				page_length=0,
 			)
 			for deal in deals:
 				cid = deal.get("campaign")
 				if cid not in stats_by_campaign:
 					continue
-				amount = flt(deal.get("amount"))
+				amount = flt(deal.get("base_amount") if deal.get("base_amount") is not None else deal.get("amount"))
 				bucket = stats_by_campaign[cid]
 				bucket["deal_count"] += 1
 				bucket["total_deal_value"] += amount
@@ -118,20 +128,24 @@ def get_campaign_stats(search=None, status=None):
 					bucket["won_deal_count"] += 1
 					bucket["won_deal_value"] += amount
 
-	rows = [_serialize_campaign(row, stats_by_campaign.get(row["name"])) for row in campaigns]
+	base_curr = get_base_currency()
+	precision = get_currency_precision(base_curr)
+	rows = [_serialize_campaign(row, stats_by_campaign.get(row["name"]), base_currency=base_curr) for row in campaigns]
 	summary = {
 		"total_campaigns": len(rows),
 		"active_campaigns": sum(1 for r in rows if r["status"] == "Active"),
 		"total_leads": sum(r["lead_count"] for r in rows),
 		"total_deals": sum(r["deal_count"] for r in rows),
 		"won_deals": sum(r["won_deal_count"] for r in rows),
-		"total_deal_value": flt(sum(r["total_deal_value"] for r in rows)),
-		"won_deal_value": flt(sum(r["won_deal_value"] for r in rows)),
+		"total_deal_value": flt(sum(r["total_deal_value"] for r in rows), precision),
+		"won_deal_value": flt(sum(r["won_deal_value"] for r in rows), precision),
+		"currency": base_curr,
 	}
 
 	return {
 		"campaigns": rows,
 		"summary": summary,
+		"currency": base_curr,
 		"permissions": {
 			"create": bool(frappe.has_permission(CAMPAIGN, "create")),
 			"write": bool(frappe.has_permission(CAMPAIGN, "write")),
@@ -148,6 +162,7 @@ def save_campaign(
 	status=None,
 	start_date=None,
 	end_date=None,
+	currency=None,
 	budget=0,
 	description=None,
 ):
@@ -165,6 +180,10 @@ def save_campaign(
 	doc.status = cstr(status).strip() or "Draft"
 	doc.start_date = cstr(start_date).strip() or None
 	doc.end_date = cstr(end_date).strip() or None
+	if currency is not None and cstr(currency).strip():
+		doc.currency = cstr(currency).strip().upper()
+	elif not doc.get("currency"):
+		doc.currency = get_base_currency()
 	doc.budget = 0 if budget is None or budget == "" else flt(budget)
 	doc.description = cstr(description).strip() if description is not None else ""
 

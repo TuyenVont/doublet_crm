@@ -13,6 +13,8 @@ import frappe
 from frappe import _
 from frappe.utils import add_to_date, cint, get_datetime, get_url, getdate, now, now_datetime, nowdate, validate_email_address
 
+from doublet_crm.currency import get_base_currency, get_currency_precision, get_exchange_rate, validate_currency_code
+
 from doublet_crm.doublet_crm.doctype.doublet_call_log.doublet_call_log import normalize_phone_number
 
 from doublet_crm.doublet_crm.doctype.doublet_woocommerce_connection.doublet_woocommerce_connection import (
@@ -239,10 +241,15 @@ def _decimal(value, label, *, nonnegative=True):
     return parsed
 
 
-def _money(value, label):
+def _money(value, label, currency=None):
     parsed = _decimal(value, label)
-    if parsed != parsed.quantize(Decimal("0.01")):
-        raise WooCommerceError("unsupported_rounding", _("{0} must be representable at two decimal places.").format(label))
+    precision = get_currency_precision(currency or "USD")
+    quantum = Decimal("1") if precision == 0 else Decimal("0.01")
+    if parsed != parsed.quantize(quantum):
+        raise WooCommerceError(
+            "unsupported_rounding",
+            _("{0} must be representable at {1} decimal places.").format(label, precision),
+        )
     return parsed
 
 
@@ -274,15 +281,23 @@ def _validate_payload(payload):
     status = str(payload.get("status") or "").strip().lower()
     if not status or status in REJECTED_ORDER_STATUSES:
         raise WooCommerceError("unsupported_order_status", _("This WooCommerce order status is not supported."))
-    if str(payload.get("currency") or "").upper() != "USD":
-        raise WooCommerceError("unsupported_currency", _("Only USD WooCommerce orders are supported."))
+    currency = str(payload.get("currency") or "").strip().upper()
+    if not currency:
+        raise WooCommerceError("unsupported_currency", _("WooCommerce order currency is required."))
+    try:
+        currency = validate_currency_code(currency)
+        base_currency = get_base_currency()
+        if currency != base_currency:
+            get_exchange_rate(currency, base_currency)
+    except frappe.ValidationError as exc:
+        raise WooCommerceError("unsupported_currency", str(exc))
     for field, label in (("total_tax", _("Tax")), ("shipping_total", _("Shipping")), ("shipping_tax", _("Shipping Tax"))):
-        if _money(payload.get(field) or 0, label) != 0:
+        if _money(payload.get(field) or 0, label, currency) != 0:
             raise WooCommerceError("unsupported_charge", _("Tax, shipping, and fees must be zero for this MVP."))
     _object(payload.get("billing"), _("Billing"), required=True)
     _object(payload.get("shipping"), _("Shipping"))
     for fee in _object_list(payload.get("fee_lines"), _("Fee Lines")):
-        if _money(fee.get("total") or 0, _("Fee")) != 0 or _money(fee.get("total_tax") or 0, _("Fee Tax")) != 0:
+        if _money(fee.get("total") or 0, _("Fee"), currency) != 0 or _money(fee.get("total_tax") or 0, _("Fee Tax"), currency) != 0:
             raise WooCommerceError("unsupported_charge", _("Tax, shipping, and fees must be zero for this MVP."))
     _object_list(payload.get("line_items"), _("Line Items"), required=True)
     return external_order_id
@@ -389,6 +404,9 @@ def _resolve_contact(connection, payload, resolution=None):
 
 
 def _order_items(payload, connection=None):
+    order_currency = str(payload.get("currency") or "USD").strip().upper() or "USD"
+    precision = get_currency_precision(order_currency)
+    unit_quantum = Decimal("1") if precision == 0 else Decimal("0.01")
     items, expected_total, expected_discount = [], Decimal("0"), Decimal("0")
     for index, row in enumerate(payload.get("line_items") or [], start=1):
         sku = str(row.get("sku") or "").strip()
@@ -432,14 +450,14 @@ def _order_items(payload, connection=None):
         quantity = _decimal(row.get("quantity"), _("Line {0} Quantity").format(index), nonnegative=False)
         if quantity <= 0:
             raise WooCommerceError("invalid_quantity", _("Line item quantity must be positive."))
-        subtotal = _money(row.get("subtotal"), _("Line {0} Subtotal").format(index))
-        total = _money(row.get("total"), _("Line {0} Total").format(index))
+        subtotal = _money(row.get("subtotal"), _("Line {0} Subtotal").format(index), order_currency)
+        total = _money(row.get("total"), _("Line {0} Total").format(index), order_currency)
         if total > subtotal:
             raise WooCommerceError("invalid_discount", _("Line total cannot exceed line subtotal."))
-        if _money(row.get("subtotal_tax") or 0, _("Line Tax")) or _money(row.get("total_tax") or 0, _("Line Tax")):
+        if _money(row.get("subtotal_tax") or 0, _("Line Tax"), order_currency) or _money(row.get("total_tax") or 0, _("Line Tax"), order_currency):
             raise WooCommerceError("unsupported_charge", _("Tax, shipping, and fees must be zero for this MVP."))
         unit_price = subtotal / quantity
-        if unit_price != unit_price.quantize(Decimal("0.01")):
+        if unit_price != unit_price.quantize(unit_quantum):
             raise WooCommerceError("unsupported_rounding", _("Line unit price cannot be represented exactly."))
         discount = subtotal - total
         items.append({"product": product.name, "quantity": str(quantity), "unit_price": str(unit_price), "discount_type": "Amount", "discount_percent": 0, "discount_amount": str(discount)})
@@ -459,8 +477,9 @@ def _source_timestamp(payload):
 
 
 def _create_order(connection, contact, payload):
+    order_currency = validate_currency_code(str(payload.get("currency") or "USD").strip().upper())
     items, expected_total, expected_discount = _order_items(payload, connection)
-    if _money(payload.get("total"), _("Order Total")) != expected_total or _money(payload.get("discount_total") or 0, _("Order Discount")) != expected_discount:
+    if _money(payload.get("total"), _("Order Total"), order_currency) != expected_total or _money(payload.get("discount_total") or 0, _("Order Discount"), order_currency) != expected_discount:
         raise WooCommerceError("total_mismatch", _("WooCommerce line totals do not match the order totals."))
     frappe.has_permission(ORDER, "create", throw=True)
     date_value = payload.get("date_created_gmt") or payload.get("date_created") or nowdate()
@@ -472,7 +491,7 @@ def _create_order(connection, contact, payload):
         "order_date": getdate(str(date_value)[:10]),
         "customer_type": "PERSONAL",
         "contact": contact.name,
-        "currency": "USD",
+        "currency": order_currency,
         "order_source": "WooCommerce",
         "woocommerce_connection": connection.name,
         "external_order_id": str(payload["id"]),

@@ -34,7 +34,7 @@ export function useDoubleTPriceLists() {
       const search = filters.search.trim()
       const data = await call('frappe.client.get_list', {
         doctype: 'DoubleT Price List',
-        fields: ['name', 'price_list_name', 'is_active', 'is_default', 'modified'],
+        fields: ['name', 'price_list_name', 'currency', 'is_active', 'is_default', 'modified'],
         filters: queryFilters(),
         or_filters: search
           ? [['price_list_name', 'like', `%${search}%`]]

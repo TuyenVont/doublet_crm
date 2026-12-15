@@ -3,6 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cstr, flt, now_datetime
 
+from doublet_crm.currency import convert_amount, get_base_currency, round_money, validate_currency_code
 from doublet_crm.deal_probability import set_probability_configuration
 from doublet_crm.pricing import readable_doc, resolve_product_price
 
@@ -45,6 +46,31 @@ class DoubleTDeal(Document):
 	def validate(self):
 		if flt(self.amount) < 0:
 			frappe.throw(_("Amount cannot be negative."))
+		previous = self.get_doc_before_save()
+		base_currency = get_base_currency()
+		self.currency = validate_currency_code(self.get("currency") or base_currency)
+		self.amount = float(round_money(self.amount or 0, self.currency))
+		previous_stage_type_for_rate = (
+			frappe.db.get_value("DoubleT Deal Stage", previous.stage, "stage_type")
+			if previous and previous.stage
+			else None
+		)
+		if previous and previous_stage_type_for_rate in {"WON", "LOST"} and previous.get("currency") == self.currency and flt(previous.get("exchange_rate")) > 0:
+			self.exchange_rate = float(previous.get("exchange_rate"))
+			base_amt, _rate = convert_amount(self.amount, self.currency, base_currency, rate=self.exchange_rate)
+		else:
+			custom_rate = None
+			if self.currency == base_currency:
+				custom_rate = 1
+			elif previous and not self.has_value_changed("currency") and not self.has_value_changed("exchange_rate") and flt(self.get("exchange_rate")) > 0:
+				custom_rate = self.get("exchange_rate")
+			elif previous and self.has_value_changed("exchange_rate") and flt(self.get("exchange_rate")) > 0:
+				custom_rate = self.get("exchange_rate")
+			elif not previous and flt(self.get("exchange_rate")) > 0 and flt(self.get("exchange_rate")) != 1.0:
+				custom_rate = self.get("exchange_rate")
+			base_amt, eff_rate = convert_amount(self.amount, self.currency, base_currency, rate=custom_rate)
+			self.exchange_rate = float(eff_rate)
+		self.base_amount = float(base_amt)
 		set_probability_configuration(self, _("Close Probability"))
 
 		if self.deal_type not in {"PERSONAL", "COMPANY"}:
@@ -142,6 +168,7 @@ class DoubleTDeal(Document):
 				self.deal_type,
 				contact=self.contact,
 				company=self.company,
+				target_currency=getattr(self, "currency", None),
 			)
 			seen_products.add(product.name)
 			seen_skus.add(product.sku)

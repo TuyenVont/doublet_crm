@@ -6,6 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, get_datetime, getdate, nowdate
 
+from doublet_crm.currency import get_base_currency, get_currency_precision
 from doublet_crm.doublet_crm.doctype.doublet_task.doublet_task import ALLOWED_REFERENCES
 from doublet_crm.stage_aging import readable_stage_evidence_fields, stage_aging_for_deals
 
@@ -176,7 +177,7 @@ def build_smart_insights(as_of_date=None, salesperson=None, alert_type=None, sev
 	if not any(permissions.values()):
 		frappe.throw(_("You do not have permission to view Smart Insights sources."), frappe.PermissionError)
 
-	deal_fields = ["name", "deal_title", "deal_owner", "amount", "stage", "creation", "modified", "expected_close_date", "won_on", "lost_on"]
+	deal_fields = ["name", "deal_title", "deal_owner", "currency", "amount", "base_amount", "stage", "creation", "modified", "expected_close_date", "won_on", "lost_on"]
 	deal_fields.extend(field for field in readable_stage_evidence_fields() if field not in deal_fields)
 	deals = frappe.get_list(
 		"DoubleT Deal", fields=deal_fields,
@@ -303,14 +304,18 @@ def build_smart_insights(as_of_date=None, salesperson=None, alert_type=None, sev
 				"reason": reason,
 			}
 	alerts.sort(key=lambda row: (SEVERITY_ORDER[row["severity"]], -abs(row["days"]), row["source_id"]))
+	base_currency = get_base_currency()
 	health = [{
 		"deal": deal.name, "deal_title": deal.deal_title or deal.name, "owner": deal.deal_owner,
-		"amount": flt(deal.amount, 2), "route": _route("DoubleT Deal", deal.name),
+		"currency": deal.get("currency") or base_currency,
+		"amount": flt(deal.amount, get_currency_precision(deal.get("currency") or base_currency)),
+		"base_amount": flt(deal.base_amount if deal.get("base_amount") is not None else deal.amount, get_currency_precision(base_currency)),
+		"route": _route("DoubleT Deal", deal.name),
 		**_health_score(deal, tasks_by_deal[deal.name], quotations_by_deal[deal.name], as_of, permissions, interactions_by_deal[deal.name]),
 	} for deal in open_deals]
 	health.sort(key=lambda row: (row["score"] is None, row["score"] if row["score"] is not None else 101, row["deal"]))
 	return {
-		"as_of_date": str(as_of), "semantics": _("Current readable records evaluated as of the stated date; this is not a historical snapshot or period aggregate."),
+		"as_of_date": str(as_of), "currency": base_currency, "semantics": _("Current readable records evaluated as of the stated date; this is not a historical snapshot or period aggregate."),
 		"thresholds": ALERT_THRESHOLDS, "health_weights": HEALTH_FACTORS, "permissions": permissions,
 		"capabilities": {
 			"follow_up_task": {"available": can_create_follow_up, "reason": None if can_create_follow_up else _("You do not have permission to create DoubleT Tasks.")},

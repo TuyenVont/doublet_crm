@@ -2,6 +2,8 @@
 
 import frappe
 
+from doublet_crm.currency import ensure_default_currencies, get_base_currency
+
 
 PRICE_LIST_DOCTYPE = "DoubleT Price List"
 RETAIL_PRICE_LIST = "Retail"
@@ -10,10 +12,12 @@ PRICING_SETTINGS_DOCTYPE = "DoubleT Pricing Settings"
 
 
 def create_price_list(price_list_name, is_default=False):
+    ensure_default_currencies()
     frappe.get_doc(
         {
             "doctype": PRICE_LIST_DOCTYPE,
             "price_list_name": price_list_name,
+            "currency": get_base_currency(),
             "is_active": 1,
             "is_default": is_default,
         }

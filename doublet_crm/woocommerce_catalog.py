@@ -9,6 +9,8 @@ import frappe
 import requests
 from frappe import _
 from frappe.utils import now
+
+from doublet_crm.currency import convert_amount, get_base_currency, get_currency_precision, round_money, validate_currency_code
 from oauthlib.oauth1 import Client as OAuthClient
 from oauthlib.oauth1 import SIGNATURE_HMAC_SHA256, SIGNATURE_TYPE_QUERY
 
@@ -231,7 +233,7 @@ def _price_status(crm_price, woo_price, *, expected_kind):
     return "in_sync" if crm_decimal == woo_decimal else "crm_differs"
 
 
-def _source_row(connection, product, variation=None):
+def _source_row(connection, product, variation=None, *, woo_currency=None):
     variation = variation or {}
     product_id = _positive_source_id(product.get("id"), _("WooCommerce Product ID"))
     variation_id = _positive_source_id(variation.get("id"), _("WooCommerce Variation ID")) if variation else 0
@@ -244,7 +246,7 @@ def _source_row(connection, product, variation=None):
             name = f"{name} — {' / '.join(options)}"
     identity = product_identity_name(connection.name, product_id, variation_id)
     mapping = frappe.db.get_value(MAPPING, identity, ["product"], as_dict=True)
-    matches = [row for row in frappe.get_all(PRODUCT, filters={"sku": sku}, fields=["name", "sku", "product_kind", "variant_of", "price", "image"]) if row.sku == sku] if sku else []
+    matches = [row for row in frappe.get_all(PRODUCT, filters={"sku": sku}, fields=["name", "sku", "product_kind", "variant_of", "price", "currency", "image"]) if row.sku == sku] if sku else []
     expected_kind = "Variant" if variation else ("Template" if source_type == "variable" else "Standard")
     action, reason, crm_product = "create", None, None
     if source_type not in {"simple", "variable", "variation"}:
@@ -252,7 +254,7 @@ def _source_row(connection, product, variation=None):
     elif not sku:
         action, reason = "review", _("Add a SKU in WooCommerce Product data (and each variation), save it, then refresh Preview.")
     elif mapping:
-        crm_product = frappe.db.get_value(PRODUCT, mapping.product, ["name", "sku", "product_kind", "variant_of", "price", "image"], as_dict=True)
+        crm_product = frappe.db.get_value(PRODUCT, mapping.product, ["name", "sku", "product_kind", "variant_of", "price", "currency", "image"], as_dict=True)
         if not crm_product:
             action, reason = "review", _("The durable catalog mapping points to a missing CRM Product.")
         else:
@@ -286,14 +288,22 @@ def _source_row(connection, product, variation=None):
     if not isinstance(image, dict) or not image.get("src"):
         images = product.get("images") or []
         image = images[0] if isinstance(images, list) and images and isinstance(images[0], dict) else {}
+    woo_curr = woo_currency or get_base_currency()
     woo_decimal = None if expected_kind == "Template" else _parse_optional_woo_price((variation or product).get("regular_price"))
     woo_price = float(woo_decimal) if woo_decimal is not None else None
     crm_price = crm_product.price if crm_product else None
+    crm_curr = (crm_product.get("currency") if crm_product else None) or get_base_currency()
+    compared_crm = crm_price
+    if crm_price is not None and woo_price is not None and expected_kind != "Template":
+        converted_crm, _r = convert_amount(crm_price, crm_curr, woo_curr)
+        compared_crm = float(converted_crm)
     return {
         "_image_source": str(image.get("src") or ""),
         "crm_price": crm_price,
+        "crm_currency": crm_curr,
         "woo_price": woo_price,
-        "price_status": _price_status(crm_price, woo_price, expected_kind=expected_kind),
+        "woo_currency": woo_curr,
+        "price_status": _price_status(compared_crm, woo_price, expected_kind=expected_kind),
         "crm_image": crm_product.image if crm_product and str(crm_product.image or "").startswith(("/files/", "/private/files/")) else None,
         "image_available": bool(image.get("src")),
         "external_product_id": product_id,
@@ -314,18 +324,19 @@ def _catalog_rows(connection):
     products = _rest_get(connection, "products", {"per_page": MAX_PRODUCTS, "page": 1, "orderby": "id", "order": "asc"})
     if len(products) >= MAX_PRODUCTS and _rest_get(connection, "products", {"per_page": 1, "page": MAX_PRODUCTS + 1, "orderby": "id", "order": "asc"}):
         frappe.throw(_("WooCommerce catalog exceeds the bounded preview limit."), frappe.ValidationError)
+    woo_currency = _get_woo_store_currency(connection)
     rows = []
     for product in products:
         if not isinstance(product, dict):
             frappe.throw(_("WooCommerce catalog contains an invalid product."), frappe.ValidationError)
         source_type = str(product.get("type") or "").lower()
         if source_type in {"simple", "variable"}:
-            rows.append(_source_row(connection, product))
+            rows.append(_source_row(connection, product, woo_currency=woo_currency))
         if source_type == "variable":
             variations = _rest_get(connection, f"products/{product.get('id')}/variations", {"per_page": MAX_VARIATIONS_PER_PRODUCT, "page": 1})
             if len(variations) >= MAX_VARIATIONS_PER_PRODUCT and _rest_get(connection, f"products/{product.get('id')}/variations", {"per_page": 1, "page": MAX_VARIATIONS_PER_PRODUCT + 1}):
                 frappe.throw(_("A WooCommerce product exceeds the bounded variation limit."), frappe.ValidationError)
-            rows.extend(_source_row(connection, product, variation) for variation in variations)
+            rows.extend(_source_row(connection, product, variation, woo_currency=woo_currency) for variation in variations)
     return rows
 
 
@@ -337,13 +348,18 @@ def preview_catalog(connection):
     return [{key: value for key, value in row.items() if not key.startswith("_")} for row in _catalog_rows(doc)]
 
 
-def _price(value):
+def _price(value, currency=None):
     try:
         parsed = Decimal(str(value))
     except (InvalidOperation, TypeError, ValueError):
-        frappe.throw(_("A new Product requires an explicit USD initial price."), frappe.ValidationError)
-    if not parsed.is_finite() or parsed < 0 or parsed != parsed.quantize(Decimal("0.01")):
-        frappe.throw(_("Initial price must be a non-negative USD amount with at most two decimals."), frappe.ValidationError)
+        frappe.throw(_("Initial price must be a non-negative number."), frappe.ValidationError)
+    precision = get_currency_precision(currency)
+    quantum = Decimal("1") if precision == 0 else Decimal("0.01")
+    if not parsed.is_finite() or parsed < 0 or parsed != parsed.quantize(quantum):
+        frappe.throw(
+            _("Initial price must be a non-negative amount with at most {0} decimals.").format(precision),
+            frappe.ValidationError,
+        )
     return parsed
 
 
@@ -409,15 +425,20 @@ def apply_catalog(connection, decisions):
                             _("WooCommerce product {0} has no valid regular_price to pull.").format(row["source_sku"]),
                             frappe.ValidationError,
                         )
-                    product.price = float(_price(row["woo_price"]))
+                    woo_curr = row.get("woo_currency") or get_base_currency()
+                    prod_curr = product.get("currency") or get_base_currency()
+                    pulled, _rate = convert_amount(row["woo_price"], woo_curr, prod_curr)
+                    product.price = float(pulled)
                     price_updated = True
                 product.save()
             else:
                 if not connection_doc.catalog_default_category or not frappe.db.exists("DoubleT Product Category", connection_doc.catalog_default_category):
                     frappe.throw(_("Choose an existing Catalog Default Category before creating Products."), frappe.ValidationError)
-                price = Decimal("0.00") if row["source_type"] == "variable" else _price(decision.get("initial_price"))
+                target_curr = get_base_currency()
+                price = Decimal("0") if row["source_type"] == "variable" else _price(decision.get("initial_price"), target_curr)
                 product = frappe.get_doc({
                     "doctype": PRODUCT,
+                    "currency": target_curr,
                     "product_name": row["source_name"],
                     "sku": row["source_sku"],
                     "product_kind": row["expected_kind"],
@@ -495,14 +516,12 @@ def _woo_product_path(external_product_id, external_variation_id=0):
     return pid, vid, (f"products/{pid}/variations/{vid}" if vid > 0 else f"products/{pid}")
 
 
-def _verify_woo_usd_currency(connection_doc):
+def _get_woo_store_currency(connection_doc):
     setting = _rest_get_json(connection_doc, "settings/general/woocommerce_currency")
     currency = str((setting or {}).get("value") or "").strip().upper() if isinstance(setting, dict) else ""
-    if currency != "USD":
-        frappe.throw(
-            _("WooCommerce store currency must be USD to push CRM prices (found: {0}).").format(currency or "unknown"),
-            frappe.ValidationError,
-        )
+    if not currency:
+        frappe.throw(_("Could not determine WooCommerce store currency."), frappe.ValidationError)
+    return validate_currency_code(currency)
 
 
 @frappe.whitelist()
@@ -510,9 +529,10 @@ def get_price_status(product, connection=None):
     _require_system_manager()
     product_doc = frappe.get_doc(PRODUCT, product)
     product_doc.check_permission("read")
+    crm_currency = product_doc.get("currency") or get_base_currency()
     crm_price = float(product_doc.price or 0)
     if product_doc.product_kind == "Template":
-        return {"mapped": False, "product": product_doc.name, "sku": product_doc.sku, "crm_price": crm_price, "connections": []}
+        return {"mapped": False, "product": product_doc.name, "sku": product_doc.sku, "crm_currency": crm_currency, "crm_price": crm_price, "connections": []}
     filters = {"product": product_doc.name}
     if connection:
         filters["connection"] = connection
@@ -523,7 +543,7 @@ def get_price_status(product, connection=None):
         order_by="creation asc",
     )
     if not mappings:
-        return {"mapped": False, "product": product_doc.name, "sku": product_doc.sku, "crm_price": crm_price, "connections": []}
+        return {"mapped": False, "product": product_doc.name, "sku": product_doc.sku, "crm_currency": crm_currency, "crm_price": crm_price, "connections": []}
     rows = []
     for mapping in mappings:
         conn_doc = frappe.get_doc(CONNECTION, mapping.connection)
@@ -540,7 +560,10 @@ def get_price_status(product, connection=None):
             "source_type": mapping.source_type,
             "source_sku": mapping.source_sku,
             "last_synced_at": mapping.last_synced_at,
+            "crm_currency": crm_currency,
             "crm_price": crm_price,
+            "woo_currency": None,
+            "converted_crm_price": crm_price,
             "woo_price": None,
             "price_status": "woo_missing",
             "sku_matches": False,
@@ -551,6 +574,10 @@ def get_price_status(product, connection=None):
             rows.append(entry)
             continue
         try:
+            woo_currency = _get_woo_store_currency(conn_doc)
+            entry["woo_currency"] = woo_currency
+            converted_crm, _rate = convert_amount(crm_price, crm_currency, woo_currency)
+            entry["converted_crm_price"] = float(converted_crm)
             woo_item = _rest_get_json(conn_doc, woo_path)
             if not isinstance(woo_item, dict):
                 frappe.throw(_("WooCommerce product response is invalid."), frappe.ValidationError)
@@ -559,7 +586,7 @@ def get_price_status(product, connection=None):
             woo_price = float(woo_decimal) if woo_decimal is not None else None
             entry["woo_price"] = woo_price
             entry["sku_matches"] = woo_sku == product_doc.sku
-            entry["price_status"] = _price_status(crm_price, woo_price, expected_kind=product_doc.product_kind)
+            entry["price_status"] = _price_status(converted_crm, woo_price, expected_kind=product_doc.product_kind)
             if not entry["sku_matches"]:
                 entry["error"] = _("WooCommerce SKU ({0}) does not match CRM SKU ({1}).").format(
                     woo_sku or _("empty"), product_doc.sku
@@ -567,7 +594,7 @@ def get_price_status(product, connection=None):
         except (frappe.ValidationError, requests.RequestException) as exc:
             entry["error"] = str(exc)
         rows.append(entry)
-    return {"mapped": True, "product": product_doc.name, "sku": product_doc.sku, "crm_price": crm_price, "connections": rows}
+    return {"mapped": True, "product": product_doc.name, "sku": product_doc.sku, "crm_currency": crm_currency, "crm_price": crm_price, "connections": rows}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -589,7 +616,7 @@ def push_price(connection, product):
         )
     mapping = frappe.get_doc(MAPPING, mapping_name)
     pid, vid, woo_path = _woo_product_path(mapping.external_product_id, mapping.external_variation_id)
-    _verify_woo_usd_currency(connection_doc)
+    woo_currency = _get_woo_store_currency(connection_doc)
     woo_item = _rest_get_json(connection_doc, woo_path)
     if not isinstance(woo_item, dict):
         frappe.throw(_("WooCommerce product response is invalid."), frappe.ValidationError)
@@ -601,7 +628,10 @@ def push_price(connection, product):
             ),
             frappe.ValidationError,
         )
-    regular_price = f"{_price(product_doc.price):.2f}"
+    crm_currency = product_doc.get("currency") or get_base_currency()
+    target_amount, _rate = convert_amount(product_doc.price or 0, crm_currency, woo_currency)
+    precision = get_currency_precision(woo_currency)
+    regular_price = f"{int(target_amount)}" if precision == 0 else f"{target_amount:.2f}"
     updated = _rest_write_json(connection_doc, "PUT", woo_path, {"regular_price": regular_price})
     if not isinstance(updated, dict):
         frappe.throw(_("WooCommerce REST update response is invalid."), frappe.ValidationError)
@@ -614,10 +644,11 @@ def push_price(connection, product):
         "connection": connection_doc.name,
         "product": product_doc.name,
         "sku": product_doc.sku,
-        "external_product_id": pid,
-        "external_variation_id": vid,
+        "crm_currency": crm_currency,
+        "woo_currency": woo_currency,
         "regular_price": float(regular_price),
-        "crm_price": float(regular_price),
+        "crm_price": float(product_doc.price or 0),
+        "converted_crm_price": float(regular_price),
         "woo_price": final_woo,
         "price_status": _price_status(regular_price, final_woo, expected_kind=product_doc.product_kind),
         "sale_price": str(updated.get("sale_price") if "sale_price" in updated else (woo_item.get("sale_price") or "")),

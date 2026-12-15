@@ -53,7 +53,7 @@
       <template v-else>
         <section v-if="data.trend.length" class="rounded-xl border border-outline-gray-2 bg-surface-white p-4 sm:p-5">
           <h2 class="font-semibold text-ink-gray-9">{{ __('Booked Sales trend') }}</h2>
-          <p class="mt-1 text-sm text-ink-gray-5">{{ __('Grouped by Order Date; hover a bar for the exact USD value.') }}</p>
+          <p class="mt-1 text-sm text-ink-gray-5">{{ __('Grouped by Order Date; hover a bar for the exact value.') }}</p>
           <div class="mt-5 overflow-x-auto pb-1">
             <div class="flex min-w-max items-end gap-3" role="img" :aria-label="__('Booked Sales by Order Date')">
               <div v-for="point in data.trend" :key="point.date" class="flex w-16 flex-col items-center gap-2">
@@ -108,6 +108,7 @@ import { call } from 'frappe-ui'
 import ReportsFilters from '@/components/Reports/ReportsFilters.vue'
 import { isPermissionError, reportDatePreset } from '@/utils/reportFilters'
 import { message, money } from '@/utils/quotation'
+import { getBaseCurrency } from '@/utils/currency'
 
 const cell = (tag, right, slots) => h(tag, { class: ['whitespace-nowrap px-4 py-3', right ? 'text-right' : 'text-left'] }, slots.default?.())
 const Th = defineComponent({ props: { right: Boolean }, setup: (props, { slots }) => () => cell('th', props.right, slots) })
@@ -132,7 +133,11 @@ const percent = value => `${decimal(value)}%`
 const displayDate = value => value ? new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${String(value).slice(0, 10)}T00:00:00Z`)) : ''
 const displayDateTime = value => displayDate(value)
 const shortDate = value => value ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`)) : ''
-const compactMoney = value => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 }).format(Number(value) || 0)
+const compactMoney = value => {
+  const curr = data.value?.currency || getBaseCurrency()
+  const locale = curr === 'VND' ? 'vi-VN' : 'en-US'
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: curr, notation: 'compact', maximumFractionDigits: 1 }).format(Number(value) || 0)
+}
 const trendHeight = value => !maxTrendValue.value ? '0%' : `${Math.max((Number(value) / maxTrendValue.value) * 100, 3)}%`
 const dealMetric = (value, formatter) => !dealMetricsAvailable.value || value == null ? __('Unavailable') : formatter(value)
 function comparisonChange(metric, format = 'number') {

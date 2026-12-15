@@ -101,8 +101,14 @@
             <span class="block text-xs text-ink-gray-5">{{ __('The primary category is always included. Choose any additional categories below.') }}</span>
           </div>
           <label class="space-y-1">
-            <span class="text-sm text-ink-gray-7">{{ __('Price (USD)') }} *</span>
-            <TextInput v-model="form.price" type="number" min="0" step="0.01" :placeholder="__('0.00')" />
+            <span class="text-sm text-ink-gray-7">{{ __('Currency') }} *</span>
+            <select v-model="form.currency" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal">
+              <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
+            </select>
+          </label>
+          <label class="space-y-1">
+            <span class="text-sm text-ink-gray-7">{{ __('Price') }} ({{ form.currency }}) *</span>
+            <TextInput v-model="form.price" type="number" min="0" :step="priceStep" :placeholder="pricePlaceholder" />
             <span v-if="fieldErrors.price" class="block text-xs text-red-600">{{ fieldErrors.price }}</span>
           </label>
           <label class="flex items-center gap-2 self-end pb-1 text-sm text-ink-gray-7">
@@ -161,6 +167,7 @@ import FilesUploader from '@/components/FilesUploader/FilesUploader.vue'
 import ProductThumbnail from '@/components/ProductThumbnail.vue'
 import Link from '@/components/Controls/Link.vue'
 import { resolveProductImage } from '@/utils/productCatalog'
+import { getBaseCurrency, getCurrencyPrecision, getCurrencyStep, getSupportedCurrencies } from '@/utils/currency'
 
 const props = defineProps({
   product: { type: Object, default: null },
@@ -190,9 +197,11 @@ const imageUploadOptions = {
   allowMultiple: false,
   restrictions: { maxNumberOfFiles: 1, allowedFileTypes: ['image/*'] },
 }
+const supportedCurrencies = getSupportedCurrencies()
 const form = reactive({
   product_name: '',
   image: '',
+  currency: getBaseCurrency(),
   sku: '',
   product_kind: 'Standard',
   category: '',
@@ -203,6 +212,8 @@ const form = reactive({
   description: '',
   is_active: true,
 })
+const priceStep = computed(() => getCurrencyStep(form.currency))
+const pricePlaceholder = computed(() => getCurrencyPrecision(form.currency) === 0 ? '0' : '0.00')
 
 const isEditMode = computed(() => Boolean(props.product?.name))
 const isExistingVariant = computed(() => isEditMode.value && props.product?.product_kind === 'Variant')
@@ -305,6 +316,7 @@ function populateForm() {
       attribute_value: row.attribute_value || '',
     })),
     price: props.product?.price ?? 0,
+    currency: props.product?.currency || getBaseCurrency(),
     description: props.product?.description || '',
     is_active: props.product ? isActive(props.product.is_active) : true,
   })
@@ -358,6 +370,7 @@ async function saveProduct() {
           attribute_value: row.attribute_value.trim(),
         }))
       : [],
+    currency: form.currency || getBaseCurrency(),
     price: Number(form.price),
     description: form.description,
     is_active: form.is_active ? 1 : 0,

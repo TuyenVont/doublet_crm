@@ -46,8 +46,15 @@
               </label>
 
               <label class="block space-y-1">
-                <span class="text-sm font-medium text-ink-gray-8">{{ __('Amount (USD)') }}</span>
-                <input v-model="form.amount" type="number" min="0" step="0.01" class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm tabular-nums leading-normal" />
+                <span class="text-sm font-medium text-ink-gray-8">{{ __('Currency') }}</span>
+                <select v-model="form.currency" class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm leading-normal">
+                  <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
+                </select>
+              </label>
+
+              <label class="block space-y-1">
+                <span class="text-sm font-medium text-ink-gray-8">{{ __('Amount') }} ({{ form.currency }})</span>
+                <input v-model="form.amount" type="number" min="0" :step="amountStep" class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm tabular-nums leading-normal" />
               </label>
 
               <label class="block space-y-1">
@@ -116,6 +123,7 @@ import LayoutHeader from '@/components/LayoutHeader.vue'
 import Link from '@/components/Controls/Link.vue'
 import RecordLoadError from '@/components/RecordLoadError.vue'
 import { getCreatePermission } from '@/utils/permissions'
+import { getBaseCurrency, getCurrencyStep, getSupportedCurrencies } from '@/utils/currency'
 import {
   createLatestRequestGate,
   contactCompanyDealContext,
@@ -138,7 +146,9 @@ const sourceCompany = ref(null)
 const linkedCompany = ref(null)
 const companyContacts = ref([])
 
-const form = reactive(emptyDealForm())
+const supportedCurrencies = getSupportedCurrencies()
+const form = reactive({ ...emptyDealForm(), currency: getBaseCurrency() })
+const amountStep = computed(() => getCurrencyStep(form.currency))
 const contextRequests = createLatestRequestGate()
 const contactRequests = createLatestRequestGate()
 
@@ -296,6 +306,7 @@ async function save() {
         doctype: 'DoubleT Deal',
         deal_title: form.deal_title.trim(),
         amount: form.amount === '' ? 0 : Number(form.amount),
+        currency: form.currency || getBaseCurrency(),
         stage: form.stage,
         deal_type: form.deal_type,
         contact: form.contact || null,

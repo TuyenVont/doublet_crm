@@ -66,7 +66,7 @@
                   </div>
 
                   <div class="mt-1 font-medium tabular-nums text-ink-gray-8">
-                    {{ formatAmount(deal.amount) }}
+                    {{ formatAmount(deal.amount, deal.currency) }}
                   </div>
                 </div>
 
@@ -224,7 +224,7 @@ watch(
 )
 
 function getColumnAmount(column) {
-  return column.deals.reduce((sum, deal) => sum + Number(deal.amount || 0), 0)
+  return column.deals.reduce((sum, deal) => sum + Number(deal.base_amount ?? deal.amount ?? 0), 0)
 }
 
 function saveOrder(from, to, dealName) {
@@ -305,13 +305,10 @@ function openDeal(deal) {
   })
 }
 
-function formatAmount(value) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(Number(value || 0))
+import { formatMoney, getBaseCurrency } from '@/utils/currency'
+
+function formatAmount(value, currency = getBaseCurrency()) {
+  return formatMoney(value || 0, currency)
 }
 
 function stageColor(column) {

@@ -5,6 +5,7 @@
   "engine": "InnoDB",
   "field_order": [
     "price_list_name",
+    "currency",
     "is_active",
     "is_default",
     "items"
@@ -16,6 +17,13 @@
       "label": "Price List Name",
       "reqd": 1,
       "unique": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "currency",
+      "fieldtype": "Link",
+      "label": "Currency",
+      "options": "Currency",
       "in_list_view": 1
     },
     {

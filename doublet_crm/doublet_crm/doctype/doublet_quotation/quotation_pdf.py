@@ -3,6 +3,8 @@ import frappe
 from frappe.utils import formatdate
 from frappe.utils.pdf import get_pdf
 
+from doublet_crm.currency import format_money, get_base_currency
+
 
 def _customer_name(doctype, name, fields):
 	if not name:
@@ -16,11 +18,8 @@ def _customer_name(doctype, name, fields):
 		return ""
 
 
-def _currency(value):
-	if value is None or value == "":
-		return "—"
-	amount = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-	return f"${amount:,.2f}"
+def _currency(value, currency=None):
+	return format_money(value, currency)
 
 
 def quotation_html(name):
@@ -35,10 +34,19 @@ def _render_quotation(quote):
 	quote.apply_fieldlevel_read_permissions()
 	company = _customer_name("DoubleT Company", quote.get("company"), ("company_name",))
 	contact = _customer_name("DoubleT Contact", quote.get("contact"), ("first_name", "last_name"))
+	base_currency = get_base_currency()
+	quote_currency = quote.get("currency") or base_currency
 	return frappe.render_template(
 		"doublet_crm/templates/quotation_pdf.html",
-		{"doc": quote, "company_name": company, "contact_name": contact, "currency": _currency,
-		 "format_date": lambda value: formatdate(value, "dd/MM/yyyy") if value else "—"},
+		{
+			"doc": quote,
+			"company_name": company,
+			"contact_name": contact,
+			"quote_currency": quote_currency,
+			"base_currency": base_currency,
+			"currency": lambda value, code=quote_currency: _currency(value, code),
+			"format_date": lambda value: formatdate(value, "dd/MM/yyyy") if value else "—",
+		},
 	)
 
 

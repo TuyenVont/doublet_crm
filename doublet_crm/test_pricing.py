@@ -42,6 +42,7 @@ class TestPricing(FrappeTestCase):
         )
 
     def make_product(self, label, **values):
+        values.setdefault("currency", "USD")
         return frappe.get_doc(
             {
                 "doctype": "DoubleT Product",
@@ -53,16 +54,18 @@ class TestPricing(FrappeTestCase):
             }
         ).insert()
 
-    def make_price_list(self, label, prices):
+    def make_price_list(self, label, prices, **values):
         return frappe.get_doc(
             {
                 "doctype": "DoubleT Price List",
                 "price_list_name": f"Pricing {label} {self.tag}",
+                "currency": values.get("currency", "USD"),
                 "items": [{"product": product.name, "price": price} for product, price in prices],
             }
         ).insert()
 
     def quotation(self, **values):
+        values.setdefault("currency", "USD")
         return frappe.get_doc(
             {
                 "doctype": "DoubleT Quotation",
@@ -195,15 +198,15 @@ class TestPricing(FrappeTestCase):
             ]
         ).insert()
         self.assertEqual(
-            (quote.items[0].discount_amount, quote.items[0].line_total),
+            (Decimal(str(quote.items[0].discount_amount)), Decimal(str(quote.items[0].line_total))),
             (Decimal("20.20"), Decimal("181.80")),
         )
         self.assertEqual(
-            (quote.items[1].discount_percent, quote.items[1].line_total),
+            (quote.items[1].discount_percent, Decimal(str(quote.items[1].line_total))),
             (0, Decimal("76.00")),
         )
         self.assertEqual(
-            (quote.subtotal, quote.total_discount, quote.grand_total),
+            tuple(Decimal(str(v)) for v in (quote.subtotal, quote.total_discount, quote.grand_total)),
             (Decimal("303.00"), Decimal("45.20"), Decimal("257.80")),
         )
 

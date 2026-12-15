@@ -6,7 +6,10 @@
  "engine": "InnoDB",
  "field_order": [
   "deal_title",
+  "currency",
   "amount",
+  "exchange_rate",
+  "base_amount",
   "probability_configured",
   "probability",
   "deal_owner",
@@ -39,6 +42,13 @@
    "reqd": 1
   },
   {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Currency",
+   "options": "Currency"
+  },
+  {
    "default": "0",
    "fieldname": "amount",
    "fieldtype": "Currency",
@@ -46,6 +56,21 @@
    "label": "Amount",
    "permlevel": 0,
    "precision": "2"
+  },
+  {
+   "default": "1",
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Exchange Rate",
+   "precision": "6"
+  },
+  {
+   "default": "0",
+   "fieldname": "base_amount",
+   "fieldtype": "Currency",
+   "label": "Base Amount",
+   "precision": "2",
+   "read_only": 1
   },
   {
    "description": "Optional Deal-specific override. Leave blank to use the configured Deal Stage probability.",

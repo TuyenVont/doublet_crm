@@ -30,12 +30,12 @@
     {% if not company_name and not contact_name %}<div>—</div>{% endif %}
   </div>
   <table>
-    <thead><tr><th>#</th><th>Product / Service</th><th>SKU</th><th class="number">Quantity</th><th class="number">Unit Price<br>(USD)</th><th class="number">Discount</th><th class="number">Line Total<br>(USD)</th></tr></thead>
+    <thead><tr><th>#</th><th>Product / Service</th><th>SKU</th><th class="number">Quantity</th><th class="number">Unit Price<br>({{ quote_currency | e }})</th><th class="number">Discount</th><th class="number">Line Total<br>({{ quote_currency | e }})</th></tr></thead>
     <tbody>{% for item in doc.get('items') or [] %}
       <tr><td>{{ loop.index }}</td><td>{{ (item.get('product_name') or '—') | e }}</td><td>{{ (item.get('sku') or '—') | e }}</td><td class="number">{{ (item.get('quantity') if item.get('quantity') is not none else '—') | e }}</td><td class="number">{{ currency(item.get('unit_price')) | e }}</td><td class="number">{% if (item.get('discount_type') or 'Percentage') == 'Amount' %}{{ currency(item.get('discount_amount')) | e }}{% else %}{{ (item.get('discount_percent') if item.get('discount_percent') is not none else 0) | e }}%{% endif %}</td><td class="number">{{ currency(item.get('line_total')) | e }}</td></tr>
     {% endfor %}</tbody>
   </table>
-  <table class="totals"><tr><td>Subtotal</td><td class="number">{{ currency(doc.get('subtotal')) }}</td></tr><tr><td>Total Discount</td><td class="number">{{ currency(doc.get('total_discount')) }}</td></tr><tr class="grand"><td>Grand Total</td><td class="number">{{ currency(doc.get('grand_total')) }}</td></tr></table>
+  <table class="totals"><tr><td>Subtotal</td><td class="number">{{ currency(doc.get('subtotal')) }}</td></tr><tr><td>Total Discount</td><td class="number">{{ currency(doc.get('total_discount')) }}</td></tr><tr class="grand"><td>Grand Total</td><td class="number">{{ currency(doc.get('grand_total')) }}</td></tr>{% if quote_currency != base_currency and doc.get('base_grand_total') %}<tr><td>Converted ({{ base_currency | e }}, rate {{ doc.get('exchange_rate') }})</td><td class="number">{{ currency(doc.get('base_grand_total'), base_currency) }}</td></tr>{% endif %}</table>
   {% if doc.get('terms') %}<h2>Terms &amp; Conditions</h2><div class="long-text">{{ doc.get('terms') | e }}</div>{% endif %}
   {% if doc.get('notes') %}<h2>Notes</h2><div class="long-text">{{ doc.get('notes') | e }}</div>{% endif %}
   <div class="footer">Thank you.</div>

@@ -14,6 +14,7 @@
     "deal",
     "quotation",
     "currency",
+    "exchange_rate",
     "status",
     "order_source",
     "woocommerce_connection",
@@ -33,6 +34,9 @@
     "subtotal",
     "total_discount",
     "total",
+    "base_subtotal",
+    "base_total_discount",
+    "base_total",
     "notes"
   ],
   "fields": [
@@ -87,11 +91,18 @@
     },
     {
       "fieldname": "currency",
-      "fieldtype": "Select",
+      "fieldtype": "Link",
       "label": "Currency",
-      "options": "USD",
-      "default": "USD",
-      "reqd": 1
+      "options": "Currency",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "exchange_rate",
+      "fieldtype": "Float",
+      "label": "Exchange Rate",
+      "precision": "6",
+      "default": "1"
     },
     {
       "fieldname": "status",
@@ -173,6 +184,28 @@
       "fieldtype": "Currency",
       "label": "Total",
       "options": "currency",
+      "precision": "2",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "base_subtotal",
+      "fieldtype": "Currency",
+      "label": "Base Subtotal",
+      "precision": "2",
+      "read_only": 1
+    },
+    {
+      "fieldname": "base_total_discount",
+      "fieldtype": "Currency",
+      "label": "Base Total Discount",
+      "precision": "2",
+      "read_only": 1
+    },
+    {
+      "fieldname": "base_total",
+      "fieldtype": "Currency",
+      "label": "Base Total",
       "precision": "2",
       "read_only": 1
     },

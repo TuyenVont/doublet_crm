@@ -3,6 +3,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 
+from doublet_crm.currency import get_base_currency, round_money, validate_currency_code
+
 
 SELLABLE_PRODUCT_KINDS = {"Standard", "Variant"}
 
@@ -17,6 +19,7 @@ class DoubleTPriceList(Document):
         if not self.price_list_name:
             frappe.throw(_("Price List Name is required"))
 
+        self.currency = validate_currency_code(self.get("currency") or get_base_currency())
         self.validate_default()
         self.validate_items()
 
@@ -41,6 +44,7 @@ class DoubleTPriceList(Document):
 
             if flt(row.price) < 0:
                 frappe.throw(_("Price List Item price cannot be negative"))
+            row.price = float(round_money(row.price or 0, self.currency))
 
             product_kind = frappe.db.get_value(
                 "DoubleT Product", row.product, "product_kind"

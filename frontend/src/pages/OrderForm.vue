@@ -80,6 +80,14 @@
             <section class="space-y-2 rounded-xl border border-outline-gray-2 p-4">
               <h2 class="text-sm font-semibold">4. {{ __('Order Details') }}</h2>
               <label class="field">{{ __('Order Date') }} *<TextInput v-model="doc.order_date" type="date" /></label>
+              <label class="field">{{ __('Currency') }}
+                <select v-model="doc.currency" :disabled="!editable || customerLocked" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal" @change="pricingContextChanged()">
+                  <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
+                </select>
+              </label>
+              <p v-if="doc.currency && doc.currency !== baseCurrency" class="text-xs text-ink-gray-5">
+                {{ __('Rate') }}: 1 {{ doc.currency }} = {{ doc.exchange_rate || bootRateForCurrency(doc.currency) || '—' }} {{ baseCurrency }}
+              </p>
               <p class="text-xs text-ink-gray-5">{{ __('Add products below, review prices, then save.') }}</p>
             </section>
           </fieldset>
@@ -87,7 +95,7 @@
           <div class="overflow-x-auto rounded-xl border border-outline-gray-2">
             <table class="w-full min-w-[760px] table-fixed text-left text-sm">
               <colgroup><col class="w-[26%]" /><col class="w-[15%]" /><col class="w-[10%]" /><col class="w-[16%]" /><col class="w-[14%]" /><col class="w-[14%]" /><col class="w-[5%]" /></colgroup>
-              <thead class="bg-surface-gray-1 text-ink-gray-6"><tr><th class="p-2.5 font-medium">{{ __('Product') }}</th><th class="p-2.5 text-right font-medium">{{ __('Unit Price (USD)') }}</th><th class="p-2.5 text-right font-medium">{{ __('Quantity') }}</th><th class="p-2.5 font-medium">{{ __('Discount Type') }}</th><th class="p-2.5 text-right font-medium">{{ __('Discount') }}</th><th class="p-2.5 text-right font-medium">{{ __('Line Total (USD)') }}</th><th /></tr></thead>
+              <thead class="bg-surface-gray-1 text-ink-gray-6"><tr><th class="p-2.5 font-medium">{{ __('Product') }}</th><th class="p-2.5 text-right font-medium">{{ __('Unit Price') }} ({{ doc.currency || baseCurrency }})</th><th class="p-2.5 text-right font-medium">{{ __('Quantity') }}</th><th class="p-2.5 font-medium">{{ __('Discount Type') }}</th><th class="p-2.5 text-right font-medium">{{ __('Discount') }}</th><th class="p-2.5 text-right font-medium">{{ __('Line Total') }} ({{ doc.currency || baseCurrency }})</th><th /></tr></thead>
               <tbody>
                 <tr v-for="(item, index) in doc.items" :key="item.name || index" class="border-t border-outline-gray-2 align-top">
                   <td class="min-w-0 p-2.5">
@@ -95,11 +103,11 @@
                     <span v-else class="break-words">{{ item.product_name || item.product }}</span>
                     <div v-if="item.sku" class="mt-1 text-xs text-ink-gray-5">{{ item.sku }}</div>
                   </td>
-                  <td class="min-w-0 p-2.5 text-right tabular-nums"><TextInput v-if="editable" v-model="item.unit_price" type="number" min="0" step="0.01" :disabled="saving" @update:modelValue="markManualPrice(item)" /><span v-else>{{ money(item.unit_price) }}</span><div v-if="itemPricing(item).loading" class="mt-1 text-xs">{{ __('Loading price...') }}</div><div v-if="itemPricing(item).error" class="mt-1 break-words text-xs text-red-600">{{ itemPricing(item).error }}</div></td>
+                  <td class="min-w-0 p-2.5 text-right tabular-nums"><TextInput v-if="editable" v-model="item.unit_price" type="number" min="0" :step="currencyStep" :disabled="saving" @update:modelValue="markManualPrice(item)" /><span v-else>{{ money(item.unit_price, doc.currency) }}</span><div v-if="itemPricing(item).loading" class="mt-1 text-xs">{{ __('Loading price...') }}</div><div v-if="itemPricing(item).error" class="mt-1 break-words text-xs text-red-600">{{ itemPricing(item).error }}</div></td>
                   <td class="min-w-0 p-2.5 text-right tabular-nums"><TextInput v-if="editable" v-model="item.quantity" type="number" min="0" step="any" :disabled="saving" /><span v-else>{{ item.quantity }}</span></td>
                   <td class="min-w-0 p-2.5"><select v-if="editable" v-model="item.discount_type" :disabled="saving" @change="discountTypeChanged(item)"><option value="Percentage">{{ __('Percentage') }}</option><option value="Amount">{{ __('Amount') }}</option></select><span v-else>{{ item.discount_type === 'Amount' ? __('Amount') : __('Percentage') }}</span></td>
-                  <td class="min-w-0 p-2.5 text-right tabular-nums"><TextInput v-if="editable && item.discount_type === 'Amount'" v-model="item.discount_amount" type="number" min="0" step="0.01" :disabled="saving" /><TextInput v-else-if="editable" v-model="item.discount_percent" type="number" min="0" max="100" step="any" :disabled="saving" /><span v-else>{{ item.discount_type === 'Amount' ? money(item.discount_amount) : `${item.discount_percent || 0}%` }}</span></td>
-                  <td class="p-2.5 text-right font-medium tabular-nums">{{ money(editable ? lineAmounts(item).total : item.subtotal) }}</td>
+                  <td class="min-w-0 p-2.5 text-right tabular-nums"><TextInput v-if="editable && item.discount_type === 'Amount'" v-model="item.discount_amount" type="number" min="0" :step="currencyStep" :disabled="saving" /><TextInput v-else-if="editable" v-model="item.discount_percent" type="number" min="0" max="100" step="any" :disabled="saving" /><span v-else>{{ item.discount_type === 'Amount' ? money(item.discount_amount, doc.currency) : `${item.discount_percent || 0}%` }}</span></td>
+                  <td class="p-2.5 text-right font-medium tabular-nums">{{ money(editable ? lineAmounts(item, doc.currency).total : item.subtotal, doc.currency) }}</td>
                   <td class="p-2.5"><Button v-if="editable" icon="trash-2" variant="ghost" :tooltip="__('Remove')" :disabled="saving" @click="doc.items.splice(index, 1)" /></td>
                 </tr>
                 <tr v-if="!doc.items.length"><td colspan="7" class="p-8 text-center text-ink-gray-5">{{ editable ? __('No products added yet. Choose Add item below to continue.') : __('No products on this Order.') }}</td></tr>
@@ -108,9 +116,10 @@
           </div>
           <Button v-if="editable" class="active:scale-[0.98] transition-transform duration-150" :label="__('Add item')" iconLeft="plus" :disabled="saving" @click="addItem" />
           <div class="ml-auto max-w-xs space-y-2 text-right text-sm tabular-nums">
-            <p>{{ __('Subtotal before Discounts') }}: {{ money(editable ? totals.gross : doc.subtotal) }}</p>
-            <p>{{ __('Total Discount') }}: {{ money(editable ? totals.discount : doc.total_discount) }}</p>
-            <p class="font-semibold">{{ __('Total') }}: {{ money(editable ? totals.total : doc.total) }}</p>
+            <p>{{ __('Subtotal before Discounts') }}: {{ money(editable ? totals.gross : doc.subtotal, doc.currency) }}</p>
+            <p>{{ __('Total Discount') }}: {{ money(editable ? totals.discount : doc.total_discount, doc.currency) }}</p>
+            <p class="font-semibold">{{ __('Total') }}: {{ money(editable ? totals.total : doc.total, doc.currency) }}</p>
+            <p v-if="doc.currency && doc.currency !== baseCurrency" class="text-xs text-ink-gray-6">{{ __('Converted ({0})', [baseCurrency]) }}: {{ money(editable ? convertPreview(totals.total, doc.currency, baseCurrency, doc.exchange_rate) : doc.base_total, baseCurrency) }}</p>
             <p v-if="editable" class="text-xs text-ink-gray-5">{{ __('Preview; final amounts are calculated by the server.') }}</p>
           </div>
           <label class="field">{{ __('Notes') }}<textarea v-if="editable" v-model="doc.notes" rows="3" :disabled="saving" /><span v-else class="whitespace-pre-wrap">{{ doc.notes || '—' }}</span></label>
@@ -137,6 +146,11 @@ import { Button, Dialog, TextInput, call } from 'frappe-ui'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import Link from '@/components/Controls/Link.vue'
 import { contactsForCustomer, dealsForCustomer, lineAmounts, message, money } from '@/utils/quotation'
+import { convertPreview, getBaseCurrency, getBootExchangeRate, getCurrencyStep, getSupportedCurrencies } from '@/utils/currency'
+
+const baseCurrency = getBaseCurrency()
+const supportedCurrencies = getSupportedCurrencies()
+const bootRateForCurrency = (curr) => getBootExchangeRate(curr, baseCurrency)
 
 const route = useRoute(), router = useRouter()
 const isNew = computed(() => route.name === 'OrderCreate')
@@ -166,10 +180,11 @@ const contactName = contact => [contact.first_name, contact.last_name].filter(Bo
 const companyLabel = computed(() => companies.value.find(c => c.name === doc.value?.company)?.company_name || doc.value?.company)
 const contactLabel = computed(() => { const contact = contacts.value.find(c => c.name === doc.value?.contact); return contact ? contactName(contact) : doc.value?.contact })
 const totals = computed(() => (doc.value?.items || []).reduce((sum, item) => {
-  const amount = lineAmounts(item)
+  const amount = lineAmounts(item, doc.value?.currency)
   sum.gross += amount.gross; sum.discount += amount.discount; sum.total += amount.total
   return sum
 }, { gross: 0, discount: 0, total: 0 }))
+const currencyStep = computed(() => getCurrencyStep(doc.value?.currency || baseCurrency))
 const pricingPending = computed(() => (doc.value?.items || []).some(item => itemPricing(item).loading))
 const transitions = {
   Draft: [{ status: 'Confirmed', label: 'Confirm Order' }, { status: 'Cancelled', label: 'Cancel Order' }],
@@ -203,7 +218,7 @@ async function loadDocument() {
       if (!permission?.has_permission) throw new Error(__('You do not have permission to create Orders.'))
       canWrite.value = true
       const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-      doc.value = { doctype: 'DoubleT Order', status: 'Draft', order_date: today, currency: 'USD', customer_type: '', contact: '', company: '', deal: '', quotation: '', notes: '', items: [] }
+      doc.value = { doctype: 'DoubleT Order', status: 'Draft', order_date: today, currency: baseCurrency, customer_type: '', contact: '', company: '', deal: '', quotation: '', notes: '', items: [] }
     } else {
       const [data, access] = await Promise.all([
         call('frappe.client.get', { doctype: 'DoubleT Order', name: route.params.orderId }),
@@ -309,7 +324,7 @@ async function resolveItemPrice(item) {
   const product = item.product
   state.loading = true; state.error = ''; item.unit_price = ''
   try {
-    const result = await call('doublet_crm.pricing.get_product_price', { product, customer_type: doc.value.customer_type, contact: doc.value.contact || null, company: doc.value.company || null })
+    const result = await call('doublet_crm.pricing.get_product_price', { product, customer_type: doc.value.customer_type, contact: doc.value.contact || null, company: doc.value.company || null, target_currency: doc.value.currency || baseCurrency, as_of_date: doc.value.order_date || null })
     if (requestId !== state.requestId || product !== item.product || state.manual) return
     if (result?.price === undefined || result?.price === null || result?.price === '') throw new Error(__('The pricing service did not return a price.'))
     item.unit_price = result.price

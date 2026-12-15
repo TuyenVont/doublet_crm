@@ -105,7 +105,7 @@ test('catalog async pricing updates totals after totals were read with pending p
     discount_percent: 0,
   }])
   const totals = computed(() => items.reduce((sum, item) => {
-    const amounts = lineAmounts(item)
+    const amounts = lineAmounts(item, 'USD')
     sum.gross += amounts.gross
     sum.discount += amounts.discount
     sum.total += amounts.total

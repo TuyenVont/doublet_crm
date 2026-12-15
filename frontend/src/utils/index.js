@@ -40,20 +40,11 @@ export function timeAgo(date) {
   }
 }
 
-export function formatCurrency(value, currency = 'USD') {
-  if (value === null || value === undefined || value === '') return '$ 0.00'
-  const num = Number(value)
-  if (isNaN(num)) return String(value)
-  try {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: currency || 'USD',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(num)
-  } catch {
-    return `$ ${num.toLocaleString()}`
-  }
+import { formatMoney, getBaseCurrency } from './currency.js'
+
+export function formatCurrency(value, currency = getBaseCurrency()) {
+  if (value === null || value === undefined || value === '') return formatMoney(0, currency)
+  return formatMoney(value, currency)
 }
 
 export function formatDuration(totalSeconds) {

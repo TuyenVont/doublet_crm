@@ -5,7 +5,7 @@
  "autoname": "naming_series:",
  "engine": "InnoDB",
  "track_changes": 1,
- "field_order": ["naming_series", "deal", "customer_type", "contact", "company", "price_list", "quotation_template", "quotation_date", "valid_until", "status", "approval_status", "approval_requested_by", "approval_requested_on", "approved_by", "approved_on", "rejection_reason", "approval_snapshot_hash", "items", "subtotal", "total_discount", "grand_total", "terms", "notes", "revision_of"],
+ "field_order": ["naming_series", "deal", "customer_type", "contact", "company", "price_list", "quotation_template", "quotation_date", "valid_until", "currency", "exchange_rate", "status", "approval_status", "approval_requested_by", "approval_requested_on", "approved_by", "approved_on", "rejection_reason", "approval_snapshot_hash", "items", "subtotal", "total_discount", "grand_total", "base_subtotal", "base_total_discount", "base_grand_total", "terms", "notes", "revision_of"],
  "fields": [
   {"fieldname": "naming_series", "fieldtype": "Select", "label": "Series", "options": "QUO-.#####", "default": "QUO-.#####", "reqd": 1, "hidden": 1},
   {"fieldname": "deal", "fieldtype": "Link", "label": "Deal", "options": "DoubleT Deal"},
@@ -16,6 +16,8 @@
   {"fieldname": "quotation_template", "fieldtype": "Link", "label": "Quotation Template", "options": "DoubleT Quotation Template"},
   {"fieldname": "quotation_date", "fieldtype": "Date", "label": "Quotation Date", "reqd": 1},
   {"fieldname": "valid_until", "fieldtype": "Date", "label": "Valid Until", "reqd": 1},
+  {"fieldname": "currency", "fieldtype": "Link", "label": "Currency", "options": "Currency", "in_list_view": 1},
+  {"fieldname": "exchange_rate", "fieldtype": "Float", "label": "Exchange Rate", "precision": "6", "default": "1"},
   {"fieldname": "status", "fieldtype": "Select", "label": "Status", "options": "Draft\nSent\nAccepted\nRejected", "default": "Draft", "reqd": 1, "in_list_view": 1},
   {"fieldname": "approval_status", "fieldtype": "Select", "label": "Approval Status", "options": "Not Required\nRequired\nPending\nApproved\nRejected", "default": "Not Required", "read_only": 1, "in_list_view": 1},
   {"fieldname": "approval_requested_by", "fieldtype": "Link", "label": "Approval Requested By", "options": "User", "read_only": 1},
@@ -28,6 +30,9 @@
   {"fieldname": "subtotal", "fieldtype": "Currency", "label": "Subtotal", "precision": "2", "read_only": 1},
   {"fieldname": "total_discount", "fieldtype": "Currency", "label": "Total Discount", "precision": "2", "read_only": 1},
   {"fieldname": "grand_total", "fieldtype": "Currency", "label": "Grand Total", "precision": "2", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "base_subtotal", "fieldtype": "Currency", "label": "Base Subtotal", "precision": "2", "read_only": 1},
+  {"fieldname": "base_total_discount", "fieldtype": "Currency", "label": "Base Total Discount", "precision": "2", "read_only": 1},
+  {"fieldname": "base_grand_total", "fieldtype": "Currency", "label": "Base Grand Total", "precision": "2", "read_only": 1},
   {"fieldname": "terms", "fieldtype": "Small Text", "label": "Terms & Conditions"},
   {"fieldname": "notes", "fieldtype": "Small Text", "label": "Notes"},
   {"fieldname": "revision_of", "fieldtype": "Link", "label": "Revision Of", "options": "DoubleT Quotation", "read_only": 1, "no_copy": 1, "search_index": 1}

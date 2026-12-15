@@ -25,6 +25,7 @@ class TestWooCommercePriceSync(FrappeTestCase):
             "product_kind": "Standard",
             "category": self.category.name,
             "price": 45,
+            "currency": "USD",
             "is_active": 1,
         }).insert()
         self.template = frappe.get_doc({
@@ -45,6 +46,7 @@ class TestWooCommercePriceSync(FrappeTestCase):
             "variant_attributes": [{"attribute_name": "Tier", "attribute_value": "Pro"}],
             "category": self.category.name,
             "price": 120,
+            "currency": "USD",
             "is_active": 1,
         }).insert()
         self.connection = frappe.get_doc({
@@ -112,7 +114,10 @@ class TestWooCommercePriceSync(FrappeTestCase):
         def fake_get(conn, path, params=None):
             return variations if "variations" in path else products
 
-        with patch.object(catalog, "_rest_get", side_effect=fake_get):
+        with (
+            patch.object(catalog, "_rest_get", side_effect=fake_get),
+            patch.object(catalog, "_get_woo_store_currency", return_value="USD"),
+        ):
             preview = catalog.preview_catalog(self.connection.name)
 
         by_id = {(r["external_product_id"], r["external_variation_id"]): r for r in preview}
@@ -123,7 +128,10 @@ class TestWooCommercePriceSync(FrappeTestCase):
         self.assertEqual(by_id[(201, 202)]["price_status"], "in_sync")
 
         # Default apply_catalog preserves CRM price (45.00), ignoring client price field
-        with patch.object(catalog, "_rest_get", side_effect=fake_get):
+        with (
+            patch.object(catalog, "_rest_get", side_effect=fake_get),
+            patch.object(catalog, "_get_woo_store_currency", return_value="USD"),
+        ):
             res_keep = catalog.apply_catalog(self.connection.name, [
                 {"external_product_id": 101, "external_variation_id": 0, "update_price": False, "initial_price": "999.00"},
             ])
@@ -132,7 +140,10 @@ class TestWooCommercePriceSync(FrappeTestCase):
         self.assertFalse(res_keep[0]["price_updated"])
 
         # Explicit update_price=True pulls server fresh woo_price (80.00), NOT client 999.00
-        with patch.object(catalog, "_rest_get", side_effect=fake_get):
+        with (
+            patch.object(catalog, "_rest_get", side_effect=fake_get),
+            patch.object(catalog, "_get_woo_store_currency", return_value="USD"),
+        ):
             res_pull = catalog.apply_catalog(self.connection.name, [
                 {"external_product_id": 101, "external_variation_id": 0, "update_price": True, "initial_price": "999.00"},
             ])
@@ -204,11 +215,19 @@ class TestWooCommercePriceSync(FrappeTestCase):
     def test_push_price_errors_readonly_404_offline_sku_mismatch_non_usd(self):
         self._map_product(self.simple, 101, 0, "simple")
 
-        # 1. Non-USD store rejected
-        with patch.object(catalog, "_rest_get_json", return_value={"id": "woocommerce_currency", "value": "VND"}):
-            with self.assertRaises(frappe.ValidationError) as ctx:
-                catalog.push_price(self.connection.name, self.simple.name)
-        self.assertIn("USD", str(ctx.exception))
+        # 1. Multi-currency store converts USD product price to VND
+        def fake_vnd_get(conn, path, params=None):
+            if "woocommerce_currency" in path:
+                return {"id": "woocommerce_currency", "value": "VND"}
+            return {"id": 101, "sku": self.simple.sku, "regular_price": "1000000"}
+
+        with (
+            patch.object(catalog, "_rest_get_json", side_effect=fake_vnd_get),
+            patch.object(catalog.requests, "put", return_value=self._mock_response({"id": 101, "sku": self.simple.sku, "regular_price": "1125000"})) as mock_put_vnd,
+        ):
+            res_vnd = catalog.push_price(self.connection.name, self.simple.name)
+        self.assertEqual(mock_put_vnd.call_args.kwargs["json"], {"regular_price": "1125000"})
+        self.assertEqual(res_vnd["woo_currency"], "VND")
 
         # 2. SKU mismatch rejected before PUT
         def fake_sku_mismatch(conn, path, params=None):

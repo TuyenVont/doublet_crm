@@ -1,6 +1,8 @@
 import frappe
 from frappe.translate import get_messages_for_boot
 
+from doublet_crm.currency import get_boot_currency_context
+
 no_cache = 1
 
 
@@ -72,6 +74,7 @@ def get_doublet_crm_settings():
 
 
 def get_boot():
+    currency_ctx = get_boot_currency_context()
     return frappe._dict(
         {
             "frappe_version": frappe.__version__,
@@ -80,6 +83,8 @@ def get_boot():
             "user": frappe.session.user,
             "csrf_token": frappe.sessions.get_csrf_token(),
             "translated_messages": get_messages_for_boot(),
+            "currency": currency_ctx,
+            "exchange_rates": currency_ctx["exchange_rates"],
             "doublet_crm_settings": get_doublet_crm_settings(),
         }
     )

@@ -7,7 +7,15 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, get_datetime, getdate, now_datetime, nowdate
 
+from doublet_crm.currency import get_base_currency, get_currency_precision
 from doublet_crm.stage_aging import readable_stage_evidence_fields, stage_aging_for_deals, summarize_stage_aging
+
+
+def _base_val(row, base_field, fallback_field):
+	val = row.get(base_field) if isinstance(row, dict) else getattr(row, base_field, None)
+	if val is None:
+		val = row.get(fallback_field) if isinstance(row, dict) else getattr(row, fallback_field, 0)
+	return flt(val, get_currency_precision(get_base_currency()))
 
 BOOKED_ORDER_STATUSES = ("Confirmed", "Completed")
 MAX_REPORT_RANGE_DAYS = 366
@@ -78,7 +86,7 @@ def _summarize(rows, deals):
 	owners = defaultdict(lambda: {"booked_sales": 0.0, "order_count": 0})
 	booked_sales = 0.0
 	for order in rows:
-		amount = flt(order.total, 2)
+		amount = _base_val(order, "base_total", "total")
 		booked_sales += amount
 		date_key = str(order.order_date)
 		trend[date_key]["booked_sales"] += amount
@@ -107,7 +115,7 @@ def _deal_row(deal, event_field=None):
 	duration = flt((event - created).total_seconds() / 86400, 2) if event_field == "won_on" and created and event and event >= created else None
 	return {
 		"name": deal.name, "deal_title": deal.deal_title, "deal_owner": deal.deal_owner,
-		"amount": flt(deal.amount, 2), "creation": deal.creation, "event_date": event_value,
+		"amount": _base_val(deal, "base_amount", "amount"), "creation": deal.creation, "event_date": event_value,
 		"close_duration_days": duration,
 		"lost_reason": (deal.lost_reason or "").strip() if hasattr(deal, "lost_reason") else None,
 	}
@@ -118,8 +126,8 @@ def _summarize_outcomes(won_deals, lost_deals):
 	durations = [row["close_duration_days"] for row in (_deal_row(deal, "won_on") for deal in won_deals) if row["close_duration_days"] is not None]
 	return {
 		"won_count": len(won_deals), "lost_count": len(lost_deals), "closed_count": closed_count,
-		"won_deal_value": flt(sum(flt(deal.amount, 2) for deal in won_deals), 2),
-		"lost_deal_value": flt(sum(flt(deal.amount, 2) for deal in lost_deals), 2),
+		"won_deal_value": flt(sum(_base_val(deal, "base_amount", "amount") for deal in won_deals), 2),
+		"lost_deal_value": flt(sum(_base_val(deal, "base_amount", "amount") for deal in lost_deals), 2),
 		"win_rate": flt(len(won_deals) * 100 / closed_count, 2) if closed_count else 0.0,
 		"average_close_duration_days": flt(sum(durations) / len(durations), 2) if durations else None,
 		"close_duration_denominator": len(durations),
@@ -149,7 +157,7 @@ def _salesperson_breakdown(order_summary, won_deals, lost_deals, deal_metrics_av
 			owner = owners[_owner_key(deal)]
 			owner[f"{state}_count"] += 1
 			if state == "won":
-				owner["won_deal_value"] += flt(deal.amount, 2)
+				owner["won_deal_value"] += _base_val(deal, "base_amount", "amount")
 	result = []
 	for key, values in owners.items():
 		closed = values["won_count"] + values["lost_count"]
@@ -179,7 +187,7 @@ def _summarize_pipeline(deals, stages):
 	for deal in deals:
 		stage = stages.get(deal.stage)
 		stage_type = _deal_lifecycle(deal, stage)
-		amount = flt(deal.amount, 2)
+		amount = _base_val(deal, "base_amount", "amount")
 		total_value += amount
 		lifecycle[stage_type]["deal_count"] += 1
 		lifecycle[stage_type]["deal_value"] += amount
@@ -204,9 +212,9 @@ def _summarize_lost_reasons(deals):
 	for deal in deals:
 		reason = (deal.lost_reason or "").strip() or MISSING_LOST_REASON
 		groups[reason]["deal_count"] += 1
-		groups[reason]["deal_value"] += flt(deal.amount, 2)
+		groups[reason]["deal_value"] += _base_val(deal, "base_amount", "amount")
 		groups[reason]["deals"].append(_deal_row(deal, "lost_on"))
-	total_count, total_value = len(deals), sum(flt(deal.amount, 2) for deal in deals)
+	total_count, total_value = len(deals), sum(_base_val(deal, "base_amount", "amount") for deal in deals)
 	return sorted([{
 		"reason": reason, "deal_count": values["deal_count"], "deal_value": flt(values["deal_value"], 2),
 		"count_percentage": flt(values["deal_count"] * 100 / total_count, 2) if total_count else 0.0,
@@ -225,7 +233,7 @@ def _comparison(current, previous, keys):
 def _orders_for_period(start, end):
 	return frappe.get_list(
 		"DoubleT Order", filters=[["order_date", "between", [start, end]], ["status", "in", BOOKED_ORDER_STATUSES]],
-		fields=["name", "order_date", "status", "total", "currency", "deal"], order_by="order_date asc, name asc", limit_page_length=0,
+		fields=["name", "order_date", "status", "total", "base_total", "currency", "deal"], order_by="order_date asc, name asc", limit_page_length=0,
 	)
 
 
@@ -233,7 +241,7 @@ def _outcome_deals(start, end, event_field):
 	filters = [[event_field, ">=", f"{start} 00:00:00"], [event_field, "<", f"{add_days(end, 1)} 00:00:00"]]
 	return frappe.get_list(
 		"DoubleT Deal", filters=filters,
-		fields=["name", "deal_title", "deal_owner", "amount", "creation", "won_on", "lost_on", "lost_reason"],
+		fields=["name", "deal_title", "deal_owner", "amount", "base_amount", "creation", "won_on", "lost_on", "lost_reason"],
 		order_by=f"{event_field} desc, name desc", limit_page_length=0,
 	)
 
@@ -283,7 +291,7 @@ def get_sales_performance(start_date, end_date, salesperson=None, compare_previo
 		"filters": {"start_date": str(start), "end_date": str(end), "salesperson": salesperson},
 		"permissions": {"orders": True, "deals": can_read_deals},
 		"capabilities": {"team_filter": {"supported": False, "reason": _("Team filtering is unavailable because DoubleT Deal has no team field.")}},
-		"currency": "USD",
+		"currency": get_base_currency(),
 		"business_definition": _("Booked Sales uses Confirmed/Completed Order totals by Order Date and is not paid revenue. Won/Lost counts use Won On/Lost On; Won Deal Value is recorded Deal Amount, not revenue. Win Rate = Won / (Won + Lost). Average close duration uses valid Won On minus Creation records."),
 		"salespeople": [{"value": owner, "label": owner} for owner in sorted(owners)],
 		**order_summary, **outcomes,
@@ -291,21 +299,21 @@ def get_sales_performance(start_date, end_date, salesperson=None, compare_previo
 		"won_deals": [_deal_row(deal, "won_on") for deal in won_deals],
 		"lost_deals": [_deal_row(deal, "lost_on") for deal in lost_deals], "comparison": comparison,
 		"recent_orders": [{
-			"name": order.name, "order_date": order.order_date, "status": order.status, "total": flt(order.total, 2),
+			"name": order.name, "order_date": order.order_date, "status": order.status, "total": _base_val(order, "base_total", "total"),
 			"deal": order.deal if order.deal in deals else None,
 			"deal_label": deals[order.deal].deal_title if order.deal in deals else None,
 			"deal_restricted": bool(order.deal and order.deal not in deals),
 		} for order in recent[:RECENT_ORDER_LIMIT]],
 		"order_drilldown": [{
 			"name": order.name, "order_date": order.order_date, "status": order.status,
-			"total": flt(order.total, 2), "deal": order.deal if order.deal in deals else None,
+			"total": _base_val(order, "base_total", "total"), "deal": order.deal if order.deal in deals else None,
 			"deal_label": deals[order.deal].deal_title if order.deal in deals else None,
 			"deal_restricted": bool(order.deal and order.deal not in deals),
 		} for order in recent],
 	}
 
 
-DEAL_REPORT_FIELDS = ["name", "deal_title", "amount", "deal_owner", "stage", "creation", "modified", "expected_close_date", "won_on", "lost_on", "lost_reason"]
+DEAL_REPORT_FIELDS = ["name", "deal_title", "amount", "base_amount", "deal_owner", "stage", "creation", "modified", "expected_close_date", "won_on", "lost_on", "lost_reason"]
 PROBABILITY_FIELD_NAMES = ("probability", "win_probability", "conversion_probability", "stage_probability")
 
 
@@ -403,7 +411,7 @@ def _probability_configuration_field(doctype, probability_field):
 
 
 def _forecast_deal_row(deal, stages, probability=None, probability_source=None):
-	amount = flt(deal.amount, 2)
+	amount = _base_val(deal, "base_amount", "amount")
 	return {
 		"name": deal.name, "deal_title": deal.deal_title, "deal_owner": deal.deal_owner,
 		"stage": deal.stage,
@@ -606,7 +614,7 @@ def get_pipeline_analytics(start_date, end_date, salesperson=None, compare_previ
 		},
 		"permissions": {"deals": True, "stages": can_read_stages},
 		"capabilities": {"team_filter": {"supported": False, "reason": _("Team filtering is unavailable because DoubleT Deal has no team field.")}},
-		"currency": "USD",
+		"currency": get_base_currency(),
 		"business_definition": _(
 			"Current-stage metrics use Deal Creation. Lost Reason uses Lost On. Overdue means an Open Deal "
 			"whose Expected Close Date falls within the selected range and is earlier than the report as-of date. "
@@ -617,11 +625,11 @@ def get_pipeline_analytics(start_date, end_date, salesperson=None, compare_previ
 		"salespeople": [{"value": owner, "label": owner} for owner in owners], **period["summary"],
 		"forecast": forecast,
 		"stage_aging": stage_aging,
-		"lost_reason_count": len(period["lost"]), "lost_reason_value": flt(sum(flt(deal.amount, 2) for deal in period["lost"]), 2),
+		"lost_reason_count": len(period["lost"]), "lost_reason_value": flt(sum(_base_val(deal, "base_amount", "amount") for deal in period["lost"]), 2),
 		"lost_reasons": _summarize_lost_reasons(period["lost"]),
-		"overdue_open_count": len(period["overdue"]), "overdue_open_value": flt(sum(flt(deal.amount, 2) for deal in period["overdue"]), 2),
+		"overdue_open_count": len(period["overdue"]), "overdue_open_value": flt(sum(_base_val(deal, "base_amount", "amount") for deal in period["overdue"]), 2),
 		"overdue_deals": [_risk_row(deal, stages) for deal in period["overdue"]],
-		"stale_open_count": len(period["stale"]), "stale_open_value": flt(sum(flt(deal.amount, 2) for deal in period["stale"]), 2),
+		"stale_open_count": len(period["stale"]), "stale_open_value": flt(sum(_base_val(deal, "base_amount", "amount") for deal in period["stale"]), 2),
 		"stale_days": STALE_DEAL_DAYS, "stale_cutoff": str(period["stale_cutoff"]),
 		"stale_deals": [_risk_row(deal, stages) for deal in period["stale"]], "as_of_date": str(period["as_of"]),
 		"created_deals": [_risk_row(deal, stages) for deal in period["created"]],
@@ -655,7 +663,7 @@ def _journey_deals_from_leads(leads):
 	if not leads:
 		return {}
 	lead_names = {lead.name for lead in leads}
-	fields = ["name", "deal_title", "deal_owner", "amount", "creation", "won_on", "lost_on", "source_lead"]
+	fields = ["name", "deal_title", "deal_owner", "amount", "base_amount", "creation", "won_on", "lost_on", "source_lead"]
 	rows = frappe.get_list(
 		"DoubleT Deal", filters=[["source_lead", "in", sorted(lead_names)]], fields=fields,
 		order_by="creation desc, name desc", limit_page_length=0,
@@ -686,7 +694,7 @@ def _journey_quotations_for_deals(deal_names):
 		return {}
 	quotations = frappe.get_list(
 		"DoubleT Quotation", filters=[["deal", "in", deal_names]],
-		fields=["name", "deal", "status", "grand_total", "creation"],
+		fields=["name", "deal", "status", "grand_total", "base_grand_total", "creation"],
 		order_by="creation desc, name desc", limit_page_length=0,
 	)
 	result = defaultdict(list)
@@ -701,7 +709,7 @@ def _journey_orders_for_quotations(quotation_names):
 		return {}
 	orders = frappe.get_list(
 		"DoubleT Order", filters=[["quotation", "in", quotation_names]],
-		fields=["name", "quotation", "deal", "status", "total", "order_date"],
+		fields=["name", "quotation", "deal", "status", "total", "base_total", "order_date"],
 		order_by="order_date desc, name desc", limit_page_length=0,
 	)
 	result = defaultdict(list)
@@ -716,7 +724,7 @@ def _journey_orders_for_deals(deal_names):
 		return {}
 	orders = frappe.get_list(
 		"DoubleT Order", filters=[["deal", "in", deal_names]],
-		fields=["name", "deal", "status", "total", "order_date"],
+		fields=["name", "deal", "status", "total", "base_total", "order_date"],
 		order_by="order_date desc, name desc", limit_page_length=0,
 	)
 	result = defaultdict(list)
@@ -753,15 +761,15 @@ def _journey_row(lead, deals=None, quotations=None, orders=None, permissions=Non
 	primary = deals[0] if deals else None
 	deal_rows = [{
 		"name": deal.name, "label": deal.deal_title or deal.name,
-		"won": bool(deal.won_on), "amount": flt(deal.amount, 2),
+		"won": bool(deal.won_on), "amount": _base_val(deal, "base_amount", "amount"),
 	} for deal in deals] if permissions["deals"] else None
 	quotation_rows = [{
 		"name": quotation.name, "deal": quotation.deal, "status": quotation.status,
-		"grand_total": flt(quotation.grand_total, 2),
+		"grand_total": _base_val(quotation, "base_grand_total", "grand_total"),
 	} for quotation in quotations] if permissions["quotations"] else None
 	order_rows = [{
 		"name": order.name, "deal": order.deal, "quotation": getattr(order, "quotation", None),
-		"status": order.status, "total": flt(order.total, 2),
+		"status": order.status, "total": _base_val(order, "base_total", "total"),
 		"link_type": "Quotation" if getattr(order, "quotation", None) else "Direct Deal",
 	} for order in orders] if permissions["orders"] else None
 	return {
@@ -770,11 +778,11 @@ def _journey_row(lead, deals=None, quotations=None, orders=None, permissions=Non
 		"has_deal": bool(deals) if permissions["deals"] else None,
 		"deal": primary.name if primary else None, "deal_title": primary.deal_title if primary else None,
 		"deal_count": len(deals) if permissions["deals"] else None,
-		"deal_amount": flt(sum(flt(deal.amount, 2) for deal in deals), 2) if permissions["deals"] else None,
+		"deal_amount": flt(sum(_base_val(deal, "base_amount", "amount") for deal in deals), 2) if permissions["deals"] else None,
 		"quotation_count": len(quotations) if permissions["quotations"] else None,
-		"quotation_value": flt(sum(flt(q.grand_total, 2) for q in quotations), 2) if permissions["quotations"] else None,
+		"quotation_value": flt(sum(_base_val(q, "base_grand_total", "grand_total") for q in quotations), 2) if permissions["quotations"] else None,
 		"order_count": len(booked_orders) if permissions["orders"] else None,
-		"order_value": flt(sum(flt(order.total, 2) for order in booked_orders), 2) if permissions["orders"] else None,
+		"order_value": flt(sum(_base_val(order, "base_total", "total") for order in booked_orders), 2) if permissions["orders"] else None,
 		"won_deal_count": sum(bool(deal.won_on) for deal in deals) if permissions["deals"] else None,
 		"deals": deal_rows, "quotations": quotation_rows, "orders": order_rows,
 	}
@@ -799,9 +807,9 @@ def _summarize_journey(leads, deals_for_leads, quotations, orders_by_quotation, 
 		won_leads = sum(any(deal.won_on for deal in deals) for _lead, deals, _quotes, _orders in rows) if permissions["deals"] else None
 		unique_quotes = {quote.name: quote for _lead, _deals, quotes, _orders in rows for quote in quotes}
 		unique_orders = {order.name: order for _lead, _deals, _quotes, orders in rows for order in orders if order.status in BOOKED_ORDER_STATUSES}
-		deal_value = flt(sum(flt(deal.amount, 2) for deal in unique_deals.values()), 2) if permissions["deals"] else None
-		quotation_value = flt(sum(flt(quote.grand_total, 2) for quote in unique_quotes.values()), 2) if permissions["quotations"] else None
-		order_value = flt(sum(flt(order.total, 2) for order in unique_orders.values()), 2) if permissions["orders"] else None
+		deal_value = flt(sum(_base_val(deal, "base_amount", "amount") for deal in unique_deals.values()), 2) if permissions["deals"] else None
+		quotation_value = flt(sum(_base_val(quote, "base_grand_total", "grand_total") for quote in unique_quotes.values()), 2) if permissions["quotations"] else None
+		order_value = flt(sum(_base_val(order, "base_total", "total") for order in unique_orders.values()), 2) if permissions["orders"] else None
 		return {
 			"lead_count": lead_count, "deal_count": deal_reached, "won_lead_count": won_leads,
 			"quotation_count": quotation_reached, "order_count": order_reached,
@@ -912,7 +920,7 @@ def get_customer_journey(start_date, end_date, salesperson=None, source=None, co
 		"permissions": permissions,
 		"source_permissions": source_permissions,
 		"capabilities": {"team_filter": {"supported": False, "reason": _("Team filtering is unavailable because DoubleT Deal has no team field.")}},
-		"currency": "USD",
+		"currency": get_base_currency(),
 		"business_definition": _(
 			"Cohort is readable Leads created in the selected period and ownership always means Lead Owner. "
 			"Each funnel stage counts unique cohort Leads reaching it; entity totals are shown separately. "
@@ -938,7 +946,7 @@ def _quotation_order_quotations(start, end):
 	"""Quotations with quotation_date in range."""
 	return frappe.get_list(
 		"DoubleT Quotation", filters=[["quotation_date", ">=", start], ["quotation_date", "<=", end]],
-		fields=["name", "deal", "status", "grand_total", "quotation_date", "valid_until", "approval_status", "creation"],
+		fields=["name", "deal", "status", "grand_total", "base_grand_total", "quotation_date", "valid_until", "approval_status", "creation"],
 		order_by="quotation_date desc, name desc", limit_page_length=0,
 	)
 
@@ -958,7 +966,7 @@ def _quotation_order_orders(start, end):
 	"""All readable Orders in the Order Date range, including standalone Orders."""
 	return frappe.get_list(
 		"DoubleT Order", filters=[["order_date", ">=", start], ["order_date", "<=", end]],
-		fields=["name", "deal", "quotation", "status", "total", "order_date"],
+		fields=["name", "deal", "quotation", "status", "total", "base_total", "order_date"],
 		order_by="order_date desc, name desc", limit_page_length=0,
 	)
 
@@ -969,7 +977,7 @@ def _quotation_order_conversion_orders(quotation_names):
 		return []
 	return frappe.get_list(
 		"DoubleT Order", filters=[["quotation", "in", sorted(quotation_names)]],
-		fields=["name", "deal", "quotation", "status", "total", "order_date"],
+		fields=["name", "deal", "quotation", "status", "total", "base_total", "order_date"],
 		order_by="order_date desc, name desc", limit_page_length=0,
 	)
 
@@ -983,7 +991,7 @@ def _summarize_quotations(quotations, deals, as_of=None):
 	for q in quotations:
 		status = q.status or "Draft"
 		status_groups[status]["count"] += 1
-		status_groups[status]["value"] += flt(q.grand_total, 2)
+		status_groups[status]["value"] += _base_val(q, "base_grand_total", "grand_total")
 		approval_groups[q.get("approval_status") or "Legacy / Unknown"] += 1
 		if status in {"Draft", "Sent"} and q.get("valid_until") and getdate(q.valid_until) < as_of:
 			expired_count += 1
@@ -993,10 +1001,10 @@ def _summarize_quotations(quotations, deals, as_of=None):
 			"deal_restricted": bool(q.deal and not readable_deal),
 			"deal_title": deals.get(q.deal).deal_title if q.deal and q.deal in deals else None,
 			"status": status, "quotation_date": q.quotation_date,
-			"grand_total": flt(q.grand_total, 2),
+			"grand_total": _base_val(q, "base_grand_total", "grand_total"),
 		})
 	total_count = len(quotations)
-	total_value = sum(flt(q.grand_total, 2) for q in quotations)
+	total_value = sum(_base_val(q, "base_grand_total", "grand_total") for q in quotations)
 	accepted_count = status_groups.get("Accepted", {}).get("count", 0)
 	acceptance_rate = flt(accepted_count * 100 / total_count, 2) if total_count else 0.0
 	return {
@@ -1026,7 +1034,7 @@ def _summarize_orders(orders, deals):
 	booked_orders = [o for o in orders if o.status in BOOKED_ORDER_STATUSES]
 	for o in orders:
 		status = o.status or "Draft"
-		total_val = flt(o.total, 2)
+		total_val = _base_val(o, "base_total", "total")
 		is_booked = o.status in BOOKED_ORDER_STATUSES
 		status_groups[status]["count"] += 1
 		status_groups[status]["total_value"] += total_val
@@ -1041,12 +1049,12 @@ def _summarize_orders(orders, deals):
 			"status": status, "order_date": o.order_date,
 			"total": total_val, "is_booked": is_booked,
 		})
-	total_booked = sum(flt(o.total, 2) for o in booked_orders)
+	total_booked = sum(_base_val(o, "base_total", "total") for o in booked_orders)
 	total_count = len(orders)
 	return {
 		"order_count": total_count,
 		"booked_sales": flt(total_booked, 2),
-		"total_order_value": flt(sum(flt(o.total, 2) for o in orders), 2),
+		"total_order_value": flt(sum(_base_val(o, "base_total", "total") for o in orders), 2),
 		"booked_order_count": len(booked_orders),
 		"by_status": sorted([
 			{
@@ -1072,7 +1080,7 @@ def _summarize_conversion(quotations, conversion_orders):
 	accepted = [quotation for quotation in quotations if quotation.status == "Accepted"]
 	accepted_converted = [quotation for quotation in accepted if quotation.name in booked_quotation_names]
 	quotations_with_orders = len(converted)
-	quotation_value_converted = sum(flt(quotation.grand_total, 2) for quotation in converted)
+	quotation_value_converted = sum(_base_val(quotation, "base_grand_total", "grand_total") for quotation in converted)
 	quotation_count = len(quotations)
 	conversion_rate = flt(quotations_with_orders * 100 / quotation_count, 2) if quotation_count else 0.0
 	return {
@@ -1086,11 +1094,11 @@ def _summarize_conversion(quotations, conversion_orders):
 			"name": quotation.name,
 			"status": quotation.status,
 			"quotation_date": quotation.quotation_date,
-			"grand_total": flt(quotation.grand_total, 2),
+			"grand_total": _base_val(quotation, "base_grand_total", "grand_total"),
 			"converted": quotation.name in booked_quotation_names,
 			"orders": [{
 				"name": order.name, "status": order.status, "order_date": order.order_date,
-				"total": flt(order.total, 2),
+				"total": _base_val(order, "base_total", "total"),
 			} for order in booked_orders_by_quotation.get(quotation.name, [])],
 		} for quotation in accepted],
 	}
@@ -1182,7 +1190,7 @@ def get_quotation_order(start_date, end_date, salesperson=None, compare_previous
 		"filters": {"start_date": str(start), "end_date": str(end), "salesperson": salesperson},
 		"permissions": permissions,
 		"capabilities": {"team_filter": {"supported": False, "reason": _("Team filtering is unavailable because DoubleT Deal has no team field.")}},
-		"currency": "USD",
+		"currency": get_base_currency(),
 		"business_definition": _(
 			"Quotation metrics use Quotation Date. Order metrics use Order Date. "
 			"Booked Sales includes only Confirmed/Completed orders. "

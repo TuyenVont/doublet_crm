@@ -3,6 +3,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, cstr, now_datetime
 
+from doublet_crm.currency import get_base_currency, validate_currency_code
+
 
 LEAD = "DoubleT Lead"
 CONTACT = "DoubleT Contact"
@@ -482,6 +484,7 @@ def convert_lead(
 					or amount == ""
 					else amount
 				),
+				"currency": validate_currency_code(get_base_currency()),
 				"deal_owner": conversion_owner,
 				"source": lead.source,
 				"campaign": lead.get("campaign"),

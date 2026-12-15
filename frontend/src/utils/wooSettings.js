@@ -1,10 +1,14 @@
 export const WOO_TABS = ['overview', 'catalog', 'logs', 'settings']
 export function wooTab(value) { return WOO_TABS.includes(value) ? value : 'overview' }
-export function catalogPriceError(row) {
+export function catalogPriceError(row, currency = row?.woo_currency || 'USD') {
   if (!row.selected || row.action !== 'create' || row.source_type === 'variable') return ''
   const value = String(row.initial_price ?? '').trim()
-  return /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(value) && Number.isFinite(Number(value))
-    ? '' : 'Enter an explicit non-negative USD price with at most two decimals.'
+  const isZeroDec = ['VND', 'JPY', 'KRW'].includes(String(currency || '').toUpperCase())
+  const re = isZeroDec ? /^(?:0|[1-9]\d*)$/ : /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/
+  return re.test(value) && Number.isFinite(Number(value))
+    ? '' : (isZeroDec
+      ? 'Enter an explicit non-negative whole-number price.'
+      : 'Enter an explicit non-negative price with at most two decimals.')
 }
 export function catalogSummary(results) {
   const counts = { create: 0, match: 0, update: 0, warnings: 0 }

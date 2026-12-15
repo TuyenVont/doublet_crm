@@ -5,6 +5,8 @@ from decimal import Decimal, InvalidOperation
 import frappe
 from frappe import _
 
+from doublet_crm.currency import convert_amount, get_base_currency, round_money, validate_currency_code
+
 
 PRICE_LIST_DOCTYPE = "DoubleT Price List"
 PRICING_SETTINGS_DOCTYPE = "DoubleT Pricing Settings"
@@ -71,7 +73,15 @@ def resolve_price_list(customer_type, contact=None, company=None, price_list=Non
     return None
 
 
-def resolve_product_price(product, customer_type, contact=None, company=None, price_list=None):
+def resolve_product_price(
+    product,
+    customer_type,
+    contact=None,
+    company=None,
+    price_list=None,
+    target_currency=None,
+    as_of_date=None,
+):
     """Return the applicable Product price and its source without mutating data."""
     validate_product(product)
     resolved_price_list = resolve_price_list(
@@ -80,34 +90,71 @@ def resolve_product_price(product, customer_type, contact=None, company=None, pr
         company=company,
         price_list=price_list,
     )
-    if not resolved_price_list:
-        return {"price": decimal_price(product.price), "price_list": None, "source": "product"}
+    base_currency = get_base_currency()
+    product_currency = getattr(product, "currency", None) or base_currency
 
-    item_price = frappe.db.get_value(
-        "DoubleT Price List Item",
-        {
-            "parent": resolved_price_list.name,
-            "parenttype": PRICE_LIST_DOCTYPE,
-            "parentfield": "items",
-            "product": product.name,
-        },
-        "price",
+    if not resolved_price_list:
+        source_price = decimal_price(product.price)
+        source_currency = product_currency
+        price_list_name = None
+        source = "product"
+    else:
+        item_price = frappe.db.get_value(
+            "DoubleT Price List Item",
+            {
+                "parent": resolved_price_list.name,
+                "parenttype": PRICE_LIST_DOCTYPE,
+                "parentfield": "items",
+                "product": product.name,
+            },
+            "price",
+        )
+        if item_price is None:
+            source_price = decimal_price(product.price)
+            source_currency = product_currency
+            price_list_name = resolved_price_list.name
+            source = "product"
+        else:
+            source_price = decimal_price(item_price)
+            source_currency = getattr(resolved_price_list, "currency", None) or base_currency
+            price_list_name = resolved_price_list.name
+            source = "price_list"
+
+    effective_target = (
+        validate_currency_code(target_currency) if target_currency else source_currency
     )
-    if item_price is None:
-        return {
-            "price": decimal_price(product.price),
-            "price_list": resolved_price_list.name,
-            "source": "product",
-        }
+    if effective_target != source_currency:
+        converted_price, rate = convert_amount(
+            source_price,
+            source_currency,
+            effective_target,
+            as_of_date=as_of_date,
+        )
+    else:
+        converted_price = round_money(source_price, effective_target)
+        rate = Decimal("1")
+
     return {
-        "price": decimal_price(item_price),
-        "price_list": resolved_price_list.name,
-        "source": "price_list",
+        "price": converted_price,
+        "currency": effective_target,
+        "source_price": round_money(source_price, source_currency),
+        "source_currency": source_currency,
+        "exchange_rate": float(rate),
+        "price_list": price_list_name,
+        "source": source,
     }
 
 
 @frappe.whitelist()
-def get_product_price(product, customer_type, contact=None, company=None, price_list=None):
+def get_product_price(
+    product,
+    customer_type,
+    contact=None,
+    company=None,
+    price_list=None,
+    target_currency=None,
+    as_of_date=None,
+):
     """Return a single permitted price; callers cannot bypass linked-doc access."""
     product_doc = readable_doc("DoubleT Product", product)
     result = resolve_product_price(
@@ -116,5 +163,11 @@ def get_product_price(product, customer_type, contact=None, company=None, price_
         contact=contact,
         company=company,
         price_list=price_list,
+        target_currency=target_currency,
+        as_of_date=as_of_date,
     )
-    return {**result, "price": str(result["price"])}
+    return {
+        **result,
+        "price": str(result["price"]),
+        "source_price": str(result["source_price"]),
+    }

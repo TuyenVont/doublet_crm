@@ -60,7 +60,7 @@ class TestDoubleTCRMDashboard(FrappeTestCase):
 		self.assertEqual([row.chart for row in dashboard.charts], chart_names)
 		self.assertEqual(len(card_names), 8)
 		self.assertEqual(len(chart_names), 4)
-		self.assertEqual(frappe.get_doc("Number Card", card_names[-1]).aggregate_function_based_on, "amount")
+		self.assertEqual(frappe.get_doc("Number Card", card_names[-1]).aggregate_function_based_on, "base_amount")
 		self.assertEqual(frappe.get_doc("Dashboard Chart", chart_names[-1]).based_on, "won_on")
 
 		sync_dashboard()

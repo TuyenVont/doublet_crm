@@ -43,13 +43,23 @@
         </label>
 
         <label class="space-y-1">
-          <span class="block text-sm font-medium text-ink-gray-8">{{ __('Amount (USD)') }}</span>
+          <span class="block text-sm font-medium text-ink-gray-8">{{ __('Currency') }}</span>
+          <select
+            v-model="form.currency"
+            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
+          >
+            <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
+          </select>
+        </label>
+
+        <label class="space-y-1">
+          <span class="block text-sm font-medium text-ink-gray-8">{{ __('Amount') }} ({{ form.currency }})</span>
           <input
             v-model="form.amount"
             type="number"
             min="0"
-            step="0.01"
-            :placeholder="__('0.00')"
+            :step="amountStep"
+            :placeholder="amountPlaceholder"
             class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm tabular-nums leading-normal focus:border-outline-gray-4 focus:outline-none"
           />
         </label>
@@ -203,6 +213,7 @@ import { Button, Dialog, call, toast } from 'frappe-ui'
 import Link from '@/components/Controls/Link.vue'
 import RecordLoadError from '@/components/RecordLoadError.vue'
 import { getCreatePermission } from '@/utils/permissions'
+import { getBaseCurrency, getCurrencyPrecision, getCurrencyStep, getSupportedCurrencies } from '@/utils/currency'
 import {
   createLatestRequestGate,
   contactCompanyDealContext,
@@ -233,6 +244,7 @@ const companyContacts = ref([])
 function emptyModalDealForm() {
   return {
     ...emptyDealForm(),
+    currency: getBaseCurrency(),
     campaign: '',
     utm_source: '',
     utm_medium: '',
@@ -242,7 +254,10 @@ function emptyModalDealForm() {
   }
 }
 
+const supportedCurrencies = getSupportedCurrencies()
 const form = reactive(emptyModalDealForm())
+const amountStep = computed(() => getCurrencyStep(form.currency))
+const amountPlaceholder = computed(() => getCurrencyPrecision(form.currency) === 0 ? '0' : '0.00')
 const contextRequests = createLatestRequestGate()
 const contactRequests = createLatestRequestGate()
 
@@ -409,6 +424,7 @@ async function save() {
         contact: form.contact || null,
         company: form.deal_type === 'COMPANY' ? form.company || null : null,
         amount: form.amount === '' ? 0 : Number(form.amount),
+        currency: form.currency || getBaseCurrency(),
         expected_close_date: form.expected_close_date || null,
         campaign: form.campaign || null,
         utm_source: form.utm_source?.trim() || null,

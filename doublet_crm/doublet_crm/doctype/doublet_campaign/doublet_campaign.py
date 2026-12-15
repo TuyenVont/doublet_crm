@@ -6,6 +6,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cstr, flt, getdate
 
+from doublet_crm.currency import convert_amount, get_base_currency, round_money, validate_currency_code
+
 
 VALID_CAMPAIGN_STATUSES = {"Draft", "Active", "Paused", "Completed"}
 SLUG_NON_ALNUM_RE = re.compile(r"[^a-z0-9_-]+")
@@ -57,6 +59,18 @@ class DoubleTCampaign(Document):
 			self.budget = 0
 		if flt(self.budget) < 0:
 			frappe.throw(_("Budget cannot be negative."), frappe.ValidationError)
+
+		base_currency = get_base_currency()
+		self.currency = validate_currency_code(self.get("currency") or base_currency)
+		self.budget = float(round_money(self.budget or 0, self.currency))
+		base_budget, rate = convert_amount(
+			self.budget,
+			self.currency,
+			base_currency,
+			as_of_date=self.start_date or None,
+		)
+		self.exchange_rate = float(rate)
+		self.base_budget = float(base_budget)
 
 		if self.start_date and self.end_date:
 			if getdate(self.end_date) < getdate(self.start_date):

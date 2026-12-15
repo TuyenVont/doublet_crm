@@ -465,7 +465,8 @@ const displayAmount = computed(() => {
   }
 
   return formatCurrency(
-    props.deal.amount
+    props.deal.amount,
+    props.deal.currency
   )
 })
 

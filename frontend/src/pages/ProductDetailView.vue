@@ -68,7 +68,7 @@
             <dl class="grid gap-4 sm:grid-cols-2">
               <div>
                 <dt class="text-xs font-medium uppercase tracking-wide text-ink-gray-5">{{ __('Base Price') }}</dt>
-                <dd class="mt-1 text-lg font-semibold text-ink-gray-9">{{ formatCurrency(product.price || 0) }}</dd>
+                <dd class="mt-1 text-lg font-semibold text-ink-gray-9">{{ formatCurrency(product.price || 0, product.currency) }}</dd>
               </div>
               <div v-if="product.product_kind === 'Variant' && product.variant_of">
                 <dt class="text-xs font-medium uppercase tracking-wide text-ink-gray-5">{{ __('Template') }}</dt>
@@ -105,7 +105,7 @@
                 />
               </div>
               <p class="mt-1 tabular-nums text-xs text-ink-gray-7">
-                CRM: ${{ Number(wooStatus.crm_price || 0).toFixed(2) }} · Woo: {{ primaryWooConnection.woo_price == null ? '—' : `$${Number(primaryWooConnection.woo_price).toFixed(2)}` }}
+                CRM: {{ formatCurrency(wooStatus.crm_price || 0, primaryWooConnection.crm_currency || product.currency) }} · Woo: {{ primaryWooConnection.woo_price == null ? '—' : formatCurrency(primaryWooConnection.woo_price, primaryWooConnection.woo_currency || 'USD') }}
               </p>
               <p v-if="wooPushFeedback" class="mt-1 text-xs text-green-700">{{ wooPushFeedback }}</p>
               <p v-else-if="wooPushError || primaryWooConnection.error" class="mt-1 text-xs text-ink-red-3">{{ wooPushError || primaryWooConnection.error }}</p>
@@ -151,7 +151,7 @@
                   <td class="px-4 py-3 font-medium text-ink-gray-9">{{ variant.product_name || variant.name }}</td>
                   <td class="px-4 py-3 text-ink-gray-6">{{ variant.sku || variant.name }}</td>
                   <td class="px-4 py-3 text-ink-gray-6">{{ variantAttributeLabel(variant.name) }}</td>
-                  <td class="px-4 py-3 text-right text-ink-gray-8">{{ formatCurrency(variant.price || 0) }}</td>
+                  <td class="px-4 py-3 text-right text-ink-gray-8">{{ formatCurrency(variant.price || 0, variant.currency) }}</td>
                   <td class="px-4 py-3" :class="isActive(variant) ? 'text-green-600' : 'text-ink-gray-5'">
                     {{ isActive(variant) ? __('Active') : __('Inactive') }}
                   </td>
@@ -246,9 +246,10 @@ const resolvedImage = computed(() => resolveProductImage(product.value, template
 const primaryWooConnection = computed(() => wooStatus.value?.connections?.[0] || null)
 const wooPushConfirmMessage = computed(() => {
   if (!product.value || !primaryWooConnection.value) return ''
-  const crmPrice = Number(product.value.price || 0).toFixed(2)
-  const wooPrice = primaryWooConnection.value.woo_price == null ? '—' : `$${Number(primaryWooConnection.value.woo_price).toFixed(2)}`
-  return __('Push price for {0} ({1}) from CRM (${2}) to {3} (current Woo: {4})? Only regular_price will be updated; name, description, image, and sale_price stay unchanged.', [
+  const crmPrice = formatCurrency(product.value.price || 0, product.value.currency)
+  const wooCurr = primaryWooConnection.value.woo_currency || 'USD'
+  const wooPrice = primaryWooConnection.value.woo_price == null ? '—' : formatCurrency(primaryWooConnection.value.woo_price, wooCurr)
+  return __('Push price for {0} ({1}) from CRM ({2}) to {3} (current Woo: {4})? Only regular_price will be updated; name, description, image, and sale_price stay unchanged.', [
     product.value.product_name || product.value.name,
     product.value.sku || product.value.name,
     crmPrice,
@@ -373,7 +374,7 @@ async function loadVariants(templateName) {
   try {
     const rows = await call('frappe.client.get_list', {
       doctype: 'DoubleT Product',
-      fields: ['name', 'product_name', 'sku', 'price', 'is_active'],
+      fields: ['name', 'product_name', 'sku', 'currency', 'price', 'is_active'],
       filters: { product_kind: 'Variant', variant_of: templateName },
       order_by: 'product_name asc',
       limit_page_length: 500,
@@ -449,7 +450,7 @@ async function confirmPushWooPrice() {
       })
       wooStatus.value.crm_price = result.crm_price
     }
-    wooPushFeedback.value = __('Pushed ${0} to WooCommerce.', [Number(result.woo_price).toFixed(2)])
+    wooPushFeedback.value = __('Pushed {0} to WooCommerce.', [formatCurrency(result.woo_price, result.woo_currency || 'USD')])
   } catch (exception) {
     wooPushError.value = errorMessage(exception, __('Unable to push price to WooCommerce.'))
   } finally {

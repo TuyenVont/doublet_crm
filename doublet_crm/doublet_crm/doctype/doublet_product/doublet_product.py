@@ -8,6 +8,8 @@ from frappe.model.naming import make_autoname
 from frappe.model.document import Document
 from frappe.utils import flt
 
+from doublet_crm.currency import get_base_currency, round_money, validate_currency_code
+
 
 SKU_NAMING_SERIES = "PRD-.#####"
 PRODUCT_KINDS = {"Standard", "Template", "Variant"}
@@ -53,6 +55,9 @@ class DoubleTProduct(Document):
 
         if flt(self.price) < 0:
             frappe.throw(_("Price cannot be negative"))
+
+        self.currency = validate_currency_code(self.get("currency") or get_base_currency())
+        self.price = float(round_money(self.price or 0, self.currency))
 
         self.validate_categories()
         self.validate_product_kind()

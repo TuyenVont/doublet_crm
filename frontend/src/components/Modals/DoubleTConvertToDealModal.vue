@@ -115,7 +115,7 @@
               type="number"
               min="0"
               step="0.01"
-              :label="__('Amount (USD)')"
+              :label="__('Amount')"
               :placeholder="__('0.00')"
             />
           </div>

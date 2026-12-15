@@ -7,6 +7,12 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import add_days, cint, date_diff, getdate, now_datetime, nowdate
 
+from doublet_crm.currency import (
+	convert_amount,
+	get_base_currency,
+	round_money,
+	validate_currency_code,
+)
 from doublet_crm.pricing import readable_doc as pricing_readable_doc, resolve_product_price
 
 
@@ -34,8 +40,8 @@ def decimal_value(value, label):
 		frappe.throw(_("{0} must be a finite number.").format(label))
 
 
-def usd(value):
-	return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+def usd(value, currency=None):
+	return round_money(value, currency or "USD")
 
 
 def readable_doc(doctype, name):
@@ -60,7 +66,7 @@ def _discount_approval_settings():
 	}
 
 
-def evaluate_discount_approval_required(items, subtotal, total_discount, settings):
+def evaluate_discount_approval_required(items, subtotal, total_discount, settings, *, base_total_discount=None, currency=None):
 	if not settings or not settings.get("enabled"):
 		return False
 	threshold_pct = Decimal(str(settings.get("threshold_percent") or 0))
@@ -68,10 +74,11 @@ def evaluate_discount_approval_required(items, subtotal, total_discount, setting
 	if threshold_pct <= 0 and threshold_amt <= 0:
 		return False
 
-	total_disc = Decimal(str(total_discount or 0))
-	if threshold_amt > 0 and total_disc > threshold_amt:
+	disc_for_amount_check = Decimal(str(base_total_discount if base_total_discount is not None else (total_discount or 0)))
+	if threshold_amt > 0 and disc_for_amount_check > threshold_amt:
 		return True
 
+	total_disc = Decimal(str(total_discount or 0))
 	if threshold_pct > 0:
 		sub = Decimal(str(subtotal or 0))
 		if sub > 0 and (total_disc * Decimal(100) / sub) > threshold_pct:
@@ -79,7 +86,7 @@ def evaluate_discount_approval_required(items, subtotal, total_discount, setting
 		for row in items or []:
 			qty = Decimal(str(row.get("quantity") if isinstance(row, dict) else row.quantity or 0))
 			price = Decimal(str(row.get("unit_price") if isinstance(row, dict) else row.unit_price or 0))
-			gross = usd(qty * price)
+			gross = round_money(qty * price, currency)
 			dtype = (row.get("discount_type") if isinstance(row, dict) else row.discount_type) or "Percentage"
 			if dtype == "Percentage":
 				pct = Decimal(str((row.get("discount_percent") if isinstance(row, dict) else row.discount_percent) or 0))
@@ -98,6 +105,8 @@ def compute_financial_snapshot_hash(doc):
 		return str(Decimal(str(val or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
 	payload = {
+		"currency": doc.get("currency") or get_base_currency(),
+		"exchange_rate": str(Decimal(str(doc.get("exchange_rate") or 1)).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)),
 		"subtotal": norm(doc.subtotal),
 		"total_discount": norm(doc.total_discount),
 		"grand_total": norm(doc.grand_total),
@@ -129,15 +138,31 @@ class DoubleTQuotation(Document):
 			self.preserve_historical_totals(previous)
 			self.preserve_approval_fields(previous)
 			return
-		self.validate_items_and_calculate(previous)
+		base_currency = get_base_currency()
+		self.currency = validate_currency_code(self.get("currency") or base_currency)
+		custom_rate = None
+		if self.currency == base_currency:
+			custom_rate = 1
+		elif previous and not self.has_value_changed("currency") and not self.has_value_changed("exchange_rate") and self.get("exchange_rate"):
+			custom_rate = self.get("exchange_rate")
+		elif previous and self.has_value_changed("exchange_rate") and self.get("exchange_rate"):
+			custom_rate = self.get("exchange_rate")
+		elif not previous and self.get("exchange_rate") and Decimal(str(self.get("exchange_rate"))) != Decimal("1"):
+			custom_rate = self.get("exchange_rate")
+		self.validate_items_and_calculate(previous, custom_rate=custom_rate)
 		self.sync_discount_approval_state(previous)
 		if previous and previous.status == "Draft" and self.status == "Sent":
 			ensure_quotation_can_send(self)
 
 	def preserve_historical_totals(self, previous):
+		self.currency = previous.get("currency") or get_base_currency()
+		self.exchange_rate = previous.get("exchange_rate") or 1
 		self.subtotal = previous.subtotal
 		self.total_discount = previous.total_discount
 		self.grand_total = previous.grand_total
+		self.base_subtotal = previous.get("base_subtotal")
+		self.base_total_discount = previous.get("base_total_discount")
+		self.base_grand_total = previous.get("base_grand_total")
 
 	def preserve_approval_fields(self, previous):
 		for field in APPROVAL_AUDIT_FIELDS:
@@ -164,7 +189,12 @@ class DoubleTQuotation(Document):
 			self.clear_approval_metadata()
 
 		requires_approval = evaluate_discount_approval_required(
-			self.items, self.subtotal, self.total_discount, _discount_approval_settings()
+			self.items,
+			self.subtotal,
+			self.total_discount,
+			_discount_approval_settings(),
+			base_total_discount=self.get("base_total_discount"),
+			currency=self.get("currency"),
 		)
 		snapshot_changed = (not previous) or ((previous.get("approval_snapshot_hash") or "") != current_hash)
 
@@ -200,7 +230,7 @@ class DoubleTQuotation(Document):
 		if self.status not in allowed.get(previous.status, set()):
 			frappe.throw(_("Invalid quotation status transition."))
 		if previous.status != "Draft":
-			fields = ("deal", "customer_type", "contact", "company", "price_list", "quotation_template", "quotation_date", "valid_until", "terms", "notes", "revision_of")
+			fields = ("deal", "customer_type", "contact", "company", "price_list", "quotation_template", "quotation_date", "valid_until", "currency", "exchange_rate", "terms", "notes", "revision_of")
 			if any(self.has_value_changed(field) for field in fields):
 				frappe.throw(_("Quotation fields are locked after Draft."))
 			old_items = [self.item_snapshot(row) for row in previous.items]
@@ -246,7 +276,7 @@ class DoubleTQuotation(Document):
 			if (deal.deal_type, deal.contact or None, deal.company or None) != (self.customer_type, self.contact or None, self.company or None):
 				frappe.throw(_("Quotation customer must match the Deal customer."))
 
-	def validate_items_and_calculate(self, previous):
+	def validate_items_and_calculate(self, previous, custom_rate=None):
 		if not self.items:
 			frappe.throw(_("At least one item is required."))
 		old_items = {row.name: row for row in previous.items} if previous else {}
@@ -264,6 +294,8 @@ class DoubleTQuotation(Document):
 					contact=self.contact,
 					company=self.company,
 					price_list=self.price_list,
+					target_currency=self.currency,
+					as_of_date=getattr(self, "quotation_date", None),
 				)
 				row.product_name, row.sku = product.product_name, product.sku
 				if row.unit_price is None or row.unit_price == "":
@@ -277,28 +309,37 @@ class DoubleTQuotation(Document):
 			discount_amount = decimal_value(row.discount_amount or 0, _("Discount Amount"))
 			if quantity <= 0 or price < 0 or not 0 <= discount_percent <= 100:
 				frappe.throw(_("Quantity must be positive, price nonnegative and discount between 0 and 100."))
-			gross = usd(quantity * price)
+			gross = round_money(quantity * price, self.currency)
 			if discount_type == "Percentage":
-				line_discount = usd(gross * discount_percent / 100)
+				line_discount = round_money(gross * discount_percent / 100, self.currency)
 				row.discount_type = "Percentage"
-				row.discount_amount = line_discount
+				row.discount_amount = float(line_discount)
 			elif discount_type == "Amount":
 				if discount_percent:
 					frappe.throw(_("Amount discounts cannot also have a discount percentage."))
 				if not 0 <= discount_amount <= gross:
 					frappe.throw(_("Discount Amount must be between zero and the gross line total."))
-				line_discount = usd(discount_amount)
+				line_discount = round_money(discount_amount, self.currency)
 				row.discount_type = "Amount"
 				row.discount_percent = 0
-				row.discount_amount = line_discount
+				row.discount_amount = float(line_discount)
 			else:
 				frappe.throw(_("Discount Type must be Percentage or Amount."))
-			row.line_total = usd(gross - line_discount)
+			row.line_total = float(round_money(gross - line_discount, self.currency))
 			subtotal += gross
 			total_discount += line_discount
-		self.subtotal = usd(subtotal)
-		self.total_discount = usd(total_discount)
-		self.grand_total = usd(subtotal - total_discount)
+		self.subtotal = float(round_money(subtotal, self.currency))
+		self.total_discount = float(round_money(total_discount, self.currency))
+		self.grand_total = float(round_money(subtotal - total_discount, self.currency))
+		base_currency = get_base_currency()
+		qdate = getattr(self, "quotation_date", None)
+		base_sub, eff_rate = convert_amount(self.subtotal, self.currency, base_currency, rate=custom_rate, as_of_date=qdate)
+		base_disc, _r = convert_amount(self.total_discount, self.currency, base_currency, rate=eff_rate, as_of_date=qdate)
+		base_grand, _r2 = convert_amount(self.grand_total, self.currency, base_currency, rate=eff_rate, as_of_date=qdate)
+		self.exchange_rate = float(eff_rate)
+		self.base_subtotal = float(base_sub)
+		self.base_total_discount = float(base_disc)
+		self.base_grand_total = float(base_grand)
 
 	def on_trash(self):
 		if self.status != "Draft":
@@ -311,6 +352,8 @@ def ensure_quotation_can_send(quotation):
 		quotation.subtotal,
 		quotation.total_discount,
 		_discount_approval_settings(),
+		base_total_discount=quotation.get("base_total_discount"),
+		currency=quotation.get("currency"),
 	)
 	if not requires_approval:
 		return
@@ -375,6 +418,7 @@ def create_revision(name: str):
 		"company",
 		"price_list",
 		"quotation_template",
+		"currency",
 		"terms",
 		"notes",
 	):
@@ -428,7 +472,12 @@ def _check_manager_approval_permission(doc):
 def request_discount_approval(name: str, modified=None):
 	doc = _check_approval_doc(name, modified)
 	if not evaluate_discount_approval_required(
-		doc.items, doc.subtotal, doc.total_discount, _discount_approval_settings()
+		doc.items,
+		doc.subtotal,
+		doc.total_discount,
+		_discount_approval_settings(),
+		base_total_discount=doc.get("base_total_discount"),
+		currency=doc.get("currency"),
 	):
 		frappe.throw(_("Discount is within the configured threshold; approval is not required."), frappe.ValidationError)
 	if doc.approval_status == "Pending":
@@ -493,6 +542,7 @@ def get_discount_approval_settings():
 		"discount_approval_threshold_percent": float(settings.get("discount_approval_threshold_percent") or 0),
 		"discount_approval_threshold_amount": float(settings.get("discount_approval_threshold_amount") or 0),
 		"can_manage": can_manage,
+		"base_currency": get_base_currency(),
 		"current_user": frappe.session.user,
 	}
 
@@ -510,15 +560,15 @@ def update_discount_approval_settings(
 		frappe.throw(_("Only a Sales Manager or System Manager can update discount approval settings."), frappe.PermissionError)
 
 	pct = decimal_value(discount_approval_threshold_percent or 0, _("Discount Approval Threshold (%)"))
-	amt = decimal_value(discount_approval_threshold_amount or 0, _("Discount Approval Threshold (USD)"))
+	amt = decimal_value(discount_approval_threshold_amount or 0, _("Discount Approval Threshold (Base Currency)"))
 	if pct < 0 or pct > 100:
 		frappe.throw(_("Discount Approval Threshold (%) must be between 0 and 100."), frappe.ValidationError)
 	if amt < 0:
-		frappe.throw(_("Discount Approval Threshold (USD) must be non-negative."), frappe.ValidationError)
+		frappe.throw(_("Discount Approval Threshold (Base Currency) must be non-negative."), frappe.ValidationError)
 
 	settings.enable_discount_approval = 1 if cint(enable_discount_approval) else 0
 	settings.discount_approval_threshold_percent = float(pct)
-	settings.discount_approval_threshold_amount = float(usd(amt))
+	settings.discount_approval_threshold_amount = float(round_money(amt, get_base_currency()))
 	settings.save(ignore_permissions=True)
 	return get_discount_approval_settings()
 
@@ -564,7 +614,7 @@ def list_quotations(search=None, status=None, expiry=None, approval_status=None,
 	elif expiry:
 		frappe.throw(_("Invalid quotation validity filter."), frappe.ValidationError)
 	return frappe.get_list(
-		"DoubleT Quotation", fields=["name", "contact", "company", "deal", "quotation_date", "valid_until", "status", "approval_status", "grand_total"],
+		"DoubleT Quotation", fields=["name", "contact", "company", "deal", "quotation_date", "valid_until", "currency", "status", "approval_status", "grand_total", "base_grand_total"],
 		filters=filters, order_by="modified desc", limit_start=max(0, cint(limit_start)),
 		limit_page_length=min(100, max(1, cint(limit_page_length) or 20)),
 	)

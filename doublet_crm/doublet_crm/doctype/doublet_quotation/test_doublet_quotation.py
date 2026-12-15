@@ -14,14 +14,16 @@ class TestDoubleTQuotation(FrappeTestCase):
 		self.company = frappe.get_doc({"doctype": "DoubleT Company", "company_name": f"Quote Company {self.tag}"}).insert()
 		self.contact = frappe.get_doc({"doctype": "DoubleT Contact", "first_name": f"Quote Contact {self.tag}", "company": self.company.name}).insert()
 		self.category = frappe.get_doc({"doctype": "DoubleT Product Category", "category_name": f"Quote Category {self.tag}"}).insert()
-		self.product = frappe.get_doc({"doctype": "DoubleT Product", "product_name": f"Quote Product {self.tag}", "sku": f"QUOTE-{self.tag}", "category": self.category.name, "price": 101}).insert()
+		self.product = frappe.get_doc({"doctype": "DoubleT Product", "product_name": f"Quote Product {self.tag}", "sku": f"QUOTE-{self.tag}", "category": self.category.name, "price": 101, "currency": "USD"}).insert()
 
 	def quotation(self, **values):
+		values.setdefault("currency", "USD")
 		return frappe.get_doc({"doctype": "DoubleT Quotation", "customer_type": "COMPANY", "company": self.company.name,
 			"contact": self.contact.name, "quotation_date": nowdate(), "valid_until": nowdate(),
 			"items": [{"product": self.product.name, "quantity": 2, "unit_price": 101, "discount_percent": 10}], **values})
 
 	def make_product(self, label, **values):
+		values.setdefault("currency", "USD")
 		return frappe.get_doc({
 			"doctype": "DoubleT Product",
 			"product_name": f"{label} {self.tag}",
@@ -35,7 +37,7 @@ class TestDoubleTQuotation(FrappeTestCase):
 		quote = self.quotation().insert()
 		self.assertTrue(quote.name.startswith("QUO-"))
 		self.assertEqual(
-			(quote.subtotal, quote.total_discount, quote.grand_total),
+			tuple(Decimal(str(v)) for v in (quote.subtotal, quote.total_discount, quote.grand_total)),
 			(Decimal("202.00"), Decimal("20.20"), Decimal("181.80")),
 		)
 		self.assertEqual((quote.items[0].sku, quote.items[0].product_name), (self.product.sku, self.product.product_name))
@@ -73,7 +75,7 @@ class TestDoubleTQuotation(FrappeTestCase):
 			"discount_amount": 5,
 		}]).insert()
 		self.assertEqual(
-			(amount_quote.subtotal, amount_quote.total_discount, amount_quote.grand_total),
+			tuple(Decimal(str(v)) for v in (amount_quote.subtotal, amount_quote.total_discount, amount_quote.grand_total)),
 			(Decimal("39.98"), Decimal("5.00"), Decimal("34.98")),
 		)
 		percentage_quote = self.quotation(items=[{
@@ -84,7 +86,7 @@ class TestDoubleTQuotation(FrappeTestCase):
 			"discount_percent": 10,
 		}]).insert()
 		self.assertEqual(
-			(percentage_quote.subtotal, percentage_quote.total_discount, percentage_quote.grand_total),
+			tuple(Decimal(str(v)) for v in (percentage_quote.subtotal, percentage_quote.total_discount, percentage_quote.grand_total)),
 			(Decimal("39.98"), Decimal("4.00"), Decimal("35.98")),
 		)
 
@@ -99,7 +101,7 @@ class TestDoubleTQuotation(FrappeTestCase):
 			"discount_percent": 0,
 			"discount_amount": 5,
 		}], terms="Thanh toán trong 15 ngày.\nBảo hành <12 tháng>.").insert()
-		totals = (quote.subtotal, quote.total_discount, quote.grand_total)
+		totals = tuple(Decimal(str(v)) for v in (quote.subtotal, quote.total_discount, quote.grand_total))
 		html = quotation_html(quote.name)
 		for text in (
 			"Unit Price",
@@ -190,6 +192,7 @@ class TestDoubleTQuotation(FrappeTestCase):
 		price_list = frappe.get_doc({
 			"doctype": "DoubleT Price List",
 			"price_list_name": f"Snapshot Price List {self.tag}",
+			"currency": "USD",
 			"items": [
 				{"product": self.product.name, "price": 19.99},
 				{"product": second_product.name, "price": 8.50},
@@ -444,6 +447,7 @@ class TestDoubleTQuotation(FrappeTestCase):
 		price_list = frappe.get_doc({
 			"doctype": "DoubleT Price List",
 			"price_list_name": f"VIP {self.tag}",
+			"currency": "USD",
 			"is_active": 1,
 			"items": [{"product": self.product.name, "price": 88.5}],
 		}).insert()

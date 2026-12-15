@@ -3,15 +3,18 @@
  "autoname": "hash",
  "doctype": "DocType",
  "engine": "InnoDB",
- "field_order": [
-  "campaign_name",
-  "campaign_code",
-  "status",
-  "start_date",
-  "end_date",
-  "budget",
-  "description"
- ],
+  "field_order": [
+   "campaign_name",
+   "campaign_code",
+   "status",
+   "start_date",
+   "end_date",
+   "currency",
+   "budget",
+   "exchange_rate",
+   "base_budget",
+   "description"
+  ],
  "fields": [
   {
    "fieldname": "campaign_name",
@@ -51,11 +54,34 @@
    "label": "End Date"
   },
   {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Currency",
+   "options": "Currency"
+  },
+  {
    "default": "0",
    "fieldname": "budget",
    "fieldtype": "Currency",
    "label": "Budget",
    "precision": "2"
+  },
+  {
+   "default": "1",
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Exchange Rate",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "base_budget",
+   "fieldtype": "Currency",
+   "label": "Base Budget",
+   "precision": "2",
+   "read_only": 1
   },
   {
    "fieldname": "description",

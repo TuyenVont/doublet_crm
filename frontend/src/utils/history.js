@@ -1,3 +1,5 @@
+import { formatMoney, getBaseCurrency } from './currency.js'
+
 export const SUPPORTED_HISTORY_DOCTYPES = [
   'DoubleT Contact',
   'DoubleT Company',
@@ -156,17 +158,9 @@ export function dedupeEmailThreads(threads) {
   return out
 }
 
-export function formatCurrencyValue(value, currency = 'USD') {
+export function formatCurrencyValue(value, currency = getBaseCurrency()) {
   if (value === null || value === undefined || value === '') return '—'
   const num = Number(value)
   if (!Number.isFinite(num)) return '—'
-  try {
-    return new Intl.NumberFormat(undefined, {
-      style: 'currency',
-      currency: currency || 'USD',
-      maximumFractionDigits: 2,
-    }).format(num)
-  } catch {
-    return num.toLocaleString()
-  }
+  return formatMoney(num, currency || getBaseCurrency())
 }

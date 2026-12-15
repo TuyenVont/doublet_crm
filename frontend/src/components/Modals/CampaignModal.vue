@@ -87,16 +87,28 @@
           />
         </label>
 
-        <label class="space-y-1 md:col-span-2">
+        <label class="space-y-1">
           <span class="block text-sm font-medium text-ink-gray-8">
-            {{ __('Budget (USD)') }}
+            {{ __('Currency') }}
+          </span>
+          <select
+            v-model="form.currency"
+            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
+          >
+            <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
+          </select>
+        </label>
+
+        <label class="space-y-1">
+          <span class="block text-sm font-medium text-ink-gray-8">
+            {{ __('Budget') }} ({{ form.currency }})
           </span>
           <input
             v-model="form.budget"
             type="number"
             min="0"
-            step="0.01"
-            placeholder="0.00"
+            :step="budgetStep"
+            :placeholder="budgetPlaceholder"
             class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm tabular-nums leading-normal focus:border-outline-gray-4 focus:outline-none"
           />
         </label>
@@ -138,6 +150,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { Button, Dialog, call, toast } from 'frappe-ui'
+import { getBaseCurrency, getCurrencyPrecision, getCurrencyStep, getSupportedCurrencies } from '@/utils/currency'
 import {
   CAMPAIGN_STATUSES,
   slugifyCampaignCode,
@@ -173,9 +186,13 @@ const form = reactive({
   status: 'Draft',
   start_date: '',
   end_date: '',
+  currency: getBaseCurrency(),
   budget: 0,
   description: '',
 })
+const supportedCurrencies = getSupportedCurrencies()
+const budgetStep = computed(() => getCurrencyStep(form.currency))
+const budgetPlaceholder = computed(() => getCurrencyPrecision(form.currency) === 0 ? '0' : '0.00')
 
 const suggestedCode = computed(() => slugifyCampaignCode(form.campaign_name))
 
@@ -188,6 +205,7 @@ function resetForm() {
     form.status = props.campaign.status || 'Draft'
     form.start_date = props.campaign.start_date || ''
     form.end_date = props.campaign.end_date || ''
+    form.currency = props.campaign.currency || getBaseCurrency()
     form.budget = props.campaign.budget ?? 0
     form.description = props.campaign.description || ''
   } else {
@@ -197,6 +215,7 @@ function resetForm() {
     form.status = 'Draft'
     form.start_date = ''
     form.end_date = ''
+    form.currency = getBaseCurrency()
     form.budget = 0
     form.description = ''
   }
@@ -243,6 +262,7 @@ async function save() {
       status: form.status,
       start_date: form.start_date || undefined,
       end_date: form.end_date || undefined,
+      currency: form.currency || getBaseCurrency(),
       budget: form.budget === '' || form.budget === null ? 0 : Number(form.budget),
       description: form.description || '',
     })

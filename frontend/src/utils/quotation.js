@@ -1,3 +1,5 @@
+import { formatMoney, getBaseCurrency, getCurrencyPrecision } from './currency.js'
+
 export const EXPIRABLE_STATUSES = new Set(['Draft', 'Sent'])
 export const REVISABLE_STATUSES = new Set(['Sent', 'Rejected'])
 export const BLOCKING_APPROVAL_STATUSES = new Set(['Required', 'Pending', 'Rejected'])
@@ -42,13 +44,8 @@ export function buildQuotationItemsFromTemplate(payload) {
   }))
 }
 
-export function money(value) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(Number(value) || 0)
+export function money(value, currency = getBaseCurrency()) {
+  return formatMoney(value, currency)
 }
 
 export function message(error) {
@@ -134,27 +131,30 @@ function ratio(value) {
 function round(numerator, denominator) {
   return (numerator * 2n + denominator) / (denominator * 2n)
 }
-export function lineAmounts(item) {
+export function lineAmounts(item, currency = getBaseCurrency()) {
   const q = ratio(item.quantity)
   const p = ratio(item.unit_price)
   if (!q || !p) return { gross: 0, discount: 0, total: 0 }
 
-  const grossCents = round(q[0] * p[0] * 100n, q[1] * p[1])
+  const precision = getCurrencyPrecision(currency)
+  const scale = precision === 0 ? 1n : 100n
+  const grossCents = round(q[0] * p[0] * scale, q[1] * p[1])
   let discountCents = 0n
   if ((item.discount_type || 'Percentage') === 'Amount') {
     const amount = ratio(item.discount_amount ?? 0)
     if (!amount) return { gross: 0, discount: 0, total: 0 }
-    discountCents = round(amount[0] * 100n, amount[1])
+    discountCents = round(amount[0] * scale, amount[1])
   } else {
     const percent = ratio(item.discount_percent ?? 0)
     if (!percent || percent[0] > 100n * percent[1]) return { gross: 0, discount: 0, total: 0 }
     discountCents = round(grossCents * percent[0], percent[1] * 100n)
   }
   if (discountCents > grossCents) return { gross: 0, discount: 0, total: 0 }
+  const divisor = Number(scale)
   return {
-    gross: Number(grossCents) / 100,
-    discount: Number(discountCents) / 100,
-    total: Number(grossCents - discountCents) / 100,
+    gross: Number(grossCents) / divisor,
+    discount: Number(discountCents) / divisor,
+    total: Number(grossCents - discountCents) / divisor,
   }
 }
 export function quotationDraftFromContext(context) {
@@ -163,6 +163,7 @@ export function quotationDraftFromContext(context) {
     customer_type: context.customer_type,
     contact: context.contact || '',
     company: context.company || '',
+    currency: context.currency || getBaseCurrency(),
     price_list: context.price_list || '',
     items: (context.items || []).map(row => ({
       product: row.product,

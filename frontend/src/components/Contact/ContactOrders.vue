@@ -6,7 +6,7 @@
     <div v-else class="overflow-auto rounded border">
       <table class="w-full min-w-[720px] text-left text-sm">
         <thead class="bg-surface-gray-1"><tr><th class="p-3">{{ __('Order') }}</th><th>{{ __('Source') }}</th><th>{{ __('Date') }}</th><th>{{ __('CRM Status') }}</th><th>{{ __('Source Status') }}</th><th class="p-3 text-right">{{ __('Total') }}</th></tr></thead>
-        <tbody><tr v-for="row in rows" :key="row.name" class="cursor-pointer border-t hover:bg-surface-gray-1" @click="router.push({ name: 'OrderDetail', params: { orderId: row.name } })"><td class="p-3"><button class="hover:underline">{{ row.name }}</button><div v-if="row.external_order_id" class="text-xs text-ink-gray-5">#{{ row.external_order_id }}</div></td><td>{{ row.order_source || __('Manual') }}</td><td>{{ row.order_date }}</td><td>{{ row.status }}</td><td>{{ row.source_order_status || '—' }}</td><td class="p-3 text-right">{{ money(row.total) }}</td></tr></tbody>
+        <tbody><tr v-for="row in rows" :key="row.name" class="cursor-pointer border-t hover:bg-surface-gray-1" @click="router.push({ name: 'OrderDetail', params: { orderId: row.name } })"><td class="p-3"><button class="hover:underline">{{ row.name }}</button><div v-if="row.external_order_id" class="text-xs text-ink-gray-5">#{{ row.external_order_id }}</div></td><td>{{ row.order_source || __('Manual') }}</td><td>{{ row.order_date }}</td><td>{{ row.status }}</td><td>{{ row.source_order_status || '—' }}</td><td class="p-3 text-right">{{ money(row.total, row.currency) }}</td></tr></tbody>
       </table>
     </div>
     <div v-if="hasMore" class="p-3 text-center"><Button :label="__('Load more')" :loading="loading" @click="load(false)" /></div>

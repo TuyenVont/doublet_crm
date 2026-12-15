@@ -327,7 +327,7 @@
                     {{ formatPeriod(row.start_date, row.end_date) }}
                   </td>
                   <td class="hidden lg:table-cell px-4 py-3 whitespace-nowrap text-right tabular-nums text-ink-gray-7">
-                    {{ formatMoney(row.budget) }}
+                    {{ formatMoney(row.budget, row.currency) }}
                   </td>
                   <td class="px-4 py-3 whitespace-nowrap text-right tabular-nums">
                     <button
@@ -467,6 +467,7 @@ import FilterIcon from '@/components/Icons/FilterIcon.vue'
 import RefreshIcon from '@/components/Icons/RefreshIcon.vue'
 
 import { formatCurrency, formatDate } from '@/utils'
+import { getBaseCurrency } from '@/utils/currency'
 import {
   CAMPAIGN_STATUSES,
   buildCampaignDrilldownRoute,
@@ -511,7 +512,7 @@ const leadToDealRate = computed(() => {
 })
 
 const overallRoiLabel = computed(() => {
-  const budget = campaigns.value.reduce((acc, row) => acc + Number(row.budget || 0), 0)
+  const budget = campaigns.value.reduce((acc, row) => acc + Number(row.base_budget ?? row.budget ?? 0), 0)
   const value = Number(summary.value.total_deal_value || 0)
   if (budget <= 0) return ''
   const roi = Math.round(((value - budget) / budget) * 100)
@@ -547,7 +548,7 @@ function statusBadgeClass(status) {
 }
 
 function rowRoiLabel(row) {
-  const budget = Number(row?.budget || 0)
+  const budget = Number(row?.base_budget ?? row?.budget ?? 0)
   const value = Number(row?.total_deal_value || 0)
   if (budget <= 0) return ''
   const roi = Math.round(((value - budget) / budget) * 100)
@@ -595,8 +596,8 @@ onMounted(() => {
   load()
 })
 
-function formatMoney(value) {
-  return formatCurrency(Number(value || 0), 'USD')
+function formatMoney(value, currency = getBaseCurrency()) {
+  return formatCurrency(Number(value || 0), currency)
 }
 
 function formatPeriod(start, end) {

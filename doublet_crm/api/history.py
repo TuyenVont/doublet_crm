@@ -4,6 +4,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, get_datetime
 
+from doublet_crm.currency import get_base_currency
+
 SUPPORTED_HISTORY_DOCTYPES = frozenset({"DoubleT Contact", "DoubleT Company", "DoubleT Deal"})
 ASSIGNABLE_ROLES = ("System Manager", "Sales Manager", "Sales User")
 RETURNING_CUSTOMER_MIN_COUNT = 2
@@ -124,7 +126,9 @@ def _collect_customer_scopes(doc) -> tuple[dict, list[tuple[str, str, str]], boo
 				"approval_status",
 				"quotation_date",
 				"valid_until",
+				"currency",
 				"grand_total",
+				"base_grand_total",
 				"deal",
 				"contact",
 				"company",
@@ -151,6 +155,7 @@ def _collect_customer_scopes(doc) -> tuple[dict, list[tuple[str, str, str]], boo
 				"external_order_id",
 				"order_date",
 				"total",
+				"base_total",
 				"currency",
 				"deal",
 				"quotation",
@@ -186,7 +191,9 @@ def _collect_customer_scopes(doc) -> tuple[dict, list[tuple[str, str, str]], boo
 				"name",
 				"deal_title",
 				"stage",
+				"currency",
 				"amount",
+				"base_amount",
 				"expected_close_date",
 				"deal_type",
 				"source_lead",
@@ -217,7 +224,9 @@ def _collect_customer_scopes(doc) -> tuple[dict, list[tuple[str, str, str]], boo
 				"approval_status",
 				"quotation_date",
 				"valid_until",
+				"currency",
 				"grand_total",
+				"base_grand_total",
 				"deal",
 				"contact",
 				"company",
@@ -246,6 +255,7 @@ def _collect_customer_scopes(doc) -> tuple[dict, list[tuple[str, str, str]], boo
 				"external_order_id",
 				"order_date",
 				"total",
+				"base_total",
 				"currency",
 				"deal",
 				"quotation",
@@ -301,7 +311,9 @@ def _collect_customer_scopes(doc) -> tuple[dict, list[tuple[str, str, str]], boo
 				"name",
 				"deal_title",
 				"stage",
+				"currency",
 				"amount",
+				"base_amount",
 				"expected_close_date",
 				"deal_type",
 				"source_lead",
@@ -334,7 +346,9 @@ def _collect_customer_scopes(doc) -> tuple[dict, list[tuple[str, str, str]], boo
 				"approval_status",
 				"quotation_date",
 				"valid_until",
+				"currency",
 				"grand_total",
+				"base_grand_total",
 				"deal",
 				"contact",
 				"company",
@@ -365,6 +379,7 @@ def _collect_customer_scopes(doc) -> tuple[dict, list[tuple[str, str, str]], boo
 				"external_order_id",
 				"order_date",
 				"total",
+				"base_total",
 				"currency",
 				"deal",
 				"quotation",
@@ -531,7 +546,7 @@ def get_customer_timeline(doctype: str, docname: str, channel: str = "All", limi
 						"status": deal.get("stage") or "",
 						"timestamp": deal.get("won_on") or deal.get("lost_on") or deal.get("creation"),
 						"actor": "",
-						"meta": {"kind": "deal", "amount": deal.get("amount")},
+						"meta": {"kind": "deal", "amount": deal.get("amount"), "currency": deal.get("currency") or get_base_currency(), "base_amount": deal.get("base_amount")},
 					}
 				)
 		for q in summary["quotations"]:
@@ -549,7 +564,7 @@ def get_customer_timeline(doctype: str, docname: str, channel: str = "All", limi
 					"status": q.get("status") or "",
 					"timestamp": q.get("quotation_date") or q.get("creation"),
 					"actor": "",
-					"meta": {"kind": "quotation", "grand_total": q.get("grand_total")},
+					"meta": {"kind": "quotation", "grand_total": q.get("grand_total"), "currency": q.get("currency") or get_base_currency(), "base_grand_total": q.get("base_grand_total")},
 				}
 			)
 		for o in summary["orders"]:
@@ -570,6 +585,7 @@ def get_customer_timeline(doctype: str, docname: str, channel: str = "All", limi
 					"meta": {
 						"kind": "order",
 						"total": o.get("total"),
+						"base_total": o.get("base_total"),
 						"currency": o.get("currency"),
 						"external_order_id": o.get("external_order_id"),
 					},

@@ -492,7 +492,7 @@ const displayAmount = computed(() => {
   }
 
   try {
-    return formatCurrency(amount)
+    return formatCurrency(amount, deal.value?.currency)
   } catch {
     return String(amount)
   }

@@ -16,6 +16,7 @@
     "variant_attributes",
     "variant_signature",
     "variant_key",
+    "currency",
     "price",
     "description",
     "is_active"
@@ -89,6 +90,13 @@
       "read_only": 1,
       "hidden": 1,
       "unique": 1
+    },
+    {
+      "fieldname": "currency",
+      "fieldtype": "Link",
+      "label": "Currency",
+      "options": "Currency",
+      "in_list_view": 1
     },
     {
       "fieldname": "price",

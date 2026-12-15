@@ -14,6 +14,7 @@ export function useDoubleTProducts() {
     'variant_of',
     'category',
     'image',
+    'currency',
     'price',
     'description',
     'is_active',
@@ -62,7 +63,7 @@ export function useDoubleTProducts() {
       sku: product.sku || '-',
       product_kind: product.product_kind || 'Standard',
       category: product.category || '-',
-      price: formatCurrency(product.price || 0),
+      price: formatCurrency(product.price || 0, product.currency),
       status: {
         label: product.is_active ? 'Active' : 'Inactive',
         color: product.is_active

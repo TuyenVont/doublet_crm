@@ -161,6 +161,14 @@
                   <span class="setup-guidance">{{ pricingExplanation }}</span>
                   <span class="setup-guidance">{{ __('Saved or manually entered unit prices are never changed automatically.') }}</span>
                 </label>
+                <label class="field mt-2">{{ __('Currency') }}
+                  <select v-model="doc.currency" :disabled="!editable" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal" @change="pricingContextChanged()">
+                    <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
+                  </select>
+                </label>
+                <p v-if="doc.currency && doc.currency !== baseCurrency" class="mt-1 text-xs text-ink-gray-5">
+                  {{ __('Rate') }}: 1 {{ doc.currency }} = {{ doc.exchange_rate || bootRateForCurrency(doc.currency) || '—' }} {{ baseCurrency }}
+                </p>
               </section>
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
@@ -179,15 +187,15 @@
           <div v-if="optionsError" class="text-sm text-red-600">{{ optionsError }}</div>
           <div v-if="productPickerError" class="mt-2 text-sm text-red-600">{{ productPickerError }}</div>
           <div class="max-w-full min-w-0 overflow-x-auto rounded-xl border border-outline-gray-2">
-            <table class="w-full min-w-[1120px] table-fixed text-left text-sm"><thead class="bg-surface-gray-1 text-ink-gray-6"><tr><th class="w-[29%] p-3 font-medium">{{ __('Product') }}</th><th class="w-[16%] p-3 text-right font-medium">{{ __('Unit Price (USD)') }}</th><th class="w-[10%] p-3 text-right font-medium">{{ __('Quantity') }}</th><th class="w-[13%] p-3 font-medium">{{ __('Discount Type') }}</th><th class="w-[14%] p-3 text-right font-medium">{{ __('Discount') }}</th><th class="w-[12%] p-3 text-right font-medium">{{ __('Line Total (USD)') }}</th><th class="w-[6%] p-3" /></tr></thead>
+            <table class="w-full min-w-[1120px] table-fixed text-left text-sm"><thead class="bg-surface-gray-1 text-ink-gray-6"><tr><th class="w-[29%] p-3 font-medium">{{ __('Product') }}</th><th class="w-[16%] p-3 text-right font-medium">{{ __('Unit Price') }} ({{ doc.currency || baseCurrency }})</th><th class="w-[10%] p-3 text-right font-medium">{{ __('Quantity') }}</th><th class="w-[13%] p-3 font-medium">{{ __('Discount Type') }}</th><th class="w-[14%] p-3 text-right font-medium">{{ __('Discount') }}</th><th class="w-[12%] p-3 text-right font-medium">{{ __('Line Total') }} ({{ doc.currency || baseCurrency }})</th><th class="w-[6%] p-3" /></tr></thead>
               <tbody>
                 <tr v-for="(item, index) in doc.items" :key="item.name || index" class="border-t border-outline-gray-2 align-top">
                   <td class="p-3"><Link v-if="editable && !item.name" paged size="control" :value="item.product" doctype="DoubleT Product" :filters="[['is_active', '=', 1], ['product_kind', 'in', ['Standard', 'Variant']]]" :selected-label="item.product_name" :placeholder="__('Select product by name or SKU')" @change="value => { item.product = value || ''; selectProduct(item) }" /><div v-else class="font-medium text-ink-gray-8">{{ item.product_name || item.product || '—' }}</div><div v-if="item.sku" class="mt-1 text-xs text-ink-gray-5">{{ __('SKU') }}: {{ item.sku }}</div></td>
-                  <td class="p-3 text-right tabular-nums"><TextInput v-if="editable" v-model="item.unit_price" type="number" min="0" step="0.01" @update:modelValue="markManualPrice(item)" /><span v-else>{{ money(item.unit_price) }}</span><div v-if="itemPricing(item).loading" class="mt-1 text-xs text-ink-gray-5">{{ __('Loading price...') }}</div><div v-else-if="itemPricing(item).error" class="mt-1 text-xs text-red-600">{{ itemPricing(item).error }}</div><div v-else-if="itemPricing(item).source" class="mt-1 text-xs text-ink-gray-5">{{ pricingSourceLabel(item) }}</div></td>
+                  <td class="p-3 text-right tabular-nums"><TextInput v-if="editable" v-model="item.unit_price" type="number" min="0" :step="currencyStep" @update:modelValue="markManualPrice(item)" /><span v-else>{{ money(item.unit_price, doc.currency) }}</span><div v-if="itemPricing(item).loading" class="mt-1 text-xs text-ink-gray-5">{{ __('Loading price...') }}</div><div v-else-if="itemPricing(item).error" class="mt-1 text-xs text-red-600">{{ itemPricing(item).error }}</div><div v-else-if="itemPricing(item).source" class="mt-1 text-xs text-ink-gray-5">{{ pricingSourceLabel(item) }}</div></td>
                   <td class="p-3 text-right tabular-nums"><TextInput v-if="editable" v-model="item.quantity" type="number" min="0" step="any" /><span v-else>{{ item.quantity }}</span></td>
                   <td class="p-3"><select v-if="editable" v-model="item.discount_type" @change="discountTypeChanged(item)"><option value="Percentage">{{ __('Percentage') }}</option><option value="Amount">{{ __('Amount') }}</option></select><span v-else>{{ item.discount_type === 'Amount' ? __('Amount') : __('Percentage') }}</span></td>
-                  <td class="p-3 text-right tabular-nums"><TextInput v-if="editable && item.discount_type === 'Amount'" v-model="item.discount_amount" type="number" min="0" step="0.01" /><TextInput v-else-if="editable" v-model="item.discount_percent" type="number" min="0" max="100" step="any" /><span v-else>{{ item.discount_type === 'Amount' ? money(item.discount_amount) : `${item.discount_percent || 0}%` }}</span></td>
-                  <td class="p-3 text-right font-medium text-ink-gray-8 tabular-nums">{{ money(editable ? lineAmounts(item).total : item.line_total) }}</td>
+                  <td class="p-3 text-right tabular-nums"><TextInput v-if="editable && item.discount_type === 'Amount'" v-model="item.discount_amount" type="number" min="0" :step="currencyStep" /><TextInput v-else-if="editable" v-model="item.discount_percent" type="number" min="0" max="100" step="any" /><span v-else>{{ item.discount_type === 'Amount' ? money(item.discount_amount, doc.currency) : `${item.discount_percent || 0}%` }}</span></td>
+                  <td class="p-3 text-right font-medium text-ink-gray-8 tabular-nums">{{ money(editable ? lineAmounts(item, doc.currency).total : item.line_total, doc.currency) }}</td>
                   <td class="p-3 text-right"><Button v-if="editable" icon="trash-2" variant="ghost" :tooltip="__('Remove')" @click="doc.items.splice(index, 1)" /></td>
                 </tr>
                 <tr v-if="!doc.items.length"><td colspan="7" class="p-8 text-center text-ink-gray-5">{{ editable ? __('No products added yet. Choose Add item or Add Products below to continue.') : __('No products on this Quotation.') }}</td></tr>
@@ -205,7 +213,7 @@
               @click="openCatalog"
             />
           </div>
-          <div class="ml-auto max-w-xs space-y-2 text-right text-sm tabular-nums"><p>{{ __('Subtotal') }}: {{ money(editable ? totals.gross : doc.subtotal) }}</p><p>{{ __('Total discount') }}: {{ money(editable ? totals.discount : doc.total_discount) }}</p><p class="font-semibold">{{ __('Grand total') }}: {{ money(editable ? totals.total : doc.grand_total) }}</p><p v-if="editable" class="text-xs text-ink-gray-5">{{ __('Preview; final amounts are calculated by the server.') }}</p></div>
+          <div class="ml-auto max-w-xs space-y-2 text-right text-sm tabular-nums"><p>{{ __('Subtotal') }}: {{ money(editable ? totals.gross : doc.subtotal, doc.currency) }}</p><p>{{ __('Total discount') }}: {{ money(editable ? totals.discount : doc.total_discount, doc.currency) }}</p><p class="font-semibold">{{ __('Grand total') }}: {{ money(editable ? totals.total : doc.grand_total, doc.currency) }}</p><p v-if="doc.currency && doc.currency !== baseCurrency" class="text-xs text-ink-gray-6">{{ __('Converted ({0})', [baseCurrency]) }}: {{ money(editable ? convertPreview(totals.total, doc.currency, baseCurrency, doc.exchange_rate) : doc.base_grand_total, baseCurrency) }}</p><p v-if="editable" class="text-xs text-ink-gray-5">{{ __('Preview; final amounts are calculated by the server.') }}</p></div>
           </template>
           <QuotationEmails
             v-else
@@ -396,7 +404,12 @@ import Link from '@/components/Controls/Link.vue'
 import ProductThumbnail from '@/components/ProductThumbnail.vue'
 import QuotationEmails from '@/components/QuotationEmails.vue'
 import { appendCatalogSelections, approvalBadgeClass, buildQuotationItemsFromTemplate, canCreateRevision, contactsForCustomer, createQuotationItem, customerFromDeal, dealsForCustomer, isApprovalBlockingSend, isQuotationExpired, lineAmounts, message, money, productOptionsForItem, quotationDraftFromContext, shouldRepriceItem } from '@/utils/quotation'
+import { convertPreview, getBaseCurrency, getBootExchangeRate, getCurrencyStep, getSupportedCurrencies } from '@/utils/currency'
 import { useSellableProducts } from '@/composables/useSellableProducts'
+
+const baseCurrency = getBaseCurrency()
+const supportedCurrencies = getSupportedCurrencies()
+const bootRateForCurrency = (curr) => getBootExchangeRate(curr, baseCurrency)
 
 const route = useRoute(), router = useRouter()
 const isNew = computed(() => route.name === 'QuotationCreate')
@@ -461,7 +474,8 @@ const dealFilters = computed(() => {
   if (doc.value?.contact) filters.contact = doc.value.contact
   return filters
 })
-const totals = computed(() => (doc.value?.items || []).reduce((sum, item) => { const a = lineAmounts(item); sum.gross += a.gross; sum.discount += a.discount; sum.total += a.total; return sum }, { gross: 0, discount: 0, total: 0 }))
+const totals = computed(() => (doc.value?.items || []).reduce((sum, item) => { const a = lineAmounts(item, doc.value?.currency); sum.gross += a.gross; sum.discount += a.discount; sum.total += a.total; return sum }, { gross: 0, discount: 0, total: 0 }))
+const currencyStep = computed(() => getCurrencyStep(doc.value?.currency || baseCurrency))
 const pricingPending = computed(() => (doc.value?.items || []).some(item => itemPricing(item).loading))
 const list = (doctype, fields, filters = {}) => call('frappe.client.get_list', { doctype, fields, filters, limit_page_length: 25 })
 let optionsVersion = 0, documentVersion = 0
@@ -762,6 +776,8 @@ async function resolveItemPrice(item) {
       contact: doc.value.contact || null,
       company: doc.value.company || null,
       price_list: doc.value.price_list || null,
+      target_currency: doc.value.currency || baseCurrency,
+      as_of_date: doc.value.quotation_date || null,
     })
     if (requestId !== state.requestId || item.product !== selectedProduct || state.manual) return
     if (result?.price === undefined || result?.price === null || result?.price === '') {
@@ -970,6 +986,8 @@ async function applySelectedTemplate() {
       contact: doc.value.contact || null,
       company: doc.value.company || null,
       price_list: doc.value.price_list || null,
+      target_currency: doc.value.currency || baseCurrency,
+      as_of_date: doc.value.quotation_date || null,
     })
     const rows = buildQuotationItemsFromTemplate(payload)
     doc.value.items = rows

@@ -53,7 +53,7 @@
               v-else
               class="mt-1 text-2xl font-semibold tabular-nums"
             >
-              {{ card.format === 'money' && data.kpis[card.key] != null ? money(data.kpis[card.key]) : (data.kpis[card.key] ?? '—') }}
+              {{ card.format === 'money' && data.kpis[card.key] != null ? money(data.kpis[card.key], data.currency) : (data.kpis[card.key] ?? '—') }}
             </div>
             <div class="mt-1 text-xs text-ink-gray-4">{{ __(card.scope) }}</div>
           </button>

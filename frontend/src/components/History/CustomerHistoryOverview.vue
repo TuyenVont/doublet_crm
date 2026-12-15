@@ -225,7 +225,7 @@
             </div>
             <div class="flex shrink-0 items-center gap-2">
               <span v-if="deal.amount != null" class="text-sm font-medium tabular-nums text-ink-gray-8">
-                {{ formatCurrencyValue(deal.amount) }}
+                {{ formatCurrencyValue(deal.amount, deal.currency) }}
               </span>
               <Badge :label="__(deal.stage || 'Open')" variant="subtle" :theme="deal.won_on ? 'green' : deal.lost_on ? 'red' : 'blue'" />
             </div>
@@ -273,7 +273,7 @@
                 </div>
               </div>
               <div class="flex shrink-0 items-center gap-2">
-                <span class="text-sm font-medium tabular-nums text-ink-gray-8">{{ formatCurrencyValue(q.grand_total) }}</span>
+                <span class="text-sm font-medium tabular-nums text-ink-gray-8">{{ formatCurrencyValue(q.grand_total, q.currency) }}</span>
                 <Badge :label="__(q.status || 'Draft')" variant="subtle" :theme="q.status === 'Accepted' ? 'green' : q.status === 'Rejected' ? 'red' : 'gray'" />
               </div>
             </li>

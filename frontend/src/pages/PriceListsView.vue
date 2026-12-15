@@ -3,7 +3,10 @@
     <LayoutHeader>
       <template #left-header><ViewBreadcrumbs routeName="PriceLists" /></template>
       <template #right-header>
-        <Button variant="solid" :label="__('Create Price List')" iconLeft="plus" @click="openCreate" />
+        <div class="flex flex-wrap items-center gap-2">
+          <Button variant="subtle" :label="__('Currency & Exchange Rates')" iconLeft="dollar-sign" @click="showCurrencyModal = true" />
+          <Button variant="solid" :label="__('Create Price List')" iconLeft="plus" @click="openCreate" />
+        </div>
       </template>
     </LayoutHeader>
 
@@ -33,6 +36,7 @@
             <thead class="bg-surface-gray-1 text-left text-ink-gray-6">
               <tr>
                 <th class="px-4 py-3 font-medium">{{ __('Price List') }}</th>
+                <th class="px-4 py-3 font-medium">{{ __('Currency') }}</th>
                 <th class="px-4 py-3 font-medium">{{ __('Default') }}</th>
                 <th class="px-4 py-3 font-medium">{{ __('Status') }}</th>
                 <th class="px-4 py-3 font-medium">{{ __('Last Modified') }}</th>
@@ -42,6 +46,7 @@
             <tbody>
               <tr v-for="priceList in priceLists" :key="priceList.name" class="cursor-pointer border-t border-outline-gray-2 hover:bg-surface-gray-1" @click="openEdit(priceList)">
                 <td class="px-4 py-3 font-medium text-ink-gray-9">{{ priceList.price_list_name || priceList.name }}</td>
+                <td class="px-4 py-3 text-ink-gray-6">{{ priceList.currency || baseCurrency }}</td>
                 <td class="px-4 py-3 text-ink-gray-6">{{ isDefault(priceList) ? __('Default') : '—' }}</td>
                 <td class="px-4 py-3"><span :class="isActive(priceList) ? 'text-green-600' : 'text-ink-gray-5'">{{ isActive(priceList) ? __('Active') : __('Inactive') }}</span></td>
                 <td class="px-4 py-3 text-ink-gray-6 tabular-nums">{{ priceList.modified || '—' }}</td>
@@ -59,6 +64,7 @@
     </div>
 
     <PriceListModal v-model="showModal" :price-list="selectedPriceList" @saved="handleSaved" />
+    <CurrencySettingsModal v-model="showCurrencyModal" @saved="reload" />
   </div>
 </template>
 
@@ -70,9 +76,13 @@ import LayoutHeader from '@/components/LayoutHeader.vue'
 import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
 import PriceListModal from '@/components/Modals/PriceListModal.vue'
+import CurrencySettingsModal from '@/components/Modals/CurrencySettingsModal.vue'
 import { useDoubleTPriceLists } from '@/composables/useDoubleTPriceLists'
+import { getBaseCurrency } from '@/utils/currency'
 
 const { priceListsResource, setFilters, reload, loadMore } = useDoubleTPriceLists()
+const baseCurrency = getBaseCurrency()
+const showCurrencyModal = ref(false)
 const searchQuery = ref('')
 const selectedStatus = ref('')
 const selectedPriceList = ref(null)

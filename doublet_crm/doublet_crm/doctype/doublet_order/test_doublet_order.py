@@ -66,6 +66,14 @@ class TestOrderController(unittest.TestCase):
         for target in (patch.object(module, "_", side_effect=lambda text: text),
                        patch.object(doublet_quotation, "_", side_effect=lambda text: text),
                        patch.object(module, "nowdate", return_value="2026-11-16"),
+                       patch.object(module, "validate_currency_code", side_effect=lambda code, **kw: (str(code or "USD").strip().upper() if str(code or "USD").strip().upper() in ("USD", "VND") else reject(f"Currency {code} does not exist."))),
+                       patch.object(doublet_quotation, "validate_currency_code", side_effect=lambda code, **kw: (str(code or "USD").strip().upper() if str(code or "USD").strip().upper() in ("USD", "VND") else reject(f"Currency {code} does not exist."))),
+                       patch.object(module, "get_base_currency", return_value="USD"),
+                       patch.object(doublet_quotation, "get_base_currency", return_value="USD"),
+                       patch.object(module, "round_money", side_effect=lambda val, cur=None: Decimal(str(val or 0)).quantize(Decimal("1" if str(cur or "USD").upper() == "VND" else "0.01"))),
+                       patch.object(doublet_quotation, "round_money", side_effect=lambda val, cur=None: Decimal(str(val or 0)).quantize(Decimal("1" if str(cur or "USD").upper() == "VND" else "0.01"))),
+                       patch.object(module, "convert_amount", side_effect=lambda amt, fc=None, tc=None, rate=None, **kw: (Decimal(str(amt or 0)), Decimal("1"))),
+                       patch.object(doublet_quotation, "convert_amount", side_effect=lambda amt, fc=None, tc=None, rate=None, **kw: (Decimal(str(amt or 0)), Decimal("1"))),
                        patch.object(module, "readable_doc", side_effect=readable),
                        patch.object(doublet_quotation, "readable_doc", side_effect=readable),
                        patch.object(frappe, "throw", side_effect=reject)):
@@ -83,9 +91,9 @@ class TestOrderController(unittest.TestCase):
     def test_manual_order_and_usd_rounding(self):
         order = OrderHarness()
         order.validate()
-        self.assertEqual((order.subtotal, order.total_discount, order.total),
+        self.assertEqual(tuple(Decimal(str(v)) for v in (order.subtotal, order.total_discount, order.total)),
                          (Decimal("39.98"), Decimal("4.00"), Decimal("35.98")))
-        self.assertEqual(order.items[0].subtotal, Decimal("35.98"))
+        self.assertEqual(Decimal(str(order.items[0].subtotal)), Decimal("35.98"))
         self.assertEqual(order.items[0].product_name, "Current Product")
 
     def test_amount_discount(self):
@@ -94,7 +102,7 @@ class TestOrderController(unittest.TestCase):
         order.items[0].discount_percent = 0
         order.items[0].discount_amount = 5
         order.validate()
-        self.assertEqual(order.total, Decimal("34.98"))
+        self.assertEqual(Decimal(str(order.total)), Decimal("34.98"))
 
     def test_invalid_numbers_and_discounts(self):
         for field, value in (("quantity", 0), ("quantity", "NaN"), ("quantity", "Infinity"),
@@ -171,7 +179,8 @@ class TestOrderController(unittest.TestCase):
         old = OrderHarness()
         old.validate()
         old.status = "Confirmed"
-        new = OrderHarness({"status": "Completed", "items": copy.deepcopy(old.items),
+        new = OrderHarness({"status": "Completed", "currency": old.currency,
+                            "exchange_rate": old.exchange_rate, "items": copy.deepcopy(old.items),
                             "total": 999}, previous=old)
         new.items[0].subtotal = 999
         new.validate()
@@ -207,7 +216,7 @@ class TestOrderController(unittest.TestCase):
         with patch.object(OrderHarness, "insert", capture):
             self.assertEqual(self.convert(source), "ORD-00001")
         order = orders[0]
-        self.assertEqual(order.total, Decimal("35.98"))
+        self.assertEqual(Decimal(str(order.total)), Decimal("35.98"))
         self.assertEqual(order.items[0].product_name, "Stored Product")
         self.assertEqual(order.items[0].sku, "OLD-SKU")
         self.assertEqual(order.items[0].unit_price, "19.99")
@@ -288,6 +297,8 @@ class TestOrderController(unittest.TestCase):
             self.documents[("DoubleT Product", product)] = Record(
                 product_name=product, sku=product, is_sellable=lambda: True)
         source = self.quote()
+        source = self.quote()
+        source.currency = "USD"
         source.price_list = "Retail"
         source.items = [Record(
             name=None, product=product, quantity=quantity, unit_price=None,
@@ -325,12 +336,12 @@ class TestOrderController(unittest.TestCase):
                 self.assertEqual(Decimal(str(actual.quantity)), Decimal(str(quoted.quantity)))
                 self.assertEqual(Decimal(str(actual.unit_price)), Decimal(str(quoted.unit_price)))
                 self.assertEqual(actual.subtotal, quoted.line_total)
-                self.assertEqual(actual.subtotal, expected)
+                self.assertEqual(Decimal(str(actual.subtotal)), expected)
         self.assertEqual(order.currency, source.get("currency") or "USD")
-        self.assertEqual(order.subtotal, Decimal("77.47"))
-        self.assertEqual(order.total_discount, Decimal("5.11"))
-        self.assertEqual(order.total, source.grand_total)
-        self.assertEqual(order.total, Decimal("72.36"))
+        self.assertEqual(Decimal(str(order.subtotal)), Decimal("77.47"))
+        self.assertEqual(Decimal(str(order.total_discount)), Decimal("5.11"))
+        self.assertEqual(Decimal(str(order.total)), Decimal(str(source.grand_total)))
+        self.assertEqual(Decimal(str(order.total)), Decimal("72.36"))
         self.documents[("DoubleT Order", name)] = order
         with patch.object(OrderHarness, "insert") as insert:
             self.assertEqual(self.convert(source, existing=name), name)
@@ -345,7 +356,7 @@ class TestOrderController(unittest.TestCase):
         self.product.price = "999.99"
         edited.validate()
         self.assertEqual(edited.items[0].unit_price, "19.99")
-        self.assertEqual(edited.total, Decimal("53.97"))
+        self.assertEqual(Decimal(str(edited.total)), Decimal("53.97"))
 
     def test_role_permissions_from_versioned_schemas(self):
         from frappe.permissions import get_role_permissions

@@ -86,7 +86,9 @@ export function useDoubleTDeals(options = {}) {
     fields: [
       'name',
       'deal_title',
+      'currency',
       'amount',
+      'base_amount',
       'deal_owner',
       'deal_type',
       'contact',
@@ -216,7 +218,7 @@ export function useDoubleTDeals(options = {}) {
           'No Stage',
         color: getStageColor(deal.stage),
       },
-      amount: formatCurrency(deal.amount),
+      amount: formatCurrency(deal.amount, deal.currency),
       campaign: deal.campaign_label || '-',
       contact:
         deal.contact_label || deal.contact || '-',

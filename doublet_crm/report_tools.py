@@ -69,7 +69,7 @@ DERIVED_FIELDS = {
 		"relevant_date": (("DoubleT Deal", "modified"), ("DoubleT Deal", "expected_close_date")),
 		"days": (("DoubleT Deal", "modified"), ("DoubleT Deal", "expected_close_date")),
 		"score": (), "category": (), "definition": (),
-		"weighted_value": (("DoubleT Deal", "amount"),), "probability_source": (),
+		"weighted_value": (("DoubleT Deal", "amount"), ("DoubleT Deal", "base_amount")), "probability_source": (),
 		"stage_entry_date": (("DoubleT Deal", "stage"),), "stage_entry_actor": (("DoubleT Deal", "stage"),),
 		"days_in_stage": (("DoubleT Deal", "stage"),), "evidence_source": (("DoubleT Deal", "stage"),),
 		"history_status": (("DoubleT Deal", "stage"),), "unknown_reason": (("DoubleT Deal", "stage"),),

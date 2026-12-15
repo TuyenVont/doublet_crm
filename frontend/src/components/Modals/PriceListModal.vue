@@ -10,11 +10,17 @@
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
-          <label class="space-y-1 sm:col-span-2">
+          <label class="space-y-1">
             <span class="text-sm text-ink-gray-7">{{ __('Price List Name') }} *</span>
             <TextInput v-model="form.price_list_name" :disabled="isEditMode" :placeholder="__('For example, Retail')" />
             <span v-if="isEditMode" class="block text-xs text-ink-gray-5">{{ __('Price List Name cannot be changed after creation.') }}</span>
             <span v-if="fieldErrors.price_list_name" class="block text-xs text-red-600">{{ fieldErrors.price_list_name }}</span>
+          </label>
+          <label class="space-y-1">
+            <span class="text-sm text-ink-gray-7">{{ __('Currency') }} *</span>
+            <select v-model="form.currency" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal">
+              <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
+            </select>
           </label>
           <label class="flex items-center gap-2 text-sm text-ink-gray-7">
             <input v-model="form.is_active" type="checkbox" class="rounded border-outline-gray-3" />
@@ -38,7 +44,7 @@
           <div v-if="form.items.length" class="text-sm">
             <div class="hidden grid-cols-[minmax(0,1fr)_11rem_3rem] bg-surface-gray-1 text-left text-ink-gray-6 sm:grid">
               <div class="px-4 py-3 font-medium">{{ __('Product / Variant') }}</div>
-              <div class="px-4 py-3 text-right font-medium">{{ __('Price (USD)') }}</div>
+              <div class="px-4 py-3 text-right font-medium">{{ __('Price') }} ({{ form.currency }})</div>
               <div class="px-4 py-3"><span class="sr-only">{{ __('Remove') }}</span></div>
             </div>
             <div v-for="(item, index) in form.items" :key="item.key" class="grid gap-3 border-t border-outline-gray-2 p-4 sm:grid-cols-[minmax(0,1fr)_11rem_3rem] sm:items-start sm:gap-0 sm:p-0">
@@ -53,8 +59,8 @@
                     <span v-if="itemErrors[index]?.product" class="mt-1 block text-xs text-red-600">{{ itemErrors[index].product }}</span>
               </label>
               <label class="space-y-1 sm:px-4 sm:py-2">
-                    <span class="text-xs text-ink-gray-6 sm:hidden">{{ __('Price (USD)') }}</span>
-                    <TextInput v-model="item.price" type="number" min="0" step="0.01" class="text-right" :placeholder="__('0.00')" />
+                    <span class="text-xs text-ink-gray-6 sm:hidden">{{ __('Price') }} ({{ form.currency }})</span>
+                    <TextInput v-model="item.price" type="number" min="0" :step="priceStep" class="text-right" :placeholder="pricePlaceholder" />
                     <span v-if="itemErrors[index]?.price" class="mt-1 block text-xs text-red-600">{{ itemErrors[index].price }}</span>
               </label>
               <div class="text-right sm:px-3 sm:py-2">
@@ -82,6 +88,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { Button, Dialog, TextInput, call } from 'frappe-ui'
 
 import Link from '@/components/Controls/Link.vue'
+import { getBaseCurrency, getCurrencyPrecision, getCurrencyStep, getSupportedCurrencies } from '@/utils/currency'
 
 const props = defineProps({ priceList: { type: Object, default: null } })
 const emit = defineEmits(['saved'])
@@ -90,7 +97,10 @@ const submitting = ref(false)
 const error = ref('')
 const fieldErrors = reactive({})
 const itemErrors = reactive({})
-const form = reactive({ price_list_name: '', is_active: true, is_default: false, items: [] })
+const supportedCurrencies = getSupportedCurrencies()
+const form = reactive({ price_list_name: '', currency: getBaseCurrency(), is_active: true, is_default: false, items: [] })
+const priceStep = computed(() => getCurrencyStep(form.currency))
+const pricePlaceholder = computed(() => getCurrencyPrecision(form.currency) === 0 ? '0' : '0.00')
 const productFilters = [['product_kind', 'in', ['Standard', 'Variant']]]
 
 const isEditMode = computed(() => Boolean(props.priceList?.name))
@@ -120,6 +130,7 @@ function populateForm() {
   clearErrors()
   Object.assign(form, {
     price_list_name: props.priceList?.price_list_name || '',
+    currency: props.priceList?.currency || getBaseCurrency(),
     is_active: props.priceList ? isChecked(props.priceList.is_active) : true,
     is_default: props.priceList ? isChecked(props.priceList.is_default) : false,
     items: (props.priceList?.items || []).map(makeItem),
@@ -163,6 +174,7 @@ async function save() {
   submitting.value = true
   const fields = {
     price_list_name: form.price_list_name.trim(),
+    currency: form.currency || getBaseCurrency(),
     is_active: form.is_active ? 1 : 0,
     is_default: form.is_default ? 1 : 0,
     items: form.items.map((item) => ({

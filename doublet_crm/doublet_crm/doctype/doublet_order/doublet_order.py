@@ -7,6 +7,12 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, getdate, nowdate
 
+from doublet_crm.currency import (
+    convert_amount,
+    get_base_currency,
+    round_money,
+    validate_currency_code,
+)
 from doublet_crm.doublet_crm.doctype.doublet_quotation.doublet_quotation import (
     DoubleTQuotation,
     decimal_value,
@@ -16,7 +22,7 @@ from doublet_crm.doublet_crm.doctype.doublet_quotation.doublet_quotation import 
 
 
 CUSTOMER_FIELDS = ("customer_type", "contact", "company", "deal")
-LOCKED_FIELDS = (*CUSTOMER_FIELDS, "quotation", "currency", "order_date", "notes")
+LOCKED_FIELDS = (*CUSTOMER_FIELDS, "quotation", "currency", "exchange_rate", "order_date", "notes")
 WOO_PROVENANCE_FIELDS = (
     "order_source", "woocommerce_connection", "external_order_id",
     "billing_name", "billing_email", "billing_phone", "billing_address",
@@ -43,17 +49,33 @@ class DoubleTOrder(Document):
         if not self.order_date:
             frappe.throw(_("Order Date is required."))
         getdate(self.order_date)
-        if self.currency != "USD":
-            frappe.throw(_("Orders use USD, matching Quotation currency."))
+        base_currency = get_base_currency()
+        self.currency = validate_currency_code(self.get("currency") or base_currency)
         quotation = self.validate_quotation(previous)
         if previous and previous.status != "Draft":
+            self.currency = previous.get("currency") or base_currency
+            self.exchange_rate = previous.get("exchange_rate") or 1
             self.subtotal, self.total_discount, self.total = (
                 previous.subtotal, previous.total_discount, previous.total
             )
+            self.base_subtotal = previous.get("base_subtotal")
+            self.base_total_discount = previous.get("base_total_discount")
+            self.base_total = previous.get("base_total")
             for row, old in zip(self.items, previous.items):
                 row.subtotal = old.subtotal
             return
-        self.calculate_items(previous, quotation)
+        custom_rate = None
+        if quotation and quotation.get("exchange_rate"):
+            custom_rate = quotation.get("exchange_rate")
+        elif self.currency == base_currency:
+            custom_rate = 1
+        elif previous and not self.has_value_changed("currency") and not self.has_value_changed("exchange_rate") and self.get("exchange_rate"):
+            custom_rate = self.get("exchange_rate")
+        elif previous and self.has_value_changed("exchange_rate") and self.get("exchange_rate"):
+            custom_rate = self.get("exchange_rate")
+        elif not previous and self.get("exchange_rate") and Decimal(str(self.get("exchange_rate"))) != Decimal("1"):
+            custom_rate = self.get("exchange_rate")
+        self.calculate_items(previous, quotation, custom_rate=custom_rate)
 
     def validate_source_snapshot(self, previous):
         if self.order_source not in {"Manual", "WooCommerce"}:
@@ -140,7 +162,7 @@ class DoubleTOrder(Document):
             frappe.throw(_("Only Accepted Quotations can be linked to a new Order."), frappe.ValidationError)
         if any((self.get(field) or None) != (quotation.get(field) or None) for field in CUSTOMER_FIELDS):
             frappe.throw(_("Order customer and Deal must match the source Quotation."))
-        if self.currency != (quotation.get("currency") or "USD"):
+        if self.currency != (quotation.get("currency") or get_base_currency()):
             frappe.throw(_("Order currency must match the source Quotation."))
         self.validate_quotation_snapshot(quotation)
         return quotation
@@ -164,7 +186,7 @@ class DoubleTOrder(Document):
                 if not matches:
                     frappe.throw(_("Order items must exactly match the Accepted Quotation snapshot."))
 
-    def calculate_items(self, previous, quotation):
+    def calculate_items(self, previous, quotation, custom_rate=None):
         if not self.items:
             frappe.throw(_("At least one item is required."))
         old_items = {row.name: row for row in previous.items} if previous else {}
@@ -186,23 +208,31 @@ class DoubleTOrder(Document):
             amount = decimal_value(row.discount_amount or 0, _("Discount Amount"))
             if quantity <= 0 or price < 0 or not 0 <= percent <= 100:
                 frappe.throw(_("Quantity must be positive, price nonnegative and discount between 0 and 100."))
-            gross = usd(quantity * price)
+            gross = round_money(quantity * price, self.currency)
             row.discount_type = row.discount_type or "Percentage"
             if row.discount_type == "Percentage":
-                discount = usd(gross * percent / 100)
+                discount = round_money(gross * percent / 100, self.currency)
             elif row.discount_type == "Amount":
                 if percent or not 0 <= amount <= gross:
                     frappe.throw(_("Amount discounts require zero percent and an amount between zero and the gross line total."))
-                discount = usd(amount)
+                discount = round_money(amount, self.currency)
             else:
                 frappe.throw(_("Discount Type must be Percentage or Amount."))
-            row.discount_amount = discount
-            row.subtotal = usd(gross - discount)
+            row.discount_amount = float(discount)
+            row.subtotal = float(round_money(gross - discount, self.currency))
             gross_total += gross
             discount_total += discount
-        self.subtotal = usd(gross_total)
-        self.total_discount = usd(discount_total)
-        self.total = usd(gross_total - discount_total)
+        self.subtotal = float(round_money(gross_total, self.currency))
+        self.total_discount = float(round_money(discount_total, self.currency))
+        self.total = float(round_money(gross_total - discount_total, self.currency))
+        base_currency = get_base_currency()
+        base_sub, eff_rate = convert_amount(self.subtotal, self.currency, base_currency, rate=custom_rate, as_of_date=self.order_date)
+        base_disc, _r = convert_amount(self.total_discount, self.currency, base_currency, rate=eff_rate, as_of_date=self.order_date)
+        base_tot, _r2 = convert_amount(self.total, self.currency, base_currency, rate=eff_rate, as_of_date=self.order_date)
+        self.exchange_rate = float(eff_rate)
+        self.base_subtotal = float(base_sub)
+        self.base_total_discount = float(base_disc)
+        self.base_total = float(base_tot)
 
     def on_trash(self):
         if self.status != "Draft":
@@ -233,12 +263,14 @@ def create_order_from_quotation(quotation):
     if source.status != "Accepted":
         frappe.throw(_("Only Accepted Quotations can be converted to an Order."), frappe.ValidationError)
     frappe.has_permission("DoubleT Order", "create", throw=True)
+    order_currency = source.get("currency") or get_base_currency()
     order = frappe.get_doc({
         "doctype": "DoubleT Order",
         "status": "Draft",
         "order_date": nowdate(),
         "quotation": source.name,
-        "currency": source.get("currency") or "USD",
+        "currency": order_currency,
+        "exchange_rate": source.get("exchange_rate") or 1,
         **{field: source.get(field) for field in CUSTOMER_FIELDS},
         "items": [{
             field: row.get(field)
@@ -252,10 +284,10 @@ def create_order_from_quotation(quotation):
     # snapshot cannot silently produce a different Order total.
     order.validate()
     if (
-        usd(decimal_value(source.subtotal, _("Quotation Subtotal"))) != order.subtotal
-        or usd(decimal_value(source.total_discount, _("Quotation Discount"))) != order.total_discount
-        or usd(decimal_value(source.grand_total, _("Quotation Total"))) != order.total
-        or any(usd(decimal_value(old.line_total, _("Quotation Line Total"))) != row.subtotal
+        round_money(decimal_value(source.subtotal, _("Quotation Subtotal")), order_currency) != round_money(order.subtotal, order_currency)
+        or round_money(decimal_value(source.total_discount, _("Quotation Discount")), order_currency) != round_money(order.total_discount, order_currency)
+        or round_money(decimal_value(source.grand_total, _("Quotation Total")), order_currency) != round_money(order.total, order_currency)
+        or any(round_money(decimal_value(old.line_total, _("Quotation Line Total")), order_currency) != round_money(row.subtotal, order_currency)
                for old, row in zip(source.items, order.items))
     ):
         frappe.throw(_("Stored Quotation totals do not match its item pricing."))
@@ -291,7 +323,7 @@ def list_orders(search=None, status=None, source=None, limit_start=0, limit_page
     if source:
         filters.append(["order_source", "=", source])
     return frappe.get_list(
-        "DoubleT Order", fields=["name", "contact", "company", "deal", "quotation", "order_date", "status", "total", "order_source", "external_order_id", "source_order_status"],
+        "DoubleT Order", fields=["name", "contact", "company", "deal", "quotation", "order_date", "currency", "status", "total", "base_total", "order_source", "external_order_id", "source_order_status"],
         filters=filters, order_by="modified desc", limit_start=max(0, cint(limit_start)),
         limit_page_length=min(100, max(1, cint(limit_page_length) or 20)),
     )
@@ -306,7 +338,7 @@ def list_contact_orders(contact, limit_start=0, limit_page_length=20):
         "DoubleT Order",
         filters={"contact": contact},
         fields=[
-            "name", "order_date", "status", "total", "order_source",
+            "name", "order_date", "currency", "status", "total", "base_total", "order_source",
             "external_order_id", "source_order_status",
         ],
         order_by="order_date desc, modified desc",

@@ -68,6 +68,7 @@ class TestDoubleTCampaign(FrappeTestCase):
 			start_date="2026-06-01",
 			end_date="2026-06-30",
 			budget=1500.5,
+			currency="USD",
 			description="  Summer promo  ",
 		)
 		self.assertEqual(created["campaign_code"], f"chien-dich-he-{self.suffix}")

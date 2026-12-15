@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, flt, now_datetime
 
+from doublet_crm.currency import get_base_currency, get_currency_precision
 from doublet_crm.smart_insights import build_smart_insights
 
 
@@ -18,14 +19,14 @@ CARD_DEFINITIONS = (
 	("Open Deals", {"type": "Custom", "document_type": "DoubleT Deal", "method": "doublet_crm.dashboard.get_open_deals"}),
 	("Won Deals", {"type": "Custom", "document_type": "DoubleT Deal", "method": "doublet_crm.dashboard.get_won_deals"}),
 	("Lost Deals", {"type": "Custom", "document_type": "DoubleT Deal", "method": "doublet_crm.dashboard.get_lost_deals"}),
-	("Total Deal Amount", {"type": "Document Type", "document_type": "DoubleT Deal", "function": "Sum", "aggregate_function_based_on": "amount"}),
+	("Total Deal Amount", {"type": "Document Type", "document_type": "DoubleT Deal", "function": "Sum", "aggregate_function_based_on": "base_amount"}),
 )
 
 CHART_DEFINITIONS = (
 	("Lead Status Distribution", {"chart_type": "Group By", "document_type": "DoubleT Lead", "group_by_based_on": "status", "group_by_type": "Count", "type": "Donut"}),
 	("Deal Pipeline by Stage", {"chart_type": "Group By", "document_type": "DoubleT Deal", "group_by_based_on": "stage", "group_by_type": "Count", "type": "Bar"}),
 	("Lead Source Distribution", {"chart_type": "Group By", "document_type": "DoubleT Lead", "group_by_based_on": "source", "group_by_type": "Count", "type": "Donut"}),
-	("Monthly Deal Revenue", {"chart_type": "Sum", "document_type": "DoubleT Deal", "based_on": "won_on", "value_based_on": "amount", "timeseries": 1, "timespan": "Last Year", "time_interval": "Monthly", "type": "Bar"}),
+	("Monthly Deal Revenue", {"chart_type": "Sum", "document_type": "DoubleT Deal", "based_on": "won_on", "value_based_on": "base_amount", "timeseries": 1, "timespan": "Last Year", "time_interval": "Monthly", "type": "Bar"}),
 )
 
 
@@ -148,7 +149,8 @@ def get_overview():
 	"""Return the permission-scoped data used by the custom CRM overview."""
 	if frappe.session.user == "Guest":
 		frappe.throw(_("Authentication required."), frappe.PermissionError)
-	result = {"permissions": {}, "kpis": {}, "lead_sources": [], "deal_stages": [], "quotations": [], "upcoming_activities": [], "needs_attention": None}
+	base_currency = get_base_currency()
+	result = {"permissions": {}, "currency": base_currency, "kpis": {}, "lead_sources": [], "deal_stages": [], "quotations": [], "upcoming_activities": [], "needs_attention": None}
 
 	for doctype, key in (("DoubleT Lead", "leads"), ("DoubleT Deal", "deals"), ("DoubleT Quotation", "quotations"), ("DoubleT Deal Stage", "stages"), ("DoubleT Order", "orders"), ("DoubleT Appointment", "appointments"), ("DoubleT Task", "tasks")):
 		result["permissions"][key] = _can_read(doctype)
@@ -222,10 +224,14 @@ def get_overview():
 	if result["permissions"]["orders"]:
 		orders = frappe.get_list(
 			"DoubleT Order", filters={"status": ["in", ["Confirmed", "Completed"]]},
-			fields=["name", "total"], limit_page_length=0,
+			fields=["name", "total", "base_total"], limit_page_length=0,
 		)
+		precision = get_currency_precision(base_currency)
 		result["kpis"]["booked_orders"] = len(orders)
-		result["kpis"]["booked_sales"] = flt(sum(flt(row.total) for row in orders), 2)
+		result["kpis"]["booked_sales"] = flt(
+			sum(flt(row.base_total if row.base_total is not None else row.total) for row in orders),
+			precision,
+		)
 	else:
 		result["kpis"]["booked_orders"] = None
 		result["kpis"]["booked_sales"] = None
