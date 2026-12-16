@@ -26,6 +26,7 @@ const Dashboard = () => import('@/pages/Dashboard.vue')
 const ReportsLayout = () => import('@/pages/ReportsLayout.vue')
 const ReportsPage = () => import('@/pages/ReportsPage.vue')
 const ContactCenterInbox = () => import('@/pages/ContactCenterInbox.vue')
+const MessageTemplatesView = () => import('@/pages/MessageTemplatesView.vue')
 import CallLogs from '@/pages/CallLogs.vue'
 const ContactCenterCalls = () => import('@/pages/ContactCenterCalls.vue')
 const CallLogDetails = () => import('@/components/Calls/CallLogDetails.vue')
@@ -200,6 +201,11 @@ const routes = [
     path: '/contact-center/inbox',
     name: 'Inbox',
     component: ContactCenterInbox,
+  },
+  {
+    path: '/contact-center/templates',
+    name: 'MessageTemplates',
+    component: MessageTemplatesView,
   },
   {
     path: '/contact-center/calls',

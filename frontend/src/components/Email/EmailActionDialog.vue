@@ -37,6 +37,16 @@
           {{ loadingAddress ? __('Loading email address…') : address || __('No available email address.') }}
         </p>
         <template v-if="compose">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <EmailTemplatePicker
+              :reference-doctype="doctype"
+              :reference-name="record"
+              :current-subject="subject"
+              :current-body="body"
+              :disabled="busy"
+              @apply="applyTemplate"
+            />
+          </div>
           <FormControl v-model="subject" :label="__('Subject')" maxlength="140" :disabled="busy" />
           <label class="block space-y-1 text-sm">
             <span>{{ __('Message') }}</span>
@@ -58,6 +68,7 @@
 import { computed, ref, watch } from 'vue'
 import { Badge, Button, Dialog, FormControl, call } from 'frappe-ui'
 import Link from '@/components/Controls/Link.vue'
+import EmailTemplatePicker from '@/components/Templates/EmailTemplatePicker.vue'
 import { message } from '@/utils/quotation'
 import { emailRequestId } from '@/utils/emailInbox'
 
@@ -99,6 +110,11 @@ watch([doctype, record], async ([reference_doctype, reference_name], _, onCleanu
     if (current) loadingAddress.value = false
   }
 })
+
+function applyTemplate(result) {
+  subject.value = result.subject
+  body.value = result.body
+}
 
 function configured(enabled) {
   return enabled ? 'Enabled' : 'Disabled'

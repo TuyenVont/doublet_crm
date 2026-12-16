@@ -43,16 +43,33 @@
     </div>
 
     <form v-if="canReply && !threadError" class="shrink-0 space-y-2 border-t border-outline-gray-2 p-3 sm:p-4" @submit.prevent="saveReply">
-      <label :for="replyId" class="block text-sm font-medium">{{ __('Simulated reply') }}</label>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <label :for="replyId" class="block text-sm font-medium">{{ __('Simulated reply') }}</label>
+        <QuickReplyPicker
+          ref="quickReplyRef"
+          channel="Zalo OA"
+          reference-doctype="DoubleT Conversation"
+          :reference-name="conversationName"
+          :draft="draft"
+          :cursor-position="draftCursor"
+          :is-composing="isComposing"
+          :disabled="sending || threadPending"
+          @insert="insertQuickReply"
+        />
+      </div>
       <textarea
         :id="replyId"
+        ref="composerRef"
         v-model="draft"
         rows="2"
         maxlength="10000"
         class="block w-full max-h-[25dvh] resize-y rounded-md border border-outline-gray-3 px-3 py-2 text-sm focus:border-outline-gray-5"
         :placeholder="__('Write a reply…')"
+        @input="syncCursor"
+        @click="syncCursor"
+        @keyup="syncCursor"
         @compositionstart="isComposing = true"
-        @compositionend="isComposing = false"
+        @compositionend="onCompositionEnd"
         @keydown="onComposerKeydown"
       />
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -76,6 +93,8 @@
 <script setup>
 import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { Button, call } from 'frappe-ui'
+import QuickReplyPicker from '@/components/Templates/QuickReplyPicker.vue'
+import { insertTextAtCursor } from '@/utils/messageTemplates'
 import { isZaloAccessError, loadZaloHistory, mergeZaloRows, newZaloRequestId } from '@/utils/zaloInbox'
 
 const props = defineProps({
@@ -93,6 +112,9 @@ const moreMessages = ref(false)
 const threadPending = ref(false)
 const sending = ref(false)
 const draft = ref('')
+const composerRef = ref(null)
+const quickReplyRef = ref(null)
+const draftCursor = ref(0)
 const threadError = ref('')
 const replyError = ref('')
 const isComposing = ref(false)
@@ -228,7 +250,32 @@ async function saveReply() {
   }
 }
 
+function syncCursor() {
+  draftCursor.value = composerRef.value?.selectionStart ?? draft.value.length
+}
+
+function onCompositionEnd() {
+  isComposing.value = false
+  syncCursor()
+}
+
+function insertQuickReply({ content, replaceRange }) {
+  const cursor = composerRef.value?.selectionStart ?? draftCursor.value
+  const updated = insertTextAtCursor(draft.value, cursor, content, replaceRange)
+  draft.value = updated.text
+  draftCursor.value = updated.cursor
+  nextTick(() => {
+    const el = composerRef.value
+    if (el) {
+      el.focus()
+      el.setSelectionRange(updated.cursor, updated.cursor)
+    }
+  })
+}
+
 function onComposerKeydown(event) {
+  if (quickReplyRef.value?.handleComposerKeydown(event)) return
+
   if (
     event.key !== 'Enter'
     || event.shiftKey

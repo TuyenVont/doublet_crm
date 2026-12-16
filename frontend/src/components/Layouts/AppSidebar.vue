@@ -172,6 +172,7 @@ const links = computed(() => [
 
 const contactCenterLinks = [
   { label: 'Inbox', icon: 'inbox', to: 'Inbox' },
+  { label: 'Templates', icon: 'file-text', to: 'MessageTemplates' },
   { label: 'Calls', icon: PhoneIcon, to: 'Calls' },
   { label: 'Call Logs', icon: 'list', to: 'Call Logs' },
 ]

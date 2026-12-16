@@ -2167,3 +2167,74 @@ Renewed Deals,Deal gia hạn
 Recurring,Định kỳ
 Renewal cycle #{0},Chu kỳ gia hạn #{0}
 Recurring renewal enabled,Đã bật gia hạn định kỳ
+Message Templates,Mẫu tin nhắn & Email
+Back to Inbox,Quay lại Hộp thư
+New Email Template,Tạo mẫu Email
+New Quick Reply,Tạo mẫu trả lời nhanh
+Template types,Loại mẫu
+Quick Replies,Trả lời nhanh
+Search email templates…,Tìm mẫu Email…
+"Search title, /shortcut, or content…","Tìm tiêu đề, /shortcut hoặc nội dung…"
+Search templates,Tìm kiếm mẫu
+Filter by category,Lọc theo nhóm
+Filter by channel,Lọc theo kênh
+Filter by status,Lọc theo trạng thái
+No email templates found.,Không tìm thấy mẫu Email nào.
+No quick replies found.,Không tìm thấy mẫu trả lời nhanh nào.
+Create reusable templates with safe placeholders for your sales team.,Tạo các mẫu dùng lại với biến an toàn cho đội ngũ kinh doanh.
+Ask a Sales Manager or System Manager to create templates.,Liên hệ Sales Manager hoặc System Manager để tạo mẫu.
+Create Email Template,Tạo mẫu Email
+Create Quick Reply,Tạo mẫu trả lời nhanh
+Shortcut,Phím tắt
+Body,Nội dung
+Sort Order,Thứ tự hiển thị
+"e.g. baogia (letters, numbers, - or _)","vd: baogia (chữ, số, - hoặc _)"
+Insert safe placeholder,Chèn biến an toàn
+Delete template?,Xóa mẫu này?
+"Are you sure you want to delete ""{0}""? This cannot be undone.","Bạn có chắc muốn xóa ""{0}""? Thao tác này không thể hoàn tác."
+Edit Email Template,Chỉnh sửa mẫu Email
+Edit Quick Reply,Chỉnh sửa mẫu trả lời nhanh
+Unable to load templates.,Không thể tải danh sách mẫu.
+Template saved.,Đã lưu mẫu.
+Unable to save template.,Không thể lưu mẫu.
+Template deleted.,Đã xóa mẫu.
+Unable to delete template.,Không thể xóa mẫu.
+Use template,Dùng mẫu
+Select email template,Chọn mẫu Email
+Search email templates,Tìm mẫu Email
+Template category,Nhóm mẫu
+Loading templates…,Đang tải mẫu…
+No matching email templates.,Không có mẫu Email phù hợp.
+Replace current email content?,Thay thế nội dung email hiện tại?
+"Applying ""{0}"" will replace what you have typed. You can still edit the email before sending.","Áp dụng ""{0}"" sẽ thay thế nội dung bạn đã nhập. Bạn vẫn có thể sửa lại trước khi gửi."
+Replace,Thay thế
+Unable to load email templates.,Không thể tải danh sách mẫu Email.
+Review unfilled placeholders: {0},Kiểm tra các biến chưa điền: {0}
+Rendered subject exceeds 140 characters; please shorten it before sending.,Tiêu đề sau khi điền biến vượt quá 140 ký tự; vui lòng rút gọn trước khi gửi.
+Unable to apply email template.,Không thể áp dụng mẫu Email.
+Quick replies,Trả lời nhanh
+Search title or /shortcut…,Tìm tiêu đề hoặc /shortcut…
+Search quick replies,Tìm mẫu trả lời nhanh
+Quick replies matching /{0},Trả lời nhanh khớp /{0}
+Enter to insert,Nhấn Enter để chèn
+Loading quick replies…,Đang tải mẫu trả lời nhanh…
+No matching quick replies.,Không có mẫu trả lời nhanh phù hợp.
+Unable to load quick replies.,Không thể tải mẫu trả lời nhanh.
+Unable to render placeholders.,Không thể điền biến mẫu.
+Customer Name,Tên khách hàng
+Contact Name,Tên liên hệ
+Lead Name,Tên Lead
+Customer Email,Email khách hàng
+Deal Name,Tên Deal
+Quotation ID,Mã báo giá
+Quotation Total,Tổng tiền báo giá
+Quotation Valid Until,Hạn báo giá
+Quotation Currency,Tiền tệ báo giá
+Agent Name,Tên nhân viên
+Agent Email,Email nhân viên
+Follow-up,Nhắc phản hồi
+Introduction,Giới thiệu
+Aftercare,Chăm sóc sau bán
+Greeting,Chào hỏi
+Pricing,Báo giá & Giá
+Closing,Chốt đơn

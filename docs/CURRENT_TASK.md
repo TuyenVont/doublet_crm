@@ -1,3 +1,29 @@
+# CURRENT_TASK — Worktree `b16-templates-quick-replies`
+
+- **Batch / Luồng:** `B16-Ext` · Email Templates (`EXT-22`) & Quick Replies (`CC-06`)
+- **Owner:** Tuyền | **Branch:** `feat/b16-templates-quick-replies` | **Baseline:** `origin/main` (`ce4905c`)
+- **Cập nhật gần nhất:** 16/12/2026
+- **Trạng thái:** `FINALIZED` (Scoped diff `/tmp/b16-templates-quick-replies-review.diff` **ACCEPTED**; Manual Browser QA `NOT RUN` — **approved deferral** sang QA1/QA4 trên `main`; đã đồng bộ [FEATURE_STATUS.md](tracking/FEATURE_STATUS.md) & [B16_EXT_REVIEW.md](reviews/B16_EXT_REVIEW.md))
+
+## Checkpoint B16-Ext IMPLEMENT → HANDOFF (16/12/2026)
+- **Graphify:** `USED` + `FALLBACK` — truy vấn `graphify-out/graph.json` (`10,178 nodes`) và `frontend/graphify-out/graph.json` (`3,298 nodes`); `FALLBACK` có giới hạn cho các file B16 mới sau snapshot (`email_inbox.py`, `ContactCenterInbox.vue`, `EmailInbox.vue`, `EmailActionDialog.vue`), đã đối chiếu trực tiếp source. Không rebuild Graphify.
+- **Schema & Backend (`EXT-22`, `CC-06`):**
+  - Tạo mới 2 DocType độc lập: `DoubleT Email Template` và `DoubleT Quick Reply` (chuẩn hóa `shortcut` rỗng về `None` trong `validate()`). DocPerm: System Manager & Sales Manager CRUD; Sales User chỉ đọc.
+  - `doublet_crm/api/templates.py`: 8 API endpoints (`list_*`, `save_*`, `delete_*`, `render_*`), chặn Guest `403`, chặn Sales User CRUD & render mẫu inactive `403`, allowlist placeholder engine (chống SSTI, permission-scoped context, format `quotation_total` theo `fmt_money`).
+- **Frontend & i18n (`UI_DESIGN_STANDARD.md` v1.0):**
+  - `frontend/src/utils/messageTemplates.js`, `EmailTemplatePicker.vue`, `QuickReplyPicker.vue` (nút + `/shortcut`, chặn `Enter` gửi khi popover mở, an toàn IME `!isComposing`), `MessageTemplatesView.vue` (`/contact-center/templates`).
+  - Tích hợp vào `QuotationForm.vue`, `QuotationEmails.vue`, `EmailActionDialog.vue`, `EmailInbox.vue`, `ZaloConversationThread.vue`, `ContactCenterInbox.vue`, `AppSidebar.vue`, `router.js`.
+  - `doublet_crm/translations/vi.csv`: bổ sung bản dịch tiếng Việt cho toàn bộ chuỗi mới.
+- **Verification (`baseline-qa-v2.localhost`, `PYTHONPATH=/workspace/worktrees/b16-templates-quick-replies`):**
+  - QA Backup (`20261216_092502`) + `bench migrate`: **PASS**.
+  - Backend focused + regression (**45/45 PASS**): `test_message_templates` **4/4**, `test_email_inbox` **16/16**, `test_quotation_email` **10/10**, `test_zalo_inbox` **15/15**.
+  - Frontend focused (`messageTemplates.test.mjs`, `translation.test.mjs`): **PASS 8/8**.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (`2532` modules, `49.37s`; đã gỡ symlink `node_modules`).
+  - Manual Browser QA (Chrome `100%` & `390px`): **NOT RUN** (**approved deferral** sang QA1/QA4 trên `main`).
+- **Review & Scoped diff:** [B16_EXT_REVIEW.md](reviews/B16_EXT_REVIEW.md), `/tmp/b16-templates-quick-replies-review.diff`.
+
+---
+
 # CURRENT_TASK — Worktree `ext30-recurring-renewal-deals`
 
 - **Batch / Luồng:** `EXT-30` · Recurring / Renewal Deals (*Tạo Deal định kỳ cho khách gia hạn*)
