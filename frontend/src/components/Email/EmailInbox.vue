@@ -119,12 +119,41 @@
         </div>
 
         <form v-if="thread?.can_reply && replyTo" class="space-y-2 border-t border-outline-gray-2 p-3" @submit.prevent="sendReply">
-          <label class="block text-sm font-medium" for="inbox-email-reply">
-            {{ __('Reply to {0}', [replyTo.reply_to]) }}
-          </label>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="block text-sm font-medium" for="inbox-email-reply">
+              {{ __('Reply to {0}', [replyTo.reply_to]) }}
+            </label>
+            <div class="flex flex-wrap items-center gap-2">
+              <EmailTemplatePicker
+                body-only
+                :reference-doctype="thread.reference_doctype || ''"
+                :reference-name="thread.reference_name || ''"
+                :current-body="body"
+                :disabled="sending"
+                @apply="applyEmailReplyTemplate"
+              />
+              <QuickReplyPicker
+                ref="quickReplyRef"
+                channel="Email"
+                :reference-doctype="thread.reference_doctype || ''"
+                :reference-name="thread.reference_name || ''"
+                :draft="body"
+                :cursor-position="replyCursor"
+                :is-composing="replyComposing"
+                :disabled="sending"
+                @insert="insertQuickReply"
+              />
+            </div>
+          </div>
           <textarea
-            id="inbox-email-reply" v-model="body" rows="3" maxlength="10000" required :disabled="sending"
+            id="inbox-email-reply" ref="replyInputRef" v-model="body" rows="3" maxlength="10000" required :disabled="sending"
             class="block w-full rounded-md border border-outline-gray-3 bg-surface-white px-3 py-2 text-sm"
+            @input="syncReplyCursor"
+            @click="syncReplyCursor"
+            @keyup="syncReplyCursor"
+            @compositionstart="replyComposing = true"
+            @compositionend="onReplyCompositionEnd"
+            @keydown="onReplyKeydown"
           />
           <p v-if="replyError" class="text-sm text-red-700" role="alert">{{ replyError }}</p>
           <div class="flex justify-end gap-2">
@@ -141,13 +170,16 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Badge, Button, call } from 'frappe-ui'
 import DOMPurify from 'dompurify'
 import EmailContent from '@/components/Activities/EmailContent.vue'
 import AttachmentItem from '@/components/AttachmentItem.vue'
 import EmailActionDialog from '@/components/Email/EmailActionDialog.vue'
+import EmailTemplatePicker from '@/components/Templates/EmailTemplatePicker.vue'
+import QuickReplyPicker from '@/components/Templates/QuickReplyPicker.vue'
+import { insertTextAtCursor } from '@/utils/messageTemplates'
 import { emailRequestId } from '@/utils/emailInbox'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 
@@ -176,6 +208,10 @@ const replyError = ref('')
 const replyTo = ref(null)
 const body = ref('')
 const sending = ref(false)
+const replyInputRef = ref(null)
+const quickReplyRef = ref(null)
+const replyCursor = ref(0)
+const replyComposing = ref(false)
 let listRequest = 0
 let threadRequest = 0
 let search = ''
@@ -309,6 +345,41 @@ function refresh() {
   loadSettings()
   loadList()
   if (activeThread.value) loadThread()
+}
+
+function syncReplyCursor() {
+  replyCursor.value = replyInputRef.value?.selectionStart ?? body.value.length
+}
+
+function onReplyCompositionEnd() {
+  replyComposing.value = false
+  syncReplyCursor()
+}
+
+function onReplyKeydown(event) {
+  if (quickReplyRef.value?.handleComposerKeydown(event)) return
+}
+
+function applyEmailReplyTemplate(result) {
+  body.value = result.body
+  nextTick(() => {
+    replyCursor.value = body.value.length
+    replyInputRef.value?.focus()
+  })
+}
+
+function insertQuickReply({ content, replaceRange }) {
+  const cursor = replyInputRef.value?.selectionStart ?? replyCursor.value
+  const updated = insertTextAtCursor(body.value, cursor, content, replaceRange)
+  body.value = updated.text
+  replyCursor.value = updated.cursor
+  nextTick(() => {
+    const el = replyInputRef.value
+    if (el) {
+      el.focus()
+      el.setSelectionRange(updated.cursor, updated.cursor)
+    }
+  })
 }
 
 function clearReply() {

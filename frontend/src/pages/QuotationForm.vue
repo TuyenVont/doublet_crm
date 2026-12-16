@@ -369,6 +369,16 @@
             <Button v-if="emailContext.hasMoreContacts" variant="subtle" :label="__('Load more Contacts')" :loading="emailContextLoading" :disabled="sendingEmail" @click="loadEmailContext(emailContactSearch, false, true)" />
           </div>
 
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <EmailTemplatePicker
+              reference-doctype="DoubleT Quotation"
+              :reference-name="doc?.name || ''"
+              :current-subject="email.subject"
+              :current-body="email.body"
+              :disabled="sendingEmail"
+              @apply="applyQuotationEmailTemplate"
+            />
+          </div>
           <label class="field">{{ __('Subject') }}
             <TextInput v-model="email.subject" maxlength="140" required :disabled="sendingEmail" />
           </label>
@@ -403,6 +413,7 @@ import LayoutHeader from '@/components/LayoutHeader.vue'
 import Link from '@/components/Controls/Link.vue'
 import ProductThumbnail from '@/components/ProductThumbnail.vue'
 import QuotationEmails from '@/components/QuotationEmails.vue'
+import EmailTemplatePicker from '@/components/Templates/EmailTemplatePicker.vue'
 import { appendCatalogSelections, approvalBadgeClass, buildQuotationItemsFromTemplate, canCreateRevision, contactsForCustomer, createQuotationItem, customerFromDeal, dealsForCustomer, isApprovalBlockingSend, isQuotationExpired, lineAmounts, message, money, productOptionsForItem, quotationDraftFromContext, shouldRepriceItem } from '@/utils/quotation'
 import { convertPreview, getBaseCurrency, getBootExchangeRate, getCurrencyStep, getSupportedCurrencies } from '@/utils/currency'
 import { useSellableProducts } from '@/composables/useSellableProducts'
@@ -930,6 +941,11 @@ function applyCompanyContact() {
 }
 
 let emailSendId
+async function applyQuotationEmailTemplate({ subject, body }) {
+  email.subject = subject
+  email.body = body
+}
+
 async function openEmailDialog() {
   emailSendId = emailRequestId()
   resetEmailContext()

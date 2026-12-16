@@ -106,6 +106,16 @@
           <TextInput v-model="draft.recipient" type="email" required disabled />
         </label>
         <p class="text-xs text-ink-gray-5">{{ __('Recipient is taken from the original received email.') }}</p>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <EmailTemplatePicker
+            reference-doctype="DoubleT Quotation"
+            :reference-name="quotation"
+            :current-subject="draft.subject"
+            :current-body="draft.body"
+            :disabled="sendingReply"
+            @apply="applyReplyTemplate"
+          />
+        </div>
         <label class="email-field">{{ __('Subject') }}
           <TextInput v-model="draft.subject" maxlength="140" required :disabled="sendingReply" />
         </label>
@@ -129,6 +139,7 @@ import { useRouter } from 'vue-router'
 import { Badge, Button, Dialog, TextInput, call } from 'frappe-ui'
 import AttachmentItem from '@/components/AttachmentItem.vue'
 import EmailContent from '@/components/Activities/EmailContent.vue'
+import EmailTemplatePicker from '@/components/Templates/EmailTemplatePicker.vue'
 import { message } from '@/utils/quotation'
 
 const props = defineProps({
@@ -231,6 +242,11 @@ function statusTheme(status) {
 
 function openQuotation(quotation) {
   router.push({ name: 'QuotationDetail', params: { quotationId: quotation } })
+}
+
+function applyReplyTemplate({ subject, body }) {
+  draft.subject = subject
+  draft.body = body
 }
 
 let emailSendId
