@@ -72,6 +72,15 @@
 
                 <div class="flex shrink-0 items-center gap-1">
                   <span
+                    v-if="renewalBadge(deal)"
+                    class="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700"
+                    :title="renewalBadgeLabel(deal)"
+                  >
+                    <FeatherIcon name="repeat" class="size-3 shrink-0" />
+                    <span>{{ renewalBadge(deal).cycleNo > 0 ? `#${renewalBadge(deal).cycleNo}` : __('Recurring') }}</span>
+                  </span>
+
+                  <span
                     v-if="overdueCount(deal) > 0"
                     class="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium tabular-nums text-red-700"
                     :title="overdueBadgeLabel(overdueCount(deal))"
@@ -143,6 +152,7 @@ import { useRouter } from 'vue-router'
 import Draggable from 'vuedraggable'
 import { Button, FeatherIcon } from 'frappe-ui'
 import { getDealOverdueCount } from '@/utils/dealOverdue'
+import { getDealRenewalBadge } from '@/utils/recurringDeal'
 
 const props = defineProps({
   stages: {
@@ -329,6 +339,18 @@ function overdueBadgeLabel(count) {
   return count === 1
     ? __('1 overdue task')
     : __('{0} overdue tasks', [count])
+}
+
+function renewalBadge(deal) {
+  return getDealRenewalBadge(deal)
+}
+
+function renewalBadgeLabel(deal) {
+  const badge = getDealRenewalBadge(deal)
+  if (!badge) return ''
+  return badge.cycleNo > 0
+    ? __('Renewal cycle #{0}', [badge.cycleNo])
+    : __('Recurring renewal enabled')
 }
 </script>
 

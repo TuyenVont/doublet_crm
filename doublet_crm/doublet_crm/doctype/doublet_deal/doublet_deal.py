@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cint, cstr, flt, now_datetime
+from frappe.utils import add_days, add_months, cint, cstr, flt, getdate, now_datetime, nowdate
 
 from doublet_crm.currency import convert_amount, get_base_currency, round_money, validate_currency_code
 from doublet_crm.deal_probability import set_probability_configuration
@@ -17,6 +17,24 @@ DEAL_CONTACT_ROLES = (
 	"Billing / Finance",
 	"Other",
 )
+RENEWAL_INTERVALS = ("Monthly", "Quarterly", "Semi-Annual", "Annual", "Custom Days")
+RENEWAL_STATUSES = ("Inactive", "Active", "Paused", "Completed")
+
+
+def add_renewal_interval(base_date, interval, custom_days=0):
+	"""Compute the next renewal date from base_date according to the configured interval."""
+	anchor = getdate(base_date)
+	if interval == "Monthly":
+		return add_months(anchor, 1)
+	if interval == "Quarterly":
+		return add_months(anchor, 3)
+	if interval == "Semi-Annual":
+		return add_months(anchor, 6)
+	if interval == "Annual":
+		return add_months(anchor, 12)
+	if interval == "Custom Days":
+		return add_days(anchor, cint(custom_days))
+	frappe.throw(_("Select a valid Renewal Interval."), frappe.ValidationError)
 
 
 def positive_quantity(value):
@@ -132,6 +150,7 @@ class DoubleTDeal(Document):
 			self.won_on = None
 
 		self.validate_interested_products()
+		self._validate_renewal_settings(previous, stage_type)
 
 	def after_insert(self):
 		self._run_stage_auto_tasks()
@@ -259,3 +278,87 @@ class DoubleTDeal(Document):
 			self.stage_entered_by = previous.stage_entered_by
 			self.flags.b08_stage_entered = False
 			self.flags.b08_from_stage = None
+
+	def _validate_renewal_settings(self, previous, stage_type):
+		"""Validate recurring/renewal configuration and protect system lineage/idempotency fields."""
+		if not self.flags.get("ext30_renewal_workflow"):
+			if previous:
+				self.renewed_from_deal = previous.get("renewed_from_deal") or None
+				self.renewal_root_deal = previous.get("renewal_root_deal") or None
+				self.renewal_cycle_no = cint(previous.get("renewal_cycle_no"))
+				self.renewal_key = cstr(previous.get("renewal_key")).strip() or None
+			else:
+				self.renewed_from_deal = None
+				self.renewal_root_deal = None
+				self.renewal_cycle_no = 0
+				self.renewal_key = None
+		else:
+			self.renewal_cycle_no = cint(self.get("renewal_cycle_no"))
+			self.renewal_key = cstr(self.get("renewal_key")).strip() or None
+
+		if not cint(self.get("is_recurring")):
+			self.is_recurring = 0
+			self.renewal_status = "Inactive"
+			return
+
+		self.is_recurring = 1
+		interval = cstr(self.get("renewal_interval")).strip()
+		if interval not in RENEWAL_INTERVALS:
+			frappe.throw(_("Renewal Interval is required when recurring is enabled."), frappe.ValidationError)
+		self.renewal_interval = interval
+
+		if interval == "Custom Days":
+			custom_days = cint(self.get("renewal_interval_days"))
+			if custom_days < 1 or custom_days > 3650:
+				frappe.throw(
+					_("Custom Interval (Days) must be between 1 and 3650."),
+					frappe.ValidationError,
+				)
+			self.renewal_interval_days = custom_days
+		else:
+			self.renewal_interval_days = cint(self.get("renewal_interval_days")) or 0
+
+		raw_lead_days = self.get("renewal_lead_days")
+		lead_days = 14 if raw_lead_days in (None, "") else cint(raw_lead_days)
+		if lead_days < 0 or lead_days > 365:
+			frappe.throw(
+				_("Lead Days Before Due must be between 0 and 365."),
+				frappe.ValidationError,
+			)
+		self.renewal_lead_days = lead_days
+
+		target_stage = cstr(self.get("renewal_target_stage")).strip() or None
+		if target_stage:
+			stage_info = frappe.db.get_value(
+				"DoubleT Deal Stage",
+				target_stage,
+				["stage_type", "enabled"],
+				as_dict=True,
+			)
+			if not stage_info or not cint(stage_info.enabled) or stage_info.stage_type != "OPEN":
+				frappe.throw(
+					_("Target Stage for Next Cycle must be an enabled OPEN stage."),
+					frappe.ValidationError,
+				)
+		self.renewal_target_stage = target_stage
+
+		if not self.flags.get("ext30_renewal_workflow"):
+			if (
+				previous
+				and cint(previous.get("is_recurring"))
+				and previous.get("renewal_status") in {"Paused", "Completed"}
+			):
+				self.renewal_status = previous.get("renewal_status")
+			elif self.get("renewal_status") not in {"Active", "Paused", "Completed"}:
+				self.renewal_status = "Active"
+		else:
+			if self.get("renewal_status") not in {"Active", "Paused", "Completed"}:
+				self.renewal_status = "Active"
+
+		if not self.get("next_renewal_date") and stage_type == "WON":
+			anchor = (
+				getdate(self.won_on)
+				if self.get("won_on")
+				else (getdate(self.expected_close_date) if self.get("expected_close_date") else getdate(nowdate()))
+			)
+			self.next_renewal_date = add_renewal_interval(anchor, interval, self.renewal_interval_days)

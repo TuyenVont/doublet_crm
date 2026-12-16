@@ -1,0 +1,115 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-16 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "source_deal",
+  "renewal_deal",
+  "renewal_key",
+  "scheduled_for_date",
+  "trigger_mode",
+  "status",
+  "actor",
+  "message",
+  "triggered_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "source_deal",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Source Deal",
+   "options": "DoubleT Deal",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "renewal_deal",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Renewal Deal",
+   "options": "DoubleT Deal",
+   "search_index": 1
+  },
+  {
+   "fieldname": "renewal_key",
+   "fieldtype": "Data",
+   "label": "Renewal Key",
+   "length": 140,
+   "search_index": 1
+  },
+  {
+   "fieldname": "scheduled_for_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Scheduled For Date"
+  },
+  {
+   "fieldname": "trigger_mode",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Trigger Mode",
+   "options": "Scheduler\nManual",
+   "reqd": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Status",
+   "options": "Created\nSkipped Duplicate\nSkipped Not Due\nSkipped Ended\nSkipped Permission\nFailed",
+   "reqd": 1
+  },
+  {
+   "fieldname": "actor",
+   "fieldtype": "Link",
+   "label": "Actor",
+   "options": "User"
+  },
+  {
+   "fieldname": "message",
+   "fieldtype": "Small Text",
+   "label": "Message"
+  },
+  {
+   "fieldname": "triggered_at",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Triggered At"
+  }
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-16 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DoubleT CRM",
+ "name": "DoubleT Renewal Log",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager"
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "triggered_at",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0
+}

@@ -2122,3 +2122,48 @@ Duplicate step key,Trùng mã bước
 Due In Days must be a whole number between 0 and 365.,Hạn xử lý (ngày) phải là số nguyên từ 0 đến 365.
 Specific User is required for step,Cần chọn người dùng cụ thể cho bước
 Back to Deals,Quay lại Deals
+Recurring & Renewal,Gia hạn định kỳ
+Enable Recurring Renewal,Bật gia hạn định kỳ
+Renewal Interval,Chu kỳ gia hạn
+Select interval,Chọn chu kỳ
+Monthly,Hàng tháng
+Quarterly,Hàng quý
+Semi-Annual,Nửa năm
+Annual,Hàng năm
+Custom Days,Tùy chỉnh theo ngày
+Custom Interval (Days),Số ngày chu kỳ tùy chỉnh
+Lead Days Before Due,Số ngày tạo trước hạn
+Next Renewal Date,Ngày gia hạn tiếp theo
+Auto on Won,Tự động khi chốt Won
+Target Stage,Stage mục tiêu
+Target Stage for Next Cycle,Stage cho chu kỳ tiếp theo
+Default first OPEN stage,Mặc định Stage Mở đầu tiên
+Renewal End Date,Ngày kết thúc gia hạn
+Renewed From Deal,Gia hạn từ Deal
+Renewal Chain,Chuỗi gia hạn
+Pause Renewal,Tạm dừng gia hạn
+Resume Renewal,Tiếp tục gia hạn
+Create Renewal Now,Tạo Deal gia hạn ngay
+Create Renewal Deal,Tạo Deal gia hạn
+Create the next renewal Deal for this customer and mark the current cycle as Completed?,Tạo Deal gia hạn kỳ tiếp theo cho khách hàng này và đánh dấu chu kỳ hiện tại là Hoàn tất?
+Recurring renewal is not enabled for this Deal.,Chưa bật gia hạn định kỳ cho Deal này.
+Renewal settings saved,Đã lưu cấu hình gia hạn
+Renewal paused,Đã tạm dừng gia hạn
+Renewal resumed,Đã tiếp tục gia hạn
+Renewal Deal created,Đã tạo Deal gia hạn
+Renewal Deal already exists for this cycle.,Deal gia hạn cho chu kỳ này đã tồn tại.
+Could not load renewal settings.,Không thể tải cấu hình gia hạn.
+Could not save renewal settings.,Không thể lưu cấu hình gia hạn.
+Could not update renewal status.,Không thể cập nhật trạng thái gia hạn.
+Could not create renewal Deal.,Không thể tạo Deal gia hạn.
+You do not have permission to view renewal settings.,Bạn không có quyền xem cấu hình gia hạn.
+Renewal Interval is required when recurring is enabled.,Vui lòng chọn Chu kỳ gia hạn khi bật định kỳ.
+Custom Interval (Days) must be between 1 and 3650.,Số ngày chu kỳ tùy chỉnh phải từ 1 đến 3650.
+Lead Days Before Due must be between 0 and 365.,Số ngày tạo trước hạn phải từ 0 đến 365.
+Every,Mỗi
+All Deals,Tất cả Deal
+Recurring Deals,Deal định kỳ
+Renewed Deals,Deal gia hạn
+Recurring,Định kỳ
+Renewal cycle #{0},Chu kỳ gia hạn #{0}
+Recurring renewal enabled,Đã bật gia hạn định kỳ

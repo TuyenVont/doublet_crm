@@ -364,6 +364,12 @@
       @saved="(payload) => emit('saved', payload)"
     />
 
+    <!-- RECURRING & RENEWAL -->
+    <DealRenewalSection
+      :deal="deal"
+      @saved="(payload) => emit('saved', payload)"
+    />
+
     <!-- OUTCOME -->
     <details open>
       <summary
@@ -417,6 +423,7 @@ import Link from '@/components/Controls/Link.vue'
 import CampaignAttributionSection from '@/components/CampaignAttributionSection.vue'
 import DealContactsSection from '@/components/Deal/DealContactsSection.vue'
 import DealPlaybookSection from '@/components/Deal/DealPlaybookSection.vue'
+import DealRenewalSection from '@/components/Deal/DealRenewalSection.vue'
 
 import {
   formatCurrency,

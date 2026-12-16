@@ -242,7 +242,10 @@ scheduler_events = {
 	"cron": {
 		"* * * * *": ["doublet_crm.reminders.send_due_reminders"],
 	},
-	"daily": ["doublet_crm.woocommerce.purge_expired_retry_payloads"],
+	"daily": [
+		"doublet_crm.woocommerce.purge_expired_retry_payloads",
+		"doublet_crm.api.recurring_deals.process_due_renewals",
+	],
 # 	"all": [
 # 		"doublet_crm.tasks.all"
 # 	],

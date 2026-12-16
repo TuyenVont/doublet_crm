@@ -1,3 +1,28 @@
+# CURRENT_TASK — Worktree `ext30-recurring-renewal-deals`
+
+- **Batch / Luồng:** `EXT-30` · Recurring / Renewal Deals (*Tạo Deal định kỳ cho khách gia hạn*)
+- **Owner:** Tuyền | **Branch:** `feat/ext30-recurring-renewal-deals` | **Baseline:** `origin/main` (`373674e`)
+- **Cập nhật gần nhất:** 16/12/2026
+- **Trạng thái:** `FINALIZED` (Scoped diff `/tmp/ext30-recurring-renewal-deals-review.diff` **ACCEPTED**; Manual Browser QA `NOT RUN` — **approved deferral** sang QA1/QA4 trên `main`; đã đồng bộ [FEATURE_STATUS.md](tracking/FEATURE_STATUS.md) & [EXT30_REVIEW.md](reviews/EXT30_REVIEW.md))
+
+## Checkpoint EXT-30 IMPLEMENT → HANDOFF (16/12/2026)
+- **Graphify:** `USED` — truy vấn có scope trên `graphify-out/graph.json` (`10,178 nodes`, `doublet_deal`, `hooks.py`, `permissions.py`, `scheduler`) và `frontend/graphify-out/graph.json` (`3,298 nodes`, `DealDetailView`, `DoubleTDealInfoPanel`, `DoubleTDealKanban`, `DealsView`, `DealCreateModal`, `DealCreateView`); đối chiếu source trực tiếp. Không rebuild Graphify.
+- **Schema & Backend (`EXT-30`):**
+  - Mở rộng additive `DoubleT Deal` (`is_recurring`, `renewal_interval`, `renewal_interval_days`, `renewal_lead_days`, `next_renewal_date`, `renewal_status`, `renewal_target_stage`, `renewal_end_date`, `renewed_from_deal`, `renewal_root_deal`, `renewal_cycle_no`, `renewal_key` `unique=1` chuẩn hóa rỗng về `None`) và tạo mới `DoubleT Renewal Log`.
+  - `doublet_crm/api/recurring_deals.py` + `hooks.py` (`daily` scheduler `process_due_renewals`): tạo Deal gia hạn idempotent (`for_update=True` + `renewal_key` + `UniqueValidationError`), chỉ tự sinh khi Deal nguồn `WON` & tới hạn `lead_days`, kế thừa Customer/Owner/Currency (tính lại tỷ giá mới)/B06/B07 (lọc contact đọc được)/EXT-05 (không copy Quotation/Order), tự kích hoạt B08 Playbook và gửi `Notification Log`.
+- **Frontend & i18n (`UI_DESIGN_STANDARD.md` v1.0):**
+  - `frontend/src/utils/recurringDeal.js`, `frontend/src/components/Deal/DealRenewalSection.vue`, `DoubleTDealInfoPanel.vue`, `useDoubleTDeals.js`, `dealFilters.js`, `DealsView.vue`, `DoubleTDealKanban.vue`.
+  - `doublet_crm/translations/vi.csv`: bổ sung 45 chuỗi tiếng Việt cho `EXT-30`.
+- **Verification (`baseline-qa-v2.localhost`, `PYTHONPATH=/workspace/worktrees/ext30-recurring-renewal-deals`):**
+  - QA Backup (`20261216_090035`) + `bench migrate`: **PASS**.
+  - Backend focused + regression (**58/58 PASS**): `test_recurring_deals` **5/5**, `test_doublet_deal` **29/29**, `test_doublet_deal_kanban` **14/14**, `test_doublet_deal_contacts` **4/4**, `test_stage_playbook` **6/6**.
+  - Frontend focused (`recurringDeal.test.mjs`, `dealContacts.test.mjs`, `stagePlaybook.test.mjs`, `translation.test.mjs`): **PASS 17/17**.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (2528 modules, `1m 6s`; đã gỡ symlink `node_modules`).
+  - Manual Browser QA (Chrome `100%` & `390px`): **NOT RUN** (**approved deferral** sang QA1/QA4 trên `main`).
+- **Review & Scoped diff:** [EXT30_REVIEW.md](reviews/EXT30_REVIEW.md), `/tmp/ext30-recurring-renewal-deals-review.diff`.
+
+---
+
 # CURRENT_TASK — Worktree `b08-stage-playbook-autotask`
 
 - **Batch / Luồng:** `B08 · Stage Playbook & Auto-Task on Stage Change` (`EXT-17`, `EXT-29`)

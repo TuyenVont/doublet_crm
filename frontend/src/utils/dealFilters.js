@@ -5,6 +5,8 @@ export function buildDealListFilters(options = {}) {
   if (options.campaign) filters.campaign = options.campaign
   if (options.utmSource) filters.utm_source = ['like', `%${String(options.utmSource).trim()}%`]
   if (options.utmCampaign) filters.utm_campaign = ['like', `%${String(options.utmCampaign).trim()}%`]
+  if (options.renewal === 'recurring') filters.is_recurring = 1
+  else if (options.renewal === 'renewed') filters.renewal_cycle_no = ['>', 0]
   if (options.creationStart && options.creationEnd) {
     filters.creation = [
       'between',

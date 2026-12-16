@@ -74,6 +74,17 @@
           </template>
         </Dropdown>
 
+        <!-- Renewal Filter -->
+        <Dropdown :options="renewalDropdownOptions">
+          <template #default="{ open }">
+            <Button
+              variant="subtle"
+              :label="selectedRenewalLabel"
+              :iconRight="open ? 'chevron-up' : 'chevron-down'"
+            />
+          </template>
+        </Dropdown>
+
         <!-- UTM Filter -->
         <div class="relative w-full sm:w-44">
           <TextInput
@@ -400,6 +411,7 @@ const {
   creationStart: route.query.creation_start,
   creationEnd: route.query.creation_end,
   dealOwner: route.query.deal_owner,
+  renewal: route.query.renewal,
 }))
 
 const VIEW_STORAGE_KEY =
@@ -499,6 +511,27 @@ const selectedCampaignLabel = computed(() => {
   if (!selectedCampaign.value) return __('All Campaigns')
   const match = campaigns.value.find((c) => c.name === selectedCampaign.value)
   return match?.campaign_name || selectedCampaign.value
+})
+
+const selectedRenewal = computed(() => route.query.renewal || '')
+
+function setRenewal(renewal) {
+  const query = { ...route.query }
+  if (renewal) query.renewal = renewal
+  else delete query.renewal
+  router.replace({ query })
+}
+
+const renewalDropdownOptions = computed(() => [
+  { label: __('All Deals'), onClick: () => setRenewal('') },
+  { label: __('Recurring Deals'), onClick: () => setRenewal('recurring') },
+  { label: __('Renewed Deals'), onClick: () => setRenewal('renewed') },
+])
+
+const selectedRenewalLabel = computed(() => {
+  if (selectedRenewal.value === 'recurring') return __('Recurring Deals')
+  if (selectedRenewal.value === 'renewed') return __('Renewed Deals')
+  return __('All Deals')
 })
 
 const pendingMove = ref(null)
