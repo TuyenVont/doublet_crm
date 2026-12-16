@@ -1,6 +1,13 @@
 <template>
   <div class="flex flex-col overflow-y-auto">
 
+    <!-- STAGE PLAYBOOK -->
+    <DealPlaybookSection
+      :deal="deal"
+      :refresh-key="playbookRefreshKey"
+      @task-updated="emit('task-updated')"
+    />
+
     <!-- DEAL DETAILS -->
     <details open class="border-b">
       <summary
@@ -409,6 +416,7 @@ import {
 import Link from '@/components/Controls/Link.vue'
 import CampaignAttributionSection from '@/components/CampaignAttributionSection.vue'
 import DealContactsSection from '@/components/Deal/DealContactsSection.vue'
+import DealPlaybookSection from '@/components/Deal/DealPlaybookSection.vue'
 
 import {
   formatCurrency,
@@ -419,10 +427,15 @@ const props = defineProps({
     type: Object,
     required: true,
   },
+  playbookRefreshKey: {
+    type: Number,
+    default: 0,
+  },
 })
 
 const emit = defineEmits([
   'saved',
+  'task-updated',
 ])
 
 const router = useRouter()

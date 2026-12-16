@@ -1,0 +1,100 @@
+{
+ "actions": [],
+ "creation": "2026-12-16 15:35:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "step_key",
+  "step_title",
+  "step_description",
+  "auto_create_task",
+  "default_priority",
+  "due_in_days",
+  "assignee_rule",
+  "specific_user",
+  "is_required",
+  "enabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "step_key",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Step Key"
+  },
+  {
+   "fieldname": "step_title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Step Title",
+   "reqd": 1
+  },
+  {
+   "fieldname": "step_description",
+   "fieldtype": "Small Text",
+   "label": "Step Description"
+  },
+  {
+   "default": "0",
+   "fieldname": "auto_create_task",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Auto-Create Task"
+  },
+  {
+   "default": "Medium",
+   "fieldname": "default_priority",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Default Priority",
+   "options": "Low\nMedium\nHigh\nUrgent"
+  },
+  {
+   "default": "1",
+   "fieldname": "due_in_days",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Due In Days"
+  },
+  {
+   "default": "Deal Owner",
+   "fieldname": "assignee_rule",
+   "fieldtype": "Select",
+   "label": "Assignee Rule",
+   "options": "Deal Owner\nStage Changer\nSpecific User"
+  },
+  {
+   "depends_on": "eval:doc.assignee_rule=='Specific User'",
+   "fieldname": "specific_user",
+   "fieldtype": "Link",
+   "label": "Specific User",
+   "options": "User"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_required",
+   "fieldtype": "Check",
+   "label": "Required Guidance"
+  },
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enabled"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-16 15:35:00.000000",
+ "modified_by": "Administrator",
+ "module": "DoubleT CRM",
+ "name": "DoubleT Deal Stage Step",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

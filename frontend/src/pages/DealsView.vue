@@ -7,12 +7,21 @@
       </template>
 
       <template #right-header>
-        <Button
-          variant="solid"
-          :label="__('Create')"
-          iconLeft="plus"
-          @click="openDeskCreate"
-        />
+        <div class="flex items-center gap-2">
+          <Button
+            v-if="canManagePlaybooks"
+            variant="subtle"
+            :label="__('Stage Playbooks')"
+            iconLeft="list-checks"
+            @click="router.push({ name: 'StagePlaybooks' })"
+          />
+          <Button
+            variant="solid"
+            :label="__('Create')"
+            iconLeft="plus"
+            @click="openDeskCreate"
+          />
+        </div>
       </template>
     </LayoutHeader>
 
@@ -372,6 +381,7 @@ import {
 
 const route = useRoute()
 const router = useRouter()
+const canManagePlaybooks = ref(false)
 
 const {
   stages,
@@ -450,6 +460,13 @@ watch(
 )
 
 onMounted(async () => {
+  call('doublet_crm.api.stage_playbook.list_stage_playbooks')
+    .then((res) => {
+      canManagePlaybooks.value = Boolean(res?.can_manage)
+    })
+    .catch(() => {
+      canManagePlaybooks.value = false
+    })
   try {
     campaigns.value =
       (await call('frappe.client.get_list', {

@@ -133,6 +133,22 @@ class DoubleTDeal(Document):
 
 		self.validate_interested_products()
 
+	def after_insert(self):
+		self._run_stage_auto_tasks()
+
+	def on_update(self):
+		self._run_stage_auto_tasks()
+
+	def _run_stage_auto_tasks(self):
+		if not self.flags.get("b08_stage_entered"):
+			return
+		from_stage = self.flags.get("b08_from_stage")
+		self.flags.b08_stage_entered = False
+		self.flags.b08_from_stage = None
+		from doublet_crm.api.stage_playbook import evaluate_stage_auto_tasks
+
+		evaluate_stage_auto_tasks(self, from_stage=from_stage)
+
 	def _validate_customer_context(self):
 		"""Keep Deal customer links permission-scoped and internally consistent."""
 		allow_conversion_context = self.flags.get("allow_conversion_customer_context")
@@ -235,7 +251,11 @@ class DoubleTDeal(Document):
 		if self.is_new() or (previous and previous.stage != self.stage):
 			self.stage_entered_on = now_datetime()
 			self.stage_entered_by = frappe.session.user
+			self.flags.b08_stage_entered = True
+			self.flags.b08_from_stage = previous.stage if previous else None
 		elif previous:
 			# Read-only evidence cannot be reset by unrelated edits or client payloads.
 			self.stage_entered_on = previous.stage_entered_on
 			self.stage_entered_by = previous.stage_entered_by
+			self.flags.b08_stage_entered = False
+			self.flags.b08_from_stage = None

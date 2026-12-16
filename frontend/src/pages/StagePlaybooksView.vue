@@ -1,0 +1,552 @@
+<template>
+  <div class="flex h-full flex-col overflow-hidden bg-gray-50/70">
+    <LayoutHeader>
+      <template #left-header>
+        <div class="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            icon="chevron-left"
+            :aria-label="__('Back to Deals')"
+            @click="router.push({ name: 'Deals' })"
+          />
+          <div class="flex min-w-0 items-center gap-1 text-lg-medium text-ink-gray-9">
+            <button
+              type="button"
+              class="shrink-0 text-ink-gray-6 hover:text-ink-gray-9"
+              @click="router.push({ name: 'Deals' })"
+            >
+              {{ __('Deals') }}
+            </button>
+            <span class="text-ink-gray-4">/</span>
+            <span class="truncate">{{ __('Stage Playbooks') }}</span>
+          </div>
+        </div>
+      </template>
+
+      <template #right-header>
+        <div class="flex items-center gap-2">
+          <Button
+            variant="subtle"
+            icon="refresh-cw"
+            :loading="loading"
+            @click="loadPlaybooks"
+          />
+          <Button
+            v-if="canManage && selectedStage"
+            variant="solid"
+            :loading="saving"
+            :disabled="saving"
+            @click="saveSelectedPlaybook"
+          >
+            {{ __('Save Playbook') }}
+          </Button>
+        </div>
+      </template>
+    </LayoutHeader>
+
+    <div class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+      <div class="mx-auto max-w-5xl space-y-6">
+        <!-- LOADING -->
+        <div v-if="loading && !stages.length" class="space-y-4">
+          <div class="h-24 animate-pulse rounded-xl bg-surface-gray-2" />
+          <div class="h-64 animate-pulse rounded-xl bg-surface-gray-2" />
+        </div>
+
+        <!-- LOAD ERROR -->
+        <div
+          v-else-if="loadError"
+          role="alert"
+          class="space-y-3 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700"
+        >
+          <p>{{ loadError }}</p>
+          <Button v-if="!isPermissionError" variant="subtle" size="sm" @click="loadPlaybooks">
+            {{ __('Retry') }}
+          </Button>
+        </div>
+
+        <template v-else>
+          <!-- READ-ONLY BANNER FOR NON-MANAGERS -->
+          <div
+            v-if="!canManage"
+            class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+          >
+            {{ __('Only Sales Manager or System Manager can edit Stage Playbooks. You are viewing in read-only mode.') }}
+          </div>
+
+          <!-- MAIN EDITOR GRID -->
+          <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <!-- STAGES LIST -->
+            <div class="rounded-xl border border-outline-gray-2 bg-white p-4 lg:col-span-4">
+              <h2 class="mb-3 text-sm font-semibold text-ink-gray-9">
+                {{ __('Deal Stages') }}
+              </h2>
+              <div class="space-y-1.5">
+                <button
+                  v-for="stage in stages"
+                  :key="stage.name"
+                  type="button"
+                  class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors"
+                  :class="
+                    selectedStageName === stage.name
+                      ? 'border-gray-900 bg-gray-900 text-white'
+                      : 'border-outline-gray-1 bg-white text-ink-gray-8 hover:bg-surface-gray-1'
+                  "
+                  @click="selectStage(stage.name)"
+                >
+                  <div class="min-w-0 flex-1">
+                    <div class="truncate font-medium">
+                      {{ stage.stage_name || stage.name }}
+                    </div>
+                    <div
+                      class="text-[11px]"
+                      :class="selectedStageName === stage.name ? 'text-gray-300' : 'text-ink-gray-5'"
+                    >
+                      {{ stage.stage_type }}
+                    </div>
+                  </div>
+                  <span
+                    class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums"
+                    :class="
+                      selectedStageName === stage.name
+                        ? 'bg-white/20 text-white'
+                        : 'bg-surface-gray-2 text-ink-gray-7'
+                    "
+                  >
+                    {{ stage.steps.length }}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <!-- PLAYBOOK EDITOR -->
+            <div class="rounded-xl border border-outline-gray-2 bg-white p-5 lg:col-span-8">
+              <div v-if="!selectedStage" class="text-sm text-ink-gray-5">
+                {{ __('Select a Deal Stage to view or configure its playbook.') }}
+              </div>
+
+              <div v-else class="space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-gray-1 pb-3">
+                  <div>
+                    <h2 class="text-base font-semibold text-ink-gray-9">
+                      {{ selectedStage.stage_name || selectedStage.name }}
+                    </h2>
+                    <p class="text-xs text-ink-gray-5">
+                      {{ __('Configure guidance steps and automatic Task rules when a Deal enters this stage.') }}
+                    </p>
+                  </div>
+                  <Button
+                    v-if="canManage"
+                    variant="subtle"
+                    iconLeft="plus"
+                    @click="addStep"
+                  >
+                    {{ __('Add Step') }}
+                  </Button>
+                </div>
+
+                <!-- SUMMARY -->
+                <label class="block space-y-1.5">
+                  <span class="text-xs font-medium text-ink-gray-7">
+                    {{ __('Playbook Guidance Summary') }}
+                  </span>
+                  <textarea
+                    v-model="draftSummary"
+                    rows="2"
+                    :disabled="!canManage"
+                    :placeholder="__('Explain what Sales should verify or achieve in this stage...')"
+                    class="w-full resize-y rounded-md border border-outline-gray-2 bg-white px-3 py-2 text-sm disabled:bg-surface-gray-1"
+                  />
+                </label>
+
+                <!-- VALIDATION ERROR -->
+                <p
+                  v-if="formError"
+                  role="alert"
+                  class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+                >
+                  {{ formError }}
+                </p>
+
+                <!-- STEPS -->
+                <div v-if="!draftSteps.length" class="rounded-lg border border-dashed border-outline-gray-2 p-6 text-center text-sm text-ink-gray-5">
+                  {{ __('No steps configured for this stage yet.') }}
+                </div>
+
+                <div v-else class="space-y-3">
+                  <div
+                    v-for="(step, idx) in draftSteps"
+                    :key="step._key"
+                    class="space-y-3 rounded-xl border border-outline-gray-2 bg-gray-50/70 p-4"
+                  >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="text-xs font-semibold text-ink-gray-7">
+                        {{ __('Step') }} #{{ idx + 1 }}
+                      </span>
+
+                      <div v-if="canManage" class="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon="arrow-up"
+                          :disabled="idx === 0"
+                          :aria-label="__('Move step up')"
+                          @click="moveStep(idx, -1)"
+                        />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon="arrow-down"
+                          :disabled="idx === draftSteps.length - 1"
+                          :aria-label="__('Move step down')"
+                          @click="moveStep(idx, 1)"
+                        />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon="trash-2"
+                          :aria-label="__('Remove step')"
+                          @click="removeStep(idx)"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <label class="block space-y-1">
+                        <span class="text-xs text-ink-gray-6">
+                          {{ __('Step Title') }} *
+                        </span>
+                        <input
+                          v-model="step.step_title"
+                          type="text"
+                          :disabled="!canManage"
+                          :placeholder="__('e.g. Confirm budget & decision timeline')"
+                          class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+                        />
+                      </label>
+
+                      <label class="block space-y-1">
+                        <span class="text-xs text-ink-gray-6">
+                          {{ __('Step Key') }}
+                        </span>
+                        <input
+                          v-model="step.step_key"
+                          type="text"
+                          :disabled="!canManage"
+                          :placeholder="__('Auto-generated if blank')"
+                          class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+                        />
+                      </label>
+                    </div>
+
+                    <label class="block space-y-1">
+                      <span class="text-xs text-ink-gray-6">
+                        {{ __('Instructions') }}
+                      </span>
+                      <textarea
+                        v-model="step.step_description"
+                        rows="2"
+                        :disabled="!canManage"
+                        class="w-full resize-y rounded-md border border-outline-gray-2 bg-white px-3 py-2 text-sm disabled:bg-surface-gray-1"
+                      />
+                    </label>
+
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <label class="block space-y-1">
+                        <span class="text-xs text-ink-gray-6">
+                          {{ __('Default Priority') }}
+                        </span>
+                        <select
+                          v-model="step.default_priority"
+                          :disabled="!canManage"
+                          class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+                        >
+                          <option v-for="p in PLAYBOOK_PRIORITIES" :key="p" :value="p">
+                            {{ __(p) }}
+                          </option>
+                        </select>
+                      </label>
+
+                      <label class="block space-y-1">
+                        <span class="text-xs text-ink-gray-6">
+                          {{ __('Due In Days') }}
+                        </span>
+                        <input
+                          v-model="step.due_in_days"
+                          type="number"
+                          min="0"
+                          max="365"
+                          :disabled="!canManage"
+                          class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm tabular-nums disabled:bg-surface-gray-1"
+                        />
+                      </label>
+
+                      <label class="block space-y-1">
+                        <span class="text-xs text-ink-gray-6">
+                          {{ __('Assignee Rule') }}
+                        </span>
+                        <select
+                          v-model="step.assignee_rule"
+                          :disabled="!canManage"
+                          class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+                        >
+                          <option
+                            v-for="rule in PLAYBOOK_ASSIGNEE_RULES"
+                            :key="rule.value"
+                            :value="rule.value"
+                          >
+                            {{ __(rule.label) }}
+                          </option>
+                        </select>
+                      </label>
+                    </div>
+
+                    <div v-if="step.assignee_rule === 'Specific User'" class="space-y-1">
+                      <span class="text-xs text-ink-gray-6">
+                        {{ __('Specific User') }} *
+                      </span>
+                      <Link
+                        :value="step.specific_user"
+                        doctype="User"
+                        size="control"
+                        :disabled="!canManage"
+                        :placeholder="__('Select User')"
+                        @change="(val) => (step.specific_user = val || '')"
+                      />
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-4 pt-1 text-xs text-ink-gray-8">
+                      <label class="inline-flex cursor-pointer items-center gap-2">
+                        <input
+                          type="checkbox"
+                          :checked="Boolean(step.auto_create_task)"
+                          :disabled="!canManage"
+                          class="rounded border-outline-gray-3"
+                          @change="step.auto_create_task = $event.target.checked ? 1 : 0"
+                        />
+                        <span>{{ __('Auto-create Task on stage entry') }}</span>
+                      </label>
+
+                      <label class="inline-flex cursor-pointer items-center gap-2">
+                        <input
+                          type="checkbox"
+                          :checked="Boolean(step.is_required)"
+                          :disabled="!canManage"
+                          class="rounded border-outline-gray-3"
+                          @change="step.is_required = $event.target.checked ? 1 : 0"
+                        />
+                        <span>{{ __('Mark as Required') }}</span>
+                      </label>
+
+                      <label class="inline-flex cursor-pointer items-center gap-2">
+                        <input
+                          type="checkbox"
+                          :checked="Boolean(step.enabled)"
+                          :disabled="!canManage"
+                          class="rounded border-outline-gray-3"
+                          @change="step.enabled = $event.target.checked ? 1 : 0"
+                        />
+                        <span>{{ __('Enabled') }}</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- AUTOMATION EXECUTION LOGS (MANAGERS ONLY) -->
+          <div
+            v-if="canManage"
+            class="rounded-xl border border-outline-gray-2 bg-white p-5"
+          >
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-semibold text-ink-gray-9">
+                  {{ __('Auto-Task Execution Logs') }}
+                </h2>
+                <p class="text-xs text-ink-gray-5">
+                  {{ __('Latest 30 stage automation executions and duplicate-prevention records.') }}
+                </p>
+              </div>
+            </div>
+
+            <div v-if="!logs.length" class="text-sm text-ink-gray-5">
+              {{ __('No stage automation events recorded yet.') }}
+            </div>
+
+            <div v-else class="overflow-x-auto">
+              <table class="min-w-full divide-y divide-outline-gray-1 text-left text-xs">
+                <thead>
+                  <tr class="text-ink-gray-5">
+                    <th class="py-2 pr-3 font-medium">{{ __('Deal') }}</th>
+                    <th class="py-2 pr-3 font-medium">{{ __('Stage') }}</th>
+                    <th class="py-2 pr-3 font-medium">{{ __('Step') }}</th>
+                    <th class="py-2 pr-3 font-medium">{{ __('Status') }}</th>
+                    <th class="py-2 pr-3 font-medium">{{ __('Task') }}</th>
+                    <th class="py-2 font-medium">{{ __('Triggered At') }}</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-gray-1">
+                  <tr v-for="log in logs" :key="log.name">
+                    <td class="py-2 pr-3 font-medium text-ink-gray-9">
+                      <button
+                        type="button"
+                        class="text-blue-700 hover:underline"
+                        @click="router.push({ name: 'DealDetail', params: { dealId: log.deal } })"
+                      >
+                        {{ log.deal }}
+                      </button>
+                    </td>
+                    <td class="py-2 pr-3 text-ink-gray-7">{{ log.to_stage }}</td>
+                    <td class="py-2 pr-3 text-ink-gray-7">{{ log.step_title || log.step_key }}</td>
+                    <td class="py-2 pr-3">
+                      <span
+                        class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium"
+                        :class="logStatusBadgeClass(log.status)"
+                      >
+                        {{ __(log.status) }}
+                      </span>
+                    </td>
+                    <td class="py-2 pr-3 font-mono text-[11px] text-ink-gray-7">
+                      {{ log.task || '—' }}
+                    </td>
+                    <td class="py-2 tabular-nums text-ink-gray-6">
+                      {{ String(log.triggered_at || '').slice(0, 19) }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { Button, call, toast } from 'frappe-ui'
+import LayoutHeader from '@/components/LayoutHeader.vue'
+import Link from '@/components/Controls/Link.vue'
+import { isRecordPermissionError, recordErrorText } from '@/utils/recordErrors'
+import {
+  PLAYBOOK_ASSIGNEE_RULES,
+  PLAYBOOK_PRIORITIES,
+  createEmptyPlaybookStep,
+  logStatusBadgeClass,
+  normalizePlaybookStepsForEdit,
+  validatePlaybookSteps,
+} from '@/utils/stagePlaybook'
+
+const route = useRoute()
+const router = useRouter()
+
+const loading = ref(false)
+const saving = ref(false)
+const loadError = ref('')
+const isPermissionError = ref(false)
+const formError = ref('')
+const canManage = ref(false)
+const stages = ref([])
+const logs = ref([])
+const selectedStageName = ref('')
+const draftSummary = ref('')
+const draftSteps = ref([])
+
+const selectedStage = computed(() =>
+  stages.value.find((s) => s.name === selectedStageName.value) || null
+)
+
+function syncDraftFromSelected() {
+  formError.value = ''
+  if (!selectedStage.value) {
+    draftSummary.value = ''
+    draftSteps.value = []
+    return
+  }
+  draftSummary.value = selectedStage.value.playbook_summary || ''
+  draftSteps.value = normalizePlaybookStepsForEdit(selectedStage.value.steps)
+}
+
+function selectStage(stageName) {
+  selectedStageName.value = stageName
+  syncDraftFromSelected()
+}
+
+function addStep() {
+  draftSteps.value.push(createEmptyPlaybookStep(draftSteps.value.length + 1))
+}
+
+function removeStep(index) {
+  draftSteps.value.splice(index, 1)
+}
+
+function moveStep(index, delta) {
+  const target = index + delta
+  if (target < 0 || target >= draftSteps.value.length) return
+  const next = [...draftSteps.value]
+  const [item] = next.splice(index, 1)
+  next.splice(target, 0, item)
+  draftSteps.value = next
+}
+
+async function loadPlaybooks() {
+  loading.value = true
+  loadError.value = ''
+  isPermissionError.value = false
+  try {
+    const res = await call('doublet_crm.api.stage_playbook.list_stage_playbooks')
+    canManage.value = Boolean(res?.can_manage)
+    stages.value = Array.isArray(res?.stages) ? res.stages : []
+    logs.value = Array.isArray(res?.logs) ? res.logs : []
+
+    const requestedStage = String(route.query.stage || '').trim()
+    if (requestedStage && stages.value.some((s) => s.name === requestedStage)) {
+      selectedStageName.value = requestedStage
+    } else if (!selectedStageName.value || !stages.value.some((s) => s.name === selectedStageName.value)) {
+      selectedStageName.value = stages.value[0]?.name || ''
+    }
+    syncDraftFromSelected()
+  } catch (e) {
+    isPermissionError.value = isRecordPermissionError(e)
+    loadError.value = recordErrorText(e) || __('Unable to load Stage Playbooks.')
+  } finally {
+    loading.value = false
+  }
+}
+
+async function saveSelectedPlaybook() {
+  if (!selectedStage.value || saving.value) return
+  const check = validatePlaybookSteps(draftSteps.value, __)
+  if (!check.valid) {
+    formError.value = check.error
+    return
+  }
+
+  formError.value = ''
+  saving.value = true
+  try {
+    const res = await call('doublet_crm.api.stage_playbook.save_stage_playbook', {
+      stage: selectedStage.value.name,
+      playbook_summary: draftSummary.value,
+      steps: check.steps,
+    })
+    canManage.value = Boolean(res?.can_manage)
+    stages.value = Array.isArray(res?.stages) ? res.stages : []
+    logs.value = Array.isArray(res?.logs) ? res.logs : []
+    syncDraftFromSelected()
+    toast.success(__('Stage playbook saved'))
+  } catch (e) {
+    formError.value = recordErrorText(e) || __('Unable to save Stage Playbook.')
+    toast.error(formError.value)
+  } finally {
+    saving.value = false
+  }
+}
+
+onMounted(() => {
+  loadPlaybooks()
+})
+</script>

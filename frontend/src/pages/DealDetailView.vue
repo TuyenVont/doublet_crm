@@ -257,7 +257,9 @@
         <div class="min-h-0 flex-1 overflow-y-auto">
           <DoubleTDealInfoPanel
             :deal="deal"
+            :playbook-refresh-key="playbookRefreshKey"
             @saved="onDealSaved"
+            @task-updated="onPlaybookTaskUpdated"
           />
         </div>
 
@@ -418,6 +420,7 @@ const loadError = ref(null)
 
 const activities = ref(null)
 const reloadActivities = ref(false)
+const playbookRefreshKey = ref(0)
 
 /*
  * AssignTo chỉ quản lý collaborators.
@@ -942,6 +945,7 @@ async function saveStage(
     )
 
     await reloadDeal()
+    playbookRefreshKey.value += 1
 
     toast.success(
       __('Deal stage updated')
@@ -1052,9 +1056,14 @@ async function onDealSaved(
   }
 
   await reloadDeal()
+  playbookRefreshKey.value += 1
 
   reloadActivities.value =
     true
+}
+
+function onPlaybookTaskUpdated() {
+  reloadActivities.value = true
 }
 
 /* =====================================================
