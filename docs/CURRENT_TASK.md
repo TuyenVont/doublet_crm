@@ -1,3 +1,29 @@
+# CURRENT_TASK — Worktree `b08-stage-playbook-autotask`
+
+- **Batch / Luồng:** `B08 · Stage Playbook & Auto-Task on Stage Change` (`EXT-17`, `EXT-29`)
+- **Branch:** `feat/b08-stage-playbook-autotask`
+- **Baseline:** `origin/main` (sau B07 `EXT-02`)
+- **Cập nhật gần nhất:** 16/12/2026
+- **Trạng thái:** `FINALIZED` (Scoped diff `/tmp/b08-stage-playbook-autotask-review.diff` **ACCEPTED**; Manual Browser QA `NOT RUN` — **approved deferral** sang QA1/QA4 trên `main`; đã đồng bộ [FEATURE_STATUS.md](tracking/FEATURE_STATUS.md) & [B08_REVIEW.md](reviews/B08_REVIEW.md))
+
+## Checkpoint B08 Stage Playbook & Auto-Task IMPLEMENT → HANDOFF (16/12/2026)
+- **Graphify:** `USED` — truy vấn có scope trên `graphify-out/graph.json` (`10178 nodes`, `doublet_deal_stage`, `doublet_deal`, `doublet_task`, `kanban`) và `frontend/graphify-out/graph.json` (`3298 nodes`, `DealDetailView`, `DoubleTDealInfoPanel`, `DoubleTDealKanban`, `DealsView`, `Tasks`); đối chiếu source trực tiếp. Không rebuild Graphify.
+- **Schema & Backend (`EXT-17`, `EXT-29`):**
+  - Tạo mới `DoubleT Deal Stage Step` (child table trên `DoubleT Deal Stage`) và `DoubleT Stage Automation Log`; mở rộng additive `DoubleT Deal Stage` (`playbook_summary`, `playbook_steps`) và `DoubleT Task` (`playbook_stage`, `playbook_step_key`, `automation_key` `unique=1` `read_only=1`).
+  - `doublet_crm/api/stage_playbook.py` + `doublet_deal.py` (`after_insert`, `on_update`): `evaluate_stage_auto_tasks` tạo Task idempotent qua `automation_key`, bắt `UniqueValidationError`/`DuplicateEntryError`, giữ nguyên quyền actor khi `DoubleT Task.insert()` (log `Skipped Permission` nếu thiếu quyền), ghi `DoubleT Stage Automation Log` bằng system audit log (`ignore_permissions=True`), `save_stage_playbook` cho `Sales Manager`/`System Manager` sửa hẹp playbook (`403` với `Sales User`/`Guest`).
+- **Frontend & i18n (`UI_DESIGN_STANDARD.md` v1.0):**
+  - `frontend/src/utils/stagePlaybook.js`, `frontend/src/components/Deal/DealPlaybookSection.vue`, `frontend/src/pages/StagePlaybooksView.vue`, `DoubleTDealInfoPanel.vue`, `DealDetailView.vue`, `DealsView.vue`, `router.js`.
+  - `doublet_crm/translations/vi.csv`: bổ sung 48 chuỗi tiếng Việt cho B08.
+- **Verification (`baseline-qa-v2.localhost`, `PYTHONPATH=/workspace/worktrees/b08-stage-playbook-autotask`):**
+  - QA Backup (`20261216_083911`) + `bench migrate`: **PASS**.
+  - Backend focused + regression (**71/71 PASS**): `test_stage_playbook` **6/6**, `test_doublet_deal` **29/29**, `test_doublet_deal_kanban` **14/14**, `test_doublet_deal_contacts` **4/4**, `test_doublet_task` **18/18**.
+  - Frontend focused (`stagePlaybook.test.mjs`, `dealContacts.test.mjs`, `translation.test.mjs`): **PASS 13/13**.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (2526 modules, `56.73s`; đã gỡ symlink `node_modules`).
+  - Manual Browser QA (Chrome `100%` & `390px`): **NOT RUN** (**approved deferral** sang QA1/QA4 trên `main`).
+- **Review & Scoped diff:** [B08_REVIEW.md](reviews/B08_REVIEW.md), `/tmp/b08-stage-playbook-autotask-review.diff`.
+
+---
+
 # CURRENT_TASK — Worktree `b07-contact-role`
 
 - **Batch / Luồng:** `B07` · Contact Role (`EXT-02` unlocked; `EXT-28` Custom Fields & Tags out of scope)
@@ -19,7 +45,7 @@
   - Backend focused: `test_doublet_deal_contacts` **4/4 PASS**, regression `test_doublet_deal` **29/29 PASS** (**33/33 PASS**).
   - Frontend focused: `node --test frontend/tests/dealContacts.test.mjs` **5/5 PASS**.
   - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (2523 modules, 53.81s).
-  - Manual Browser QA (Chrome `100%` & `390px`): **NOT RUN**.
+  - Manual Browser QA (Chrome `100%` & `390px`): **NOT RUN** (**approved deferral** sang QA1/QA4 trên `main`).
 - **Review & Scoped diff:** [B07_REVIEW.md](reviews/B07_REVIEW.md), `/tmp/b07-contact-role-review.diff` (loại trừ `doublet_crm/public/frontend/**`, `doublet_crm/www/doublet_crm.html`, `frontend/components.d.ts`, `graphify-out/**` và các file dirty có sẵn ngoài scope).
 
 ---
@@ -29,7 +55,7 @@
 - **Batch / Luồng:** `Chặng 2 · Việt hóa UI phần Tuyền` (`UX-02`)
 - **Owner:** Tuyền | **Branch:** `feat/ux02-vi-localization` | **Baseline:** `main` (`0eb9e42`)
 - **Cập nhật gần nhất:** 14/12/2026
-- **Trạng thái:** `HANDOFF` (Chờ review & Manual Browser QA Chrome `100%` & `390px`)
+- **Trạng thái:** `FINALIZED` (Scoped diff `/tmp/b08-stage-playbook-autotask-review.diff` **ACCEPTED**; Manual Browser QA `NOT RUN` — **approved deferral** sang QA1/QA4 trên `main`; đã đồng bộ [FEATURE_STATUS.md](tracking/FEATURE_STATUS.md) & [B08_REVIEW.md](reviews/B08_REVIEW.md))
 
 ## Checkpoint UX-02 IMPLEMENT → HANDOFF (14/12/2026)
 - **Graphify:** Frontend `USED` + `FALLBACK` (`frontend/graphify-out/graph.json`, `3298 nodes`, `5872 links`, query `translation i18n AppSidebar LayoutHeader pagination` → định vị `translation.js`, `AppSidebar.vue`, `LayoutHeader.vue`; 40 file mới hơn snapshot nên đã đối chiếu trực tiếp trong `frontend/src/`); Root `USED` (`graphify-out/graph.json`, query `translate get_messages_for_boot doublet_crm.py boot locale language` → định vị `doublet_crm/www/doublet_crm.py`, `doublet_crm/test_ui_boot.py`). Không rebuild Graphify.
@@ -49,7 +75,7 @@
   - Frontend tests (`frontend/tests/translation.test.mjs` 4/4 + 17 file regression): **PASS 88/88** (`translation.test.mjs` chạy lại sau vá cuối: **PASS 4/4**).
   - Backend boot test (`bench --site baseline-qa-v2.localhost run-tests --app doublet_crm --module doublet_crm.test_ui_boot`): **PASS 3/3** (không đổi schema, không cần `bench migrate`).
   - Production `vite build --base=/assets/doublet_crm/frontend/` & `clear-cache` / `clear-website-cache` (`doublet.localhost`): **PASS** (`built in 44.09s`; đã gỡ symlink `frontend/node_modules`).
-  - Manual Browser QA (Chrome `100%` & `390px`): **NOT RUN**.
+  - Manual Browser QA (Chrome `100%` & `390px`): **NOT RUN** (**approved deferral** sang QA1/QA4 trên `main`).
 - **Scoped diff:** `/tmp/ux02-vi-localization-review.diff` (loại trừ `doublet_crm/public/frontend/**`, `doublet_crm/www/doublet_crm.html`, `graphify-out/**`, `frontend/graphify-out/**`). **0 file** thuộc scope Thư.
 
 ---

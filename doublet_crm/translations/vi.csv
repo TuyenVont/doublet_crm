@@ -2074,3 +2074,51 @@ Only one Contact can be marked as Primary in a Deal.,Chỉ được đánh dấu
 You do not have permission to access Deal Contacts.,Bạn không có quyền truy cập danh sách người liên hệ trong Deal.
 Contacts payload must be a list.,Dữ liệu người liên hệ phải là danh sách.
 Each Deal Contact entry must be an object.,Mỗi mục người liên hệ phải là một đối tượng hợp lệ.
+Stage Playbook,Playbook theo Stage
+Stage Playbooks,Playbook theo Stage
+Save Playbook,Lưu Playbook
+Stage playbook saved,Đã lưu Playbook theo Stage
+Add Step,Thêm bước
+Step,Bước
+Step Title,Tiêu đề bước
+Step Key,Mã bước
+Auto-generated if blank,Tự tạo nếu để trống
+Instructions,Hướng dẫn thực hiện
+Default Priority,Độ ưu tiên mặc định
+Due In Days,Hạn xử lý (ngày)
+Assignee Rule,Quy tắc phân công
+Stage Changer,Người chuyển Stage
+Specific User,Người dùng cụ thể
+Select User,Chọn người dùng
+Auto-create Task on stage entry,Tự động tạo Task khi vào Stage
+Mark as Required,Đánh dấu bắt buộc
+Auto-Task,Task tự động
+No task created yet,Chưa có Task
+Task created,Đã tạo Task
+No playbook steps configured for this stage yet.,Chưa cấu hình bước Playbook cho Stage này.
+No steps configured for this stage yet.,Chưa cấu hình bước nào cho Stage này.
+Task details are hidden because you do not have permission to read Tasks.,Chi tiết Task bị ẩn do bạn không có quyền đọc Task.
+Mark step as complete,Đánh dấu hoàn thành bước
+Mark step as incomplete,Bỏ đánh dấu hoàn thành bước
+Deal Stages,Các Stage cơ hội
+Select a Deal Stage to view or configure its playbook.,Chọn một Stage để xem hoặc cấu hình Playbook.
+Configure guidance steps and automatic Task rules when a Deal enters this stage.,Cấu hình các bước hướng dẫn và quy tắc tự động tạo Task khi Deal vào Stage này.
+Playbook Guidance Summary,Tóm tắt hướng dẫn Playbook
+Explain what Sales should verify or achieve in this stage...,Mô tả những điểm Sales cần kiểm tra hoặc đạt được ở Stage này...
+Only Sales Manager or System Manager can edit Stage Playbooks. You are viewing in read-only mode.,Chỉ Sales Manager hoặc System Manager mới được chỉnh sửa Playbook theo Stage. Bạn đang xem ở chế độ chỉ đọc.
+Only Sales Manager or System Manager can configure stage playbooks.,Chỉ Sales Manager hoặc System Manager mới được cấu hình Playbook theo Stage.
+Auto-Task Execution Logs,Nhật ký chạy Auto-Task
+Latest 30 stage automation executions and duplicate-prevention records.,30 lần chạy tự động hóa theo Stage và chống trùng gần nhất.
+No stage automation events recorded yet.,Chưa có sự kiện tự động hóa Stage nào được ghi nhận.
+Triggered At,Thời điểm kích hoạt
+Skipped Duplicate,Bỏ qua (trùng lặp)
+Skipped Permission,Bỏ qua (thiếu quyền)
+Move step up,Di chuyển bước lên
+Move step down,Di chuyển bước xuống
+Remove step,Xóa bước
+e.g. Confirm budget & decision timeline,VD: Xác nhận ngân sách & thời gian chốt
+Step Title is required for step,Thiếu tiêu đề ở bước
+Duplicate step key,Trùng mã bước
+Due In Days must be a whole number between 0 and 365.,Hạn xử lý (ngày) phải là số nguyên từ 0 đến 365.
+Specific User is required for step,Cần chọn người dùng cụ thể cho bước
+Back to Deals,Quay lại Deals

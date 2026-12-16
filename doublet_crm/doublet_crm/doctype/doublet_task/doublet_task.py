@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_to_date, get_datetime
+from frappe.utils import add_to_date, cstr, get_datetime
 
 ALLOWED_REFERENCES = {
     "DoubleT Lead", "DoubleT Deal", "DoubleT Contact", "DoubleT Company"
@@ -17,6 +17,7 @@ REMINDER_OFFSETS = {
 class DoubleTTask(Document):
     def validate(self):
         self.validate_callback()
+        self.validate_stage_playbook_fields()
         self.validate_reminder()
         if self.reference_doctype or self.reference_docname:
             if not self.reference_doctype or not self.reference_docname:
@@ -52,6 +53,21 @@ class DoubleTTask(Document):
         previous = self.get_doc_before_save()
         if previous and any(self.has_value_changed(field) for field in ("reminder_type", "reminder_at", "due_date", "assigned_to", "status")):
             self.reminder_sent_at = None
+
+    def validate_stage_playbook_fields(self):
+        self.playbook_stage = cstr(self.get("playbook_stage")).strip() or None
+        self.playbook_step_key = cstr(self.get("playbook_step_key")).strip() or None
+        self.automation_key = cstr(self.get("automation_key")).strip() or None
+        if self.flags.stage_playbook_workflow:
+            return
+        previous = self.get_doc_before_save()
+        if not previous:
+            if self.playbook_stage or self.playbook_step_key or self.automation_key:
+                frappe.throw(_("Stage playbook metadata is managed by the playbook workflow."))
+            return
+        for fieldname in ("playbook_stage", "playbook_step_key", "automation_key"):
+            if self.get(fieldname) != previous.get(fieldname):
+                frappe.throw(_("Stage playbook metadata cannot be modified manually."))
 
     def validate_callback(self):
         self.callback_call_log = self.callback_call_log or None

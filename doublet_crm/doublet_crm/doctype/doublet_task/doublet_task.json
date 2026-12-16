@@ -18,7 +18,10 @@
   "reference_docname",
   "callback_call_log",
   "callback_result",
-  "callback_notes"
+  "callback_notes",
+  "playbook_stage",
+  "playbook_step_key",
+  "automation_key"
  ],
  "fields": [
   {
@@ -113,6 +116,30 @@
    "fieldtype": "Small Text",
    "label": "Callback Notes",
    "read_only": 1
+  },
+  {
+   "fieldname": "playbook_stage",
+   "fieldtype": "Link",
+   "label": "Playbook Stage",
+   "no_copy": 1,
+   "options": "DoubleT Deal Stage",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "playbook_step_key",
+   "fieldtype": "Data",
+   "label": "Playbook Step Key",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "automation_key",
+   "fieldtype": "Data",
+   "label": "Automation Key",
+   "no_copy": 1,
+   "read_only": 1,
+   "unique": 1
   }
  ],
  "permissions": [
