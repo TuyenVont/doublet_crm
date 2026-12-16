@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cstr, flt, now_datetime
+from frappe.utils import cint, cstr, flt, now_datetime
 
 from doublet_crm.currency import convert_amount, get_base_currency, round_money, validate_currency_code
 from doublet_crm.deal_probability import set_probability_configuration
@@ -9,6 +9,14 @@ from doublet_crm.pricing import readable_doc, resolve_product_price
 
 CAMPAIGN = "DoubleT Campaign"
 UTM_FIELDS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term")
+DEAL_CONTACT_ROLES = (
+	"Decision Maker",
+	"Operator",
+	"Quotation Contact",
+	"Technical Evaluator",
+	"Billing / Finance",
+	"Other",
+)
 
 
 def positive_quantity(value):
@@ -84,6 +92,7 @@ class DoubleTDeal(Document):
 			frappe.throw(_("Company is required for a COMPANY deal."), frappe.ValidationError)
 
 		self._validate_customer_context()
+		self._validate_deal_contacts()
 		self._validate_attribution()
 
 		if not self.stage:
@@ -143,6 +152,49 @@ class DoubleTDeal(Document):
 				_("Contact must belong to the selected Company."),
 				frappe.ValidationError,
 			)
+
+	def _validate_deal_contacts(self):
+		"""Validate Deal Contact roles, Company alignment, uniqueness, and Contact read access."""
+		allow_conversion_context = self.flags.get("allow_conversion_customer_context")
+		seen_pairs = set()
+		primary_count = 0
+
+		for row in self.get("deal_contacts") or []:
+			contact_name = cstr(row.get("contact")).strip()
+			if not contact_name:
+				frappe.throw(_("Contact is required for each Deal Contact row."), frappe.ValidationError)
+
+			role = cstr(row.get("role")).strip()
+			if role not in DEAL_CONTACT_ROLES:
+				frappe.throw(_("Select a valid Contact Role."), frappe.ValidationError)
+
+			contact_doc = frappe.get_doc("DoubleT Contact", contact_name)
+			if not allow_conversion_context and not frappe.has_permission("DoubleT Contact", "read", doc=contact_doc):
+				frappe.throw(_("You do not have permission to use this Contact."), frappe.PermissionError)
+
+			if self.deal_type == "COMPANY" and contact_doc.company != self.company:
+				frappe.throw(
+					_("Contact must belong to the selected Company."),
+					frappe.ValidationError,
+				)
+
+			pair = (contact_name, role)
+			if pair in seen_pairs:
+				frappe.throw(
+					_("Contact {0} already has role {1} in this Deal.").format(contact_name, _(role)),
+					frappe.ValidationError,
+				)
+			seen_pairs.add(pair)
+
+			row.contact = contact_name
+			row.role = role
+			row.is_primary = 1 if cint(row.get("is_primary")) else 0
+			row.notes = cstr(row.get("notes")).strip() or None
+			if row.is_primary:
+				primary_count += 1
+
+		if primary_count > 1:
+			frappe.throw(_("Only one Contact can be marked as Primary in a Deal."), frappe.ValidationError)
 
 	def _validate_attribution(self):
 		"""Normalize UTM fields and keep Campaign link permission-scoped."""

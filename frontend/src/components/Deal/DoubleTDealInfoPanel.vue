@@ -344,6 +344,12 @@
       </div>
     </details>
 
+    <!-- CONTACT ROLES -->
+    <DealContactsSection
+      :deal="deal"
+      @saved="(payload) => emit('saved', payload)"
+    />
+
     <!-- CAMPAIGN & UTM -->
     <CampaignAttributionSection
       doctype="DoubleT Deal"
@@ -402,6 +408,7 @@ import {
 
 import Link from '@/components/Controls/Link.vue'
 import CampaignAttributionSection from '@/components/CampaignAttributionSection.vue'
+import DealContactsSection from '@/components/Deal/DealContactsSection.vue'
 
 import {
   formatCurrency,
