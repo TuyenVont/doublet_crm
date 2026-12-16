@@ -1,3 +1,29 @@
+# CURRENT_TASK — Worktree `b07-contact-role`
+
+- **Batch / Luồng:** `B07` · Contact Role (`EXT-02` unlocked; `EXT-28` Custom Fields & Tags out of scope)
+- **Owner:** Tuyền | **Branch:** `feat/b07-contact-role` | **Baseline:** `origin/main` (`9a49127`)
+- **Cập nhật gần nhất:** 16/12/2026
+- **Trạng thái:** `FINALIZED` (Scoped diff `/tmp/b07-contact-role-review.diff` **ACCEPTED**; Manual Browser QA `NOT RUN` — **approved deferral** sang QA1/QA4 trên `main`; đã đồng bộ [FEATURE_STATUS.md](tracking/FEATURE_STATUS.md) & [B07_REVIEW.md](reviews/B07_REVIEW.md))
+
+## Checkpoint B07 Contact Role IMPLEMENT → HANDOFF (15/12/2026)
+- **Graphify:** `USED` — truy vấn có scope trên `graphify-out/graph.json` (`10178 nodes`, `doublet_deal`, `doublet_contact`) và `frontend/graphify-out/graph.json` (`3298 nodes`, `DealDetailView`, `DoubleTDealInfoPanel`) qua Python (CLI `graphify` chưa cài trên Windows Python, WSL bị sandbox chặn); đối chiếu source trực tiếp. Không rebuild Graphify.
+- **Schema & Backend (`EXT-02`):**
+  - Tạo Child Table DocType `DoubleT Deal Contact` (`contact`, `role`, `is_primary`, `notes`) và thêm field additive `deal_contacts` (`permlevel: 2`) vào `DoubleT Deal` (giữ nguyên tương thích `DoubleT Deal.contact`).
+  - `doublet_crm/doublet_crm/doctype/doublet_deal/doublet_deal.py`: thêm `DEAL_CONTACT_ROLES` (6 vai trò) và `_validate_deal_contacts()` kiểm tra quyền `read` trên `DoubleT Contact`, khớp `Company` với Deal `COMPANY`, chặn trùng `(contact, role)`, chặn nhiều `is_primary=1`.
+  - `doublet_crm/api/deal_contacts.py`: `get_deal_contacts` & `save_deal_contacts` kiểm tra Guest `403`, `deal.check_permission("read"/"write")`, `permlevel 2` của `deal_contacts` và quyền `read` từng `DoubleT Contact`.
+- **Frontend & i18n:**
+  - `frontend/src/utils/dealContacts.js`, `frontend/src/components/Deal/DealContactsSection.vue`, `frontend/src/components/Deal/DoubleTDealInfoPanel.vue`: hiển thị tại Right Sidebar (dưới **Related**), lọc Contact theo Company, badge vai trò + `Primary`, trạng thái loading/empty/error/403.
+  - `doublet_crm/translations/vi.csv`: bổ sung 25 chuỗi tiếng Việt (nhãn UI, 6 vai trò, empty state, lỗi validation/RBAC).
+- **Verification (`baseline-qa-v2.localhost`, `PYTHONPATH=/workspace/worktrees/b07-contact-role`):**
+  - QA Backup (`20261215_115437`) + `bench migrate`: **PASS**.
+  - Backend focused: `test_doublet_deal_contacts` **4/4 PASS**, regression `test_doublet_deal` **29/29 PASS** (**33/33 PASS**).
+  - Frontend focused: `node --test frontend/tests/dealContacts.test.mjs` **5/5 PASS**.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (2523 modules, 53.81s).
+  - Manual Browser QA (Chrome `100%` & `390px`): **NOT RUN**.
+- **Review & Scoped diff:** [B07_REVIEW.md](reviews/B07_REVIEW.md), `/tmp/b07-contact-role-review.diff` (loại trừ `doublet_crm/public/frontend/**`, `doublet_crm/www/doublet_crm.html`, `frontend/components.d.ts`, `graphify-out/**` và các file dirty có sẵn ngoài scope).
+
+---
+
 # CURRENT_TASK — Worktree `ux02-vi-localization`
 
 - **Batch / Luồng:** `Chặng 2 · Việt hóa UI phần Tuyền` (`UX-02`)

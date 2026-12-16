@@ -23,6 +23,7 @@
   "deal_type",
   "contact",
   "company",
+  "deal_contacts",
   "source_lead",
   "interested_products",
   "expected_close_date",
@@ -203,6 +204,13 @@
    "label": "Company",
    "mandatory_depends_on": "eval:doc.deal_type=='COMPANY'",
    "options": "DoubleT Company",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "deal_contacts",
+   "fieldtype": "Table",
+   "label": "Deal Contacts",
+   "options": "DoubleT Deal Contact",
    "permlevel": 2
   },
   {

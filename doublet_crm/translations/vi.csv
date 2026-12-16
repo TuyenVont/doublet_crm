@@ -2049,3 +2049,28 @@ CRM / Woo price,Giá CRM / Woo
 Initial price,Giá ban đầu
 "Push price for {0} ({1}) from CRM ({2}) to {3} (current Woo: {4})? Only regular_price will be updated; name, description, image, and sale_price stay unchanged.","Đẩy giá cho {0} ({1}) từ CRM ({2}) lên {3} (giá Woo hiện tại: {4})? Chỉ regular_price được cập nhật; tên, mô tả, ảnh và sale_price giữ nguyên."
 Pushed {0} to WooCommerce.,Đã đẩy {0} lên WooCommerce.
+Contact Roles,Vai trò người liên hệ
+Loading contact roles...,Đang tải vai trò người liên hệ...
+No contact roles assigned yet.,Chưa gắn vai trò người liên hệ nào.
+Restricted Contact,Liên hệ bị giới hạn quyền
+Remove contact role,Xóa vai trò người liên hệ
+Add Contact Role,Thêm vai trò người liên hệ
+Select Role,Chọn vai trò
+Optional role notes,Ghi chú vai trò (tùy chọn)
+Contact roles updated,Đã cập nhật vai trò người liên hệ
+Failed to save contact roles.,Lưu vai trò người liên hệ thất bại.
+Decision Maker,Người quyết định
+Operator,Người vận hành
+Quotation Contact,Đầu mối báo giá
+Technical Evaluator,Đánh giá kỹ thuật
+Billing / Finance,Thanh toán / Tài chính
+Role,Vai trò
+Deal Contacts,Người liên hệ trong Deal
+Contact is required for each Deal Contact row.,Vui lòng chọn Liên hệ cho mỗi dòng.
+Select a valid Contact Role.,Vui lòng chọn Vai trò người liên hệ hợp lệ.
+Duplicate Contact and Role combination is not allowed.,Không được trùng cặp Liên hệ và Vai trò.
+Contact {0} already has role {1} in this Deal.,Liên hệ {0} đã có vai trò {1} trong Deal này.
+Only one Contact can be marked as Primary in a Deal.,Chỉ được đánh dấu một Liên hệ chính trong Deal.
+You do not have permission to access Deal Contacts.,Bạn không có quyền truy cập danh sách người liên hệ trong Deal.
+Contacts payload must be a list.,Dữ liệu người liên hệ phải là danh sách.
+Each Deal Contact entry must be an object.,Mỗi mục người liên hệ phải là một đối tượng hợp lệ.
