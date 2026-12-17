@@ -2,14 +2,21 @@
   <Teleport to="body">
     <div
       v-if="visible"
-      class="fixed inset-0 z-50 flex bg-black/25"
+      class="fixed inset-0 z-50 flex justify-end"
       role="dialog"
       aria-modal="true"
       :aria-label="__('Notifications')"
-      @click.self="close"
     >
-      <aside class="flex h-full w-full max-w-[380px] flex-col border-r border-outline-gray-2 bg-surface-white shadow-xl">
-        <header class="flex shrink-0 items-center justify-between gap-2 border-b border-outline-gray-2 px-4 py-3">
+      <div
+        class="fixed inset-0 z-40 bg-black/25"
+        aria-hidden="true"
+        @click="close"
+      />
+      <aside
+        class="relative z-50 flex h-full w-full max-w-md flex-col border-l border-gray-200 bg-white shadow-xl"
+        style="background-color: #ffffff;"
+      >
+        <header class="flex shrink-0 items-center justify-between gap-2 border-b border-gray-200 bg-white px-4 py-3">
           <div class="flex min-w-0 items-center gap-2">
             <h2 class="truncate text-base font-semibold text-ink-gray-9">{{ __('Notifications') }}</h2>
             <Badge v-if="unreadNotificationsCount" :label="unreadNotificationsCount" theme="blue" />
@@ -33,12 +40,12 @@
           </div>
         </header>
 
-        <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-outline-gray-2 px-4 py-2">
+        <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-white px-4 py-2.5">
           <div class="flex gap-1.5" role="group" :aria-label="__('Filter notifications')">
             <button
               type="button"
               class="min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
-              :class="filterMode === 'all' ? 'bg-surface-gray-3 text-ink-gray-9' : 'text-ink-gray-6 hover:bg-surface-gray-1'"
+              :class="filterMode === 'all' ? 'bg-gray-200 text-gray-900' : 'text-gray-600 hover:bg-gray-100'"
               :aria-pressed="filterMode === 'all'"
               @click="filterMode = 'all'"
             >
@@ -47,7 +54,7 @@
             <button
               type="button"
               class="min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
-              :class="filterMode === 'unread' ? 'bg-surface-gray-3 text-ink-gray-9' : 'text-ink-gray-6 hover:bg-surface-gray-1'"
+              :class="filterMode === 'unread' ? 'bg-gray-200 text-gray-900' : 'text-gray-600 hover:bg-gray-100'"
               :aria-pressed="filterMode === 'unread'"
               @click="filterMode = 'unread'"
             >
@@ -64,7 +71,7 @@
           />
         </div>
 
-        <div class="min-h-0 flex-1 overflow-y-auto">
+        <div class="min-h-0 flex-1 overflow-y-auto bg-white">
           <p v-if="loading && !items.length" class="p-6 text-center text-sm text-ink-gray-5" role="status">
             {{ __('Loading notifications…') }}
           </p>
@@ -81,12 +88,12 @@
               {{ __('SLA alerts and activity reminders will appear here.') }}
             </p>
           </div>
-          <ul v-else class="divide-y divide-outline-gray-1">
+          <ul v-else class="divide-y divide-gray-100 bg-white">
             <li v-for="item in filteredNotifications" :key="item.name">
               <button
                 type="button"
-                class="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-gray-1 focus-visible:outline focus-visible:-outline-offset-2"
-                :class="!item.read ? 'bg-blue-50/40' : 'bg-surface-white'"
+                class="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-gray-50 focus-visible:outline focus-visible:-outline-offset-2"
+                :class="!item.read ? 'bg-blue-50/60' : 'bg-white'"
                 @click="openNotification(item)"
               >
                 <span
