@@ -14,7 +14,9 @@
           :label="__('Notifications')"
           :icon="NotificationsIcon"
           :isCollapsed="isSidebarCollapsed"
+          :aria-expanded="notificationsVisible"
           class="relative mx-2 my-[1.5px]"
+          @click="notifications.toggle()"
         >
           <template #right>
             <Badge
@@ -100,10 +102,15 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { useRoute } from 'vue-router'
 import { Badge, call } from 'frappe-ui'
+import {
+  notificationsStore,
+  unreadNotificationsCount,
+  visible as notificationsVisible,
+} from '@/stores/notifications'
 import UserDropdown from '@/components/UserDropdown.vue'
 import SidebarLink from '@/components/SidebarLink.vue'
 import Section from '@/components/CollapsibleSection.vue'
@@ -125,7 +132,8 @@ const compactRoutes = new Set(['Inbox', 'Calls', 'Call Logs', 'LeadDetail'])
 const forceCompactRail = computed(() => narrow.value && route.matched.some((record) => compactRoutes.has(record.name)))
 const collapsedPreference = ref(localStorage.getItem('isSidebarCollapsed') === 'true')
 const isSidebarCollapsed = computed(() => collapsedPreference.value || forceCompactRail.value)
-const unreadNotificationsCount = ref(0)
+const notifications = notificationsStore()
+const socket = getCurrentInstance()?.appContext?.config?.globalProperties?.$socket
 
 function toggleCollapse() {
   collapsedPreference.value = !collapsedPreference.value
@@ -137,6 +145,8 @@ const canReadAppointments = ref(true)
 const canReadCampaigns = ref(false)
 const canManageIntegrations = ref(false)
 onMounted(() => {
+  notifications.load()
+  notifications.bindSocket(socket)
   call('frappe.client.has_permission', { doctype: 'DoubleT Order', docname: '', perm_type: 'read' })
     .then((res) => { canReadOrders.value = Boolean(res?.has_permission) })
     .catch(() => { canReadOrders.value = false })
@@ -149,6 +159,10 @@ onMounted(() => {
   call('frappe.client.has_permission', { doctype: 'DoubleT WooCommerce Connection', docname: '', perm_type: 'read' })
     .then((res) => { canManageIntegrations.value = Boolean(res?.has_permission) })
     .catch(() => { canManageIntegrations.value = false })
+})
+
+onBeforeUnmount(() => {
+  notifications.unbindSocket()
 })
 
 const links = computed(() => [

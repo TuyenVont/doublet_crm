@@ -2318,3 +2318,9 @@ FRT Breach Threshold must be greater than Warning Threshold.,Ngưỡng quá hạ
 Timezone is required.,Vui lòng nhập múi giờ.
 Work End Time must be later than Work Start Time (HH:MM).,Giờ kết thúc phải sau giờ bắt đầu (HH:MM).
 Enter an Out-of-Hours Auto-Reply Message before enabling auto-reply.,Vui lòng nhập nội dung phản hồi ngoài giờ trước khi bật tự động trả lời.
+Filter notifications,Lọc thông báo
+Loading notifications…,Đang tải thông báo…
+No unread notifications.,Không có thông báo chưa đọc.
+No notifications yet.,Chưa có thông báo nào.
+SLA alerts and activity reminders will appear here.,Cảnh báo SLA và nhắc việc sẽ hiển thị tại đây.
+Could not load notifications.,Không thể tải danh sách thông báo.
