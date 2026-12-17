@@ -44,7 +44,7 @@ function mountThread(t, call) {
 }
 
 function page(names, hasMore = false) {
-  return { messages: names.map(name => ({ name })), has_more: hasMore, can_reply: true }
+  return { messages: names.map(name => ({ name })), has_more: hasMore, can_reply: true, can_note: true }
 }
 
 test('invalidation during a regular fetch refreshes the snapshot after it completes', async t => {

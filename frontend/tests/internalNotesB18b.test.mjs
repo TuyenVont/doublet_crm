@@ -9,6 +9,7 @@ import {
   filterThreadMessages,
   findMentionQuery,
 } from '../src/utils/internalNotes.js'
+import { loadZaloHistory } from '../src/utils/zaloInbox.js'
 import { REPORT_SECTIONS } from '../src/utils/reports.js'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
@@ -59,4 +60,27 @@ test('B18b Vue components declare refs before immediate watchers (no TDZ)', () =
   assert.ok(zaloThread.indexOf('const composerMode = ref') < zaloThread.indexOf('watch([conversationName, contextKey]'))
   assert.ok(emailInbox.indexOf('const composerMode = ref') < emailInbox.indexOf('watch(activeThread,'))
   assert.ok(report.indexOf('const filters = reactive') < report.indexOf('onMounted(loadReport)'))
+})
+
+test('loadZaloHistory preserves can_note and Zalo/Email templates include both Reply and Internal note toggles', async () => {
+  const history = await loadZaloHistory(async () => ({
+    messages: [{ name: 'm1' }],
+    has_more: false,
+    can_reply: true,
+    can_note: true,
+  }))
+  assert.equal(history.can_reply, true)
+  assert.equal(history.can_note, true)
+
+  const zaloInbox = fs.readFileSync(path.join(ROOT, 'src/pages/ZaloInbox.vue'), 'utf8')
+  const zaloThread = fs.readFileSync(path.join(ROOT, 'src/components/Zalo/ZaloConversationThread.vue'), 'utf8')
+  const emailInbox = fs.readFileSync(path.join(ROOT, 'src/components/Email/EmailInbox.vue'), 'utf8')
+
+  assert.ok(zaloInbox.includes('<ZaloConversationThread'))
+  assert.ok(zaloThread.includes("__('Reply to customer')"))
+  assert.ok(zaloThread.includes("__('Internal note')"))
+  assert.ok(zaloThread.includes('border-amber-400 bg-amber-100 text-amber-900'))
+  assert.ok(emailInbox.includes("__('Reply to customer')"))
+  assert.ok(emailInbox.includes("__('Internal note')"))
+  assert.ok(emailInbox.includes('border-amber-400 bg-amber-100 text-amber-900'))
 })

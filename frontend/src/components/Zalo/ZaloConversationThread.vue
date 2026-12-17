@@ -84,7 +84,7 @@
             class="min-h-[30px] rounded-md border px-2.5 py-1 text-xs font-medium transition-colors"
             :class="composerMode === 'reply'
               ? 'border-outline-gray-4 bg-surface-white text-ink-gray-9 shadow-sm'
-              : 'border-transparent text-ink-gray-6 hover:bg-surface-gray-2'"
+              : 'border-outline-gray-2 bg-surface-gray-1 text-ink-gray-7 hover:bg-surface-gray-2'"
             :aria-pressed="composerMode === 'reply'"
             @click="setComposerMode('reply')"
           >
@@ -95,8 +95,8 @@
             type="button"
             class="min-h-[30px] rounded-md border px-2.5 py-1 text-xs font-medium transition-colors"
             :class="composerMode === 'note'
-              ? 'border-amber-400 bg-amber-100 text-amber-950 shadow-sm'
-              : 'border-transparent text-ink-gray-6 hover:bg-amber-100/60'"
+              ? 'border-amber-400 bg-amber-100 text-amber-900 shadow-sm'
+              : 'border-outline-gray-2 bg-surface-gray-1 text-ink-gray-7 hover:border-amber-300 hover:bg-amber-50'"
             :aria-pressed="composerMode === 'note'"
             @click="setComposerMode('note')"
           >
