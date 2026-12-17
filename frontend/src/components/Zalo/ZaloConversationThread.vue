@@ -17,22 +17,47 @@
           @click="loadThread(true)"
         />
       </div>
+      <div v-if="!threadError && messages.length" class="mb-3 flex flex-wrap items-center gap-1.5" role="group" :aria-label="__('Filter messages')">
+        <button
+          v-for="option in messageFilterOptions"
+          :key="option.value"
+          type="button"
+          class="min-h-[30px] rounded-md border px-2.5 py-1 text-xs font-medium transition-colors"
+          :class="messageFilter === option.value
+            ? 'border-outline-gray-4 bg-surface-white text-ink-gray-9 shadow-sm'
+            : 'border-transparent text-ink-gray-6 hover:bg-surface-gray-2'"
+          :aria-pressed="messageFilter === option.value"
+          @click="messageFilter = option.value"
+        >
+          {{ __(option.label) }}
+        </button>
+      </div>
       <p v-if="threadPending && !messages.length && !threadError" role="status" class="text-center text-sm text-ink-gray-5">
         {{ __('Loading messages…') }}
       </p>
-      <p v-else-if="!threadError && !messages.length" class="text-center text-sm text-ink-gray-5">
-        {{ __('No messages yet.') }}
+      <p v-else-if="!threadError && !visibleMessages.length" class="text-center text-sm text-ink-gray-5">
+        {{ messageFilter === 'all' ? __('No messages yet.') : __('No messages match this filter.') }}
       </p>
-      <ol v-if="!threadError" class="space-y-3" :aria-label="__('Message history')">
+      <ol v-if="!threadError && visibleMessages.length" class="space-y-3" :aria-label="__('Message history')">
         <li
-          v-for="message in messages"
+          v-for="message in visibleMessages"
           :key="message.name"
           class="w-fit max-w-[90%] rounded-xl border px-3 py-2 sm:max-w-[80%] lg:max-w-[70%]"
-          :class="message.direction === 'outbound' ? 'ml-auto border-blue-200 bg-blue-50' : 'border-outline-gray-2 bg-white'"
+          :class="message.is_internal_note
+            ? 'ml-auto border-amber-300 bg-amber-50'
+            : (message.direction === 'outbound' ? 'ml-auto border-blue-200 bg-blue-50' : 'border-outline-gray-2 bg-white')"
         >
+          <div v-if="message.is_internal_note" class="mb-1 flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="rounded bg-amber-200/80 px-1.5 py-0.5 font-semibold text-amber-900">
+              {{ __('Internal note') }}
+            </span>
+            <span v-if="message.author_name || message.owner" class="font-medium text-amber-900">
+              {{ message.author_name || message.owner }}
+            </span>
+          </div>
           <p class="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{{ message.content }}</p>
           <p class="mt-2 flex flex-wrap gap-x-2 text-xs text-ink-gray-5">
-            <span>{{ message.direction === 'outbound' ? __('Outbound') : __('Inbound') }}</span>
+            <span v-if="!message.is_internal_note">{{ message.direction === 'outbound' ? __('Outbound') : __('Inbound') }}</span>
             <span>{{ message.sent_at }}</span>
             <span v-if="message.is_auto_reply" class="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-800">
               {{ __('Auto-reply') }}
@@ -45,10 +70,47 @@
       </ol>
     </div>
 
-    <form v-if="canReply && !threadError" class="shrink-0 space-y-2 border-t border-outline-gray-2 p-3 sm:p-4" @submit.prevent="saveReply">
+    <form
+      v-if="(canReply || canNote) && !threadError"
+      class="shrink-0 space-y-2 border-t border-outline-gray-2 p-3 sm:p-4"
+      :class="composerMode === 'note' ? 'bg-amber-50/70' : 'bg-surface-white'"
+      @submit.prevent="saveReply"
+    >
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <label :for="replyId" class="block text-sm font-medium">{{ __('Simulated reply') }}</label>
+        <div class="flex flex-wrap items-center gap-1.5" role="group" :aria-label="__('Composer mode')">
+          <button
+            v-if="canReply"
+            type="button"
+            class="min-h-[30px] rounded-md border px-2.5 py-1 text-xs font-medium transition-colors"
+            :class="composerMode === 'reply'
+              ? 'border-outline-gray-4 bg-surface-white text-ink-gray-9 shadow-sm'
+              : 'border-transparent text-ink-gray-6 hover:bg-surface-gray-2'"
+            :aria-pressed="composerMode === 'reply'"
+            @click="setComposerMode('reply')"
+          >
+            {{ __('Reply to customer') }}
+          </button>
+          <button
+            v-if="canNote"
+            type="button"
+            class="min-h-[30px] rounded-md border px-2.5 py-1 text-xs font-medium transition-colors"
+            :class="composerMode === 'note'
+              ? 'border-amber-400 bg-amber-100 text-amber-950 shadow-sm'
+              : 'border-transparent text-ink-gray-6 hover:bg-amber-100/60'"
+            :aria-pressed="composerMode === 'note'"
+            @click="setComposerMode('note')"
+          >
+            {{ __('Internal note') }}
+          </button>
+          <span
+            v-if="composerMode === 'note'"
+            class="rounded bg-amber-200/80 px-2 py-0.5 text-[11px] font-semibold text-amber-900"
+          >
+            {{ __('Internal note') }}
+          </span>
+        </div>
         <QuickReplyPicker
+          v-if="composerMode === 'reply'"
           ref="quickReplyRef"
           channel="Zalo OA"
           reference-doctype="DoubleT Conversation"
@@ -60,14 +122,32 @@
           @insert="insertQuickReply"
         />
       </div>
+      <MentionAutocomplete
+        v-if="composerMode === 'note'"
+        ref="mentionRef"
+        :users="mentionableUsers"
+        :draft="draft"
+        :cursor-position="draftCursor"
+        :is-composing="isComposing"
+        :disabled="sending || threadPending"
+        @select="applyMention"
+      />
+      <label :for="replyId" class="sr-only">
+        {{ composerMode === 'note' ? __('Internal note') : __('Simulated reply') }}
+      </label>
       <textarea
         :id="replyId"
         ref="composerRef"
         v-model="draft"
         rows="2"
         maxlength="10000"
-        class="block w-full max-h-[25dvh] resize-y rounded-md border border-outline-gray-3 px-3 py-2 text-sm focus:border-outline-gray-5"
-        :placeholder="__('Write a reply…')"
+        class="block w-full max-h-[25dvh] resize-y rounded-md border px-3 py-2 text-sm"
+        :class="composerMode === 'note'
+          ? 'border-amber-300 bg-amber-50/40 focus:border-amber-500'
+          : 'border-outline-gray-3 bg-surface-white focus:border-outline-gray-5'"
+        :placeholder="composerMode === 'note'
+          ? __('Write an internal note… Type @ to mention a teammate')
+          : __('Write a reply…')"
         @input="syncCursor"
         @click="syncCursor"
         @keyup="syncCursor"
@@ -76,11 +156,15 @@
         @keydown="onComposerKeydown"
       />
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="text-xs text-ink-gray-5">{{ __('Saved to history as MOCK.') }}</p>
+        <p class="text-xs" :class="composerMode === 'note' ? 'text-amber-900' : 'text-ink-gray-5'">
+          {{ composerMode === 'note'
+            ? __('Internal notes are never sent to the customer.')
+            : __('Saved to history as MOCK.') }}
+        </p>
         <Button
           type="submit"
           variant="solid"
-          :label="__('Save mock reply')"
+          :label="composerMode === 'note' ? __('Save internal note') : __('Save mock reply')"
           :loading="sending"
           :disabled="sending || threadPending || !draft.trim()"
         />
@@ -96,7 +180,9 @@
 <script setup>
 import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { Button, call } from 'frappe-ui'
+import MentionAutocomplete from '@/components/ContactCenter/MentionAutocomplete.vue'
 import QuickReplyPicker from '@/components/Templates/QuickReplyPicker.vue'
+import { filterThreadMessages } from '@/utils/internalNotes'
 import { insertTextAtCursor } from '@/utils/messageTemplates'
 import { isZaloAccessError, loadZaloHistory, mergeZaloRows, newZaloRequestId } from '@/utils/zaloInbox'
 
@@ -111,6 +197,11 @@ const emit = defineEmits(['reply-saved', 'access-lost'])
 const messages = ref([])
 const history = ref(null)
 const canReply = ref(false)
+const canNote = ref(false)
+const composerMode = ref('reply')
+const messageFilter = ref('all')
+const mentionableUsers = ref([])
+const mentionRef = ref(null)
 const moreMessages = ref(false)
 const threadPending = ref(false)
 const sending = ref(false)
@@ -126,14 +217,42 @@ let initialLoad
 let replyRequest
 let lastScrollTop
 
+const messageFilterOptions = [
+  { value: 'all', label: 'All' },
+  { value: 'customer', label: 'Customer messages' },
+  { value: 'notes', label: 'Internal notes' },
+]
+
 const conversationName = computed(() => props.conversation?.name || '')
 const contextKey = computed(() => JSON.stringify(props.requestContext || {}))
 const replyId = computed(() => `zalo-reply-${conversationName.value}`)
+const visibleMessages = computed(() => filterThreadMessages(messages.value, messageFilter.value))
+
+async function loadMentionableUsers() {
+  if (mentionableUsers.value.length) return
+  try {
+    const rows = await call('doublet_crm.api.contact_center.list_mentionable_users')
+    if (Array.isArray(rows)) mentionableUsers.value = rows
+  } catch {
+    // Non-fatal: mention autocomplete simply stays empty if user list fails to load.
+  }
+}
+
+function setComposerMode(mode) {
+  composerMode.value = mode
+  replyError.value = ''
+  if (mode === 'note') {
+    loadMentionableUsers()
+  }
+}
 
 function resetThread() {
   currentLoad = undefined
   messages.value = []
   canReply.value = false
+  canNote.value = false
+  composerMode.value = 'reply'
+  messageFilter.value = 'all'
   moreMessages.value = false
   draft.value = ''
   replyRequest = undefined
@@ -196,7 +315,11 @@ async function fetchThread(load, prepend) {
     const restoreTop = lastScrollTop
     lastScrollTop = undefined
     threadError.value = ''
-    canReply.value = result.can_reply
+    canReply.value = Boolean(result.can_reply)
+    canNote.value = Boolean(result.can_note)
+    if (!canReply.value && canNote.value) {
+      setComposerMode('note')
+    }
     moreMessages.value = result.has_more
     messages.value = prepend ? mergeZaloRows(result.messages, messages.value) : result.messages
     await nextTick()
@@ -221,28 +344,41 @@ async function fetchThread(load, prepend) {
 }
 
 async function saveReply() {
-  if (!conversationName.value || !canReply.value || threadError.value || sending.value || threadPending.value || !draft.value.trim()) return
+  const isNote = composerMode.value === 'note'
+  const allowed = isNote ? canNote.value : canReply.value
+  if (!conversationName.value || !allowed || threadError.value || sending.value || threadPending.value || !draft.value.trim()) return
   const conversation = conversationName.value
   const content = draft.value
-  if (replyRequest?.content !== content) replyRequest = { content, id: newZaloRequestId() }
+  if (replyRequest?.content !== content || replyRequest?.mode !== composerMode.value) {
+    replyRequest = { content, mode: composerMode.value, id: newZaloRequestId() }
+  }
   const request = replyRequest
   sending.value = true
   replyError.value = ''
   try {
-    const message = await call(props.replyMethod, {
-      ...props.requestContext,
-      conversation,
-      content,
-      request_id: request.id,
-    })
+    const message = isNote
+      ? await call('doublet_crm.api.contact_center.save_internal_note', {
+          channel: 'zalo',
+          target_id: conversation,
+          content,
+          request_id: request.id,
+        })
+      : await call(props.replyMethod, {
+          ...props.requestContext,
+          conversation,
+          content,
+          request_id: request.id,
+        })
     if (request === replyRequest) {
       if (draft.value === content) draft.value = ''
-      emit('reply-saved', message)
+      if (!isNote) emit('reply-saved', message)
       await loadThread()
     }
   } catch (error) {
     if (request === replyRequest) {
-      replyError.value = __('Could not save the mock reply. Your draft has been kept.')
+      replyError.value = isNote
+        ? __('Could not save the internal note. Your draft has been kept.')
+        : __('Could not save the mock reply. Your draft has been kept.')
       if (isZaloAccessError(error)) await loadThread()
     }
   } finally {
@@ -276,8 +412,21 @@ function insertQuickReply({ content, replaceRange }) {
   })
 }
 
+function applyMention({ text, cursor }) {
+  draft.value = text
+  draftCursor.value = cursor
+  nextTick(() => {
+    const el = composerRef.value
+    if (el) {
+      el.focus()
+      el.setSelectionRange(cursor, cursor)
+    }
+  })
+}
+
 function onComposerKeydown(event) {
-  if (quickReplyRef.value?.handleComposerKeydown(event)) return
+  if (composerMode.value === 'note' && mentionRef.value?.handleComposerKeydown(event)) return
+  if (composerMode.value === 'reply' && quickReplyRef.value?.handleComposerKeydown(event)) return
 
   if (
     event.key !== 'Enter'

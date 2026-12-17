@@ -7,7 +7,9 @@
 """
 
 from datetime import datetime, time, timedelta
+from html import escape
 import json
+import re
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import frappe
@@ -15,6 +17,7 @@ from frappe import _
 from frappe.utils import cint, get_datetime, get_system_timezone, now_datetime
 
 from doublet_crm.doublet_crm.doctype.doublet_contact_center_settings.doublet_contact_center_settings import (
+    INTEGRATION_ROLES,
     WEEKDAYS,
     is_eligible_queue_user,
     normalize_working_days,
@@ -300,13 +303,14 @@ def email_thread_sla_metrics(thread_id, email_account, now=None, settings=None):
             "communication_medium": "Email",
             "sent_or_received": ["in", ["Received", "Sent"]],
         },
-        fields=["name", "sent_or_received", "communication_date", "creation", "email_account", HEADERS],
+        fields=["name", "sent_or_received", "communication_type", "communication_date", "creation", "email_account", HEADERS],
         order_by="communication_date asc, creation asc, name asc",
         page_length=0,
     )
     filtered = [
         row for row in rows
-        if row.email_account == email_account or (row.sent_or_received == "Sent" and not row.email_account)
+        if row.get("communication_type") != "Comment"
+        and (row.email_account == email_account or (row.sent_or_received == "Sent" and not row.email_account))
     ]
     pending = False
     pending_since = None
@@ -947,3 +951,224 @@ def get_csat(conversation=None):
         "can_record_csat": False,
     }
     return proj
+
+
+# ---------------------------------------------------------------------------
+# X-21: Internal Notes & @mention Notifications (Zalo OA & Email)
+# ---------------------------------------------------------------------------
+
+MENTION_RE = re.compile(r"(?<![A-Za-z0-9._%+-])@([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|Administrator)\b", re.IGNORECASE)
+
+
+def _mentionable_user_rows():
+    candidates = set(frappe.get_all(
+        "Has Role",
+        filters={"parenttype": "User", "role": ["in", ["Sales User", "Sales Manager", "Administrator"]]},
+        pluck="parent",
+        distinct=True,
+    )) | {"Administrator"}
+    candidates.discard("Guest")
+    if not candidates:
+        return []
+    users = frappe.get_all(
+        "User",
+        filters={"name": ["in", sorted(candidates)], "enabled": 1, "user_type": "System User"},
+        fields=["name", "full_name"],
+        order_by="full_name asc, name asc",
+        page_length=0,
+    )
+    if not users:
+        return []
+    integration_users = set(frappe.get_all(
+        "Has Role",
+        filters={"parenttype": "User", "parent": ["in", [u.name for u in users]], "role": ["in", sorted(INTEGRATION_ROLES)]},
+        pluck="parent",
+    ))
+    return [
+        {"name": u.name, "full_name": u.full_name or u.name}
+        for u in users
+        if u.name not in integration_users and u.name != "Guest"
+    ]
+
+
+@frappe.whitelist()
+def list_mentionable_users():
+    _require_cc_user()
+    return _mentionable_user_rows()
+
+
+def _extract_mentioned_users(content, actor):
+    eligible = _mentionable_user_rows()
+    by_lower = {row["name"].lower(): row["name"] for row in eligible}
+    mentioned = []
+    seen = set()
+    for match in MENTION_RE.finditer(content or ""):
+        token = match.group(1).lower()
+        canonical = by_lower.get(token)
+        if canonical and canonical != actor and canonical not in seen:
+            seen.add(canonical)
+            mentioned.append(canonical)
+    return mentioned
+
+
+def _dispatch_mention_notifications(recipients, actor, doc_type, doc_name, link, content):
+    if not recipients:
+        return []
+    actor_name = frappe.db.get_value("User", actor, "full_name") or actor
+    subject = _("{0} mentioned you in an internal note").format(actor_name)
+    preview = " ".join(str(content or "").split())[:200]
+    notified = []
+    for recipient in recipients:
+        if recipient == actor:
+            continue
+        # Anti-spam: avoid duplicate mention notification for the same note content & target.
+        if frappe.db.exists("Notification Log", {
+            "for_user": recipient,
+            "from_user": actor,
+            "type": "Mention",
+            "document_type": doc_type,
+            "document_name": doc_name,
+            "subject": subject,
+            "email_content": preview,
+        }):
+            continue
+        frappe.get_doc({
+            "doctype": "Notification Log",
+            "subject": subject,
+            "email_content": preview,
+            "for_user": recipient,
+            "from_user": actor,
+            "type": "Mention",
+            "document_type": doc_type,
+            "document_name": doc_name,
+            "link": link,
+        }).insert(ignore_permissions=True)
+        notified.append(recipient)
+    return notified
+
+
+@frappe.whitelist(methods=["POST"])
+def save_internal_note(channel=None, target_id=None, content=None, request_id=None):
+    user, _is_mgr = _require_cc_user()
+    ch = str(channel or "").strip().lower()
+    if ch not in {"zalo", "email"}:
+        frappe.throw(_("Channel must be zalo or email."), frappe.ValidationError)
+    clean_content = _required_text(content, _("Internal note"), 10000)
+    req_id = (
+        _required_text(request_id, _("Request ID"), 140).strip()
+        if request_id is not None else frappe.generate_hash(length=32)
+    )
+    mentioned = _extract_mentioned_users(clean_content, user)
+
+    if ch == "zalo":
+        from doublet_crm import zalo_workflow as workflow
+
+        doc = workflow.get_conversation(target_id, for_update=True)
+        note_ext_id = "internal-note-" + external_key(doc.name, req_id)
+        msg_name = external_key(SOURCE, doc.oa_id, note_ext_id)
+        if frappe.db.exists(MESSAGE, msg_name):
+            existing = frappe.get_doc(MESSAGE, msg_name, for_update=True)
+            if (
+                existing.conversation != doc.name
+                or not cint(existing.get("is_internal_note"))
+                or existing.owner != user
+                or existing.content != clean_content
+            ):
+                frappe.throw(_("This request ID was already used for another internal note."), frappe.ValidationError)
+            return {
+                "name": existing.name,
+                "direction": existing.direction,
+                "content": existing.content,
+                "sent_at": existing.sent_at,
+                "is_simulated": 0,
+                "is_auto_reply": 0,
+                "is_internal_note": 1,
+                "mentioned_users": frappe.parse_json(existing.get("mentioned_users") or "[]") or [],
+                "owner": existing.owner,
+                "author_name": frappe.db.get_value("User", existing.owner, "full_name") or existing.owner,
+            }
+
+        msg = frappe.get_doc({
+            "doctype": MESSAGE,
+            "conversation": doc.name,
+            "source": SOURCE,
+            "oa_id": doc.oa_id,
+            "external_message_id": note_ext_id,
+            "direction": "outbound",
+            "content": clean_content,
+            "sent_at": now_datetime(),
+            "is_simulated": 0,
+            "is_auto_reply": 0,
+            "is_internal_note": 1,
+            "mentioned_users": json.dumps(mentioned),
+        })
+        msg.insert(ignore_permissions=True, ignore_if_duplicate=True)
+        _dispatch_mention_notifications(
+            mentioned,
+            user,
+            CONVERSATION,
+            doc.name,
+            f"/doublet-crm/contact-center/inbox?conversation={doc.name}",
+            clean_content,
+        )
+        schedule_refresh(doc.name)
+        return {
+            "name": msg.name,
+            "direction": msg.direction,
+            "content": msg.content,
+            "sent_at": msg.sent_at,
+            "is_simulated": 0,
+            "is_auto_reply": 0,
+            "is_internal_note": 1,
+            "mentioned_users": mentioned,
+            "owner": msg.owner,
+            "author_name": frappe.db.get_value("User", msg.owner, "full_name") or msg.owner,
+        }
+
+    from doublet_crm import email_inbox
+    from doublet_crm.email_inbound import COMM, STATE, THREAD
+
+    principal = email_inbox._principal()
+    queues = email_inbox._queue_accounts(*principal)
+    root = email_inbox._root(_required_text(target_id, _("Email thread"), 140), principal, queues, for_update=True)
+    message_id = f"<internal-note-{external_key(root.name, req_id)}@doublet.local>"
+    existing_name = frappe.db.get_value(
+        COMM,
+        {"message_id": message_id, THREAD: root.name, "communication_type": "Comment"},
+        "name",
+    )
+    if existing_name:
+        existing = frappe.get_doc(COMM, existing_name, for_update=True)
+        if existing.owner != user:
+            frappe.throw(_("This request ID was already used for another internal note."), frappe.ValidationError)
+        return email_inbox._message(existing)
+
+    full_name = frappe.db.get_value("User", user, "full_name") or user
+    note_doc = frappe.get_doc({
+        "doctype": COMM,
+        "communication_type": "Comment",
+        "comment_type": "Comment",
+        "communication_medium": "Email",
+        "sent_or_received": "",
+        "subject": _("Internal Note"),
+        "content": escape(clean_content).replace("\n", "<br>"),
+        "sender": user,
+        "sender_full_name": full_name,
+        "email_account": root.email_account,
+        "reference_doctype": root.reference_doctype,
+        "reference_name": root.reference_name,
+        "communication_date": now_datetime(),
+        "message_id": message_id,
+        STATE: root.get(STATE),
+        THREAD: root.name,
+    })
+    note_doc.insert(ignore_permissions=True)
+    _dispatch_mention_notifications(
+        mentioned,
+        user,
+        COMM,
+        root.name,
+        f"/doublet-crm/contact-center/inbox?channel=email&thread={root.name}",
+        clean_content,
+    )
+    return email_inbox._message(note_doc)

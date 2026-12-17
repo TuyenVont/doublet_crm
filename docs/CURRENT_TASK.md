@@ -1,3 +1,27 @@
+# CURRENT_TASK — Branch `feat/b18b-cc-mention-frt-csat`
+
+- **Batch / Luồng:** `B18b` · Contact Center Internal Notes (`@mention`, `X-21`) & FRT/SLA/CSAT Report (`X-22`)
+- **Owner:** Thư | **Branch:** `feat/b18b-cc-mention-frt-csat` | **Baseline:** `origin/main` (`a6885a5`)
+- **Cập nhật gần nhất:** 17/12/2026
+- **Trạng thái:** `HANDOFF / READY FOR PR` (Backend **24/24 PASS**, Frontend **25/25 PASS**, `bench migrate` + `yarn build` + `clear-cache` + `clear-website-cache` **PASS** trên `doublet.localhost`; Manual Browser QA `NOT RUN`; xem [B18B_REVIEW.md](reviews/B18B_REVIEW.md))
+
+## Checkpoint B18b IMPLEMENT → HANDOFF (17/12/2026)
+- **Spec:** [B18B_X21_X22_SPEC.md](specs/B18B_X21_X22_SPEC.md) (gỡ `BLOCKED_SPEC` cho `X-21`, `X-22`).
+- **X-21 (Internal Notes & `@mention`):**
+  - `DoubleT Message` thêm `is_internal_note`, `mentioned_users`; Email dùng `Communication` (`communication_type="Comment"`). Loại trừ tuyệt đối khỏi gửi khách và FRT/SLA/`Needs reply`.
+  - `doublet_crm/api/contact_center.py`: `list_mentionable_users`, `save_internal_note` (idempotent `request_id`, chống tự nhắc, chống spam `Notification Log` với deep link vào `NotificationsPanel.vue`).
+  - Frontend: `internalNotes.js`, `MentionAutocomplete.vue`, `ZaloConversationThread.vue`, `EmailInbox.vue` (chuyển mode Reply / Internal note nền vàng + badge `Internal note` + bộ lọc `All / Customer messages / Internal notes`).
+- **X-22 (Contact Center FRT / SLA / CSAT Report):**
+  - `doublet_crm/reports.py` (`get_contact_center_frt_csat`) + `doublet_crm/report_tools.py` (`contact-center-frt-csat` CSV export UTF-8 BOM chống CSV injection), RBAC 4 role.
+  - Frontend: `ContactCenterFrtCsatReport.vue`, `utils/reports.js`, `router.js`, `ReportsPage.vue`, `doublet_crm/translations/vi.csv` (+34 chuỗi).
+- **Verification (`doublet.localhost`, `crm-frappe-1`):**
+  - `bench --site doublet.localhost migrate`: **PASS**.
+  - Backend focused + regression (**24/24 PASS**): `test_contact_center_b18b` **4/4**, `test_contact_center_b17` **6/6**, `test_notifications` **2/2**, `test_activity_reports` **9/9**, `test_ui_boot` **3/3**.
+  - Frontend focused + regression (**25/25 PASS**): `internalNotesB18b.test.mjs` **4/4**, `contactCenterB17.test.mjs` **6/6**, `translation.test.mjs` **4/4**, `zaloThread.test.mjs` **7/7**, `notifications.test.mjs` **4/4**.
+  - Production `yarn build` + `clear-cache` + `clear-website-cache`: **PASS**.
+
+---
+
 # CURRENT_TASK — Branch `feat/b17-cc-queue-sla-csat`
 
 - **Batch / Luồng:** `B17` · Contact Center Queue, SLA, Business Hours & CSAT (`EXT-21`, `CC-07`, `CC-05`, `CC-04`, `CC-08`) + Read-only Gate Check `B19` (`R2-01`, `EXT-19`)

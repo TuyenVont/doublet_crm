@@ -141,24 +141,59 @@
         <p v-else-if="threadPending && !thread" class="p-4 text-sm text-ink-gray-5">{{ __('Loading messages…') }}</p>
 
         <div v-if="thread" class="min-h-0 flex-1 divide-y divide-outline-gray-2 overflow-y-auto">
+          <div v-if="messages.length" class="flex flex-wrap items-center justify-between gap-2 bg-surface-gray-1/60 px-4 py-2">
+            <div class="flex flex-wrap items-center gap-1.5" role="group" :aria-label="__('Filter messages')">
+              <button
+                v-for="option in messageFilterOptions"
+                :key="option.value"
+                type="button"
+                class="min-h-[30px] rounded-md border px-2.5 py-1 text-xs font-medium transition-colors"
+                :class="messageFilter === option.value
+                  ? 'border-outline-gray-4 bg-surface-white text-ink-gray-9 shadow-sm'
+                  : 'border-transparent text-ink-gray-6 hover:bg-surface-gray-2'"
+                :aria-pressed="messageFilter === option.value"
+                @click="messageFilter = option.value"
+              >
+                {{ __(option.label) }}
+              </button>
+            </div>
+            <Button
+              v-if="thread.can_note && composerMode !== 'note'"
+              size="sm"
+              variant="subtle"
+              :label="__('Add internal note')"
+              @click="openInternalNote"
+            />
+          </div>
           <div v-if="nextMessages !== null" class="p-3">
             <Button :label="__('Load older messages')" :loading="threadPending" @click="loadThread(nextMessages)" />
           </div>
-          <article v-for="message in messages" :key="message.name" class="space-y-2 p-4">
+          <p v-if="!visibleMessages.length && messages.length" class="p-4 text-center text-sm text-ink-gray-5">
+            {{ __('No messages match this filter.') }}
+          </p>
+          <article
+            v-for="message in visibleMessages"
+            :key="message.name"
+            class="space-y-2 p-4"
+            :class="message.is_internal_note ? 'border-l-4 border-l-amber-400 bg-amber-50/80' : ''"
+          >
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
-                <Badge :label="message.sent_or_received === 'Received' ? __('Received') : __('Outgoing')" />
+                <Badge v-if="message.is_internal_note" :label="__('Internal note')" theme="orange" />
+                <Badge v-else :label="message.sent_or_received === 'Received' ? __('Received') : __('Outgoing')" />
                 <Badge v-if="message.is_auto_reply" :label="__('Auto-reply')" theme="orange" />
                 <Badge v-if="message.delivery_status" :label="__(message.delivery_status)" theme="gray" />
                 <span class="text-xs text-ink-gray-5">{{ timestamp(message.communication_date) }}</span>
               </div>
               <Button
-                v-if="thread.can_reply && message.reply_to"
+                v-if="!message.is_internal_note && thread.can_reply && message.reply_to"
                 :label="__('Reply')" :disabled="sending" @click="startReply(message)"
               />
             </div>
-            <p class="break-words text-sm text-ink-gray-7">{{ __('From {0}', [message.sender]) }}</p>
-            <p v-if="message.recipients" class="break-words text-sm text-ink-gray-7">{{ __('To {0}', [message.recipients]) }}</p>
+            <p class="break-words text-sm text-ink-gray-7">
+              {{ message.is_internal_note ? (message.sender_full_name || message.sender) : __('From {0}', [message.sender]) }}
+            </p>
+            <p v-if="!message.is_internal_note && message.recipients" class="break-words text-sm text-ink-gray-7">{{ __('To {0}', [message.recipients]) }}</p>
             <EmailContent :content="safeContent(message.content)" />
             <div v-if="message.attachments?.length" class="flex flex-wrap gap-2">
               <AttachmentItem
@@ -169,12 +204,51 @@
           </article>
         </div>
 
-        <form v-if="thread?.can_reply && replyTo" class="space-y-2 border-t border-outline-gray-2 p-3" @submit.prevent="sendReply">
+        <form
+          v-if="thread && ((thread.can_reply && replyTo) || (thread.can_note && composerMode === 'note'))"
+          class="space-y-2 border-t border-outline-gray-2 p-3"
+          :class="composerMode === 'note' ? 'bg-amber-50/70' : 'bg-surface-white'"
+          @submit.prevent="sendReply"
+        >
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <label class="block text-sm font-medium" for="inbox-email-reply">
-              {{ __('Reply to {0}', [replyTo.reply_to]) }}
-            </label>
             <div class="flex flex-wrap items-center gap-2">
+              <div class="flex flex-wrap items-center gap-1.5" role="group" :aria-label="__('Composer mode')">
+                <button
+                  v-if="thread.can_reply && replyTo"
+                  type="button"
+                  class="min-h-[30px] rounded-md border px-2.5 py-1 text-xs font-medium transition-colors"
+                  :class="composerMode === 'reply'
+                    ? 'border-outline-gray-4 bg-surface-white text-ink-gray-9 shadow-sm'
+                    : 'border-transparent text-ink-gray-6 hover:bg-surface-gray-2'"
+                  :aria-pressed="composerMode === 'reply'"
+                  @click="setComposerMode('reply')"
+                >
+                  {{ __('Reply to customer') }}
+                </button>
+                <button
+                  v-if="thread.can_note"
+                  type="button"
+                  class="min-h-[30px] rounded-md border px-2.5 py-1 text-xs font-medium transition-colors"
+                  :class="composerMode === 'note'
+                    ? 'border-amber-400 bg-amber-100 text-amber-950 shadow-sm'
+                    : 'border-transparent text-ink-gray-6 hover:bg-amber-100/60'"
+                  :aria-pressed="composerMode === 'note'"
+                  @click="setComposerMode('note')"
+                >
+                  {{ __('Internal note') }}
+                </button>
+              </div>
+              <span
+                v-if="composerMode === 'note'"
+                class="rounded bg-amber-200/80 px-2 py-0.5 text-[11px] font-semibold text-amber-900"
+              >
+                {{ __('Internal note') }}
+              </span>
+              <label v-else class="block text-sm font-medium" for="inbox-email-reply">
+                {{ __('Reply to {0}', [replyTo.reply_to]) }}
+              </label>
+            </div>
+            <div v-if="composerMode === 'reply'" class="flex flex-wrap items-center gap-2">
               <EmailTemplatePicker
                 body-only
                 :reference-doctype="thread.reference_doctype || ''"
@@ -196,9 +270,24 @@
               />
             </div>
           </div>
+          <MentionAutocomplete
+            v-if="composerMode === 'note'"
+            ref="mentionRef"
+            :users="mentionableUsers"
+            :draft="body"
+            :cursor-position="replyCursor"
+            :is-composing="replyComposing"
+            :disabled="sending"
+            @select="applyMention"
+          />
+          <label v-if="composerMode === 'note'" class="sr-only" for="inbox-email-reply">
+            {{ __('Internal note') }}
+          </label>
           <textarea
             id="inbox-email-reply" ref="replyInputRef" v-model="body" rows="3" maxlength="10000" required :disabled="sending"
-            class="block w-full rounded-md border border-outline-gray-3 bg-surface-white px-3 py-2 text-sm"
+            class="block w-full rounded-md border px-3 py-2 text-sm"
+            :class="composerMode === 'note' ? 'border-amber-300 bg-amber-50/40' : 'border-outline-gray-3 bg-surface-white'"
+            :placeholder="composerMode === 'note' ? __('Write an internal note… Type @ to mention a teammate') : ''"
             @input="syncReplyCursor"
             @click="syncReplyCursor"
             @keyup="syncReplyCursor"
@@ -207,9 +296,21 @@
             @keydown="onReplyKeydown"
           />
           <p v-if="replyError" class="text-sm text-red-700" role="alert">{{ replyError }}</p>
-          <div class="flex justify-end gap-2">
-            <Button :label="__('Cancel')" :disabled="sending" @click="clearReply" />
-            <Button type="submit" variant="solid" :label="__('Send reply')" :loading="sending" :disabled="!body.trim()" />
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p v-if="composerMode === 'note'" class="text-xs text-amber-900">
+              {{ __('Internal notes are never sent to the customer.') }}
+            </p>
+            <span v-else />
+            <div class="flex justify-end gap-2">
+              <Button :label="__('Cancel')" :disabled="sending" @click="clearReply" />
+              <Button
+                type="submit"
+                variant="solid"
+                :label="composerMode === 'note' ? __('Save internal note') : __('Send reply')"
+                :loading="sending"
+                :disabled="!body.trim()"
+              />
+            </div>
           </div>
         </form>
       </div>
@@ -228,8 +329,10 @@ import DOMPurify from 'dompurify'
 import EmailContent from '@/components/Activities/EmailContent.vue'
 import AttachmentItem from '@/components/AttachmentItem.vue'
 import EmailActionDialog from '@/components/Email/EmailActionDialog.vue'
+import MentionAutocomplete from '@/components/ContactCenter/MentionAutocomplete.vue'
 import EmailTemplatePicker from '@/components/Templates/EmailTemplatePicker.vue'
 import QuickReplyPicker from '@/components/Templates/QuickReplyPicker.vue'
+import { filterThreadMessages } from '@/utils/internalNotes'
 import { insertTextAtCursor } from '@/utils/messageTemplates'
 import { slaBadgeMeta } from '@/utils/contactCenterQueueSla'
 import { emailRequestId } from '@/utils/emailInbox'
@@ -264,12 +367,45 @@ const body = ref('')
 const sending = ref(false)
 const replyInputRef = ref(null)
 const quickReplyRef = ref(null)
+const mentionRef = ref(null)
+const composerMode = ref('reply')
+const messageFilter = ref('all')
+const mentionableUsers = ref([])
 const replyCursor = ref(0)
 const replyComposing = ref(false)
 let listRequest = 0
 let threadRequest = 0
 let search = ''
 let replyRequestId = null
+
+const messageFilterOptions = [
+  { value: 'all', label: 'All' },
+  { value: 'customer', label: 'Customer messages' },
+  { value: 'notes', label: 'Internal notes' },
+]
+
+const visibleMessages = computed(() => filterThreadMessages(messages.value, messageFilter.value))
+
+async function loadMentionableUsers() {
+  if (mentionableUsers.value.length) return
+  try {
+    const rows = await call('doublet_crm.api.contact_center.list_mentionable_users')
+    if (Array.isArray(rows)) mentionableUsers.value = rows
+  } catch {
+    // Non-fatal: mention autocomplete stays empty if user list fails.
+  }
+}
+
+function setComposerMode(mode) {
+  composerMode.value = mode
+  replyError.value = ''
+  if (mode === 'note') loadMentionableUsers()
+}
+
+function openInternalNote() {
+  setComposerMode('note')
+  nextTick(() => replyInputRef.value?.focus())
+}
 
 const recordRoutes = {
   'DoubleT Lead': ['LeadDetail', 'leadId'],
@@ -416,7 +552,20 @@ function onReplyCompositionEnd() {
 }
 
 function onReplyKeydown(event) {
-  if (quickReplyRef.value?.handleComposerKeydown(event)) return
+  if (composerMode.value === 'note' && mentionRef.value?.handleComposerKeydown(event)) return
+  if (composerMode.value === 'reply' && quickReplyRef.value?.handleComposerKeydown(event)) return
+}
+
+function applyMention({ text, cursor }) {
+  body.value = text
+  replyCursor.value = cursor
+  nextTick(() => {
+    const el = replyInputRef.value
+    if (el) {
+      el.focus()
+      el.setSelectionRange(cursor, cursor)
+    }
+  })
 }
 
 function applyEmailReplyTemplate(result) {
@@ -446,33 +595,54 @@ function clearReply() {
   body.value = ''
   replyError.value = ''
   replyRequestId = null
+  composerMode.value = 'reply'
 }
 
 function startReply(message) {
-  if (replyTo.value?.name === message.name) return
+  if (replyTo.value?.name === message.name && composerMode.value === 'reply') return
   clearReply()
   replyTo.value = message
+  composerMode.value = 'reply'
 }
 
 async function sendReply() {
-  if (sending.value || !thread.value?.can_reply || !replyTo.value || !body.value.trim()) return
+  const isNote = composerMode.value === 'note'
+  if (sending.value || !body.value.trim()) return
+  if (isNote && !thread.value?.can_note) return
+  if (!isNote && (!thread.value?.can_reply || !replyTo.value)) return
   const name = activeThread.value
-  const message = replyTo.value.name
   replyRequestId ||= emailRequestId()
   sending.value = true
   replyError.value = ''
   try {
-    await call(`${api}.reply`, {
-      thread: name, communication: message, body: body.value, request_id: replyRequestId,
-    })
-    if (name === activeThread.value) {
-      clearReply()
-      notice.value = __('Reply queued.')
-      await loadThread()
+    if (isNote) {
+      await call('doublet_crm.api.contact_center.save_internal_note', {
+        channel: 'email',
+        target_id: name,
+        content: body.value,
+        request_id: replyRequestId,
+      })
+      if (name === activeThread.value) {
+        clearReply()
+        notice.value = __('Internal note saved.')
+        await loadThread()
+      }
+    } else {
+      const message = replyTo.value.name
+      await call(`${api}.reply`, {
+        thread: name, communication: message, body: body.value, request_id: replyRequestId,
+      })
+      if (name === activeThread.value) {
+        clearReply()
+        notice.value = __('Reply queued.')
+        await loadThread()
+      }
+      await loadList()
     }
-    await loadList()
   } catch (error) {
-    if (name === activeThread.value) replyError.value = error.messages?.[0] || __('Unable to send the reply.')
+    if (name === activeThread.value) {
+      replyError.value = error.messages?.[0] || (isNote ? __('Unable to save internal note.') : __('Unable to send the reply.'))
+    }
   } finally {
     sending.value = false
   }
@@ -485,6 +655,7 @@ watch(activeThread, () => {
   messages.value = []
   nextMessages.value = null
   threadError.value = ''
+  messageFilter.value = 'all'
   clearReply()
   action.value = ''
   if (activeThread.value) loadThread(0, true)

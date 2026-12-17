@@ -103,6 +103,12 @@ const routes = [
         props: { reportKey: 'activity-contact-center' },
       },
       {
+        path: 'contact-center-frt-csat',
+        name: 'ContactCenterFrtCsatReport',
+        component: ReportsPage,
+        props: { reportKey: 'contact-center-frt-csat' },
+      },
+      {
         path: 'smart-insights',
         name: 'SmartInsightsReport',
         component: ReportsPage,

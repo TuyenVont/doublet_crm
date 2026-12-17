@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
+import statistics
 
 import frappe
 from frappe import _
@@ -1401,4 +1402,292 @@ def get_activity_contact_center(start_date, end_date, employee=None, channel=Non
 		"as_of": str(as_of),
 		"sources": sources,
 		"trend": _activity_trend(start, end, sources),
+	}
+
+
+def _frt_sla_status(first_response_seconds, active_sla_status, settings):
+	if first_response_seconds is not None:
+		warning_sec = max(1, cint(settings.get("frt_warning_minutes", 15))) * 60
+		breach_sec = max(warning_sec + 60, cint(settings.get("frt_breach_minutes", 30)) * 60)
+		if first_response_seconds >= breach_sec:
+			return "breached"
+		if first_response_seconds >= warning_sec:
+			return "warning"
+		return "on_track"
+	return active_sla_status
+
+
+@frappe.whitelist()
+def get_contact_center_frt_csat(
+	start_date=None,
+	end_date=None,
+	from_date=None,
+	to_date=None,
+	channel=None,
+	owner=None,
+):
+	"""Return permission-scoped Contact Center FRT, SLA, and CSAT analytics (X-22)."""
+	from doublet_crm.api import contact_center
+	from doublet_crm import email_inbox, zalo_inbox, zalo_workflow as workflow
+	from doublet_crm.email_inbound import ACTIVE_STATES, COMM, HEADERS, STATE, THREAD, mailboxes
+	from doublet_crm.permissions import can_manage_calls
+
+	user = frappe.session.user
+	if not user or user == "Guest":
+		frappe.throw(_("Authentication required."), frappe.PermissionError)
+
+	is_manager = can_manage_calls(user)
+	if not is_manager and "Sales User" not in frappe.get_roles(user):
+		frappe.throw(_("You do not have access to Contact Center reports."), frappe.PermissionError)
+
+	start, end = _validated_range(start_date or from_date, end_date or to_date)
+	raw_channel = (channel or "").strip()
+	channel_map = {"": None, "all": None, "zalo": "Zalo OA", "zalo oa": "Zalo OA", "email": "Email"}
+	if raw_channel.lower() not in channel_map:
+		frappe.throw(_("Channel must be All, Zalo OA, or Email."), frappe.ValidationError)
+	selected_channel = channel_map[raw_channel.lower()]
+
+	requested_owner = (owner or "").strip() or None
+	if requested_owner and len(requested_owner) > 140:
+		frappe.throw(_("Owner is invalid."), frappe.ValidationError)
+	if not is_manager:
+		if requested_owner and requested_owner != user:
+			frappe.throw(_("You can only view your own Contact Center metrics."), frappe.PermissionError)
+		effective_owner = user
+	else:
+		effective_owner = requested_owner
+
+	as_of = now_datetime()
+	settings = contact_center.get_runtime_settings()
+	start_dt = f"{start} 00:00:00"
+	end_dt = f"{end} 23:59:59"
+
+	items = []
+	owner_candidates = set()
+
+	# 1. Zalo OA conversations
+	if selected_channel in (None, "Zalo OA") and frappe.has_permission("DoubleT Conversation", "read"):
+		conv_filters = _activity_date_filters("creation", start, end) + [["source", "=", zalo_inbox.SOURCE]]
+		if effective_owner:
+			conv_filters.append(["assigned_to", "=", effective_owner])
+		convs = frappe.get_list(
+			"DoubleT Conversation",
+			filters=conv_filters,
+			fields=["name", "oa_id", "assigned_to", "handling_status", "creation"],
+			order_by="creation desc, name desc",
+			limit_page_length=0,
+		)
+		conv_names = [c.name for c in convs]
+		messages_by_conv = defaultdict(list)
+		if conv_names and frappe.has_permission("DoubleT Message", "read"):
+			msgs = frappe.get_list(
+				"DoubleT Message",
+				filters={"conversation": ["in", conv_names], "source": zalo_inbox.SOURCE},
+				fields=["name", "conversation", "oa_id", "direction", "sent_at", "creation", "is_auto_reply", "is_internal_note"],
+				limit_page_length=0,
+			)
+			for m in msgs:
+				messages_by_conv[m.conversation].append(m)
+
+		csat_by_conv = {}
+		if conv_names and frappe.db.exists("DocType", "DoubleT Conversation CSAT") and frappe.has_permission("DoubleT Conversation CSAT", "read"):
+			csat_rows = frappe.get_list(
+				"DoubleT Conversation CSAT",
+				filters={"conversation": ["in", conv_names]},
+				fields=["conversation", "rating", "rated_at"],
+				order_by="rated_at desc, creation desc",
+				limit_page_length=0,
+			)
+			for row in csat_rows:
+				csat_by_conv.setdefault(row.conversation, cint(row.rating))
+
+		for conv in convs:
+			conv_msgs = [m for m in messages_by_conv.get(conv.name, ()) if m.oa_id == conv.oa_id]
+			metrics, _latest = zalo_inbox._response_metrics(conv_msgs, as_of)
+			sla = contact_center.evaluate_sla(
+				metrics["waiting_seconds"],
+				metrics["reply_status"],
+				workflow.status(conv),
+				settings,
+			)
+			frt_sec = metrics.get("first_response_seconds")
+			sla_status = _frt_sla_status(frt_sec, sla.get("sla_status"), settings)
+			row_owner = conv.assigned_to or None
+			if row_owner:
+				owner_candidates.add(row_owner)
+			items.append({
+				"channel": "Zalo OA",
+				"conversation_id": conv.name,
+				"owner": row_owner,
+				"frt_minutes": flt(frt_sec / 60.0, 2) if frt_sec is not None else None,
+				"sla_status": sla_status,
+				"csat_rating": csat_by_conv.get(conv.name),
+				"created_at": str(conv.creation) if conv.creation else None,
+			})
+
+	# 2. Email threads
+	if selected_channel in (None, "Email") and frappe.has_permission("Communication", "read") and mailboxes():
+		principal = (user, is_manager)
+		queues = email_inbox._queue_accounts(*principal)
+		comm_filters = [
+			*([key, "=", val] if not isinstance(val, list) else [key, val[0], val[1]] for key, val in email_inbox._thread_filters().items()),
+			*_activity_date_filters("communication_date", start, end),
+		]
+		thread_ids = frappe.get_all(
+			COMM,
+			filters=comm_filters,
+			pluck=THREAD,
+			distinct=True,
+			limit_page_length=0,
+		)
+		csat_by_thread = {}
+		if thread_ids and frappe.db.exists("DocType", "DoubleT Conversation CSAT") and frappe.has_permission("DoubleT Conversation CSAT", "read"):
+			for row in frappe.get_list(
+				"DoubleT Conversation CSAT",
+				filters={"email_thread": ["in", thread_ids]},
+				fields=["email_thread", "rating", "rated_at"],
+				order_by="rated_at desc, creation desc",
+				limit_page_length=0,
+			):
+				csat_by_thread.setdefault(row.email_thread, cint(row.rating))
+
+		for tid in thread_ids:
+			if not tid or not frappe.db.exists(COMM, tid):
+				continue
+			root = frappe.get_doc(COMM, tid)
+			if root.get(THREAD) != tid or not email_inbox._allowed(root, principal, queues, "read"):
+				continue
+			# Determine agent owner from first non-auto-reply Sent message, or root.owner if non-system
+			sent_msgs = frappe.get_all(
+				COMM,
+				filters={
+					THREAD: tid,
+					STATE: ["in", ACTIVE_STATES],
+					"communication_medium": "Email",
+					"sent_or_received": "Sent",
+				},
+				fields=["owner", HEADERS],
+				order_by="communication_date asc, creation asc",
+				limit_page_length=10,
+			)
+			thread_owner = None
+			for sm in sent_msgs:
+				meta = frappe.parse_json(sm.get(HEADERS) or "{}")
+				if isinstance(meta, dict) and meta.get("auto_reply"):
+					continue
+				if sm.owner and sm.owner != "Guest":
+					thread_owner = sm.owner
+					break
+			if not thread_owner and root.owner and root.owner not in ("Administrator", "Guest"):
+				thread_owner = root.owner
+
+			if thread_owner:
+				owner_candidates.add(thread_owner)
+			if effective_owner and thread_owner != effective_owner:
+				continue
+
+			sla_metrics = contact_center.email_thread_sla_metrics(tid, root.email_account, now=as_of, settings=settings)
+			frt_sec = sla_metrics.get("first_response_seconds")
+			sla_status = _frt_sla_status(frt_sec, sla_metrics.get("sla_status"), settings)
+			items.append({
+				"channel": "Email",
+				"conversation_id": tid,
+				"owner": thread_owner,
+				"frt_minutes": flt(frt_sec / 60.0, 2) if frt_sec is not None else None,
+				"sla_status": sla_status,
+				"csat_rating": csat_by_thread.get(tid),
+				"created_at": str(root.communication_date or root.creation) if (root.communication_date or root.creation) else None,
+			})
+
+	# Resolve owner labels
+	all_owners = sorted(owner_candidates | ({effective_owner} if effective_owner else set()))
+	owner_labels = {}
+	if all_owners:
+		for u in frappe.get_all("User", filters={"name": ["in", all_owners]}, fields=["name", "full_name"], page_length=0):
+			owner_labels[u.name] = u.full_name or u.name
+	for item in items:
+		item["owner_label"] = owner_labels.get(item["owner"], item["owner"]) if item["owner"] else _("Unassigned")
+
+	# Aggregate KPIs
+	total_conversations = len(items)
+	frt_values = [item["frt_minutes"] for item in items if item["frt_minutes"] is not None]
+	avg_frt_minutes = flt(sum(frt_values) / len(frt_values), 2) if frt_values else None
+	median_frt_minutes = flt(statistics.median(frt_values), 2) if frt_values else None
+
+	sla_counts = {"on_track": 0, "warning": 0, "breached": 0}
+	for item in items:
+		st = item.get("sla_status")
+		if st in sla_counts:
+			sla_counts[st] += 1
+	sla_denominator = sum(sla_counts.values())
+	sla_compliant = sla_counts["on_track"] + sla_counts["warning"]
+	sla_compliance_rate = flt(sla_compliant * 100.0 / sla_denominator, 2) if sla_denominator else None
+
+	csat_distribution = {"1": 0, "2": 0, "3": 0, "4": 0, "5": 0}
+	csat_values = []
+	for item in items:
+		r = item.get("csat_rating")
+		if r is not None and 1 <= cint(r) <= 5:
+			csat_values.append(cint(r))
+			csat_distribution[str(cint(r))] += 1
+	csat_count = len(csat_values)
+	avg_csat = flt(sum(csat_values) / csat_count, 2) if csat_count else None
+	csat_response_rate = flt(csat_count * 100.0 / total_conversations, 2) if total_conversations else None
+
+	# Agent breakdown
+	by_agent = defaultdict(lambda: {"items": []})
+	for item in items:
+		key = item["owner"] or "__unassigned__"
+		by_agent[key]["items"].append(item)
+
+	agent_breakdown = []
+	for key, bucket in sorted(by_agent.items(), key=lambda pair: (-len(pair[1]["items"]), pair[0])):
+		b_items = bucket["items"]
+		b_frts = [x["frt_minutes"] for x in b_items if x["frt_minutes"] is not None]
+		b_sla_total = sum(1 for x in b_items if x.get("sla_status") in sla_counts)
+		b_sla_ok = sum(1 for x in b_items if x.get("sla_status") in ("on_track", "warning"))
+		b_csats = [cint(x["csat_rating"]) for x in b_items if x.get("csat_rating") is not None and 1 <= cint(x["csat_rating"]) <= 5]
+		agent_breakdown.append({
+			"owner": None if key == "__unassigned__" else key,
+			"label": _("Unassigned") if key == "__unassigned__" else owner_labels.get(key, key),
+			"conversation_count": len(b_items),
+			"avg_frt_minutes": flt(sum(b_frts) / len(b_frts), 2) if b_frts else None,
+			"sla_compliance_rate": flt(b_sla_ok * 100.0 / b_sla_total, 2) if b_sla_total else None,
+			"avg_csat": flt(sum(b_csats) / len(b_csats), 2) if b_csats else None,
+			"csat_count": len(b_csats),
+		})
+
+	owner_options = (
+		[{"value": o, "label": owner_labels.get(o, o)} for o in all_owners]
+		if is_manager
+		else [{"value": user, "label": owner_labels.get(user, user)}]
+	)
+
+	return {
+		"filters": {
+			"start_date": str(start),
+			"end_date": str(end),
+			"channel": selected_channel or "",
+			"owner": effective_owner or "",
+		},
+		"can_filter_owner": bool(is_manager),
+		"owners": owner_options,
+		"channel_options": [
+			{"value": "Zalo OA", "label": "Zalo OA"},
+			{"value": "Email", "label": "Email"},
+		],
+		"summary": {
+			"total_conversations": total_conversations,
+			"avg_frt_minutes": avg_frt_minutes,
+			"median_frt_minutes": median_frt_minutes,
+			"sla_compliance_rate": sla_compliance_rate,
+			"sla_counts": sla_counts,
+			"avg_csat": avg_csat,
+			"csat_count": csat_count,
+			"csat_distribution": csat_distribution,
+			"csat_response_rate": csat_response_rate,
+		},
+		"agent_breakdown": agent_breakdown,
+		"rows": items,
+		"as_of": str(as_of),
 	}

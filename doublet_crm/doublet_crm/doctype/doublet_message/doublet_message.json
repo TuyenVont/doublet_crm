@@ -10,7 +10,9 @@
   "content",
   "sent_at",
   "is_simulated",
-  "is_auto_reply"
+  "is_auto_reply",
+  "is_internal_note",
+  "mentioned_users"
  ],
  "fields": [
   {
@@ -72,6 +74,19 @@
    "label": "Auto Reply",
    "fieldtype": "Check",
    "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "is_internal_note",
+   "label": "Internal Note",
+   "fieldtype": "Check",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "mentioned_users",
+   "label": "Mentioned Users",
+   "fieldtype": "Small Text",
    "read_only": 1
   }
  ],

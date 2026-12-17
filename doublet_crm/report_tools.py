@@ -39,6 +39,10 @@ REPORTS = {
 		"label": "Smart Insights", "sources": ("DoubleT Deal", "DoubleT Deal Stage", "DoubleT Quotation", "DoubleT Task", "DoubleT Call Log", "Communication", "DoubleT Lead", "DoubleT Contact", "DoubleT Company", "Version"), "method": build_smart_insights,
 		"filters": {"as_of_date", "salesperson", "owner", "alert_type", "severity"},
 	},
+	"contact-center-frt-csat": {
+		"label": "Contact Center FRT & CSAT", "sources": ("DoubleT Conversation", "DoubleT Message", "DoubleT Conversation CSAT", "Communication"), "method": reports.get_contact_center_frt_csat,
+		"filters": {"start_date", "end_date", "channel", "owner"},
+	},
 }
 USER_SETTINGS_DOCTYPE = "DoubleT CRM Reports"
 MAX_SAVED_FILTERS = 25
@@ -418,6 +422,45 @@ def _export_rows(report, data, allowed):
 		if (sources.get("zalo") or {}).get("selected"):
 			add("zalo_conversations", (sources.get("zalo") or {}).get("conversations"), "DoubleT Conversation")
 			add("zalo_messages", (sources.get("zalo") or {}).get("messages"), "DoubleT Message")
+	elif report == "contact-center-frt-csat":
+		summary = data.get("summary") or {}
+		sla_counts = summary.get("sla_counts") or {}
+		rows.append({
+			"section": "summary",
+			"total_conversations": summary.get("total_conversations"),
+			"avg_frt_minutes": summary.get("avg_frt_minutes"),
+			"median_frt_minutes": summary.get("median_frt_minutes"),
+			"sla_compliance_rate": summary.get("sla_compliance_rate"),
+			"sla_on_track": sla_counts.get("on_track"),
+			"sla_warning": sla_counts.get("warning"),
+			"sla_breached": sla_counts.get("breached"),
+			"avg_csat": summary.get("avg_csat"),
+			"csat_count": summary.get("csat_count"),
+			"csat_response_rate": summary.get("csat_response_rate"),
+		})
+		for agent in data.get("agent_breakdown") or []:
+			rows.append({
+				"section": "agent_breakdown",
+				"owner": agent.get("owner") or "",
+				"agent_label": agent.get("label") or "",
+				"conversation_count": agent.get("conversation_count"),
+				"avg_frt_minutes": agent.get("avg_frt_minutes"),
+				"sla_compliance_rate": agent.get("sla_compliance_rate"),
+				"avg_csat": agent.get("avg_csat"),
+				"csat_count": agent.get("csat_count"),
+			})
+		for item in data.get("rows") or []:
+			rows.append({
+				"section": "conversations",
+				"channel": item.get("channel"),
+				"conversation_id": item.get("conversation_id"),
+				"owner": item.get("owner") or "",
+				"owner_label": item.get("owner_label") or "",
+				"frt_minutes": item.get("frt_minutes"),
+				"sla_status": item.get("sla_status") or "",
+				"csat_rating": item.get("csat_rating"),
+				"created_at": item.get("created_at") or "",
+			})
 	else:
 		for alert in data.get("alerts") or []:
 			doctype = alert.get("source_doctype")

@@ -200,18 +200,20 @@ def set_read(thread: str, communication: str, read: int):
 
 
 def _message(doc):
-    queue = _queue_for_communication(doc.name) if doc.sent_or_received == "Sent" else None
-    meta = headers(doc) if doc.sent_or_received == "Sent" else {}
+    is_internal_note = doc.communication_type == "Comment"
+    queue = _queue_for_communication(doc.name) if doc.sent_or_received == "Sent" and not is_internal_note else None
+    meta = headers(doc) if doc.sent_or_received == "Sent" and not is_internal_note else {}
     return {
         "name": doc.name, "sent_or_received": doc.sent_or_received,
         "sender": doc.sender, "sender_full_name": doc.sender_full_name,
         "recipients": doc.recipients, "subject": doc.subject,
         "communication_date": doc.communication_date or doc.creation,
         "content": sanitize_html(doc.content or escape(doc.text_content or "").replace("\n", "<br>"), always_sanitize=True),
-        "reply_to": reply_address(doc) if doc.sent_or_received == "Received" else None,
+        "reply_to": reply_address(doc) if doc.sent_or_received == "Received" and not is_internal_note else None,
         "message_id": doc.message_id, "in_reply_to": doc.in_reply_to,
-        "delivery_status": _display_status(doc, queue) if doc.sent_or_received == "Sent" else None,
+        "delivery_status": _display_status(doc, queue) if doc.sent_or_received == "Sent" and not is_internal_note else None,
         "is_auto_reply": bool(isinstance(meta, dict) and meta.get("auto_reply")),
+        "is_internal_note": is_internal_note,
         "attachments": _attachments(doc.name),
     }
 
@@ -263,6 +265,7 @@ def get_thread(thread: str, offset: int = 0):
         "next_offset": offset + MESSAGE_SIZE if len(visible) > MESSAGE_SIZE else None,
         "receipt_message": receipt.name, "unread": _unread(receipt, principal[0]),
         "can_link": root.get(STATE) == REVIEW and root.email_account in queues,
+        "can_note": True,
     }
 
 
