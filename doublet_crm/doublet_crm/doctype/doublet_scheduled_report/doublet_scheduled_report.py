@@ -15,7 +15,7 @@ VALID_REPORT_TYPES = (
 )
 VALID_FREQUENCIES = ("Daily", "Weekly", "Monthly")
 VALID_WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-VALID_FORMATS = ("CSV", "PDF")
+VALID_FORMATS = ("Excel", "PDF", "CSV")
 VALID_RUN_STATUSES = ("Never", "Sent", "Skipped", "Failed")
 MAX_TITLE_LENGTH = 140
 MAX_RECIPIENTS = 50
@@ -90,9 +90,14 @@ class DoubleTScheduledReport(Document):
 			dom = 1
 		self.day_of_month = dom
 
-		self.attachment_format = cstr(self.attachment_format).strip().upper() or "CSV"
+		fmt = cstr(self.attachment_format).strip() or "Excel"
+		if fmt.upper() in ("EXCEL", "XLSX"):
+			fmt = "Excel"
+		elif fmt.upper() in ("CSV", "PDF"):
+			fmt = fmt.upper()
+		self.attachment_format = fmt
 		if self.attachment_format not in VALID_FORMATS:
-			frappe.throw(_("Attachment Format must be CSV or PDF."), frappe.ValidationError)
+			frappe.throw(_("Attachment Format must be Excel, PDF, or CSV."), frappe.ValidationError)
 
 		emails = parse_and_validate_recipients(self.recipients)
 		self.recipients = ", ".join(emails)

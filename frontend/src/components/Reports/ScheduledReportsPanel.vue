@@ -4,7 +4,7 @@
       <div class="min-w-0">
         <h2 class="text-base font-semibold text-ink-gray-9">{{ __('Scheduled Reports') }}</h2>
         <p class="mt-1 text-sm text-ink-gray-5">
-          {{ __('Configure automatic daily, weekly, or monthly CRM email digests with CSV or PDF attachments.') }}
+          {{ __('Configure automatic daily, weekly, or monthly CRM email digests with Excel, PDF, or CSV attachments.') }}
         </p>
       </div>
       <div v-if="canManage" class="flex flex-wrap items-center gap-2">
@@ -245,7 +245,9 @@
                 class="mt-1 h-9 w-full rounded border border-outline-gray-2 bg-white px-3 text-sm text-ink-gray-9"
                 style="background-color: #ffffff;"
               >
-                <option v-for="fmt in formatOptions" :key="fmt" :value="fmt">{{ fmt }}</option>
+                <option v-for="fmt in formatOptions" :key="fmt" :value="fmt">
+                  {{ fmt === 'Excel' ? __('Excel (.xlsx)') : fmt }}
+                </option>
               </select>
             </div>
           </div>
@@ -386,7 +388,7 @@ const defaultReportTypes = [
 ]
 const defaultFrequencies = ['Daily', 'Weekly', 'Monthly']
 const defaultWeekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-const defaultFormats = ['CSV', 'PDF']
+const defaultFormats = ['Excel', 'PDF', 'CSV']
 
 const items = ref([])
 const loading = ref(false)
@@ -416,7 +418,7 @@ const form = reactive({
   send_hour: 8,
   day_of_week: 'Monday',
   day_of_month: 1,
-  attachment_format: 'CSV',
+  attachment_format: 'Excel',
   recipients: '',
   enabled: true,
 })
@@ -470,7 +472,7 @@ function openCreate() {
     send_hour: 8,
     day_of_week: 'Monday',
     day_of_month: 1,
-    attachment_format: 'CSV',
+    attachment_format: 'Excel',
     recipients: '',
     enabled: true,
   })
@@ -487,7 +489,7 @@ function openEdit(item) {
     send_hour: Number(item.send_hour) || 0,
     day_of_week: item.day_of_week || 'Monday',
     day_of_month: Number(item.day_of_month) || 1,
-    attachment_format: item.attachment_format || 'CSV',
+    attachment_format: item.attachment_format || 'Excel',
     recipients: item.recipients || '',
     enabled: Boolean(item.enabled),
   })

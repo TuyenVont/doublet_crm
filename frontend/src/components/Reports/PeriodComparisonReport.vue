@@ -13,10 +13,13 @@
             v-for="item in COMPARISON_MODES"
             :key="item.value"
             type="button"
-            class="rounded-md border px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+            class="rounded-md border px-3 py-1.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50"
             :class="filters.mode === item.value
-              ? 'border-ink-gray-9 bg-ink-gray-9 text-white'
-              : 'border-outline-gray-2 bg-surface-white text-ink-gray-7 hover:bg-surface-gray-1'"
+              ? 'border-gray-900 bg-gray-200/80 font-semibold text-gray-900 shadow-sm'
+              : 'border-gray-200 bg-white font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900'"
+            :style="filters.mode === item.value
+              ? { backgroundColor: '#e5e7eb', borderColor: '#111827', color: '#111827' }
+              : { backgroundColor: '#ffffff', borderColor: '#e5e7eb', color: '#4b5563' }"
             :aria-pressed="filters.mode === item.value"
             :disabled="loading"
             @click="selectMode(item.value)"
@@ -39,6 +42,7 @@
       :show-compare="false"
       :loading="loading"
       report-key="period-comparison"
+      export-format="xlsx"
       :export-filters="appliedFilters || {}"
       :export-enabled="Boolean(appliedFilters)"
       @apply="loadReport"
@@ -110,10 +114,10 @@
           </div>
           <Button
             class="shrink-0"
-            :label="__('Export CSV')"
+            :label="__('Export Excel')"
             :loading="exporting"
             :disabled="!appliedFilters"
-            @click="exportCsv"
+            @click="exportExcel"
           />
         </div>
         <p v-if="exportMessage" class="border-t border-outline-gray-1 bg-surface-gray-1 px-4 py-2 text-xs text-ink-gray-6" role="status">
@@ -167,6 +171,7 @@ import { Button, call } from 'frappe-ui'
 import ReportsFilters from '@/components/Reports/ReportsFilters.vue'
 import {
   COMPARISON_MODES,
+  downloadBase64File,
   formatPctBadge,
   formatPeriodRange,
   pctBadgeClass,
@@ -269,22 +274,17 @@ function restoreFilters(saved) {
   loadReport()
 }
 
-async function exportCsv() {
+async function exportExcel() {
   if (!appliedFilters.value || exporting.value) return
   exporting.value = true
   exportMessage.value = ''
   exportError.value = ''
   try {
-    const result = await call('doublet_crm.report_tools.export_report', {
+    const result = await call('doublet_crm.report_tools.export_report_xlsx', {
       report: 'period-comparison',
       filters: JSON.stringify(appliedFilters.value),
     })
-    const url = URL.createObjectURL(new Blob([result.content], { type: result.mime_type }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = result.filename
-    link.click()
-    URL.revokeObjectURL(url)
+    downloadBase64File(result.content_base64, result.mime_type, result.filename)
     exportMessage.value = __('Exported {0} authorized row(s).'.replace('{0}', String(result.row_count)))
   } catch (error) {
     exportError.value = message(error)

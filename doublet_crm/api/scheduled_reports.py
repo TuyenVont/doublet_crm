@@ -73,7 +73,7 @@ def _serialize_schedule(doc):
 		"send_hour": cint(doc.send_hour),
 		"day_of_week": doc.day_of_week or "Monday",
 		"day_of_month": cint(doc.day_of_month or 1),
-		"attachment_format": doc.attachment_format or "CSV",
+		"attachment_format": doc.attachment_format or "Excel",
 		"recipients": recipients_str,
 		"recipient_list": [item.strip() for item in recipients_str.split(",") if item.strip()],
 		"enabled": 1 if cint(doc.enabled) else 0,
@@ -241,7 +241,11 @@ def _build_digest_html(schedule, report_key, filters, data, summary_rows, is_tes
 
 def _build_attachment(schedule, report_key, filters, data, summary_rows, now_dt):
 	today_str = str(getdate(now_dt))
-	if cstr(schedule.attachment_format).upper() == "PDF":
+	fmt = cstr(schedule.attachment_format).strip()
+	if fmt.upper() in ("EXCEL", "XLSX"):
+		filename, xlsx_bytes, _row_count, _actual = report_tools.export_report_xlsx_payload(report_key, filters)
+		return filename, xlsx_bytes
+	if fmt.upper() == "PDF":
 		pdf_html = _build_digest_html(schedule, report_key, filters, data, summary_rows, is_test=False)
 		pdf_bytes = get_pdf(pdf_html, {"page-size": "A4", "orientation": "Portrait"})
 		return f"{report_key}-{today_str}.pdf", pdf_bytes
@@ -364,7 +368,7 @@ def save_scheduled_report(data: str | dict) -> dict:
 		"send_hour": payload.get("send_hour") if payload.get("send_hour") not in (None, "") else 8,
 		"day_of_week": payload.get("day_of_week") or "Monday",
 		"day_of_month": payload.get("day_of_month") if payload.get("day_of_month") not in (None, "") else 1,
-		"attachment_format": payload.get("attachment_format") or "CSV",
+		"attachment_format": payload.get("attachment_format") or "Excel",
 		"recipients": payload.get("recipients"),
 		"enabled": 1 if cint(payload.get("enabled", 1)) else 0,
 	}

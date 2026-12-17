@@ -1,11 +1,14 @@
+import base64
 from datetime import date, datetime
+import io
 from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
+from openpyxl import load_workbook
 
 from doublet_crm.api import scheduled_reports
-from doublet_crm.report_tools import export_report
+from doublet_crm.report_tools import XLSX_MIME_TYPE, export_report, export_report_xlsx
 from doublet_crm.reports import _comparison_ranges, _metric_delta, get_period_comparison
 
 
@@ -184,6 +187,33 @@ class TestReportsB14(FrappeTestCase):
 		self.assertEqual(_safe_cell("-CMD"), "'-CMD")
 		self.assertEqual(_safe_cell("@SUM"), "'@SUM")
 
+		# Excel (.xlsx) export for period-comparison + openpyxl verification + dd/mm/yyyy + formula protection
+		xlsx_res = export_report_xlsx(
+			"period-comparison",
+			{"mode": "mom", "start_date": "2026-12-01", "end_date": "2026-12-31"},
+		)
+		self.assertEqual(xlsx_res["mime_type"], XLSX_MIME_TYPE)
+		self.assertEqual(xlsx_res["filename"], "period-comparison-mom-2026-12-01-to-2026-12-31.xlsx")
+		wb = load_workbook(io.BytesIO(base64.b64decode(xlsx_res["content_base64"])))
+		ws = wb["Period Comparison"]
+		sheet_values = [[cell.value for cell in row] for row in ws.iter_rows()]
+		flat_text = " ".join(str(v) for r in sheet_values for v in r if v is not None)
+		self.assertIn("01/12/2026 - 31/12/2026", flat_text)
+		self.assertIn("01/11/2026 - 30/11/2026", flat_text)
+		self.assertIn("Won Deal Revenue", flat_text)
+		# Verify bold header row
+		header_row_idx = next(idx for idx, r in enumerate(sheet_values, start=1) if r and r[0] == "Metric")
+		self.assertTrue(ws.cell(row=header_row_idx, column=1).font.bold)
+		# Verify formula injection protection in _xlsx_cell_value
+		from doublet_crm.report_tools import _xlsx_cell_value
+		self.assertEqual(_xlsx_cell_value("=CMD|'/C calc'!A0"), "'=CMD|'/C calc'!A0")
+		self.assertEqual(_xlsx_cell_value(123.45), 123.45)
+
+		# Guest blocked on Excel export
+		frappe.set_user("Guest")
+		with self.assertRaises(frappe.PermissionError):
+			export_report_xlsx("period-comparison", {"mode": "mom"})
+
 		frappe.set_user("Administrator")
 		frappe.delete_doc("DoubleT Deal", d1.name, ignore_permissions=True)
 		frappe.delete_doc("DoubleT Deal", d2.name, ignore_permissions=True)
@@ -273,6 +303,28 @@ class TestReportsB14(FrappeTestCase):
 		doc = frappe.get_doc("DoubleT Scheduled Report", sched_name)
 		self.assertEqual(doc.last_run_status, "Sent")
 		self.assertEqual(doc.last_period_key, "daily:2026-12-18")
+
+		# send_test_now with Excel (.xlsx) format
+		frappe.set_user(self.manager_user)
+		scheduled_reports.save_scheduled_report({
+			"name": sched_name,
+			"report_title": f"Excel Test {self.tag}",
+			"report_type": "Period Comparison (MoM/QoQ)",
+			"frequency": "Weekly",
+			"send_hour": 9,
+			"day_of_week": "Friday",
+			"attachment_format": "Excel",
+			"recipients": "boss@example.com",
+			"enabled": 1,
+		})
+		with patch("doublet_crm.api.scheduled_reports.frappe.sendmail") as mock_send_xlsx:
+			res_xlsx = scheduled_reports.send_test_now(sched_name)
+			self.assertTrue(res_xlsx["ok"])
+			self.assertEqual(mock_send_xlsx.call_count, 1)
+			att_xlsx = mock_send_xlsx.call_args.kwargs["attachments"][0]
+			self.assertTrue(att_xlsx["fname"].endswith(".xlsx"))
+			wb_mail = load_workbook(io.BytesIO(att_xlsx["fcontent"]))
+			self.assertIn("Period Comparison", wb_mail.sheetnames)
 
 		# send_test_now with PDF format (mocked sendmail, real get_pdf)
 		frappe.set_user(self.manager_user)

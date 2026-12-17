@@ -66,11 +66,11 @@
    "label": "Day of Month (1-28)"
   },
   {
-   "default": "CSV",
+   "default": "Excel",
    "fieldname": "attachment_format",
    "fieldtype": "Select",
    "label": "Attachment Format",
-   "options": "CSV\nPDF",
+   "options": "Excel\nPDF\nCSV",
    "reqd": 1
   },
   {

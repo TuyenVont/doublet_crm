@@ -4,6 +4,7 @@ import test from 'node:test'
 
 import {
   COMPARISON_MODES,
+  downloadBase64File,
   formatLastSentAt,
   formatPctBadge,
   formatPeriodRange,
@@ -64,18 +65,24 @@ test('B14 components preserve PR #79 dd/mm/yyyy, lg:items-start, solid white mod
   assert.match(filtersSource, /placeholder="dd\/mm\/yyyy"/)
   assert.match(filtersSource, /lg:items-start/)
 
-  // Period Comparison wiring
+  // Period Comparison wiring + high-contrast active pill + Export Excel
   assert.match(routerSource, /path: 'period-comparison'/)
   assert.match(reportsPageSource, /PeriodComparisonReport/)
   assert.match(reportsPageSource, /ScheduledReportsPanel/)
   assert.match(periodCompSource, /doublet_crm\.reports\.get_period_comparison/)
-  assert.match(periodCompSource, /doublet_crm\.report_tools\.export_report/)
+  assert.match(periodCompSource, /doublet_crm\.report_tools\.export_report_xlsx/)
+  assert.match(periodCompSource, /Export Excel/)
+  assert.match(periodCompSource, /export-format="xlsx"/)
+  assert.match(periodCompSource, /border-gray-900 bg-gray-200\/80 font-semibold text-gray-900/)
+  assert.doesNotMatch(periodCompSource, /bg-ink-gray-9/)
+  assert.equal(typeof downloadBase64File, 'function')
 
-  // Scheduled Reports solid white z-50 modals, no native confirm/alert, RBAC UI gate
+  // Scheduled Reports solid white z-50 modals, no native confirm/alert, RBAC UI gate, Excel default
   assert.match(scheduledPanelSource, /bg-white/)
   assert.match(scheduledPanelSource, /style="background-color: #ffffff;"/)
   assert.match(scheduledPanelSource, /z-50/)
   assert.doesNotMatch(scheduledPanelSource, /window\.(confirm|alert|prompt)/)
   assert.match(scheduledPanelSource, /Only Administrators and Sales Managers can configure or send scheduled email reports/)
   assert.match(scheduledPanelSource, /doublet_crm\.api\.scheduled_reports\.send_test_now/)
+  assert.match(scheduledPanelSource, /Excel \(\.xlsx\)/)
 })
