@@ -1,24 +1,24 @@
 <template>
-  <div v-if="isOpen" class="relative">
-    <div
-      role="listbox"
-      :aria-label="__('Mention teammate')"
-      class="absolute bottom-1 left-0 z-30 max-h-52 w-full max-w-sm overflow-y-auto rounded-lg border border-outline-gray-2 bg-surface-white py-1 shadow-lg"
+  <div
+    v-if="isOpen"
+    role="listbox"
+    :aria-label="__('Mention teammate')"
+    class="absolute bottom-full left-0 z-50 mb-2 max-h-56 w-full max-w-sm overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-xl"
+    style="background-color: #ffffff;"
+  >
+    <button
+      v-for="(user, idx) in filteredUsers"
+      :key="user.name"
+      type="button"
+      role="option"
+      :aria-selected="idx === activeIndex"
+      class="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors"
+      :class="idx === activeIndex ? 'bg-amber-50 text-ink-gray-9' : 'bg-white text-ink-gray-8 hover:bg-gray-50'"
+      @mousedown.prevent="selectUser(user)"
     >
-      <button
-        v-for="(user, idx) in filteredUsers"
-        :key="user.name"
-        type="button"
-        role="option"
-        :aria-selected="idx === activeIndex"
-        class="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors"
-        :class="idx === activeIndex ? 'bg-amber-50 text-ink-gray-9' : 'text-ink-gray-8 hover:bg-surface-gray-1'"
-        @mousedown.prevent="selectUser(user)"
-      >
-        <span class="truncate font-medium">{{ user.full_name || user.name }}</span>
-        <span class="truncate text-xs text-ink-gray-5">{{ user.name }}</span>
-      </button>
-    </div>
+      <span class="truncate font-medium">{{ user.full_name || user.name }}</span>
+      <span class="truncate text-xs text-ink-gray-5">{{ user.name }}</span>
+    </button>
   </div>
 </template>
 

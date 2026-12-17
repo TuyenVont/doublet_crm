@@ -72,10 +72,20 @@
 
     <form
       v-if="(canReply || canNote) && !threadError"
-      class="shrink-0 space-y-2 border-t border-outline-gray-2 p-3 sm:p-4"
+      class="relative shrink-0 space-y-2 border-t border-outline-gray-2 p-3 sm:p-4"
       :class="composerMode === 'note' ? 'bg-amber-50/70' : 'bg-surface-white'"
       @submit.prevent="saveReply"
     >
+      <MentionAutocomplete
+        v-if="composerMode === 'note'"
+        ref="mentionRef"
+        :users="mentionableUsers"
+        :draft="draft"
+        :cursor-position="draftCursor"
+        :is-composing="isComposing"
+        :disabled="sending || threadPending"
+        @select="applyMention"
+      />
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5" role="group" :aria-label="__('Composer mode')">
           <button
@@ -122,16 +132,6 @@
           @insert="insertQuickReply"
         />
       </div>
-      <MentionAutocomplete
-        v-if="composerMode === 'note'"
-        ref="mentionRef"
-        :users="mentionableUsers"
-        :draft="draft"
-        :cursor-position="draftCursor"
-        :is-composing="isComposing"
-        :disabled="sending || threadPending"
-        @select="applyMention"
-      />
       <label :for="replyId" class="sr-only">
         {{ composerMode === 'note' ? __('Internal note') : __('Simulated reply') }}
       </label>

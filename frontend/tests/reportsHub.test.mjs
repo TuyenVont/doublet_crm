@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
+import { formatDisplayDate, parseDisplayDate } from '../src/utils/reportFilters.js'
 import {
   getReportSection,
   REPORT_SECTIONS,
@@ -30,16 +31,17 @@ const liveReportSources = [
   'CustomerJourneyReport', 'ActivityContactCenterReport',
 ].map(name => readFileSync(new URL(`../src/components/Reports/${name}.vue`, import.meta.url), 'utf8'))
 
-test('Reports Hub defines six unique analytical sections', () => {
-  assert.equal(REPORT_SECTIONS.length, 6)
-  assert.equal(new Set(REPORT_SECTIONS.map(({ key }) => key)).size, 6)
-  assert.equal(new Set(REPORT_SECTIONS.map(({ name }) => name)).size, 6)
+test('Reports Hub defines seven unique analytical sections', () => {
+  assert.equal(REPORT_SECTIONS.length, 7)
+  assert.equal(new Set(REPORT_SECTIONS.map(({ key }) => key)).size, 7)
+  assert.equal(new Set(REPORT_SECTIONS.map(({ name }) => name)).size, 7)
   assert.deepEqual(REPORT_SECTIONS.map(({ title }) => title), [
     'Sales Performance',
     'Pipeline Analytics',
     'Quotation & Order',
     'Customer Journey',
     'Activity & Contact Center',
+    'Contact Center FRT & CSAT',
     'Smart Insights',
   ])
 })
@@ -84,4 +86,15 @@ test('Reports uses one stable scroll shell and caches tab contents', () => {
   assert.match(reportsPageSource, /<component :is="activeReportComponent" :key="report\.key"/)
   assert.match(reportsPageSource, /min-h-\[36rem\]/)
   assert.doesNotMatch(reportsPageSource, /scrollbar-gutter/)
+})
+
+test('ReportsFilters formats dd/mm/yyyy ↔ YYYY-MM-DD and aligns Agent filter with items-start', () => {
+  assert.equal(formatDisplayDate('2026-12-17'), '17/12/2026')
+  assert.equal(parseDisplayDate('18/11/2026'), '2026-11-18')
+  assert.equal(parseDisplayDate('31/02/2026'), null)
+
+  const filtersSource = readFileSync(new URL('../src/components/Reports/ReportsFilters.vue', import.meta.url), 'utf8')
+  assert.match(filtersSource, /placeholder="dd\/mm\/yyyy"/)
+  assert.match(filtersSource, /lg:items-start/)
+  assert.match(filtersSource, /lg:pt-\[26px\]/)
 })

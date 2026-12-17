@@ -206,10 +206,20 @@
 
         <form
           v-if="thread && ((thread.can_reply && replyTo) || (thread.can_note && composerMode === 'note'))"
-          class="space-y-2 border-t border-outline-gray-2 p-3"
+          class="relative space-y-2 border-t border-outline-gray-2 p-3"
           :class="composerMode === 'note' ? 'bg-amber-50/70' : 'bg-surface-white'"
           @submit.prevent="sendReply"
         >
+          <MentionAutocomplete
+            v-if="composerMode === 'note'"
+            ref="mentionRef"
+            :users="mentionableUsers"
+            :draft="body"
+            :cursor-position="replyCursor"
+            :is-composing="replyComposing"
+            :disabled="sending"
+            @select="applyMention"
+          />
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
               <div class="flex flex-wrap items-center gap-1.5" role="group" :aria-label="__('Composer mode')">
@@ -270,16 +280,6 @@
               />
             </div>
           </div>
-          <MentionAutocomplete
-            v-if="composerMode === 'note'"
-            ref="mentionRef"
-            :users="mentionableUsers"
-            :draft="body"
-            :cursor-position="replyCursor"
-            :is-composing="replyComposing"
-            :disabled="sending"
-            @select="applyMention"
-          />
           <label v-if="composerMode === 'note'" class="sr-only" for="inbox-email-reply">
             {{ __('Internal note') }}
           </label>

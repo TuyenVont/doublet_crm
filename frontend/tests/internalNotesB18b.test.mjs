@@ -84,3 +84,16 @@ test('loadZaloHistory preserves can_note and Zalo/Email templates include both R
   assert.ok(emailInbox.includes("__('Internal note')"))
   assert.ok(emailInbox.includes('border-amber-400 bg-amber-100 text-amber-900'))
 })
+
+test('MentionAutocomplete uses solid white background, z-50, and sits above composer toggles', () => {
+  const mention = fs.readFileSync(path.join(ROOT, 'src/components/ContactCenter/MentionAutocomplete.vue'), 'utf8')
+  const zaloThread = fs.readFileSync(path.join(ROOT, 'src/components/Zalo/ZaloConversationThread.vue'), 'utf8')
+  const emailInbox = fs.readFileSync(path.join(ROOT, 'src/components/Email/EmailInbox.vue'), 'utf8')
+
+  assert.ok(mention.includes('bg-white'))
+  assert.ok(mention.includes('background-color: #ffffff;'))
+  assert.ok(mention.includes('z-50'))
+  assert.ok(mention.includes('bottom-full'))
+  assert.ok(zaloThread.indexOf('<MentionAutocomplete') < zaloThread.indexOf("__('Reply to customer')"))
+  assert.ok(emailInbox.indexOf('<MentionAutocomplete') < emailInbox.indexOf("__('Reply to customer')"))
+})
