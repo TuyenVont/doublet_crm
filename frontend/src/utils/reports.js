@@ -37,6 +37,13 @@ export const REPORT_SECTIONS = Object.freeze([
     icon: 'phone-call',
   },
   {
+    key: 'contact-center-frt-csat',
+    name: 'ContactCenterFrtCsatReport',
+    title: 'Contact Center FRT & CSAT',
+    description: 'Track first response time, SLA compliance, and CSAT scores.',
+    icon: 'message-square',
+  },
+  {
     key: 'smart-insights',
     name: 'SmartInsightsReport',
     title: 'Smart Insights',

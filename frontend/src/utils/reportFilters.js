@@ -5,6 +5,36 @@ export function formatInputDate(date) {
   return `${year}-${month}-${day}`
 }
 
+export function formatDisplayDate(isoDate) {
+  const raw = String(isoDate || '').trim()
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw)
+  if (!match) return ''
+  return `${match[3]}/${match[2]}/${match[1]}`
+}
+
+export function parseDisplayDate(text) {
+  const raw = String(text || '').trim()
+  if (!raw) return ''
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw)
+  if (isoMatch) {
+    const [, y, m, d] = isoMatch
+    return isValidCalendarDate(Number(y), Number(m), Number(d)) ? raw : null
+  }
+  const dmyMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(raw)
+  if (!dmyMatch) return null
+  const day = Number(dmyMatch[1])
+  const month = Number(dmyMatch[2])
+  const year = Number(dmyMatch[3])
+  if (!isValidCalendarDate(year, month, day)) return null
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
+function isValidCalendarDate(year, month, day) {
+  if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) return false
+  const dt = new Date(year, month - 1, day)
+  return dt.getFullYear() === year && dt.getMonth() === month - 1 && dt.getDate() === day
+}
+
 export function reportDatePreset(preset, today = new Date()) {
   const end = new Date(today.getFullYear(), today.getMonth(), today.getDate())
   let start

@@ -9,7 +9,7 @@ COMPANY = "DoubleT Company"
 DEAL = "DoubleT Deal"
 REFERENCE_DOCTYPES = {LEAD, DEAL, CONTACT, COMPANY}
 PAGE_SIZE = 30
-MESSAGE_FIELDS = ["name", "direction", "content", "sent_at", "is_simulated", "is_auto_reply"]
+MESSAGE_FIELDS = ["name", "direction", "content", "sent_at", "is_simulated", "is_auto_reply", "is_internal_note", "mentioned_users", "owner"]
 REPLY_FILTERS = {"All", "Needs reply", "Replied"}
 ORDER = "sent_at desc, creation desc, name desc"
 CONVERSATION_FIELDS = ["name", "oa_id", "external_user_id", "lead", "contact", "creation",
@@ -42,6 +42,8 @@ def _response_metrics(messages, now):
         return int((end - start).total_seconds()) if start and end and end >= start else None
 
     for row in ordered:
+        if cint(row.get("is_internal_note")):
+            continue
         if row.direction == "inbound":
             if not pending:
                 pending_since = row.sent_at
@@ -57,14 +59,15 @@ def _response_metrics(messages, now):
             pending_since = None
             last_outbound = row.sent_at
 
+    customer_rows = [row for row in ordered if not cint(row.get("is_internal_note"))]
     return {
         "last_inbound_at": last_inbound,
         "last_outbound_at": last_outbound,
         "first_response_seconds": first_response,
         "waiting_since": pending_since,
         "waiting_seconds": elapsed(pending_since, now) if pending else None,
-        "reply_status": ("Needs reply" if pending else "Replied") if ordered else None,
-    }, (ordered[-1] if ordered else None)
+        "reply_status": ("Needs reply" if pending else "Replied") if customer_rows else None,
+    }, (customer_rows[-1] if customer_rows else None)
 
 
 def _conversation_rows(docs):
@@ -76,7 +79,7 @@ def _conversation_rows(docs):
     metadata = frappe.get_list(
         MESSAGE,
         filters={"conversation": ["in", list(by_oa)], "source": SOURCE},
-        fields=["name", "conversation", "oa_id", "direction", "sent_at", "creation", "is_simulated", "is_auto_reply"],
+        fields=["name", "conversation", "oa_id", "direction", "sent_at", "creation", "is_simulated", "is_auto_reply", "is_internal_note"],
         page_length=0,
     )
     timelines = {}
@@ -244,10 +247,26 @@ def _message_page(doc, before=None):
             fetch([["sent_at", "is", "not set"]])
     else:
         fetch([])
+    page_rows = list(reversed(rows[:PAGE_SIZE]))
+    owners = {row.owner for row in page_rows if row.get("owner") and cint(row.get("is_internal_note"))}
+    owner_names = {}
+    if owners:
+        for u in frappe.get_all("User", filters={"name": ["in", sorted(owners)]}, fields=["name", "full_name"], page_length=0):
+            owner_names[u.name] = u.full_name or u.name
+    for row in page_rows:
+        if cint(row.get("is_internal_note")):
+            row["author_name"] = owner_names.get(row.get("owner"), row.get("owner"))
+            try:
+                row["mentioned_users"] = frappe.parse_json(row.get("mentioned_users") or "[]") or []
+            except Exception:
+                row["mentioned_users"] = []
+        else:
+            row["mentioned_users"] = []
     return {
-        "messages": list(reversed(rows[:PAGE_SIZE])),
+        "messages": page_rows,
         "has_more": len(rows) > PAGE_SIZE,
         "can_reply": workflow.can_reply(doc),
+        "can_note": True,
     }
 
 

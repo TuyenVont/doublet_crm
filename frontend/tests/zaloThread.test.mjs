@@ -15,7 +15,9 @@ const mockPicker = moduleURL('export default {}')
 const script = compileScript(parsed.descriptor, { id: 'zalo-thread-test' }).content
   .replace(/(['"])vue\1/g, JSON.stringify(import.meta.resolve('vue')))
   .replace(/(['"])frappe-ui\1/g, JSON.stringify(mockAPI))
+  .replace(/(['"])@\/components\/ContactCenter\/MentionAutocomplete\.vue\1/g, JSON.stringify(mockPicker))
   .replace(/(['"])@\/components\/Templates\/QuickReplyPicker\.vue\1/g, JSON.stringify(mockPicker))
+  .replace(/(['"])@\/utils\/internalNotes\1/g, JSON.stringify(new URL('../src/utils/internalNotes.js', import.meta.url).href))
   .replace(/(['"])@\/utils\/messageTemplates\1/g, JSON.stringify(new URL('../src/utils/messageTemplates.js', import.meta.url).href))
   .replace(/(['"])@\/utils\/zaloInbox\1/g, JSON.stringify(new URL('../src/utils/zaloInbox.js', import.meta.url).href))
 const { default: Thread } = await import(moduleURL(script))
@@ -42,7 +44,7 @@ function mountThread(t, call) {
 }
 
 function page(names, hasMore = false) {
-  return { messages: names.map(name => ({ name })), has_more: hasMore, can_reply: true }
+  return { messages: names.map(name => ({ name })), has_more: hasMore, can_reply: true, can_note: true }
 }
 
 test('invalidation during a regular fetch refreshes the snapshot after it completes', async t => {

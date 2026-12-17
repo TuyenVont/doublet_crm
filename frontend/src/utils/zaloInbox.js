@@ -59,6 +59,7 @@ export async function loadZaloHistory(fetchPage, oldestLoaded) {
     messages: mergeZaloRows([], pages.reverse().flat()),
     has_more: page.has_more,
     can_reply: page.can_reply,
+    can_note: Boolean(newest.can_note),
   }
 }
 
