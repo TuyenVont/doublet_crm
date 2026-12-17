@@ -3,6 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { compileScript, parse } from '@vue/compiler-sfc'
+import { effectScope } from 'vue'
 
 import {
   WEEKDAY_CODES,
@@ -120,4 +122,43 @@ test('all B17 Contact Center Vue files have every __() literal present in vi.csv
     }
   }
   assert.deepEqual(missing, [], `Missing B17 translation keys:\n${missing.join('\n')}`)
+})
+
+test('ZaloInbox setup executes cleanly without TDZ ReferenceError and initializes slaFilter from route.query', async (t) => {
+  const sfcUrl = new URL('../src/pages/ZaloInbox.vue', import.meta.url)
+  const parsed = parse(fs.readFileSync(sfcUrl, 'utf8'), { filename: fileURLToPath(sfcUrl) })
+  assert.deepEqual(parsed.errors, [])
+
+  const moduleURL = code => 'data:text/javascript;base64,' + Buffer.from(code).toString('base64')
+  const stubComponent = moduleURL('export default {}')
+  const stubRouter = moduleURL(
+    'export const useRoute = () => ({ query: { sla: "breached" } }); export const useRouter = () => ({ replace: () => {} })',
+  )
+  const stubFrappeUi = moduleURL(
+    'export const Badge = {}; export const Button = {}; export const call = async () => ({ can_read: true, conversations: [], has_more: false, total: 0, oa_options: [] })',
+  )
+  const stubRealtime = moduleURL(
+    'export const useZaloRealtime = () => ({ connection: "connected", retry: () => {} })',
+  )
+
+  const compiled = compileScript(parsed.descriptor, { id: 'zalo-inbox-tdz-test' }).content
+    .replace(/(['"])vue\1/g, JSON.stringify(import.meta.resolve('vue')))
+    .replace(/(['"])vue-router\1/g, JSON.stringify(stubRouter))
+    .replace(/(['"])frappe-ui\1/g, JSON.stringify(stubFrappeUi))
+    .replace(/(['"])@\/utils\/zaloInbox\1/g, JSON.stringify(new URL('../src/utils/zaloInbox.js', import.meta.url).href))
+    .replace(/(['"])@\/utils\/contactCenterQueueSla\1/g, JSON.stringify(new URL('../src/utils/contactCenterQueueSla.js', import.meta.url).href))
+    .replace(/(['"])@\/composables\/useZaloRealtime\1/g, JSON.stringify(stubRealtime))
+    .replace(/(['"])@\/components\/[^'"]+\1/g, JSON.stringify(stubComponent))
+
+  const { default: ZaloInbox } = await import(moduleURL(compiled))
+  const scope = effectScope()
+  const prevTranslate = globalThis.__
+  globalThis.__ = s => s
+  t.after(() => {
+    scope.stop()
+    globalThis.__ = prevTranslate
+  })
+
+  const exposed = scope.run(() => ZaloInbox.setup({}, { emit: () => {}, expose: () => {} }))
+  assert.equal(exposed.slaFilter.value, 'breached')
 })

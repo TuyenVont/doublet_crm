@@ -223,6 +223,8 @@ import LayoutHeader from '@/components/LayoutHeader.vue'
 import ZaloConversationThread from '@/components/Zalo/ZaloConversationThread.vue'
 import ZaloCustomerDetails from '@/components/Zalo/ZaloCustomerDetails.vue'
 
+const route = useRoute()
+const router = useRouter()
 const conversations = ref([])
 const selected = ref(null)
 const thread = ref(null)
@@ -244,8 +246,6 @@ const handlingStatuses = ['Waiting', 'In Progress', 'Resolved']
 const oaOptions = ref([])
 const totalConversations = ref(null)
 const detailsOpen = ref(false)
-const route = useRoute()
-const router = useRouter()
 let listRequest = 0
 let detailRequest = 0
 let filterTimer = null
