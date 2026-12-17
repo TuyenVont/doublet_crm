@@ -9,11 +9,11 @@ COMPANY = "DoubleT Company"
 DEAL = "DoubleT Deal"
 REFERENCE_DOCTYPES = {LEAD, DEAL, CONTACT, COMPANY}
 PAGE_SIZE = 30
-MESSAGE_FIELDS = ["name", "direction", "content", "sent_at", "is_simulated"]
+MESSAGE_FIELDS = ["name", "direction", "content", "sent_at", "is_simulated", "is_auto_reply"]
 REPLY_FILTERS = {"All", "Needs reply", "Replied"}
 ORDER = "sent_at desc, creation desc, name desc"
 CONVERSATION_FIELDS = ["name", "oa_id", "external_user_id", "lead", "contact", "creation",
-                       "modified", "handling_status", "assigned_to", "identity_status"]
+                       "modified", "handling_status", "assigned_to", "identity_status", "resolved_at"]
 
 
 def _linked_records(doc):
@@ -48,6 +48,8 @@ def _response_metrics(messages, now):
             pending = True
             last_inbound = row.sent_at
         elif row.direction == "outbound":
+            if cint(row.get("is_auto_reply")):
+                continue
             if pending and not first_cycle_closed:
                 first_response = elapsed(pending_since, row.sent_at)
                 first_cycle_closed = True
@@ -68,11 +70,13 @@ def _response_metrics(messages, now):
 def _conversation_rows(docs):
     if not docs:
         return []
+    from doublet_crm.api import contact_center
+
     by_oa = {doc.name: doc.oa_id for doc in docs}
     metadata = frappe.get_list(
         MESSAGE,
         filters={"conversation": ["in", list(by_oa)], "source": SOURCE},
-        fields=["name", "conversation", "oa_id", "direction", "sent_at", "creation", "is_simulated"],
+        fields=["name", "conversation", "oa_id", "direction", "sent_at", "creation", "is_simulated", "is_auto_reply"],
         page_length=0,
     )
     timelines = {}
@@ -80,10 +84,22 @@ def _conversation_rows(docs):
         if by_oa.get(message.conversation) == message.oa_id:
             timelines.setdefault(message.conversation, []).append(message)
     now = now_datetime()
+    settings = contact_center.get_runtime_settings()
+    csat_map = contact_center.csat_projection_for_conversations(docs)
     rows = []
     preview_names = {}
     for doc in docs:
         metrics, latest = _response_metrics(timelines.get(doc.name, ()), now)
+        handling = workflow.status(doc)
+        sla = contact_center.evaluate_sla(
+            metrics["waiting_seconds"], metrics["reply_status"], handling, settings,
+        )
+        csat_info = csat_map.get(doc.name) or {
+            "csat": None,
+            "csat_current_session": False,
+            "csat_rating": None,
+            "can_record_csat": False,
+        }
         row = {
             "name": doc.name,
             "oa_id": doc.oa_id,
@@ -93,16 +109,20 @@ def _conversation_rows(docs):
             "identity_requires_review": workflow.identity_status(doc) in {
                 workflow.IDENTITY_PENDING, workflow.IDENTITY_CONFLICT,
             },
-            "handling_status": workflow.status(doc),
+            "handling_status": handling,
             "assigned_to": doc.assigned_to,
+            "resolved_at": doc.get("resolved_at"),
             "version": str(doc.modified),
             **_linked_records(doc),
             **metrics,
+            **sla,
+            **csat_info,
             "creation": doc.creation,
             "last_message_content": None,
             "last_message_sent_at": latest.sent_at if latest else None,
             "last_message_direction": latest.direction if latest else None,
             "last_message_is_simulated": latest.is_simulated if latest else 0,
+            "last_message_is_auto_reply": cint(latest.get("is_auto_reply")) if latest else 0,
         }
         rows.append(row)
         if latest:
@@ -272,7 +292,9 @@ def _existing_reply(doc, name, content):
 
 
 @frappe.whitelist()
-def list_conversations(start=0, search=None, oa_id=None, reply_status="All", handling_status=None):
+def list_conversations(start=0, search=None, oa_id=None, reply_status="All", handling_status=None, sla_status=None):
+    from doublet_crm.api import contact_center
+
     if not (frappe.has_permission(CONVERSATION, "read") and frappe.has_permission(MESSAGE, "read")):
         return {
             "can_read": False,
@@ -280,6 +302,7 @@ def list_conversations(start=0, search=None, oa_id=None, reply_status="All", han
             "has_more": False,
             "total": 0,
             "oa_options": [],
+            "sla_summary": {"on_track": 0, "warning": 0, "breached": 0, "at_risk": 0},
         }
 
     search = _normalized_optional_text(search, _("Search")).casefold()
@@ -291,6 +314,9 @@ def list_conversations(start=0, search=None, oa_id=None, reply_status="All", han
     handling_status = _normalized_optional_text(handling_status, _("Handling status"))
     if handling_status and handling_status not in workflow.STATUSES:
         frappe.throw(_("Unsupported handling status."), frappe.ValidationError)
+    sla_filter = contact_center.validate_sla_filter(
+        _normalized_optional_text(sla_status, _("SLA filter")),
+    )
 
     rows = _permitted_conversation_rows()
     oa_options = sorted({row["oa_id"] for row in rows}, key=str.casefold)
@@ -307,8 +333,11 @@ def list_conversations(start=0, search=None, oa_id=None, reply_status="All", han
 
     if handling_status:
         rows = [row for row in rows if row["handling_status"] == handling_status]
+    sla_summary = contact_center.summarize_sla_rows(rows)
+    if sla_filter:
+        rows = [row for row in rows if contact_center.matches_sla_filter(row, sla_filter)]
     rows.sort(key=_activity_sort_key, reverse=True)
-    if reply_status == "Needs reply":
+    if reply_status == "Needs reply" or sla_filter in ("warning", "breached", "at_risk"):
         rows.sort(key=lambda row: (row["waiting_since"] is None, row["waiting_since"]))
     start = max(0, cint(start))
     page = rows[start:start + PAGE_SIZE]
@@ -320,6 +349,7 @@ def list_conversations(start=0, search=None, oa_id=None, reply_status="All", han
         "has_more": start + PAGE_SIZE < len(rows),
         "total": len(rows),
         "oa_options": oa_options,
+        "sla_summary": sla_summary,
     }
 
 

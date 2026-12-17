@@ -84,7 +84,7 @@ def receive_mock_text(oa_id=None, external_user_id=None, external_message_id=Non
     oa_id = _required_text(oa_id, _("OA ID"), 140).strip()
     user_id = _required_text(external_user_id, _("External User ID"), 140).strip()
     message_id = _required_text(external_message_id, _("External Message ID"), 140).strip()
-    if message_id.startswith("mock-reply-"):
+    if message_id.startswith(("mock-reply-", "auto-reply-")):
         frappe.throw(_("This message ID prefix is reserved for mock replies."), frappe.ValidationError)
     content = _required_text(content, _("Content"), 10000)
     sent_at = _parse_sent_at(sent_at)
@@ -134,6 +134,10 @@ def receive_mock_text(oa_id=None, external_user_id=None, external_message_id=Non
 
         ensure_customer_identity(doc)
         reopen_on_inbound(doc, sent_at)
+        from doublet_crm.api.contact_center import auto_assign_zalo_conversation, maybe_send_zalo_auto_reply
+
+        auto_assign_zalo_conversation(doc)
+        maybe_send_zalo_auto_reply(doc, sent_at, is_simulated=1)
         return _message_result(doc, message_name, duplicate=False)
     except Exception:
         frappe.db.rollback(save_point=savepoint)

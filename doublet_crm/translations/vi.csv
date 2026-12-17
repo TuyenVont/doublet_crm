@@ -2238,3 +2238,89 @@ Aftercare,Chăm sóc sau bán
 Greeting,Chào hỏi
 Pricing,Báo giá & Giá
 Closing,Chốt đơn
+"Queue, SLA & Business Hours","Hàng đợi, SLA & Giờ làm việc"
+Contact Center configuration sections,Các mục cấu hình Contact Center
+View only,Chỉ xem
+Loading Contact Center settings…,Đang tải cấu hình Contact Center…
+Enable SLA / FRT Tracking,Bật theo dõi SLA / Thời gian phản hồi đầu (FRT)
+Track waiting time against Warning and Breach thresholds on unanswered conversations.,Theo dõi thời gian chờ theo ngưỡng Cảnh báo và Quá hạn cho các hội thoại chưa phản hồi.
+Warning threshold (minutes),Ngưỡng cảnh báo (phút)
+Breach threshold (minutes),Ngưỡng quá hạn SLA (phút)
+Enable Overdue SLA Notifications,Bật thông báo cảnh báo quá hạn SLA
+Send one deduplicated in-app alert per milestone (Warning and Breached) to the assigned agent and managers.,Gửi thông báo trong ứng dụng chống trùng lặp cho từng mốc (Sắp quá hạn và Quá hạn) tới nhân viên phụ trách và quản lý.
+Trigger an immediate SLA scan across active waiting threads.,Quét kiểm tra cảnh báo SLA ngay cho các hội thoại đang chờ.
+Check SLA Alerts Now,Kiểm tra cảnh báo SLA ngay
+Current schedule status,Trạng thái lịch làm việc hiện tại
+Within business hours,Trong giờ làm việc
+Outside business hours,Ngoài giờ làm việc
+Timezone,Múi giờ
+Working days,Ngày làm việc
+Start time,Giờ bắt đầu
+End time,Giờ kết thúc
+Enable Out-of-Hours Auto-Reply,Bật tự động phản hồi ngoài giờ
+Automatically send one response per off-hours window for inbound customer messages while keeping the thread in Needs reply.,Tự động gửi một tin phản hồi cho mỗi khung ngoài giờ khi có tin khách đến và vẫn giữ trạng thái Chờ phản hồi.
+Out-of-hours message,Nội dung phản hồi ngoài giờ
+Enable Round-Robin Auto-Assignment,Bật tự động phân công theo vòng (Round-Robin)
+Assign new unassigned conversations evenly across active Sales User / Sales Manager queue members without overwriting existing assignees.,Tự động chia đều hội thoại mới chưa có người nhận cho nhân viên Sales User / Sales Manager đang hoạt động mà không ghi đè người phụ trách hiện có.
+Active queue agents: {0},Nhân viên đang nhận hàng đợi: {0}
+Last assigned: {0},Phân công gần nhất: {0}
+Add agent to queue,Thêm nhân viên vào hàng đợi
+Select active Sales agent to add…,Chọn nhân viên Sales đang hoạt động…
+Add Agent,Thêm nhân viên
+No agents in the Round-Robin queue yet.,Chưa có nhân viên nào trong hàng đợi Round-Robin.
+You are not currently enrolled in the Round-Robin queue.,Bạn hiện chưa nằm trong danh sách hàng đợi Round-Robin.
+Save Settings,Lưu cấu hình
+SLA & Alerts,SLA & Cảnh báo
+Business Hours,Giờ làm việc
+Auto-Assignment,Tự động phân công
+Could not load Contact Center settings.,Không thể tải cấu hình Contact Center.
+SLA scan complete: {0} new alert(s) sent.,Đã quét SLA: gửi {0} cảnh báo mới.
+Could not run SLA alert scan.,Không thể chạy kiểm tra cảnh báo SLA.
+Contact Center settings saved.,Đã lưu cấu hình Contact Center.
+Could not save Contact Center settings.,Không thể lưu cấu hình Contact Center.
+CSAT {0} out of 5,CSAT {0} trên 5 sao
+CSAT,Đánh giá CSAT
+Previous session CSAT,CSAT phiên trước
+Conversation resolved — customer satisfaction rating can now be recorded.,Hội thoại đã đóng — có thể ghi nhận đánh giá mức độ hài lòng (CSAT).
+Record CSAT,Ghi nhận CSAT
+Record Customer Satisfaction (CSAT),Ghi nhận đánh giá hài lòng khách hàng (CSAT)
+Rating (1–5 stars),Điểm đánh giá (1–5 sao)
+{0} stars,{0} sao
+Customer feedback (optional),Nhận xét của khách hàng (tùy chọn)
+Short note from the customer…,Nhận xét ngắn từ khách hàng…
+Save CSAT,Lưu đánh giá CSAT
+CSAT rating saved.,Đã lưu đánh giá CSAT.
+Could not save CSAT rating.,Không thể lưu đánh giá CSAT.
+Queue & SLA,Hàng đợi & SLA
+SLA status,Trạng thái SLA
+All SLA,Tất cả SLA
+At risk (Warning & Breached),Cần chú ý (Sắp quá hạn & Quá hạn)
+SLA Breached,Quá hạn SLA
+SLA Warning,Sắp quá hạn SLA
+On track,Đúng hạn SLA
+Breached: {0},Quá hạn: {0}
+Warning: {0},Sắp quá hạn: {0}
+Overdue by {0},Quá hạn {0}
+{0} left,Còn {0}
+Auto-reply,Tự động trả lời
+Mon,T2
+Tue,T3
+Wed,T4
+Thu,T5
+Fri,T6
+Sat,T7
+Sun,CN
+Auto-assigned,Tự động phân công
+Auto-replied (Out of hours),Phản hồi tự động (Ngoài giờ)
+CSAT recorded,Đã ghi nhận CSAT
+FRT Warning Threshold must be between 1 and 10080 minutes.,Ngưỡng cảnh báo FRT phải từ 1 đến 10080 phút.
+FRT Breach Threshold must be greater than Warning Threshold.,Ngưỡng quá hạn FRT phải lớn hơn ngưỡng cảnh báo.
+Timezone is required.,Vui lòng nhập múi giờ.
+Work End Time must be later than Work Start Time (HH:MM).,Giờ kết thúc phải sau giờ bắt đầu (HH:MM).
+Enter an Out-of-Hours Auto-Reply Message before enabling auto-reply.,Vui lòng nhập nội dung phản hồi ngoài giờ trước khi bật tự động trả lời.
+Filter notifications,Lọc thông báo
+Loading notifications…,Đang tải thông báo…
+No unread notifications.,Không có thông báo chưa đọc.
+No notifications yet.,Chưa có thông báo nào.
+SLA alerts and activity reminders will appear here.,Cảnh báo SLA và nhắc việc sẽ hiển thị tại đây.
+Could not load notifications.,Không thể tải danh sách thông báo.

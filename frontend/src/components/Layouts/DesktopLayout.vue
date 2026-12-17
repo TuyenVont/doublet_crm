@@ -9,10 +9,13 @@
         <slot />
       </main>
     </div>
+
+    <NotificationsPanel />
   </div>
 </template>
 
 <script setup>
 import AppSidebar from '@/components/Layouts/AppSidebar.vue'
 import AppHeader from '@/components/Layouts/AppHeader.vue'
+import NotificationsPanel from '@/components/Layouts/NotificationsPanel.vue'
 </script>

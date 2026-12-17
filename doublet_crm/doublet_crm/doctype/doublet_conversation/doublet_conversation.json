@@ -10,7 +10,9 @@
   "identity_status",
   "handling_status",
   "assigned_to",
-  "resolved_at"
+  "resolved_at",
+  "sla_alert_stage",
+  "last_auto_reply_window"
  ],
  "fields": [
   {
@@ -77,6 +79,22 @@
    "fieldname": "resolved_at",
    "label": "Resolved At",
    "fieldtype": "Datetime",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sla_alert_stage",
+   "label": "SLA Alert Stage",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_auto_reply_window",
+   "label": "Last Auto Reply Window",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "no_copy": 1,
    "read_only": 1
   }
  ],

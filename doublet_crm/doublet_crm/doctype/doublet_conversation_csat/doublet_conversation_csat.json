@@ -1,0 +1,159 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "channel",
+  "conversation",
+  "email_thread",
+  "oa_id",
+  "session_key",
+  "rating",
+  "comment",
+  "rated_at",
+  "resolved_at",
+  "assigned_agent",
+  "first_response_seconds",
+  "lead",
+  "contact",
+  "recorded_by"
+ ],
+ "fields": [
+  {
+   "default": "Zalo OA",
+   "fieldname": "channel",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Channel",
+   "options": "Zalo OA\nEmail",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "conversation",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Conversation",
+   "options": "DoubleT Conversation",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "email_thread",
+   "fieldtype": "Data",
+   "label": "Email Thread",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "oa_id",
+   "fieldtype": "Data",
+   "label": "OA ID",
+   "read_only": 1
+  },
+  {
+   "fieldname": "session_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Session Key",
+   "no_copy": 1,
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "rating",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Rating (1-5)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Small Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "rated_at",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Rated At",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "resolved_at",
+   "fieldtype": "Datetime",
+   "label": "Session Resolved At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "assigned_agent",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Assigned Agent",
+   "options": "User",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "first_response_seconds",
+   "fieldtype": "Int",
+   "label": "First Response Time (seconds)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "lead",
+   "fieldtype": "Link",
+   "label": "Lead",
+   "options": "DoubleT Lead",
+   "read_only": 1
+  },
+  {
+   "fieldname": "contact",
+   "fieldtype": "Link",
+   "label": "Contact",
+   "options": "DoubleT Contact",
+   "read_only": 1
+  },
+  {
+   "fieldname": "recorded_by",
+   "fieldtype": "Link",
+   "label": "Recorded By",
+   "options": "User",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "module": "DoubleT CRM",
+ "name": "DoubleT Conversation CSAT",
+ "permissions": [
+  {
+   "create": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Sales User"
+  }
+ ],
+ "sort_field": "rated_at",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
