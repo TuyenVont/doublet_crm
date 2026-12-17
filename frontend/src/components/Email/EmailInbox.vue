@@ -35,21 +35,21 @@
           <div class="grid grid-cols-2 gap-2">
             <select
               v-model="status" :aria-label="__('Identity status')"
-              class="min-w-0 rounded-md border border-outline-gray-3 bg-surface-white px-2 py-2 text-sm"
+              class="min-w-0 w-full truncate rounded-md border border-outline-gray-3 bg-surface-white py-2 pl-2.5 pr-7 text-sm"
               @change="applyFilters"
             >
               <option value="">{{ __('All') }}</option>
               <option value="Linked">{{ __('Linked') }}</option>
               <option value="Needs Review">{{ __('Needs Review') }}</option>
             </select>
-            <select v-model="readStatus" :aria-label="__('Read status')" class="min-w-0 rounded-md border border-outline-gray-3 bg-surface-white px-2 py-2 text-sm" @change="applyFilters">
+            <select v-model="readStatus" :aria-label="__('Read status')" class="min-w-0 w-full truncate rounded-md border border-outline-gray-3 bg-surface-white py-2 pl-2.5 pr-7 text-sm" @change="applyFilters">
               <option value="">{{ __('Any read status') }}</option>
               <option value="Unread">{{ __('Unread') }}</option>
               <option value="Read">{{ __('Read') }}</option>
             </select>
           </div>
           <div class="flex gap-2">
-            <select v-model="slaStatus" :aria-label="__('SLA status')" class="min-w-0 flex-1 rounded-md border border-outline-gray-3 bg-surface-white px-2 py-2 text-sm" @change="applyFilters">
+            <select v-model="slaStatus" :aria-label="__('SLA status')" class="min-w-0 flex-1 truncate rounded-md border border-outline-gray-3 bg-surface-white py-2 pl-2.5 pr-7 text-sm" @change="applyFilters">
               <option value="">{{ __('All SLA') }}</option>
               <option value="at_risk">{{ __('At risk (Warning & Breached)') }}</option>
               <option value="breached">{{ __('SLA Breached') }}</option>

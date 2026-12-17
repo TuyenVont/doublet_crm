@@ -37,22 +37,22 @@
             :aria-label="__('Search conversations')"
           />
           <div class="grid grid-cols-2 gap-2">
-            <select v-model="oaFilter" :aria-label="__('Official account')" class="min-w-0 rounded-md border border-outline-gray-3 bg-surface-white px-2 py-2 text-sm">
+            <select v-model="oaFilter" :aria-label="__('Official account')" class="min-w-0 w-full truncate rounded-md border border-outline-gray-3 bg-surface-white py-2 pl-2.5 pr-7 text-sm">
               <option value="">{{ __('All OAs') }}</option>
               <option v-for="oa in oaOptions" :key="oa" :value="oa">{{ oa }}</option>
             </select>
-            <select v-model="replyFilter" :aria-label="__('Reply status')" class="min-w-0 rounded-md border border-outline-gray-3 bg-surface-white px-2 py-2 text-sm">
+            <select v-model="replyFilter" :aria-label="__('Reply status')" class="min-w-0 w-full truncate rounded-md border border-outline-gray-3 bg-surface-white py-2 pl-2.5 pr-7 text-sm">
               <option value="All">{{ __('All') }}</option>
               <option value="Needs reply">{{ __('Needs reply') }}</option>
               <option value="Replied">{{ __('Replied') }}</option>
             </select>
           </div>
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <select v-model="handlingFilter" :aria-label="__('Handling status')" class="min-w-0 rounded-md border border-outline-gray-3 bg-surface-white px-2 py-2 text-sm">
-              <option value="">{{ __('All handling statuses') }}</option>
+          <div class="grid grid-cols-1 gap-2 2xl:grid-cols-2">
+            <select v-model="handlingFilter" :aria-label="__('Handling status')" class="min-w-0 w-full truncate rounded-md border border-outline-gray-3 bg-surface-white py-2 pl-2.5 pr-7 text-sm">
+              <option value="">{{ __('All statuses') }}</option>
               <option v-for="status in handlingStatuses" :key="status" :value="status">{{ __(status) }}</option>
             </select>
-            <select v-model="slaFilter" :aria-label="__('SLA status')" class="min-w-0 rounded-md border border-outline-gray-3 bg-surface-white px-2 py-2 text-sm">
+            <select v-model="slaFilter" :aria-label="__('SLA status')" class="min-w-0 w-full truncate rounded-md border border-outline-gray-3 bg-surface-white py-2 pl-2.5 pr-7 text-sm">
               <option value="">{{ __('All SLA') }}</option>
               <option value="at_risk">{{ __('At risk (Warning & Breached)') }}</option>
               <option value="breached">{{ __('SLA Breached') }}</option>
