@@ -1,3 +1,33 @@
+# CURRENT_TASK — Branch `feat/b17-cc-queue-sla-csat`
+
+- **Batch / Luồng:** `B17` · Contact Center Queue, SLA, Business Hours & CSAT (`EXT-21`, `CC-07`, `CC-05`, `CC-04`, `CC-08`) + Read-only Gate Check `B19` (`R2-01`, `EXT-19`)
+- **Owner:** Thư | **Branch:** `feat/b17-cc-queue-sla-csat` | **Baseline:** `origin/main` (`f231117`)
+- **Cập nhật gần nhất:** 17/12/2026
+- **Trạng thái:** `HANDOFF / READY FOR PR` (Backend **56/56 PASS**, Frontend **26/26 PASS**, `bench migrate` + `yarn build` + `clear-cache` **PASS** trên `doublet.localhost`; Manual Browser QA `NOT RUN`; `B19` giữ `BLOCKED` do thiếu credential Zalo OA LIVE; xem [B17_REVIEW.md](reviews/B17_REVIEW.md))
+
+## Checkpoint B17 IMPLEMENT → HANDOFF (17/12/2026)
+- **Bước 0 — Kiểm tra B19 (`R2-01`, `EXT-19`):**
+  - Kiểm tra chỉ đọc `sites/doublet.localhost/site_config.json`, `sites/common_site_config.json`, biến môi trường container `crm-frappe-1` và DocTypes DB: chưa có bộ `App ID / App Secret / OA Token` LIVE thật → giữ nguyên `BLOCKED`, không mở nhánh `feat/b19-zalo-oa-live`.
+- **Graphify:** `USED` + `FALLBACK` — truy vấn có scope trên `graphify-out/graph.json` (`10,178 nodes`, `21,852 links`) và `frontend/graphify-out/graph.json` (`3,298 nodes`, `5,872 links`); `FALLBACK` có giới hạn cho các file B16/B16-Ext mới hơn snapshot (`email_inbox.py`, `email_inbound.py`, `ContactCenterInbox.vue`, `EmailInbox.vue`). Không rebuild Graphify.
+- **Schema & Backend (`EXT-21`, `CC-07`, `CC-05`, `CC-04`, `CC-08`):**
+  - Tạo mới `DoubleT Contact Center Settings` (`issingle=1`), `DoubleT Contact Center Queue Member` (`istable=1`), `DoubleT Conversation CSAT` (`session_key` `unique=1` gắn phiên hỗ trợ `resolved_at`, snapshot `assigned_agent` & `first_response_seconds` sẵn sàng cho `X-22`); mở rộng additive `DoubleT Message.is_auto_reply` và `DoubleT Conversation` (`sla_alert_stage`, `last_auto_reply_window`).
+  - `doublet_crm/api/contact_center.py` + tích hợp `zalo_oa.py`, `zalo_inbox.py`, `email_inbound.py`, `email_inbox.py`, `hooks.py`:
+    - `EXT-21` & `CC-07`: tính `sla_status` (`on_track`, `warning`, `breached`), thời gian còn lại/quá hạn cho hội thoại `Needs reply` trên cả Zalo OA & Email; lọc `sla_status` + `sla_summary`; cron `* * * * *` `dispatch_due_sla_alerts` chống spam thông báo theo mốc `{waiting_since}|{stage}`.
+    - `CC-05`: lịch làm việc mặc định `Asia/Ho_Chi_Minh`, tự động phản hồi ngoài giờ tối đa 1 lần cho cùng hội thoại trong cùng khung ngoài giờ trên Zalo OA & Email, bỏ qua tin `is_auto_reply` khi đóng chu kỳ FRT con người và bỏ qua bounce/auto-submitted/outbound.
+    - `CC-04`: phân công Round-Robin an toàn đồng thời (`FOR UPDATE` row lock + con trỏ `last_assigned_user`), chỉ lấy `System User` active có role `Sales User`/`Sales Manager` (loại trừ `Administrator`, `Guest` và tài khoản integration), không ghi đè người phụ trách hợp lệ sẵn có.
+    - `CC-08`: ghi nhận CSAT `1–5` sao sau khi hội thoại `Resolved`, chống ghi trùng cùng phiên hỗ trợ, phân quyền RBAC chặt chẽ (`Guest 403`, `Sales User` chỉ trong phạm vi được giao, `Sales Manager`/`Administrator` toàn hàng đợi).
+- **Frontend & i18n (`UI_DESIGN_STANDARD.md` v1.0):**
+  - `frontend/src/utils/contactCenterQueueSla.js`, `ContactCenterSettingsDialog.vue`, `ConversationCsatSection.vue`, tích hợp vào `ContactCenterInbox.vue`, `ZaloInbox.vue`, `ZaloConversationThread.vue`, `EmailInbox.vue` (0 file shell/module lõi của Tuyền bị chạm).
+  - `doublet_crm/translations/vi.csv`: bổ sung 80 chuỗi tiếng Việt cho toàn bộ UI B17.
+- **Verification (`doublet.localhost`, `crm-frappe-1`):**
+  - `bench --site doublet.localhost migrate`: **PASS**.
+  - Backend focused + Contact Center regression (**56/56 PASS**): `test_contact_center_b17` **6/6**, `test_zalo_inbox` **15/15**, `test_zalo_realtime` **3/3**, `test_email_inbox` **16/16**, `test_message_templates` **4/4**, `test_activity_reports` **9/9**, `test_ui_boot` **3/3**.
+  - Frontend focused + regression (**26/26 PASS**): `contactCenterB17.test.mjs` **5/5**, `translation.test.mjs` **4/4**, `messageTemplates.test.mjs` **4/4**, `zaloIdentity.test.mjs` **2/2**, `zaloRealtime.test.mjs` **4/4**, `zaloThread.test.mjs` **7/7**.
+  - Production `yarn build` + `bench --site doublet.localhost clear-cache`: **PASS**.
+  - Manual Browser QA (Chrome `100%` Desktop & `360px`): **NOT RUN**.
+
+---
+
 # CURRENT_TASK — Worktree `b16-templates-quick-replies`
 
 - **Batch / Luồng:** `B16-Ext` · Email Templates (`EXT-22`) & Quick Replies (`CC-06`)

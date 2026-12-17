@@ -47,10 +47,41 @@
               <option value="Replied">{{ __('Replied') }}</option>
             </select>
           </div>
-          <select v-model="handlingFilter" :aria-label="__('Handling status')" class="w-full rounded-md border border-outline-gray-3 bg-surface-white px-2 py-2 text-sm">
-            <option value="">{{ __('All handling statuses') }}</option>
-            <option v-for="status in handlingStatuses" :key="status" :value="status">{{ __(status) }}</option>
-          </select>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <select v-model="handlingFilter" :aria-label="__('Handling status')" class="min-w-0 rounded-md border border-outline-gray-3 bg-surface-white px-2 py-2 text-sm">
+              <option value="">{{ __('All handling statuses') }}</option>
+              <option v-for="status in handlingStatuses" :key="status" :value="status">{{ __(status) }}</option>
+            </select>
+            <select v-model="slaFilter" :aria-label="__('SLA status')" class="min-w-0 rounded-md border border-outline-gray-3 bg-surface-white px-2 py-2 text-sm">
+              <option value="">{{ __('All SLA') }}</option>
+              <option value="at_risk">{{ __('At risk (Warning & Breached)') }}</option>
+              <option value="breached">{{ __('SLA Breached') }}</option>
+              <option value="warning">{{ __('SLA Warning') }}</option>
+              <option value="on_track">{{ __('On track') }}</option>
+            </select>
+          </div>
+          <div v-if="slaSummary.breached > 0 || slaSummary.warning > 0" class="flex flex-wrap gap-1.5">
+            <button
+              v-if="slaSummary.breached > 0"
+              type="button"
+              class="rounded-full border px-2.5 py-0.5 text-xs font-medium tabular-nums transition-colors"
+              :class="slaFilter === 'breached' ? 'border-red-600 bg-red-600 text-white' : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'"
+              :aria-pressed="slaFilter === 'breached'"
+              @click="slaFilter = slaFilter === 'breached' ? '' : 'breached'"
+            >
+              {{ __('Breached: {0}', [slaSummary.breached]) }}
+            </button>
+            <button
+              v-if="slaSummary.warning > 0"
+              type="button"
+              class="rounded-full border px-2.5 py-0.5 text-xs font-medium tabular-nums transition-colors"
+              :class="slaFilter === 'warning' ? 'border-amber-600 bg-amber-600 text-white' : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'"
+              :aria-pressed="slaFilter === 'warning'"
+              @click="slaFilter = slaFilter === 'warning' ? '' : 'warning'"
+            >
+              {{ __('Warning: {0}', [slaSummary.warning]) }}
+            </button>
+          </div>
           <p v-if="totalConversations != null && !listError && !filtersPending" class="text-xs text-ink-gray-6">
             {{ __('{0} conversations', [totalConversations]) }}
           </p>
@@ -76,13 +107,26 @@
                 <span class="min-w-0 truncate text-sm font-medium">{{ customerLabel(item) }}</span>
                 <span class="shrink-0 text-xs text-ink-gray-6">{{ formatMessageTime(item.last_message_sent_at) }}</span>
               </span>
-              <span class="mt-1 flex items-center justify-between gap-2 text-xs text-ink-gray-5">
+              <span class="mt-1 flex flex-wrap items-center justify-between gap-1.5 text-xs text-ink-gray-5">
                 <span class="min-w-0 break-words">{{ __(item.handling_status) }} · {{ item.assigned_to || __('Unassigned') }}</span>
-                <span
-                  v-if="item.reply_status"
-                  class="shrink-0 rounded-full px-2 py-0.5"
-                  :class="item.reply_status === 'Needs reply' ? 'bg-orange-50 text-orange-700' : 'bg-green-50 text-green-700'"
-                >{{ __(item.reply_status) }}</span>
+                <span class="flex flex-wrap items-center gap-1">
+                  <span
+                    v-if="slaBadgeMeta(item) && item.sla_status !== 'on_track'"
+                    class="shrink-0 rounded-full px-2 py-0.5 font-medium tabular-nums"
+                    :class="slaBadgeMeta(item).pillClass"
+                  >
+                    {{ __(slaBadgeMeta(item).labelKey) }} · {{ slaBadgeMeta(item).isOverdue ? `+${slaBadgeMeta(item).duration}` : slaBadgeMeta(item).duration }}
+                  </span>
+                  <span
+                    v-else-if="item.reply_status"
+                    class="shrink-0 rounded-full px-2 py-0.5"
+                    :class="item.reply_status === 'Needs reply' ? 'bg-orange-50 text-orange-700' : 'bg-green-50 text-green-700'"
+                  >{{ __(item.reply_status) }}</span>
+                  <span
+                    v-if="item.csat_rating"
+                    class="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-medium text-amber-700 tabular-nums"
+                  >★ {{ item.csat_rating }}/5</span>
+                </span>
               </span>
               <span class="mt-2 block truncate text-xs text-ink-gray-7">
                 {{ item.last_message_content || __('No messages yet.') }}
@@ -125,8 +169,17 @@
               <span>{{ selected.assigned_to || __('Unassigned') }}</span>
               <span>{{ __('First response') }} · {{ formatZaloElapsed(selected.first_response_seconds) }}</span>
               <span v-if="selected.reply_status === 'Needs reply'">{{ __('Waiting for reply') }} · {{ formatZaloElapsed(selected.waiting_seconds) }}</span>
+              <span
+                v-if="slaBadgeMeta(selected)"
+                class="rounded-full px-2.5 py-0.5 font-medium tabular-nums"
+                :class="slaBadgeMeta(selected).pillClass"
+              >
+                {{ __(slaBadgeMeta(selected).labelKey) }} ·
+                {{ slaBadgeMeta(selected).isOverdue ? __('Overdue by {0}', [slaBadgeMeta(selected).duration]) : __('{0} left', [slaBadgeMeta(selected).duration]) }}
+              </span>
             </div>
             <ZaloConversationActions v-if="!detailError" :key="selected.name" :conversation="selected" @changed="retry" />
+            <ConversationCsatSection v-if="!detailError" :conversation="selected" @saved="retry" />
           </div>
 
           <div class="flex min-h-0 flex-1">
@@ -162,7 +215,9 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Badge, Button, call } from 'frappe-ui'
 import { formatZaloElapsed, isZaloAccessError, mergeZaloRows, zaloIdentityLabel } from '@/utils/zaloInbox'
+import { slaBadgeMeta } from '@/utils/contactCenterQueueSla'
 import { useZaloRealtime } from '@/composables/useZaloRealtime'
+import ConversationCsatSection from '@/components/ContactCenter/ConversationCsatSection.vue'
 import ZaloConversationActions from '@/components/Zalo/ZaloConversationActions.vue'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import ZaloConversationThread from '@/components/Zalo/ZaloConversationThread.vue'
@@ -183,6 +238,8 @@ const searchQuery = ref('')
 const oaFilter = ref('')
 const replyFilter = ref('All')
 const handlingFilter = ref('')
+const slaFilter = ref(typeof route.query.sla === 'string' ? route.query.sla : '')
+const slaSummary = ref({ on_track: 0, warning: 0, breached: 0, at_risk: 0 })
 const handlingStatuses = ['Waiting', 'In Progress', 'Resolved']
 const oaOptions = ref([])
 const totalConversations = ref(null)
@@ -214,6 +271,7 @@ async function loadConversations(append = false) {
       oa_id: oaFilter.value,
       reply_status: replyFilter.value,
       handling_status: handlingFilter.value,
+      sla_status: slaFilter.value,
     })
     if (request !== listRequest) return
     listError.value = ''
@@ -225,6 +283,7 @@ async function loadConversations(append = false) {
     moreConversations.value = result.has_more
     oaOptions.value = result.oa_options || []
     totalConversations.value = result.total
+    slaSummary.value = result.sla_summary || { on_track: 0, warning: 0, breached: 0, at_risk: 0 }
     conversations.value = append ? mergeZaloRows(conversations.value, result.conversations) : result.conversations
   } catch (error) {
     if (request !== listRequest) return
@@ -350,7 +409,7 @@ watch(() => route.query.conversation, (conversation) => {
   }
 })
 
-watch([searchQuery, oaFilter, replyFilter, handlingFilter], scheduleFilterReload)
+watch([searchQuery, oaFilter, replyFilter, handlingFilter, slaFilter], scheduleFilterReload)
 onBeforeUnmount(() => {
   ++listRequest
   ++detailRequest

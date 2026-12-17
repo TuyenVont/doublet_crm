@@ -146,6 +146,7 @@ permission_query_conditions = {
 	"DoubleT Deal": "doublet_crm.permissions.get_crm_permission_query_conditions",
         "DoubleT Conversation": "doublet_crm.zalo_workflow.conversation_query",
         "DoubleT Message": "doublet_crm.zalo_workflow.message_query",
+        "DoubleT Conversation CSAT": "doublet_crm.api.contact_center.csat_permission_query",
         "DoubleT Call Log": "doublet_crm.permissions.get_doublet_call_log_permission_query_conditions",
         "DoubleT Task": "doublet_crm.permissions.get_doublet_task_permission_query_conditions",
         "DoubleT Call Event": "doublet_crm.permissions.get_doublet_call_event_permission_query_conditions",
@@ -159,6 +160,7 @@ has_permission = {
 	"DoubleT Deal": "doublet_crm.permissions.has_crm_permission",
         "DoubleT Conversation": "doublet_crm.zalo_workflow.conversation_permission",
         "DoubleT Message": "doublet_crm.zalo_workflow.message_permission",
+        "DoubleT Conversation CSAT": "doublet_crm.api.contact_center.csat_has_permission",
         "DoubleT Call Log": "doublet_crm.permissions.has_doublet_call_log_permission",
         "DoubleT Task": "doublet_crm.permissions.has_doublet_task_permission",
         "DoubleT Call Event": "doublet_crm.permissions.has_doublet_call_event_permission",
@@ -240,7 +242,10 @@ doc_events = {
 scheduler_events = {
 	"hourly": ["doublet_crm.email_inbound.retry_pending"],
 	"cron": {
-		"* * * * *": ["doublet_crm.reminders.send_due_reminders"],
+		"* * * * *": [
+			"doublet_crm.reminders.send_due_reminders",
+			"doublet_crm.api.contact_center.dispatch_due_sla_alerts",
+		],
 	},
 	"daily": [
 		"doublet_crm.woocommerce.purge_expired_retry_payloads",

@@ -8,7 +8,7 @@ from uuid import UUID
 import frappe
 from frappe import _
 from frappe.email.doctype.email_queue.email_queue import QueueBuilder
-from frappe.utils import cint
+from frappe.utils import cint, now_datetime
 from frappe.utils.html_utils import sanitize_html
 
 from doublet_crm.doublet_crm.doctype.doublet_quotation.quotation_email import (
@@ -59,7 +59,7 @@ def _allowed(doc, principal, queue_accounts, permission="read"):
     return doc.get(STATE) == REVIEW and doc.email_account in queue_accounts
 
 
-def _summary(doc, receipt, principal, queue_accounts):
+def _summary(doc, receipt, principal, queue_accounts, sla_metrics=None):
     return {
         "name": doc.get(THREAD), "channel": "Email", "mailbox": doc.email_account,
         "subject": doc.subject, "sender": doc.sender, "sender_full_name": doc.sender_full_name,
@@ -68,6 +68,7 @@ def _summary(doc, receipt, principal, queue_accounts):
         "can_reply": bool(receipt.sent_or_received == "Received" and reply_address(receipt)
                           and _allowed(receipt, principal, queue_accounts, "write")
                           and frappe.db.get_value("Email Account", doc.email_account, "enable_outgoing")),
+        **(sla_metrics or {}),
     }
 
 
@@ -89,10 +90,14 @@ def _thread_filters():
 
 @frappe.whitelist(allow_guest=True, methods=["GET", "POST"])
 def list_threads(search: str = "", status: str = "", offset: int = 0,
-                 reference_doctype: str = "", reference_name: str = "", read_status: str = ""):
+                 reference_doctype: str = "", reference_name: str = "", read_status: str = "",
+                 sla_status: str = ""):
+    from doublet_crm.api import contact_center
+
     principal = _principal()
     queues = _queue_accounts(*principal)
     offset = max(0, cint(offset))
+    sla_filter = contact_center.validate_sla_filter(sla_status)
     filters = _thread_filters()
     if reference_doctype or reference_name:
         if reference_doctype not in RECORD_TYPES or not reference_name:
@@ -102,7 +107,7 @@ def list_threads(search: str = "", status: str = "", offset: int = 0,
     if status in ACTIVE_STATES:
         filters[STATE] = status
     if not mailboxes():
-        return {"items": [], "next_offset": None}
+        return {"items": [], "next_offset": None, "sla_summary": {"on_track": 0, "warning": 0, "breached": 0, "at_risk": 0}}
 
     search = (search or "").strip()[:140]
     or_filters = {}
@@ -117,7 +122,10 @@ def list_threads(search: str = "", status: str = "", offset: int = 0,
         fields=[THREAD, "max(communication_date) as last_activity"],
         group_by=THREAD, order_by=f"last_activity desc, {THREAD} desc",
     )
+    now = now_datetime()
+    cc_settings = contact_center.get_runtime_settings()
     visible = []
+    sla_rows = []
     skip = offset
     for group in groups:
         thread = group.get(THREAD)
@@ -137,15 +145,21 @@ def list_threads(search: str = "", status: str = "", offset: int = 0,
         unread = _unread(receipt, principal[0])
         if (read_status == "Unread" and not unread) or (read_status == "Read" and unread):
             continue
+        sla_metrics = contact_center.email_thread_sla_metrics(
+            thread, doc.email_account, now=now, settings=cc_settings,
+        )
+        sla_rows.append(sla_metrics)
+        if sla_filter and not contact_center.matches_sla_filter(sla_metrics, sla_filter):
+            continue
         if skip:
             skip -= 1
             continue
-        visible.append({**_summary(doc, receipt, principal, queues), "unread": unread})
-        if len(visible) > PAGE_SIZE:
-            break
+        if len(visible) <= PAGE_SIZE:
+            visible.append({**_summary(doc, receipt, principal, queues, sla_metrics), "unread": unread})
     return {
         "items": visible[:PAGE_SIZE],
         "next_offset": offset + PAGE_SIZE if len(visible) > PAGE_SIZE else None,
+        "sla_summary": contact_center.summarize_sla_rows(sla_rows),
     }
 
 
@@ -187,6 +201,7 @@ def set_read(thread: str, communication: str, read: int):
 
 def _message(doc):
     queue = _queue_for_communication(doc.name) if doc.sent_or_received == "Sent" else None
+    meta = headers(doc) if doc.sent_or_received == "Sent" else {}
     return {
         "name": doc.name, "sent_or_received": doc.sent_or_received,
         "sender": doc.sender, "sender_full_name": doc.sender_full_name,
@@ -196,6 +211,7 @@ def _message(doc):
         "reply_to": reply_address(doc) if doc.sent_or_received == "Received" else None,
         "message_id": doc.message_id, "in_reply_to": doc.in_reply_to,
         "delivery_status": _display_status(doc, queue) if doc.sent_or_received == "Sent" else None,
+        "is_auto_reply": bool(isinstance(meta, dict) and meta.get("auto_reply")),
         "attachments": _attachments(doc.name),
     }
 
@@ -237,9 +253,12 @@ def get_thread(thread: str, offset: int = 0):
         if len(visible) > MESSAGE_SIZE:
             break
 
+    from doublet_crm.api import contact_center
+
     receipt = _receipt_message(thread, latest)
+    sla_metrics = contact_center.email_thread_sla_metrics(thread, latest.email_account)
     return {
-        **_summary(latest, receipt, principal, queues),
+        **_summary(latest, receipt, principal, queues, sla_metrics),
         "messages": [_message(doc) for doc in reversed(visible[:MESSAGE_SIZE])],
         "next_offset": offset + MESSAGE_SIZE if len(visible) > MESSAGE_SIZE else None,
         "receipt_message": receipt.name, "unread": _unread(receipt, principal[0]),

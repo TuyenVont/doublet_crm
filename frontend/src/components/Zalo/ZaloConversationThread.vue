@@ -34,6 +34,9 @@
           <p class="mt-2 flex flex-wrap gap-x-2 text-xs text-ink-gray-5">
             <span>{{ message.direction === 'outbound' ? __('Outbound') : __('Inbound') }}</span>
             <span>{{ message.sent_at }}</span>
+            <span v-if="message.is_auto_reply" class="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-800">
+              {{ __('Auto-reply') }}
+            </span>
             <span v-if="message.is_simulated">
               {{ message.direction === 'outbound' ? __('Mock reply') : __('Mock inbound') }}
             </span>

@@ -429,15 +429,24 @@ def _process(doc, seen):
             parent = None
     if parent and parent.get(STATE) == REVIEW:
         _set_projection(doc, REVIEW, root=parent.get(THREAD), parent=parent.name)
+        from doublet_crm.api.contact_center import maybe_send_email_auto_reply
+
+        maybe_send_email_auto_reply(doc, parent.get(THREAD), None)
         return
     target, ambiguous = _identity(sender)
     if ambiguous and not (_reference(doc) or (parent and _reference(parent))):
         _set_projection(doc, REVIEW, root=doc.name)
+        from doublet_crm.api.contact_center import maybe_send_email_auto_reply
+
+        maybe_send_email_auto_reply(doc, doc.name, None)
         return
 
     target = _reference(doc) or (parent and _reference(parent)) or target or _create_lead(doc, sender)
     if not target:
         _set_projection(doc, REVIEW, root=doc.name)
+        from doublet_crm.api.contact_center import maybe_send_email_auto_reply
+
+        maybe_send_email_auto_reply(doc, doc.name, None)
         return
     if parent and _reference(parent) != target:
         parent = None
@@ -448,3 +457,6 @@ def _process(doc, seen):
     if parent:
         root = parent.get(THREAD) or _attach_ancestors(parent, target, doc, sender, mailbox_email)
     _set_projection(doc, LINKED, target=target, root=root, parent=parent.name if parent else None)
+    from doublet_crm.api.contact_center import maybe_send_email_auto_reply
+
+    maybe_send_email_auto_reply(doc, root, target)

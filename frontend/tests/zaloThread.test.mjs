@@ -11,9 +11,12 @@ assert.deepEqual(parsed.errors, [])
 
 const moduleURL = code => 'data:text/javascript;base64,' + Buffer.from(code).toString('base64')
 const mockAPI = moduleURL('export const Button = {}; export const call = (...args) => globalThis.zaloThreadCall(...args)')
+const mockPicker = moduleURL('export default {}')
 const script = compileScript(parsed.descriptor, { id: 'zalo-thread-test' }).content
   .replace(/(['"])vue\1/g, JSON.stringify(import.meta.resolve('vue')))
   .replace(/(['"])frappe-ui\1/g, JSON.stringify(mockAPI))
+  .replace(/(['"])@\/components\/Templates\/QuickReplyPicker\.vue\1/g, JSON.stringify(mockPicker))
+  .replace(/(['"])@\/utils\/messageTemplates\1/g, JSON.stringify(new URL('../src/utils/messageTemplates.js', import.meta.url).href))
   .replace(/(['"])@\/utils\/zaloInbox\1/g, JSON.stringify(new URL('../src/utils/zaloInbox.js', import.meta.url).href))
 const { default: Thread } = await import(moduleURL(script))
 

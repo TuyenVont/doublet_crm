@@ -32,22 +32,53 @@
             class="rounded-md border border-outline-gray-3 bg-surface-white px-3 py-2 text-sm"
             @search="!draftSearch && applyFilters()"
           />
-          <div class="flex gap-2">
+          <div class="grid grid-cols-2 gap-2">
             <select
               v-model="status" :aria-label="__('Identity status')"
-              class="min-w-0 flex-1 rounded-md border border-outline-gray-3 bg-surface-white px-2 py-2 text-sm"
+              class="min-w-0 rounded-md border border-outline-gray-3 bg-surface-white px-2 py-2 text-sm"
               @change="applyFilters"
             >
               <option value="">{{ __('All') }}</option>
               <option value="Linked">{{ __('Linked') }}</option>
               <option value="Needs Review">{{ __('Needs Review') }}</option>
             </select>
-            <select v-model="readStatus" :aria-label="__('Read status')" class="min-w-0 flex-1 rounded-md border border-outline-gray-3 px-2 py-2 text-sm" @change="applyFilters">
+            <select v-model="readStatus" :aria-label="__('Read status')" class="min-w-0 rounded-md border border-outline-gray-3 bg-surface-white px-2 py-2 text-sm" @change="applyFilters">
               <option value="">{{ __('Any read status') }}</option>
               <option value="Unread">{{ __('Unread') }}</option>
               <option value="Read">{{ __('Read') }}</option>
             </select>
+          </div>
+          <div class="flex gap-2">
+            <select v-model="slaStatus" :aria-label="__('SLA status')" class="min-w-0 flex-1 rounded-md border border-outline-gray-3 bg-surface-white px-2 py-2 text-sm" @change="applyFilters">
+              <option value="">{{ __('All SLA') }}</option>
+              <option value="at_risk">{{ __('At risk (Warning & Breached)') }}</option>
+              <option value="breached">{{ __('SLA Breached') }}</option>
+              <option value="warning">{{ __('SLA Warning') }}</option>
+              <option value="on_track">{{ __('On track') }}</option>
+            </select>
             <Button type="submit" :label="__('Search')" />
+          </div>
+          <div v-if="slaSummary.breached > 0 || slaSummary.warning > 0" class="flex flex-wrap gap-1.5">
+            <button
+              v-if="slaSummary.breached > 0"
+              type="button"
+              class="rounded-full border px-2.5 py-0.5 text-xs font-medium tabular-nums"
+              :class="slaStatus === 'breached' ? 'border-red-600 bg-red-600 text-white' : 'border-red-200 bg-red-50 text-red-700'"
+              :aria-pressed="slaStatus === 'breached'"
+              @click="slaStatus = slaStatus === 'breached' ? '' : 'breached'; applyFilters()"
+            >
+              {{ __('Breached: {0}', [slaSummary.breached]) }}
+            </button>
+            <button
+              v-if="slaSummary.warning > 0"
+              type="button"
+              class="rounded-full border px-2.5 py-0.5 text-xs font-medium tabular-nums"
+              :class="slaStatus === 'warning' ? 'border-amber-600 bg-amber-600 text-white' : 'border-amber-200 bg-amber-50 text-amber-800'"
+              :aria-pressed="slaStatus === 'warning'"
+              @click="slaStatus = slaStatus === 'warning' ? '' : 'warning'; applyFilters()"
+            >
+              {{ __('Warning: {0}', [slaSummary.warning]) }}
+            </button>
           </div>
         </form>
 
@@ -62,10 +93,19 @@
           >
             <span class="block truncate text-sm" :class="{ 'font-semibold': item.unread }">{{ item.subject || __('(No subject)') }}</span>
             <span class="mt-1 block truncate text-xs text-ink-gray-6">{{ item.sender_full_name || item.sender }}</span>
-            <span class="mt-1 flex items-center justify-between gap-2 text-xs text-ink-gray-5">
+            <span class="mt-1 flex flex-wrap items-center justify-between gap-1.5 text-xs text-ink-gray-5">
               <span>{{ timestamp(item.communication_date) }}</span>
-              <Badge v-if="item.unread" :label="__('Unread')" theme="blue" />
-              <Badge v-if="item.identity_status === 'Needs Review'" :label="__('Needs Review')" theme="orange" />
+              <span class="flex flex-wrap items-center gap-1">
+                <span
+                  v-if="slaBadgeMeta(item) && item.sla_status !== 'on_track'"
+                  class="rounded-full px-2 py-0.5 font-medium tabular-nums"
+                  :class="slaBadgeMeta(item).pillClass"
+                >
+                  {{ __(slaBadgeMeta(item).labelKey) }} · {{ slaBadgeMeta(item).isOverdue ? `+${slaBadgeMeta(item).duration}` : slaBadgeMeta(item).duration }}
+                </span>
+                <Badge v-if="item.unread" :label="__('Unread')" theme="blue" />
+                <Badge v-if="item.identity_status === 'Needs Review'" :label="__('Needs Review')" theme="orange" />
+              </span>
             </span>
           </button>
           <div v-if="nextList !== null" class="p-3">
@@ -79,10 +119,20 @@
           <Button class="md:hidden" :label="__('Back')" @click="select(null)" />
           <div v-if="thread" class="min-w-0 flex-1">
             <h2 class="break-words text-base font-semibold">{{ thread.subject || __('(No subject)') }}</h2>
-            <RouterLink v-if="recordLink" :to="recordLink" class="text-sm text-ink-blue-4 underline">
-              {{ thread.reference_name }}
-            </RouterLink>
-            <Badge v-else-if="thread.identity_status === 'Needs Review'" :label="__('Needs Review')" theme="orange" />
+            <div class="mt-1 flex flex-wrap items-center gap-2">
+              <RouterLink v-if="recordLink" :to="recordLink" class="text-sm text-ink-blue-4 underline">
+                {{ thread.reference_name }}
+              </RouterLink>
+              <Badge v-else-if="thread.identity_status === 'Needs Review'" :label="__('Needs Review')" theme="orange" />
+              <span
+                v-if="slaBadgeMeta(thread)"
+                class="rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums"
+                :class="slaBadgeMeta(thread).pillClass"
+              >
+                {{ __(slaBadgeMeta(thread).labelKey) }} ·
+                {{ slaBadgeMeta(thread).isOverdue ? __('Overdue by {0}', [slaBadgeMeta(thread).duration]) : __('{0} left', [slaBadgeMeta(thread).duration]) }}
+              </span>
+            </div>
           </div>
           <Button v-if="thread?.can_link" :label="__('Link record')" @click="action = 'link'" />
           <Button v-if="thread" :disabled="readPending" :label="thread.unread ? __('Mark read') : __('Mark unread')" @click="updateRead(thread, thread.unread)" />
@@ -98,6 +148,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
                 <Badge :label="message.sent_or_received === 'Received' ? __('Received') : __('Outgoing')" />
+                <Badge v-if="message.is_auto_reply" :label="__('Auto-reply')" theme="orange" />
                 <Badge v-if="message.delivery_status" :label="__(message.delivery_status)" theme="gray" />
                 <span class="text-xs text-ink-gray-5">{{ timestamp(message.communication_date) }}</span>
               </div>
@@ -180,6 +231,7 @@ import EmailActionDialog from '@/components/Email/EmailActionDialog.vue'
 import EmailTemplatePicker from '@/components/Templates/EmailTemplatePicker.vue'
 import QuickReplyPicker from '@/components/Templates/QuickReplyPicker.vue'
 import { insertTextAtCursor } from '@/utils/messageTemplates'
+import { slaBadgeMeta } from '@/utils/contactCenterQueueSla'
 import { emailRequestId } from '@/utils/emailInbox'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 
@@ -193,6 +245,8 @@ const messages = ref([])
 const draftSearch = ref(route.query.q || '')
 const status = ref(route.query.status || '')
 const readStatus = ref(route.query.read || '')
+const slaStatus = ref(route.query.sla || '')
+const slaSummary = ref({ on_track: 0, warning: 0, breached: 0, at_risk: 0 })
 const settings = ref(null)
 const settingsError = ref('')
 const action = ref('')
@@ -250,10 +304,13 @@ async function loadList(offset = 0) {
   listPending.value = true
   listError.value = ''
   try {
-    const result = await call(`${api}.list_threads`, { search, status: status.value, read_status: readStatus.value, offset })
+    const result = await call(`${api}.list_threads`, {
+      search, status: status.value, read_status: readStatus.value, sla_status: slaStatus.value, offset,
+    })
     if (request !== listRequest) return
     threads.value = offset ? [...threads.value, ...result.items] : result.items
     nextList.value = result.next_offset
+    slaSummary.value = result.sla_summary || { on_track: 0, warning: 0, breached: 0, at_risk: 0 }
   } catch (error) {
     if (request !== listRequest) return
     threads.value = []
@@ -266,7 +323,9 @@ async function loadList(offset = 0) {
 
 function applyFilters() {
   const query = { ...route.query }
-  for (const [key, value] of Object.entries({ q: draftSearch.value.trim(), status: status.value, read: readStatus.value })) {
+  for (const [key, value] of Object.entries({
+    q: draftSearch.value.trim(), status: status.value, read: readStatus.value, sla: slaStatus.value,
+  })) {
     if (value) query[key] = value
     else delete query[key]
   }

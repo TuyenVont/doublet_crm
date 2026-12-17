@@ -1,0 +1,150 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sla_section",
+  "sla_enabled",
+  "enable_sla_notifications",
+  "frt_warning_minutes",
+  "frt_breach_minutes",
+  "business_hours_section",
+  "business_hours_timezone",
+  "working_days",
+  "work_start_time",
+  "work_end_time",
+  "enable_auto_reply",
+  "auto_reply_message",
+  "queue_section",
+  "enable_auto_assignment",
+  "queue_members",
+  "last_assigned_user"
+ ],
+ "fields": [
+  {
+   "fieldname": "sla_section",
+   "fieldtype": "Section Break",
+   "label": "SLA & First Response Time"
+  },
+  {
+   "default": "1",
+   "fieldname": "sla_enabled",
+   "fieldtype": "Check",
+   "label": "Enable SLA / FRT Tracking"
+  },
+  {
+   "default": "1",
+   "fieldname": "enable_sla_notifications",
+   "fieldtype": "Check",
+   "label": "Enable Overdue SLA Notifications"
+  },
+  {
+   "default": "15",
+   "fieldname": "frt_warning_minutes",
+   "fieldtype": "Int",
+   "label": "FRT Warning Threshold (minutes)",
+   "reqd": 1
+  },
+  {
+   "default": "30",
+   "fieldname": "frt_breach_minutes",
+   "fieldtype": "Int",
+   "label": "FRT Breach Threshold (minutes)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "business_hours_section",
+   "fieldtype": "Section Break",
+   "label": "Business Hours & Out-of-Hours Auto-Reply"
+  },
+  {
+   "default": "Asia/Ho_Chi_Minh",
+   "fieldname": "business_hours_timezone",
+   "fieldtype": "Data",
+   "label": "Timezone",
+   "reqd": 1
+  },
+  {
+   "default": "Mon,Tue,Wed,Thu,Fri",
+   "fieldname": "working_days",
+   "fieldtype": "Data",
+   "label": "Working Days"
+  },
+  {
+   "default": "08:30",
+   "fieldname": "work_start_time",
+   "fieldtype": "Data",
+   "label": "Work Start Time (HH:MM)",
+   "reqd": 1
+  },
+  {
+   "default": "17:30",
+   "fieldname": "work_end_time",
+   "fieldtype": "Data",
+   "label": "Work End Time (HH:MM)",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_auto_reply",
+   "fieldtype": "Check",
+   "label": "Enable Out-of-Hours Auto-Reply"
+  },
+  {
+   "default": "Cảm ơn bạn đã liên hệ DoubleT. Hiện đang ngoài giờ làm việc, chúng tôi đã ghi nhận tin nhắn và sẽ phản hồi ngay trong ca làm việc tiếp theo.",
+   "fieldname": "auto_reply_message",
+   "fieldtype": "Small Text",
+   "label": "Out-of-Hours Auto-Reply Message"
+  },
+  {
+   "fieldname": "queue_section",
+   "fieldtype": "Section Break",
+   "label": "Queue Auto-Assignment (Round-Robin)"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_auto_assignment",
+   "fieldtype": "Check",
+   "label": "Enable Round-Robin Auto-Assignment"
+  },
+  {
+   "fieldname": "queue_members",
+   "fieldtype": "Table",
+   "label": "Queue Agents",
+   "options": "DoubleT Contact Center Queue Member"
+  },
+  {
+   "fieldname": "last_assigned_user",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Last Assigned Agent",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "module": "DoubleT CRM",
+ "name": "DoubleT Contact Center Settings",
+ "permissions": [
+  {
+   "create": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "role": "Sales Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Sales User"
+  }
+ ],
+ "states": [],
+ "track_changes": 1
+}
