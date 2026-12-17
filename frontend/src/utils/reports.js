@@ -9,6 +9,13 @@ export const REPORT_SECTIONS = Object.freeze([
     icon: 'trending-up',
   },
   {
+    key: 'period-comparison',
+    name: 'PeriodComparisonReport',
+    title: 'Period Comparison (MoM / QoQ)',
+    description: 'Compare revenue, leads, won deals, conversion rate, and AOV across periods.',
+    icon: 'bar-chart-2',
+  },
+  {
     key: 'pipeline-analytics',
     name: 'PipelineAnalyticsReport',
     title: 'Pipeline Analytics',

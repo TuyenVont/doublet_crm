@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-wrap items-center gap-2 border-t border-outline-gray-1 pt-3">
-    <Button :label="__('Export CSV')" :loading="exporting" :disabled="!enabled" @click="exportCsv" />
+    <Button :label="exportFormat === 'xlsx' ? __('Export Excel') : __('Export CSV')" :loading="exporting" :disabled="!enabled" @click="exportFile" />
     <select v-model="selected" class="h-8 min-w-44 rounded border border-outline-gray-2 bg-surface-white px-2 text-sm">
       <option value="">{{ __('Saved filters') }}</option>
       <option v-for="item in saved" :key="item.name" :value="item.name">{{ item.name }}</option>
@@ -17,12 +17,14 @@
 import { onMounted, ref, watch } from 'vue'
 import { call } from 'frappe-ui'
 
+import { downloadBase64File } from '@/utils/periodComparison'
 import { message } from '@/utils/quotation'
 
 const props = defineProps({
   reportKey: { type: String, required: true },
   filters: { type: Object, required: true },
   enabled: { type: Boolean, default: false },
+  exportFormat: { type: String, default: 'csv' },
 })
 const emit = defineEmits(['restore'])
 const saved = ref([])
@@ -41,16 +43,22 @@ async function loadSaved() {
   }
 }
 
-async function exportCsv() {
+async function exportFile() {
   if (!props.enabled) return
   exporting.value = true; error.value = ''; status.value = ''
   try {
-    const result = await call('doublet_crm.report_tools.export_report', { report: props.reportKey, filters: JSON.stringify(props.filters) })
-    const url = URL.createObjectURL(new Blob([result.content], { type: result.mime_type }))
-    const link = document.createElement('a')
-    link.href = url; link.download = result.filename; link.click()
-    URL.revokeObjectURL(url)
-    status.value = __('Exported {0} authorized row(s).'.replace('{0}', String(result.row_count)))
+    if (props.exportFormat === 'xlsx') {
+      const result = await call('doublet_crm.report_tools.export_report_xlsx', { report: props.reportKey, filters: JSON.stringify(props.filters) })
+      downloadBase64File(result.content_base64, result.mime_type, result.filename)
+      status.value = __('Exported {0} authorized row(s).'.replace('{0}', String(result.row_count)))
+    } else {
+      const result = await call('doublet_crm.report_tools.export_report', { report: props.reportKey, filters: JSON.stringify(props.filters) })
+      const url = URL.createObjectURL(new Blob([result.content], { type: result.mime_type }))
+      const link = document.createElement('a')
+      link.href = url; link.download = result.filename; link.click()
+      URL.revokeObjectURL(url)
+      status.value = __('Exported {0} authorized row(s).'.replace('{0}', String(result.row_count)))
+    }
   } catch (requestError) {
     error.value = message(requestError)
   } finally {

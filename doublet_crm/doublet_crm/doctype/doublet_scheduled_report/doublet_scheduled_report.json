@@ -1,0 +1,152 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "report_title",
+  "report_type",
+  "frequency",
+  "send_hour",
+  "day_of_week",
+  "day_of_month",
+  "attachment_format",
+  "recipients",
+  "enabled",
+  "last_sent_at",
+  "last_period_key",
+  "last_run_status",
+  "last_error"
+ ],
+ "fields": [
+  {
+   "fieldname": "report_title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Report Title",
+   "length": 140,
+   "reqd": 1
+  },
+  {
+   "default": "Sales Performance",
+   "fieldname": "report_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Report Type",
+   "options": "Sales Performance\nPipeline Analytics\nPeriod Comparison (MoM/QoQ)\nContact Center FRT & CSAT",
+   "reqd": 1
+  },
+  {
+   "default": "Weekly",
+   "fieldname": "frequency",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Frequency",
+   "options": "Daily\nWeekly\nMonthly",
+   "reqd": 1
+  },
+  {
+   "default": "8",
+   "fieldname": "send_hour",
+   "fieldtype": "Int",
+   "label": "Send Hour (0-23)",
+   "reqd": 1
+  },
+  {
+   "default": "Monday",
+   "fieldname": "day_of_week",
+   "fieldtype": "Select",
+   "label": "Day of Week",
+   "options": "Monday\nTuesday\nWednesday\nThursday\nFriday\nSaturday\nSunday"
+  },
+  {
+   "default": "1",
+   "fieldname": "day_of_month",
+   "fieldtype": "Int",
+   "label": "Day of Month (1-28)"
+  },
+  {
+   "default": "Excel",
+   "fieldname": "attachment_format",
+   "fieldtype": "Select",
+   "label": "Attachment Format",
+   "options": "Excel\nPDF\nCSV",
+   "reqd": 1
+  },
+  {
+   "fieldname": "recipients",
+   "fieldtype": "Small Text",
+   "label": "Recipients",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enabled"
+  },
+  {
+   "fieldname": "last_sent_at",
+   "fieldtype": "Datetime",
+   "label": "Last Sent At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_period_key",
+   "fieldtype": "Data",
+   "label": "Last Period Key",
+   "length": 40,
+   "read_only": 1
+  },
+  {
+   "default": "Never",
+   "fieldname": "last_run_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Last Run Status",
+   "options": "Never\nSent\nSkipped\nFailed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_error",
+   "fieldtype": "Small Text",
+   "label": "Last Error",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "module": "DoubleT CRM",
+ "name": "DoubleT Scheduled Report",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "write": 1
+  }
+ ],
+ "search_fields": "report_title,report_type,frequency",
+ "show_title_field_in_link": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "report_title",
+ "track_changes": 1
+}

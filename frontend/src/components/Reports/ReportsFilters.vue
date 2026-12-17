@@ -147,6 +147,7 @@
       :report-key="reportKey"
       :filters="exportFilters"
       :enabled="exportEnabled"
+      :export-format="exportFormat"
       @restore="$emit('restore', $event)"
     />
   </section>
@@ -174,6 +175,7 @@ const props = defineProps({
   reportKey: { type: String, default: '' },
   exportFilters: { type: Object, default: () => ({}) },
   exportEnabled: { type: Boolean, default: false },
+  exportFormat: { type: String, default: 'csv' },
 })
 const emit = defineEmits([
   'update:startDate',

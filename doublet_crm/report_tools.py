@@ -1,14 +1,16 @@
 """Safe CSV export and personal saved filters for live CRM reports."""
 
+import base64
 import csv
 import io
 import json
+import math
 import re
 
 import frappe
 from frappe import _
 from frappe.model.utils.user_settings import get_user_settings, update_user_settings
-from frappe.utils import cint, now_datetime
+from frappe.utils import cint, formatdate, now_datetime
 
 from doublet_crm import reports
 from doublet_crm.smart_insights import build_smart_insights
@@ -42,6 +44,10 @@ REPORTS = {
 	"contact-center-frt-csat": {
 		"label": "Contact Center FRT & CSAT", "sources": ("DoubleT Conversation", "DoubleT Message", "DoubleT Conversation CSAT", "Communication"), "method": reports.get_contact_center_frt_csat,
 		"filters": {"start_date", "end_date", "channel", "owner"},
+	},
+	"period-comparison": {
+		"label": "Period Comparison (MoM / QoQ)", "sources": ("DoubleT Order", "DoubleT Deal", "DoubleT Lead"), "method": reports.get_period_comparison,
+		"filters": {"mode", "start_date", "end_date", "salesperson", "owner"},
 	},
 }
 USER_SETTINGS_DOCTYPE = "DoubleT CRM Reports"
@@ -174,6 +180,16 @@ COMPARISON_FIELDS = {
 		"accepted_quotation_count": (("DoubleT Quotation", "status"),),
 		"accepted_quotations_with_orders": (("DoubleT Quotation", "name"), ("DoubleT Quotation", "status"), ("DoubleT Order", "quotation"), ("DoubleT Order", "status")),
 		"accepted_to_booked_order_rate": (("DoubleT Quotation", "name"), ("DoubleT Quotation", "status"), ("DoubleT Order", "quotation"), ("DoubleT Order", "status")),
+	},
+	"period-comparison": {
+		"won_deal_value": (("DoubleT Deal", "won_on"), ("DoubleT Deal", "amount")),
+		"booked_sales": (("DoubleT Order", "order_date"), ("DoubleT Order", "status"), ("DoubleT Order", "total")),
+		"new_leads": (("DoubleT Lead", "creation"),),
+		"won_deals": (("DoubleT Deal", "won_on"),),
+		"lead_conversion_rate": (("DoubleT Lead", "creation"), ("DoubleT Lead", "converted_deal"), ("DoubleT Deal", "source_lead")),
+		"win_rate": (("DoubleT Deal", "won_on"), ("DoubleT Deal", "lost_on")),
+		"average_order_value": (("DoubleT Order", "order_date"), ("DoubleT Order", "status"), ("DoubleT Order", "total")),
+		"average_deal_value": (("DoubleT Deal", "won_on"), ("DoubleT Deal", "amount")),
 	},
 }
 
@@ -461,6 +477,29 @@ def _export_rows(report, data, allowed):
 				"csat_rating": item.get("csat_rating"),
 				"created_at": item.get("created_at") or "",
 			})
+	elif report == "period-comparison":
+		curr_period = data.get("current_period") or {}
+		prev_period = data.get("previous_period") or {}
+		for item in data.get("rows") or []:
+			key = item.get("key")
+			dependencies = COMPARISON_FIELDS["period-comparison"].get(key)
+			if dependencies is None or not authorized(dependencies):
+				continue
+			rows.append({
+				"section": "comparison",
+				"mode": data.get("mode") or "",
+				"metric": key,
+				"label": item.get("label") or key,
+				"current_start": curr_period.get("start_date") or "",
+				"current_end": curr_period.get("end_date") or "",
+				"previous_start": prev_period.get("start_date") or "",
+				"previous_end": prev_period.get("end_date") or "",
+				"current": item.get("current"),
+				"previous": item.get("previous"),
+				"delta": item.get("delta"),
+				"pct_change": item.get("pct_change"),
+				"trend_label": item.get("trend_label") or "",
+			})
 	else:
 		for alert in data.get("alerts") or []:
 			doctype = alert.get("source_doctype")
@@ -491,6 +530,199 @@ def _safe_cell(value):
 	if re.match(r"^[\t\r\n ]*[=+\-@]", text):
 		return "'" + text
 	return text
+
+
+XLSX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _xlsx_cell_value(value):
+	if value is None:
+		return ""
+	if isinstance(value, bool):
+		return int(value)
+	if isinstance(value, (int, float)):
+		if isinstance(value, float) and (math.isnan(value) or math.isinf(value)):
+			return ""
+		return value
+	return _safe_cell(value)
+
+
+def _auto_fit_worksheet_columns(ws):
+	for col in ws.columns:
+		col_letter = col[0].column_letter
+		max_len = 0
+		for cell in col:
+			val = cell.value
+			text_len = len(str(val)) if val is not None else 0
+			if text_len > max_len:
+				max_len = text_len
+		ws.column_dimensions[col_letter].width = max(12, min(48, max_len + 4))
+
+
+def _format_ddmmyyyy(value):
+	if not value:
+		return "—"
+	return formatdate(str(value)[:10], "dd/MM/yyyy")
+
+
+def _build_period_comparison_xlsx(data, generated_at, actual_filters, allowed):
+	from openpyxl import Workbook
+	from openpyxl.styles import Alignment, Font, PatternFill
+
+	wb = Workbook()
+	ws = wb.active
+	ws.title = "Period Comparison"
+
+	bold_font = Font(bold=True)
+	title_font = Font(bold=True, size=14)
+	header_fill = PatternFill(fill_type="solid", start_color="F3F4F6", end_color="F3F4F6")
+
+	curr_period = data.get("current_period") or {}
+	prev_period = data.get("previous_period") or {}
+	curr_range = f"{_format_ddmmyyyy(curr_period.get('start_date'))} - {_format_ddmmyyyy(curr_period.get('end_date'))}"
+	prev_range = f"{_format_ddmmyyyy(prev_period.get('start_date'))} - {_format_ddmmyyyy(prev_period.get('end_date'))}"
+	gen_disp = f"{_format_ddmmyyyy(generated_at)} {generated_at[11:16]}".strip()
+
+	ws.append([_safe_cell(data.get("mode_label") or "Period Comparison (MoM / QoQ)")])
+	ws["A1"].font = title_font
+	ws.append(["Mode", _safe_cell(data.get("mode") or "")])
+	ws.append(["Current Period", _safe_cell(curr_range)])
+	ws.append(["Comparison Period", _safe_cell(prev_range)])
+	ws.append(["Currency", _safe_cell(data.get("currency") or "")])
+	ws.append(["Salesperson", _safe_cell(actual_filters.get("salesperson") or "All")])
+	ws.append(["Generated At", _safe_cell(gen_disp)])
+	ws.append([])
+
+	headers = ["Metric", "Current Period", "Previous Period", "Delta", "% Change", "Trend"]
+	ws.append(headers)
+	header_row_idx = ws.max_row
+	for col_idx in range(1, len(headers) + 1):
+		cell = ws.cell(row=header_row_idx, column=col_idx)
+		cell.font = bold_font
+		cell.fill = header_fill
+		if col_idx >= 2 and col_idx <= 5:
+			cell.alignment = Alignment(horizontal="right")
+
+	field_cache = {}
+	def field_policy(doctype):
+		return field_cache.setdefault(doctype, _permitted_fields(doctype))
+
+	def authorized(dependencies):
+		for doctype, fieldname in dependencies:
+			if not allowed.get(doctype) or fieldname not in field_policy(doctype)[0]:
+				return False
+		return True
+
+	row_count = 0
+	for item in data.get("rows") or []:
+		key = item.get("key")
+		dependencies = COMPARISON_FIELDS["period-comparison"].get(key)
+		if dependencies is None or not authorized(dependencies):
+			continue
+		pct = item.get("pct_change")
+		pct_cell = "N/A" if pct is None else pct
+		ws.append([
+			_xlsx_cell_value(item.get("label") or key),
+			_xlsx_cell_value(item.get("current")),
+			_xlsx_cell_value(item.get("previous")),
+			_xlsx_cell_value(item.get("delta")),
+			_xlsx_cell_value(pct_cell),
+			_xlsx_cell_value(item.get("trend_label") or ""),
+		])
+		row_count += 1
+
+	if row_count == 0:
+		ws.append(["No authorized records matched the applied filters."])
+
+	_auto_fit_worksheet_columns(ws)
+	out = io.BytesIO()
+	wb.save(out)
+	mode = (data.get("mode") or "mom").strip().lower()
+	curr_start = curr_period.get("start_date") or generated_at[:10]
+	curr_end = curr_period.get("end_date") or generated_at[:10]
+	filename = f"period-comparison-{mode}-{curr_start}-to-{curr_end}.xlsx"
+	return filename, out.getvalue(), row_count
+
+
+def _build_generic_xlsx(report, config, data, rows, generated_at, actual_filters):
+	from openpyxl import Workbook
+	from openpyxl.styles import Font, PatternFill
+
+	wb = Workbook()
+	ws = wb.active
+	ws.title = (config["label"] or report)[:31]
+	bold_font = Font(bold=True)
+	header_fill = PatternFill(fill_type="solid", start_color="F3F4F6", end_color="F3F4F6")
+
+	ws.append([_safe_cell(config["label"])])
+	ws["A1"].font = Font(bold=True, size=14)
+	ws.append(["Generated At", _safe_cell(f"{_format_ddmmyyyy(generated_at)} {generated_at[11:16]}".strip())])
+	ws.append(["Currency", _safe_cell(data.get("currency") or "")])
+	ws.append([])
+
+	headers = ["section"]
+	for row in rows:
+		for key in row:
+			if key not in headers:
+				headers.append(key)
+
+	ws.append(headers)
+	header_row_idx = ws.max_row
+	for col_idx in range(1, len(headers) + 1):
+		cell = ws.cell(row=header_row_idx, column=col_idx)
+		cell.font = bold_font
+		cell.fill = header_fill
+
+	for row in rows:
+		ws.append([_xlsx_cell_value(row.get(key)) for key in headers])
+
+	_auto_fit_worksheet_columns(ws)
+	out = io.BytesIO()
+	wb.save(out)
+	filename = f"{report}-{generated_at[:10]}.xlsx"
+	return filename, out.getvalue(), len(rows)
+
+
+def export_report_xlsx_payload(report, filters=None):
+	"""Build an authorized Excel (.xlsx) workbook for an allowlisted report."""
+	if frappe.session.user == "Guest":
+		frappe.throw(_("Authentication required."), frappe.PermissionError)
+	report, config = _report(report)
+	allowed = _source_permissions(config)
+	if not any(allowed.values()):
+		frappe.throw(_("You do not have export permission for any report source."), frappe.PermissionError)
+	applied = _filters(report, filters or {})
+	data = config["method"](**applied, limit=None) if report == "smart-insights" else config["method"](**applied)
+	generated_at = str(now_datetime())
+	actual_filters = dict(data.get("filters") or {})
+	for key in ("start_date", "end_date", "as_of_date"):
+		if data.get(key) is not None:
+			actual_filters[key] = data[key]
+
+	if report == "period-comparison":
+		filename, xlsx_bytes, row_count = _build_period_comparison_xlsx(data, generated_at, actual_filters, allowed)
+	else:
+		rows = _export_rows(report, data, allowed)
+		filename, xlsx_bytes, row_count = _build_generic_xlsx(report, config, data, rows, generated_at, actual_filters)
+	return filename, xlsx_bytes, row_count, actual_filters
+
+
+@frappe.whitelist(methods=["GET", "POST"])
+def export_report_xlsx(report: str, filters: str | dict | None = None, download: int | str = 0):
+	"""Export an allowlisted report as an authorized Excel (.xlsx) file."""
+	filename, xlsx_bytes, row_count, actual_filters = export_report_xlsx_payload(report, filters)
+	if cint(download):
+		frappe.local.response.filename = filename
+		frappe.local.response.filecontent = xlsx_bytes
+		frappe.local.response.type = "binary"
+		return
+	return {
+		"filename": filename,
+		"mime_type": XLSX_MIME_TYPE,
+		"content_base64": base64.b64encode(xlsx_bytes).decode("ascii"),
+		"row_count": row_count,
+		"filters": actual_filters,
+	}
 
 
 @frappe.whitelist()

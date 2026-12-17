@@ -79,6 +79,12 @@ const routes = [
         props: { reportKey: 'sales-performance' },
       },
       {
+        path: 'period-comparison',
+        name: 'PeriodComparisonReport',
+        component: ReportsPage,
+        props: { reportKey: 'period-comparison' },
+      },
+      {
         path: 'pipeline-analytics',
         name: 'PipelineAnalyticsReport',
         component: ReportsPage,

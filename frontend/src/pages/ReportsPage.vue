@@ -71,26 +71,29 @@
           </p>
         </section>
 
-        <section v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Report sections">
-          <RouterLink
-            v-for="section in REPORT_SECTIONS"
-            :key="section.key"
-            :to="{ name: section.name }"
-            class="group flex min-h-44 flex-col rounded-xl border border-outline-gray-2 bg-surface-white p-5 transition hover:border-outline-gray-4 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
-          >
-            <div class="flex size-10 items-center justify-center rounded-lg bg-surface-gray-2 text-ink-gray-7">
-              <Icon :icon="section.icon" class="size-5" />
-            </div>
-            <h2 class="mt-4 font-semibold text-ink-gray-9 group-hover:text-ink-gray-8">
-              {{ __(section.title) }}
-            </h2>
-            <p class="mt-1 flex-1 text-sm text-ink-gray-5">
-              {{ __(section.description) }}
-            </p>
-            <p class="mt-4 text-xs font-medium text-ink-gray-5">
-              {{ isLiveReport(section.key) ? __('Live analytics') : __('Analytics not yet implemented') }}
-            </p>
-          </RouterLink>
+        <section v-else class="space-y-6">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Report sections">
+            <RouterLink
+              v-for="section in REPORT_SECTIONS"
+              :key="section.key"
+              :to="{ name: section.name }"
+              class="group flex min-h-44 flex-col rounded-xl border border-outline-gray-2 bg-surface-white p-5 transition hover:border-outline-gray-4 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+            >
+              <div class="flex size-10 items-center justify-center rounded-lg bg-surface-gray-2 text-ink-gray-7">
+                <Icon :icon="section.icon" class="size-5" />
+              </div>
+              <h2 class="mt-4 font-semibold text-ink-gray-9 group-hover:text-ink-gray-8">
+                {{ __(section.title) }}
+              </h2>
+              <p class="mt-1 flex-1 text-sm text-ink-gray-5">
+                {{ __(section.description) }}
+              </p>
+              <p class="mt-4 text-xs font-medium text-ink-gray-5">
+                {{ isLiveReport(section.key) ? __('Live analytics') : __('Analytics not yet implemented') }}
+              </p>
+            </RouterLink>
+          </div>
+          <ScheduledReportsPanel />
         </section>
       </div>
     </main>
@@ -104,11 +107,13 @@ import Icon from '@/components/Icon.vue'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import PipelineAnalyticsReport from '@/components/Reports/PipelineAnalyticsReport.vue'
 import SalesPerformanceReport from '@/components/Reports/SalesPerformanceReport.vue'
+import PeriodComparisonReport from '@/components/Reports/PeriodComparisonReport.vue'
 import CustomerJourneyReport from '@/components/Reports/CustomerJourneyReport.vue'
 import QuotationOrderReport from '@/components/Reports/QuotationOrderReport.vue'
 import ActivityContactCenterReport from '@/components/Reports/ActivityContactCenterReport.vue'
 import ContactCenterFrtCsatReport from '@/components/Reports/ContactCenterFrtCsatReport.vue'
 import SmartInsightsReport from '@/components/Reports/SmartInsightsReport.vue'
+import ScheduledReportsPanel from '@/components/Reports/ScheduledReportsPanel.vue'
 import { getReportSection, REPORT_SECTIONS, REPORTS_HOME_ROUTE } from '@/utils/reports'
 
 const props = defineProps({
@@ -118,6 +123,7 @@ const props = defineProps({
 const report = computed(() => getReportSection(props.reportKey))
 const reportComponents = {
   'sales-performance': SalesPerformanceReport,
+  'period-comparison': PeriodComparisonReport,
   'pipeline-analytics': PipelineAnalyticsReport,
   'customer-journey': CustomerJourneyReport,
   'quotation-order': QuotationOrderReport,
@@ -126,7 +132,7 @@ const reportComponents = {
   'smart-insights': SmartInsightsReport,
 }
 const activeReportComponent = computed(() => reportComponents[report.value?.key] || null)
-const liveReportKeys = new Set(['sales-performance', 'pipeline-analytics', 'customer-journey', 'quotation-order', 'activity-contact-center', 'contact-center-frt-csat', 'smart-insights'])
+const liveReportKeys = new Set(['sales-performance', 'period-comparison', 'pipeline-analytics', 'customer-journey', 'quotation-order', 'activity-contact-center', 'contact-center-frt-csat', 'smart-insights'])
 
 function isLiveReport(key) {
   return liveReportKeys.has(key)
