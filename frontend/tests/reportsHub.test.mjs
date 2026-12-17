@@ -31,12 +31,13 @@ const liveReportSources = [
   'CustomerJourneyReport', 'ActivityContactCenterReport',
 ].map(name => readFileSync(new URL(`../src/components/Reports/${name}.vue`, import.meta.url), 'utf8'))
 
-test('Reports Hub defines seven unique analytical sections', () => {
-  assert.equal(REPORT_SECTIONS.length, 7)
-  assert.equal(new Set(REPORT_SECTIONS.map(({ key }) => key)).size, 7)
-  assert.equal(new Set(REPORT_SECTIONS.map(({ name }) => name)).size, 7)
+test('Reports Hub defines eight unique analytical sections', () => {
+  assert.equal(REPORT_SECTIONS.length, 8)
+  assert.equal(new Set(REPORT_SECTIONS.map(({ key }) => key)).size, 8)
+  assert.equal(new Set(REPORT_SECTIONS.map(({ name }) => name)).size, 8)
   assert.deepEqual(REPORT_SECTIONS.map(({ title }) => title), [
     'Sales Performance',
+    'Period Comparison (MoM / QoQ)',
     'Pipeline Analytics',
     'Quotation & Order',
     'Customer Journey',

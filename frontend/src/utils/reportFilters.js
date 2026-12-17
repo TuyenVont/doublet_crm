@@ -6,10 +6,22 @@ export function formatInputDate(date) {
 }
 
 export function formatDisplayDate(isoDate) {
-  const raw = String(isoDate || '').trim()
+  const raw = String(isoDate || '').trim().slice(0, 10)
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw)
   if (!match) return ''
   return `${match[3]}/${match[2]}/${match[1]}`
+}
+
+export function formatDisplayDateTime(value) {
+  const raw = String(value || '').trim()
+  if (!raw) return ''
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(raw)
+  if (!match) return raw
+  const datePart = `${match[3]}/${match[2]}/${match[1]}`
+  if (match[4] && match[5]) {
+    return `${datePart} ${match[4]}:${match[5]}`
+  }
+  return datePart
 }
 
 export function parseDisplayDate(text) {

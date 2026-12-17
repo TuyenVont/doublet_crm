@@ -1,3 +1,28 @@
+# CURRENT_TASK — Branch `feat/b14-reports-mom-qoq-scheduled-email`
+
+- **Batch / Luồng:** `B14` · So sánh kỳ nâng cao MoM/QoQ (`X-08`) & Gửi báo cáo định kỳ qua Email (`X-10`)
+- **Owner:** Thư | **Branch:** `feat/b14-reports-mom-qoq-scheduled-email` | **Baseline:** `origin/main` (`e379bbb`, đã gồm PR #78 B17 & PR #79 B18b)
+- **Cập nhật gần nhất:** 18/12/2026
+- **Trạng thái:** `HANDOFF / READY FOR PR` (Backend **75/75 PASS**, Frontend **27/27 PASS**, Guest HTTP **403 4/4**, `bench migrate` + `yarn build` + `clear-cache` + `clear-website-cache` **PASS** trên `doublet.localhost`; Manual Browser QA `NOT RUN`; xem [B14_REVIEW.md](reviews/B14_REVIEW.md))
+
+## Checkpoint B14 IMPLEMENT → HANDOFF (18/12/2026)
+- **Spec:** [B14_X08_X10_SPEC.md](specs/B14_X08_X10_SPEC.md) (gỡ `BLOCKED_SPEC` cho `X-08`, `X-10`).
+- **X-08 (Period Comparison MoM / QoQ / Previous Period):**
+  - `doublet_crm/reports.py` (`get_period_comparison`): 3 chế độ `mom` (xử lý chuẩn 28/29/30/31), `qoq`, `previous_period`; công thức `delta` & `pct_change`, xử lý `previous == 0` trả `pct_change = None` + `trend_label = "new"/"flat"`; RBAC 4 role (`Guest 403`, `Sales User` chỉ xem phạm vi bản thân).
+  - `doublet_crm/report_tools.py` (`period-comparison`): Export CSV UTF-8 BOM + chống CSV injection (`_safe_cell`), lọc nguồn theo `DocPerm export`.
+  - Frontend: `PeriodComparisonReport.vue`, `utils/periodComparison.js`, `utils/reports.js`, `router.js`, `ReportsPage.vue`.
+- **X-10 (Scheduled Email Reports):**
+  - DocType `DoubleT Scheduled Report` + `doublet_crm/api/scheduled_reports.py` (`list_scheduled_reports`, `save_scheduled_report`, `toggle_scheduled_report`, `delete_scheduled_report`, `send_test_now`, `process_due_scheduled_reports` qua `hooks.py` `hourly`).
+  - Email digest HTML + đính kèm CSV/PDF (`frappe.utils.pdf.get_pdf` UTF-8) qua `frappe.sendmail` (tôn trọng Email Account outgoing B16, bắt lỗi SMTP gọn lưu `last_run_status = "Failed"` + `last_error`), chống gửi trùng bằng `last_period_key`, RBAC chặn `Sales User` & `Guest` `HTTP 403`.
+  - Frontend: `ScheduledReportsPanel.vue` trong `ReportsPage.vue` (modal nền trắng đặc `bg-white` `#ffffff` `z-50`, `dd/mm/yyyy HH:mm`, responsive `360×800`) + `doublet_crm/translations/vi.csv` (+76 chuỗi).
+- **Verification (`doublet.localhost`, `crm-frappe-1`):**
+  - `bench --site doublet.localhost migrate`: **PASS**.
+  - Backend focused + regression (**75/75 PASS**): `test_reports_b14` **3/3**, `test_reports` **56/56**, `test_activity_reports` **9/9**, `test_contact_center_b18b` **4/4**, `test_ui_boot` **3/3**.
+  - Frontend focused + regression (**27/27 PASS**): `reportsB14.test.mjs` **4/4**, `reportsHub.test.mjs` **7/7**, `translation.test.mjs` **4/4**, `internalNotesB18b.test.mjs` **6/6**, `salesPerformanceReport.test.mjs` **6/6**.
+  - Production `yarn build` (2544 modules) + `clear-cache` + `clear-website-cache` + Guest HTTP `403` (4/4): **PASS**.
+
+---
+
 # CURRENT_TASK — Branch `feat/b18b-cc-mention-frt-csat`
 
 - **Batch / Luồng:** `B18b` · Contact Center Internal Notes (`@mention`, `X-21`) & FRT/SLA/CSAT Report (`X-22`)

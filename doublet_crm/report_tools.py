@@ -43,6 +43,10 @@ REPORTS = {
 		"label": "Contact Center FRT & CSAT", "sources": ("DoubleT Conversation", "DoubleT Message", "DoubleT Conversation CSAT", "Communication"), "method": reports.get_contact_center_frt_csat,
 		"filters": {"start_date", "end_date", "channel", "owner"},
 	},
+	"period-comparison": {
+		"label": "Period Comparison (MoM / QoQ)", "sources": ("DoubleT Order", "DoubleT Deal", "DoubleT Lead"), "method": reports.get_period_comparison,
+		"filters": {"mode", "start_date", "end_date", "salesperson", "owner"},
+	},
 }
 USER_SETTINGS_DOCTYPE = "DoubleT CRM Reports"
 MAX_SAVED_FILTERS = 25
@@ -174,6 +178,16 @@ COMPARISON_FIELDS = {
 		"accepted_quotation_count": (("DoubleT Quotation", "status"),),
 		"accepted_quotations_with_orders": (("DoubleT Quotation", "name"), ("DoubleT Quotation", "status"), ("DoubleT Order", "quotation"), ("DoubleT Order", "status")),
 		"accepted_to_booked_order_rate": (("DoubleT Quotation", "name"), ("DoubleT Quotation", "status"), ("DoubleT Order", "quotation"), ("DoubleT Order", "status")),
+	},
+	"period-comparison": {
+		"won_deal_value": (("DoubleT Deal", "won_on"), ("DoubleT Deal", "amount")),
+		"booked_sales": (("DoubleT Order", "order_date"), ("DoubleT Order", "status"), ("DoubleT Order", "total")),
+		"new_leads": (("DoubleT Lead", "creation"),),
+		"won_deals": (("DoubleT Deal", "won_on"),),
+		"lead_conversion_rate": (("DoubleT Lead", "creation"), ("DoubleT Lead", "converted_deal"), ("DoubleT Deal", "source_lead")),
+		"win_rate": (("DoubleT Deal", "won_on"), ("DoubleT Deal", "lost_on")),
+		"average_order_value": (("DoubleT Order", "order_date"), ("DoubleT Order", "status"), ("DoubleT Order", "total")),
+		"average_deal_value": (("DoubleT Deal", "won_on"), ("DoubleT Deal", "amount")),
 	},
 }
 
@@ -460,6 +474,29 @@ def _export_rows(report, data, allowed):
 				"sla_status": item.get("sla_status") or "",
 				"csat_rating": item.get("csat_rating"),
 				"created_at": item.get("created_at") or "",
+			})
+	elif report == "period-comparison":
+		curr_period = data.get("current_period") or {}
+		prev_period = data.get("previous_period") or {}
+		for item in data.get("rows") or []:
+			key = item.get("key")
+			dependencies = COMPARISON_FIELDS["period-comparison"].get(key)
+			if dependencies is None or not authorized(dependencies):
+				continue
+			rows.append({
+				"section": "comparison",
+				"mode": data.get("mode") or "",
+				"metric": key,
+				"label": item.get("label") or key,
+				"current_start": curr_period.get("start_date") or "",
+				"current_end": curr_period.get("end_date") or "",
+				"previous_start": prev_period.get("start_date") or "",
+				"previous_end": prev_period.get("end_date") or "",
+				"current": item.get("current"),
+				"previous": item.get("previous"),
+				"delta": item.get("delta"),
+				"pct_change": item.get("pct_change"),
+				"trend_label": item.get("trend_label") or "",
 			})
 	else:
 		for alert in data.get("alerts") or []:

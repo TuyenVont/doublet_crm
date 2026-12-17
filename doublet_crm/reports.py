@@ -1,6 +1,8 @@
 """Permission-scoped analytics APIs for the Reports Hub."""
 
+import calendar
 from collections import defaultdict
+from datetime import date
 from decimal import Decimal, InvalidOperation
 import statistics
 
@@ -1690,4 +1692,268 @@ def get_contact_center_frt_csat(
 		"agent_breakdown": agent_breakdown,
 		"rows": items,
 		"as_of": str(as_of),
+	}
+
+
+# ===== Period Comparison Report (X-08: MoM / QoQ / Previous Period) =====
+
+COMPARISON_MODES = ("mom", "qoq", "previous_period")
+
+
+def _is_month_end(day_value):
+	return day_value.day == calendar.monthrange(day_value.year, day_value.month)[1]
+
+
+def _shift_month(day_value, months):
+	"""Shift a calendar date by `months`, clamping day to the target month's length (28/29/30/31)."""
+	total_months = (day_value.year * 12 + (day_value.month - 1)) + months
+	target_year, zero_based_month = divmod(total_months, 12)
+	target_month = zero_based_month + 1
+	max_day = calendar.monthrange(target_year, target_month)[1]
+	return date(target_year, target_month, min(day_value.day, max_day))
+
+
+def _quarter_bounds(day_value):
+	q_start_month = ((day_value.month - 1) // 3) * 3 + 1
+	q_start = date(day_value.year, q_start_month, 1)
+	q_end_month = q_start_month + 2
+	q_end = date(day_value.year, q_end_month, calendar.monthrange(day_value.year, q_end_month)[1])
+	return q_start, q_end
+
+
+def _comparison_ranges(mode, start_date=None, end_date=None, today=None):
+	mode = (mode or "mom").strip().lower()
+	if mode not in COMPARISON_MODES:
+		frappe.throw(_("Comparison mode must be mom, qoq, or previous_period."), frappe.ValidationError)
+
+	ref_today = getdate(today or nowdate())
+	if start_date or end_date:
+		curr_start, curr_end = _validated_range(start_date, end_date)
+	elif mode == "mom":
+		curr_start = date(ref_today.year, ref_today.month, 1)
+		curr_end = date(ref_today.year, ref_today.month, calendar.monthrange(ref_today.year, ref_today.month)[1])
+	elif mode == "qoq":
+		curr_start, curr_end = _quarter_bounds(ref_today)
+	else:
+		curr_start = getdate(add_days(ref_today, -29))
+		curr_end = ref_today
+
+	if mode == "mom":
+		if curr_start.day == 1 and _is_month_end(curr_end) and curr_start.year == curr_end.year and curr_start.month == curr_end.month:
+			prev_start = _shift_month(curr_start, -1)
+			prev_end = date(prev_start.year, prev_start.month, calendar.monthrange(prev_start.year, prev_start.month)[1])
+		else:
+			prev_start = _shift_month(curr_start, -1)
+			prev_end = _shift_month(curr_end, -1)
+	elif mode == "qoq":
+		q_start, q_end = _quarter_bounds(curr_start)
+		if curr_start == q_start and curr_end == q_end:
+			prev_start = _shift_month(q_start, -3)
+			prev_end = getdate(add_days(q_start, -1))
+		else:
+			prev_start = _shift_month(curr_start, -3)
+			prev_end = _shift_month(curr_end, -3)
+	else:
+		prev_start, prev_end = _previous_period(curr_start, curr_end)
+		prev_start, prev_end = getdate(prev_start), getdate(prev_end)
+
+	return mode, curr_start, curr_end, prev_start, prev_end
+
+
+def _metric_delta(current, previous):
+	if current is None or previous is None:
+		return {
+			"current": None,
+			"previous": None,
+			"delta": None,
+			"pct_change": None,
+			"trend_label": "unavailable",
+		}
+	delta = flt(current - previous, 2)
+	if previous == 0:
+		pct_change = None
+		trend_label = "new" if current > 0 else "flat"
+	else:
+		pct_change = round(((current - previous) / previous) * 100, 2)
+		trend_label = "up" if delta > 0 else ("down" if delta < 0 else "flat")
+	return {
+		"current": current,
+		"previous": previous,
+		"delta": delta,
+		"pct_change": pct_change,
+		"trend_label": trend_label,
+	}
+
+
+def _comparison_period_snapshot(start, end, salesperson, is_manager, permissions, user):
+	orders = []
+	order_deals = {}
+	if permissions["orders"]:
+		orders = frappe.get_list(
+			"DoubleT Order",
+			filters=[["order_date", "between", [start, end]], ["status", "in", BOOKED_ORDER_STATUSES]],
+			fields=["name", "order_date", "status", "total", "base_total", "currency", "deal", "owner"],
+			order_by="order_date asc, name asc",
+			limit_page_length=0,
+		)
+		order_deals = _deal_map({row.deal for row in orders if row.deal}, permissions["deals"])
+
+	won_deals = _outcome_deals(start, end, "won_on") if permissions["deals"] else []
+	lost_deals = _outcome_deals(start, end, "lost_on") if permissions["deals"] else []
+	leads = _journey_leads(start, end) if permissions["leads"] else []
+
+	available_owners = set()
+	if is_manager:
+		available_owners.update(deal.deal_owner for deal in order_deals.values() if deal.deal_owner)
+		available_owners.update(deal.deal_owner for deal in won_deals + lost_deals if deal.deal_owner)
+		available_owners.update(lead.lead_owner for lead in leads if lead.lead_owner)
+
+	if salesperson:
+		orders = [row for row in orders if order_deals.get(row.deal) and order_deals[row.deal].deal_owner == salesperson]
+		won_deals = [deal for deal in won_deals if deal.deal_owner == salesperson]
+		lost_deals = [deal for deal in lost_deals if deal.deal_owner == salesperson]
+		leads = [lead for lead in leads if lead.lead_owner == salesperson]
+	elif not is_manager:
+		# DoubleT Order lacks row-level permission_query_conditions; scope Sales User orders strictly to accessible deals or own orders.
+		orders = [
+			row for row in orders
+			if (row.deal and row.deal in order_deals) or (not row.deal and getattr(row, "owner", None) == user)
+		]
+
+	booked_sales = flt(sum(_base_val(order, "base_total", "total") for order in orders), 2) if permissions["orders"] else None
+	order_count = len(orders) if permissions["orders"] else None
+	average_order_value = flt(booked_sales / order_count, 2) if (permissions["orders"] and order_count) else (0.0 if permissions["orders"] else None)
+
+	won_deal_value = flt(sum(_base_val(deal, "base_amount", "amount") for deal in won_deals), 2) if permissions["deals"] else None
+	won_count = len(won_deals) if permissions["deals"] else None
+	lost_count = len(lost_deals) if permissions["deals"] else None
+	closed_count = (won_count + lost_count) if permissions["deals"] else None
+	win_rate = flt(won_count * 100.0 / closed_count, 2) if (permissions["deals"] and closed_count) else (0.0 if permissions["deals"] else None)
+	average_deal_value = flt(won_deal_value / won_count, 2) if (permissions["deals"] and won_count) else (0.0 if permissions["deals"] else None)
+
+	new_leads = len(leads) if permissions["leads"] else None
+	if permissions["leads"] and permissions["deals"]:
+		deals_for_leads = _journey_deals_from_leads(leads) if leads else {}
+		converted_leads = sum(
+			1 for lead in leads
+			if getattr(lead, "converted_deal", None) or deals_for_leads.get(lead.name)
+		)
+		lead_conversion_rate = flt(converted_leads * 100.0 / new_leads, 2) if new_leads else 0.0
+	else:
+		lead_conversion_rate = None
+
+	return {
+		"values": {
+			"won_deal_value": won_deal_value,
+			"booked_sales": booked_sales,
+			"new_leads": new_leads,
+			"won_deals": won_count,
+			"lead_conversion_rate": lead_conversion_rate,
+			"win_rate": win_rate,
+			"average_order_value": average_order_value,
+			"average_deal_value": average_deal_value,
+		},
+		"owners": available_owners,
+	}
+
+
+PERIOD_COMPARISON_METRICS = (
+	("won_deal_value", "Won Deal Revenue", "currency"),
+	("booked_sales", "Booked Sales (Orders)", "currency"),
+	("new_leads", "New Leads", "int"),
+	("won_deals", "Won Deals", "int"),
+	("lead_conversion_rate", "Lead-to-Deal Conversion Rate (%)", "percent"),
+	("win_rate", "Deal Win Rate (%)", "percent"),
+	("average_order_value", "Average Order Value (AOV)", "currency"),
+	("average_deal_value", "Average Won Deal Value", "currency"),
+)
+
+
+@frappe.whitelist()
+def get_period_comparison(
+	mode="mom",
+	start_date=None,
+	end_date=None,
+	salesperson=None,
+	owner=None,
+	from_date=None,
+	to_date=None,
+):
+	"""Compare core CRM KPIs across MoM, QoQ, or equal-length Previous Period (X-08)."""
+	from doublet_crm.permissions import CRM_MANAGER_ROLES
+
+	user = frappe.session.user
+	if not user or user == "Guest":
+		frappe.throw(_("Authentication required."), frappe.PermissionError)
+
+	roles = set(frappe.get_roles(user))
+	is_manager = user == "Administrator" or bool(roles & CRM_MANAGER_ROLES)
+	permissions = {
+		"leads": bool(frappe.has_permission("DoubleT Lead", "read")),
+		"deals": bool(frappe.has_permission("DoubleT Deal", "read")),
+		"orders": bool(frappe.has_permission("DoubleT Order", "read")),
+	}
+	if not any(permissions.values()):
+		frappe.throw(_("You do not have permission to view period comparison reports."), frappe.PermissionError)
+
+	requested_owner = (salesperson or owner or "").strip() or None
+	if requested_owner and len(requested_owner) > 140:
+		frappe.throw(_("Salesperson is invalid."), frappe.ValidationError)
+	if not is_manager:
+		if requested_owner and requested_owner != user:
+			frappe.throw(_("You can only view your own period comparison metrics."), frappe.PermissionError)
+		effective_owner = None
+	else:
+		effective_owner = requested_owner
+
+	mode, curr_start, curr_end, prev_start, prev_end = _comparison_ranges(
+		mode, start_date or from_date, end_date or to_date
+	)
+
+	current_snap = _comparison_period_snapshot(curr_start, curr_end, effective_owner, is_manager, permissions, user)
+	previous_snap = _comparison_period_snapshot(prev_start, prev_end, effective_owner, is_manager, permissions, user)
+
+	metrics = {}
+	rows = []
+	for key, label, value_type in PERIOD_COMPARISON_METRICS:
+		delta_row = _metric_delta(current_snap["values"].get(key), previous_snap["values"].get(key))
+		metrics[key] = delta_row
+		rows.append({
+			"key": key,
+			"label": label,
+			"value_type": value_type,
+			**delta_row,
+		})
+
+	owner_set = set(current_snap["owners"]) | set(previous_snap["owners"])
+	if effective_owner:
+		owner_set.add(effective_owner)
+	if is_manager:
+		salespeople = [{"value": item, "label": item} for item in sorted(owner_set)]
+	else:
+		salespeople = [{"value": user, "label": user}]
+
+	mode_labels = {
+		"mom": _("Month over Month (MoM)"),
+		"qoq": _("Quarter over Quarter (QoQ)"),
+		"previous_period": _("Previous Period"),
+	}
+
+	return {
+		"mode": mode,
+		"mode_label": mode_labels[mode],
+		"current_period": {"start_date": str(curr_start), "end_date": str(curr_end)},
+		"previous_period": {"start_date": str(prev_start), "end_date": str(prev_end)},
+		"filters": {
+			"mode": mode,
+			"start_date": str(curr_start),
+			"end_date": str(curr_end),
+			"salesperson": requested_owner or ("" if is_manager else user),
+		},
+		"permissions": permissions,
+		"can_filter_owner": bool(is_manager),
+		"salespeople": salespeople,
+		"currency": get_base_currency(),
+		"metrics": metrics,
+		"rows": rows,
 	}
