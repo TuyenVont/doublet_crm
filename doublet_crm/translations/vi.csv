@@ -2691,3 +2691,27 @@ Unable to add tag.,Không thể thêm nhãn.
 Unable to remove tag.,Không thể gỡ nhãn.
 Filter by Tag,Lọc theo nhãn
 All Tags,Tất cả nhãn
+Field change history recorded automatically on save.,Lịch sử thay đổi trường dữ liệu được ghi tự động khi lưu.
+Exporting...,Đang xuất...
+Export Excel (.xlsx),Xuất Excel (.xlsx)
+Filter by field,Lọc theo trường
+All fields,Tất cả trường
+Filter by user,Lọc theo người sửa
+All users,Tất cả người sửa
+{0} changes,{0} thay đổi
+No matching audit log entries.,Không có lịch sử thay đổi phù hợp.
+No edit history yet.,Chưa có lịch sử chỉnh sửa nào.
+Try clearing your field or user filters.,Thử xóa bộ lọc trường hoặc người sửa.
+Changes made to this record will appear here.,Các thay đổi trên hồ sơ này sẽ hiển thị tại đây.
+Old Value,Giá trị cũ
+New Value,Giá trị mới
+Failed to load audit log.,Không thể tải lịch sử chỉnh sửa.
+You do not have permission to view audit history for this record.,Bạn không có quyền xem lịch sử chỉnh sửa của hồ sơ này.
+Not permitted,Không có quyền truy cập
+Export failed,Xuất file thất bại
+(Empty),(Trống)
+Added row,Thêm dòng
+Removed row,Xóa dòng
+Updated row,Cập nhật dòng
+Changed,Thay đổi
+Order sections,Các mục của đơn hàng

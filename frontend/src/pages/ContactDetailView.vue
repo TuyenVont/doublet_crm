@@ -140,6 +140,12 @@
             :contact="contactId"
           />
 
+          <AuditLogPanel
+            v-else-if="activeTabName === 'Audit Log'"
+            doctype="DoubleT Contact"
+            :docname="contactId"
+          />
+
           <Activities
             v-else
             ref="activities"
@@ -218,6 +224,7 @@ import CustomerHistoryOverview from '@/components/History/CustomerHistoryOvervie
 import CustomerTimelinePanel from '@/components/History/CustomerTimelinePanel.vue'
 import RecordEmailInbox from '@/components/History/RecordEmailInbox.vue'
 import DealCreateModal from '@/components/Modals/DealCreateModal.vue'
+import AuditLogPanel from '@/components/AuditLogPanel.vue'
 
 import ActivityIcon from '@/components/Icons/ActivityIcon.vue'
 import EmailIcon from '@/components/Icons/EmailIcon.vue'
@@ -276,6 +283,7 @@ const tabs = computed(() => [
   { name: 'Tasks', label: __('Tasks'), icon: TaskIcon },
   { name: 'Notes', label: __('Notes'), icon: NoteIcon },
   { name: 'Attachments', label: __('Attachments'), icon: AttachmentIcon },
+  { name: 'Audit Log', label: __('Audit Log'), icon: DetailsIcon },
 ])
 
 const { tabIndex, changeTabTo } = useActiveTabManager(tabs, 'lastContactTab')

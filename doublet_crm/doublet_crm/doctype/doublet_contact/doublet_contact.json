@@ -4,6 +4,7 @@
  "module": "DoubleT CRM",
  "autoname": "hash",
  "engine": "InnoDB",
+ "track_changes": 1,
  "field_order": [
   "first_name",
   "last_name",

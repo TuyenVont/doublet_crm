@@ -1,3 +1,28 @@
+# CURRENT_TASK — Branch `feat/b10-audit-log`
+
+- **Batch / Luồng:** `B10` · Field Audit Log (`X-03` — Lịch sử thay đổi trường dữ liệu)
+- **Owner:** Thư | **Branch:** `feat/b10-audit-log` | **Baseline:** `origin/main` (`16a9144`, sau PR #83)
+- **Cập nhật gần nhất:** 18/12/2026
+- **Trạng thái:** `HANDOFF / READY FOR PR` (Backend **21/21 PASS**, Frontend **9/9 PASS**, Guest HTTP **403 2/2**, `bench migrate` + `yarn build` + `clear-cache` + `clear-website-cache` **PASS** trên `doublet.localhost`; Manual Browser QA `NOT RUN`; xem [B10_REVIEW.md](reviews/B10_REVIEW.md))
+
+## Checkpoint B10 IMPLEMENT → HANDOFF (18/12/2026)
+- **Graphify:** `USED` + `FALLBACK` — truy vấn có scope trên `graphify-out/graph.json` (`10,178 nodes`, `21,852 links`: định vị `permissions.py`, `report_tools.py`, `stage_aging.py`, 6 DocType lõi) và `frontend/graphify-out/graph.json` (`3,298 nodes`, `5,872 links`: định vị `router.js`, `FrappeLead.vue`, `DealDetailView.vue`, `ContactDetailView.vue`, `CompanyDetailView.vue`, `DoubleTEntityDetail.vue`, `QuotationForm.vue`, `OrderForm.vue`); `FALLBACK` có giới hạn đối chiếu trực tiếp 6 JSON DocType, `hooks.py`, `version.py`, `vi.csv`. Không rebuild Graphify.
+- **Spec:** [B10_X03_SPEC.md](specs/B10_X03_SPEC.md) (gỡ `BLOCKED_SPEC` cho `X-03`).
+- **Schema & Backend (`X-03`):**
+  - Bật `"track_changes": 1` trên `DoubleT Contact` và `DoubleT Company` (hoàn thiện đủ 6 DocType lõi cùng `DoubleT Lead`, `DoubleT Deal`, `DoubleT Quotation`, `DoubleT Order`), tái sử dụng Frappe core `Version`.
+  - `doublet_crm/api/audit_log.py`: `ALLOWED_AUDIT_DOCTYPES` (6 DocType), `get_record_audit_log` (parse `changed`, `added`, `removed`, `row_changed`, ánh xạ `field_label` & `actor_name`, mask trường `Password`/nhạy cảm/`permlevel`, lọc `fieldname`/`actor`/`from_date`/`to_date`, phân trang), `export_record_audit_log_xlsx` (`openpyxl` + `_safe_cell` chống Excel formula injection, `dd/mm/yyyy HH:mm`), RBAC 4 vai trò (`Guest` `403`, `Sales User` chỉ đọc được bản ghi trong phạm vi mình).
+- **Frontend & i18n (`UI_DESIGN_STANDARD.md` v1.0):**
+  - `frontend/src/utils/auditLog.js`, `frontend/src/components/AuditLogPanel.vue` (timeline diff cũ → mới, child table add/remove/update, lọc trường/người sửa, Refresh, Export Excel `.xlsx`, `dd/mm/yyyy HH:mm`, responsive `360×800`).
+  - Gắn tab **Audit Log** (tải lười khi mở tab) trên đủ 6 trang chi tiết: `FrappeLead.vue`, `DealDetailView.vue`, `ContactDetailView.vue`, `DoubleTEntityDetail.vue` (`CompanyDetailView.vue`), `QuotationForm.vue`, `OrderForm.vue`.
+  - `doublet_crm/translations/vi.csv`: bổ sung 24 chuỗi tiếng Việt cho `X-03`.
+- **Verification (`doublet.localhost`, `crm-frappe-1`):**
+  - `bench --site doublet.localhost migrate`: **PASS**.
+  - Backend focused + regression (**21/21 PASS**): `test_b10_audit_log` **6/6**, `test_history` **12/12**, `test_ui_boot` **3/3**.
+  - Frontend focused + i18n (**9/9 PASS**): `b10AuditLog.test.mjs` **5/5**, `translation.test.mjs` **4/4**.
+  - Production `yarn build` (`2566 modules`, `1m 39s`) + `clear-cache` + `clear-website-cache` + Guest HTTP `403` (`2/2`): **PASS**.
+
+---
+
 # CURRENT_TASK — Worktree `cum1c-target-nn-custom-fields`
 
 - **Batch / Luồng:** `Cụm 1C · Sales Target, Contact–Company N–N & Custom Fields/Tags UI` (`X-02`, `EXT-01`, `EXT-28`)

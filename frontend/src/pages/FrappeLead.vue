@@ -195,6 +195,12 @@
     :reference-name="leadId"
   />
 
+  <AuditLogPanel
+    v-else-if="activeTabName === 'Audit Log'"
+    doctype="DoubleT Lead"
+    :docname="leadId"
+  />
+
   <!-- NORMAL ACTIVITY TABS -->
   <Activities
     v-else
@@ -541,6 +547,7 @@ import AssignTo from '@/components/AssignTo.vue'
 import FilesUploader from '@/components/FilesUploader/FilesUploader.vue'
 import SLASection from '@/components/SLASection.vue'
 import CustomActions from '@/components/CustomActions.vue'
+import AuditLogPanel from '@/components/AuditLogPanel.vue'
 
 import {
   openWebsite,
@@ -1138,6 +1145,12 @@ const tabs = computed(() => {
         __('Attachments'),
       icon:
         AttachmentIcon,
+    },
+
+    {
+      name: 'Audit Log',
+      label: __('Audit Log'),
+      icon: DetailsIcon,
     },
 
     {

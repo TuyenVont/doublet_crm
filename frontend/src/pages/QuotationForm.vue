@@ -39,6 +39,14 @@
               :aria-selected="activeTab === 'emails'"
               @click="activeTab = 'emails'"
             />
+            <Button
+              :label="__('Audit Log')"
+              variant="ghost"
+              :class="activeTab === 'audit' ? 'border-b-2 border-ink-gray-8 rounded-b-none' : ''"
+              role="tab"
+              :aria-selected="activeTab === 'audit'"
+              @click="activeTab = 'audit'"
+            />
           </div>
           <template v-if="isNew || activeTab === 'details'">
           <div class="flex flex-wrap items-center gap-3">
@@ -216,12 +224,17 @@
           <div class="ml-auto max-w-xs space-y-2 text-right text-sm tabular-nums"><p>{{ __('Subtotal') }}: {{ money(editable ? totals.gross : doc.subtotal, doc.currency) }}</p><p>{{ __('Total discount') }}: {{ money(editable ? totals.discount : doc.total_discount, doc.currency) }}</p><p class="font-semibold">{{ __('Grand total') }}: {{ money(editable ? totals.total : doc.grand_total, doc.currency) }}</p><p v-if="doc.currency && doc.currency !== baseCurrency" class="text-xs text-ink-gray-6">{{ __('Converted ({0})', [baseCurrency]) }}: {{ money(editable ? convertPreview(totals.total, doc.currency, baseCurrency, doc.exchange_rate) : doc.base_grand_total, baseCurrency) }}</p><p v-if="editable" class="text-xs text-ink-gray-5">{{ __('Preview; final amounts are calculated by the server.') }}</p></div>
           </template>
           <QuotationEmails
-            v-else
+            v-else-if="activeTab === 'emails'"
             :quotation="doc.name"
             :status="doc.status"
             :can-write="canWrite"
             :refresh-key="emailRefreshKey"
             @send-pdf="openEmailDialog"
+          />
+          <AuditLogPanel
+            v-else-if="activeTab === 'audit'"
+            doctype="DoubleT Quotation"
+            :docname="doc.name"
           />
         </div>
       </template>
@@ -414,6 +427,7 @@ import Link from '@/components/Controls/Link.vue'
 import ProductThumbnail from '@/components/ProductThumbnail.vue'
 import QuotationEmails from '@/components/QuotationEmails.vue'
 import EmailTemplatePicker from '@/components/Templates/EmailTemplatePicker.vue'
+import AuditLogPanel from '@/components/AuditLogPanel.vue'
 import { appendCatalogSelections, approvalBadgeClass, buildQuotationItemsFromTemplate, canCreateRevision, contactsForCustomer, createQuotationItem, customerFromDeal, dealsForCustomer, isApprovalBlockingSend, isQuotationExpired, lineAmounts, message, money, productOptionsForItem, quotationDraftFromContext, shouldRepriceItem } from '@/utils/quotation'
 import { convertPreview, getBaseCurrency, getBootExchangeRate, getCurrencyStep, getSupportedCurrencies } from '@/utils/currency'
 import { useSellableProducts } from '@/composables/useSellableProducts'

@@ -181,6 +181,12 @@
             :docname="dealId"
           />
 
+          <AuditLogPanel
+            v-else-if="activeTabName === 'Audit Log'"
+            doctype="DoubleT Deal"
+            :docname="dealId"
+          />
+
           <Activities
             v-else
             ref="activities"
@@ -380,6 +386,7 @@ import CustomerTimelinePanel from '@/components/History/CustomerTimelinePanel.vu
 import RecordEmailInbox from '@/components/History/RecordEmailInbox.vue'
 import Resizer from '@/components/Resizer.vue'
 import AssignTo from '@/components/AssignTo.vue'
+import AuditLogPanel from '@/components/AuditLogPanel.vue'
 
 import DoubleTDealDataPanel from '@/components/Deal/DoubleTDealDataPanel.vue'
 import DoubleTDealInfoPanel from '@/components/Deal/DoubleTDealInfoPanel.vue'
@@ -649,6 +656,12 @@ const tabs = computed(() => {
       name: 'Attachments',
       label: __('Attachments'),
       icon: AttachmentIcon,
+    },
+
+    {
+      name: 'Audit Log',
+      label: __('Audit Log'),
+      icon: DetailsIcon,
     },
   ]
 })
