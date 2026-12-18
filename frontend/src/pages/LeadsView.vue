@@ -7,12 +7,20 @@
       </template>
 
       <template #right-header>
-        <Button
-          variant="solid"
-          :label="__('Create')"
-          iconLeft="plus"
-          @click="showCreateLead = true"
-        />
+        <div class="flex items-center gap-2">
+          <Button
+            variant="subtle"
+            :label="__('Assignment Rules')"
+            iconLeft="git-branch"
+            @click="router.push({ name: 'LeadAssignmentRules' })"
+          />
+          <Button
+            variant="solid"
+            :label="__('Create')"
+            iconLeft="plus"
+            @click="showCreateLead = true"
+          />
+        </div>
       </template>
     </LayoutHeader>
 
@@ -99,6 +107,12 @@
             :placeholder="__('Filter UTM...')"
           />
         </div>
+
+        <TagFilterSelect
+          v-model="selectedTag"
+          doctype="DoubleT Lead"
+          @docnames-resolved="taggedDocnames = $event"
+        />
 
       </div>
 
@@ -195,6 +209,7 @@ import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 
 import { useDoubleTLeads } from '@/composables/useDoubleTLeads'
 import { useBulkActions } from '@/composables/useBulkActions'
+import TagFilterSelect from '@/components/Common/TagFilterSelect.vue'
 
 import {
   Button,
@@ -224,6 +239,8 @@ const searchQuery = ref('')
 const utmQuery = ref(String(route.query.utm || ''))
 const selectedStatus = ref('')
 const selectedSource = ref('')
+const selectedTag = ref('')
+const taggedDocnames = ref(null)
 const campaigns = ref([])
 const selectedCampaign = computed(() => route.query.campaign || '')
 const showCreateLead = ref(false)
@@ -365,6 +382,11 @@ const filteredRows = computed(() => {
 
   if (utmQuery.value.trim()) {
     result = result.filter((row) => matchesUtmQuery(row, utmQuery.value))
+  }
+
+  if (taggedDocnames.value !== null) {
+    const allowed = new Set(taggedDocnames.value)
+    result = result.filter((row) => allowed.has(row.name))
   }
 
   if (searchQuery.value.trim()) {

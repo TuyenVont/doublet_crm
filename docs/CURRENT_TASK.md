@@ -1,7 +1,7 @@
 # CURRENT_TASK — Branch `feat/b15-bulk-actions-export-pdf-excel`
 
 - **Batch / Luồng:** `B15` · Thao tác hàng loạt Bulk Actions (`X-16`) & Xuất hồ sơ tổng hợp 360° PDF/Excel (`X-17`)
-- **Owner:** Thư | **Branch:** `feat/b15-bulk-actions-export-pdf-excel` | **Baseline:** `origin/main` (`5c50fe6`, sau PR #80 B14)
+- **Owner:** Thư | **Branch:** `feat/b15-bulk-actions-export-pdf-excel` | **Baseline:** `origin/main` (`86964ff`, đã đồng bộ PR #82, B11, PR #83, PR #84 B10)
 - **Cập nhật gần nhất:** 18/12/2026
 - **Trạng thái:** `HANDOFF / READY FOR PR` (Backend **24/24 PASS**, Frontend **16/16 PASS**, Guest HTTP **403 4/4**, `yarn build` + `clear-cache` + `clear-website-cache` **PASS** trên `doublet.localhost`; Manual Browser QA `NOT RUN`; xem [B15_REVIEW.md](reviews/B15_REVIEW.md))
 
@@ -18,6 +18,117 @@
   - Backend focused + regression (**24/24 PASS**): `test_b15_bulk_export` **5/5**, `test_history` **12/12**, `test_users_assignments` **4/4**, `test_ui_boot` **3/3**.
   - Frontend focused + i18n + regression (**16/16 PASS**): `b15BulkExport.test.mjs` **4/4**, `translation.test.mjs` **4/4**, `taskFilters.test.mjs` **3/3**, `returningCustomer.test.mjs` **2/2**, `permissions.test.mjs` **3/3**.
   - Production `yarn build` (2549 modules) + `clear-cache` + `clear-website-cache` + Guest HTTP `403` (4/4): **PASS**.
+
+---
+
+# CURRENT_TASK — Branch `feat/b10-audit-log`
+
+- **Batch / Luồng:** `B10` · Field Audit Log (`X-03` — Lịch sử thay đổi trường dữ liệu)
+- **Owner:** Thư | **Branch:** `feat/b10-audit-log` | **Baseline:** `origin/main` (`16a9144`, sau PR #83)
+- **Cập nhật gần nhất:** 18/12/2026
+- **Trạng thái:** `HANDOFF / READY FOR PR` (Backend **21/21 PASS**, Frontend **9/9 PASS**, Guest HTTP **403 2/2**, `bench migrate` + `yarn build` + `clear-cache` + `clear-website-cache` **PASS** trên `doublet.localhost`; Manual Browser QA `NOT RUN`; xem [B10_REVIEW.md](reviews/B10_REVIEW.md))
+
+## Checkpoint B10 IMPLEMENT → HANDOFF (18/12/2026)
+- **Graphify:** `USED` + `FALLBACK` — truy vấn có scope trên `graphify-out/graph.json` (`10,178 nodes`, `21,852 links`: định vị `permissions.py`, `report_tools.py`, `stage_aging.py`, 6 DocType lõi) và `frontend/graphify-out/graph.json` (`3,298 nodes`, `5,872 links`: định vị `router.js`, `FrappeLead.vue`, `DealDetailView.vue`, `ContactDetailView.vue`, `CompanyDetailView.vue`, `DoubleTEntityDetail.vue`, `QuotationForm.vue`, `OrderForm.vue`); `FALLBACK` có giới hạn đối chiếu trực tiếp 6 JSON DocType, `hooks.py`, `version.py`, `vi.csv`. Không rebuild Graphify.
+- **Spec:** [B10_X03_SPEC.md](specs/B10_X03_SPEC.md) (gỡ `BLOCKED_SPEC` cho `X-03`).
+- **Schema & Backend (`X-03`):**
+  - Bật `"track_changes": 1` trên `DoubleT Contact` và `DoubleT Company` (hoàn thiện đủ 6 DocType lõi cùng `DoubleT Lead`, `DoubleT Deal`, `DoubleT Quotation`, `DoubleT Order`), tái sử dụng Frappe core `Version`.
+  - `doublet_crm/api/audit_log.py`: `ALLOWED_AUDIT_DOCTYPES` (6 DocType), `get_record_audit_log` (parse `changed`, `added`, `removed`, `row_changed`, ánh xạ `field_label` & `actor_name`, mask trường `Password`/nhạy cảm/`permlevel`, lọc `fieldname`/`actor`/`from_date`/`to_date`, phân trang), `export_record_audit_log_xlsx` (`openpyxl` + `_safe_cell` chống Excel formula injection, `dd/mm/yyyy HH:mm`), RBAC 4 vai trò (`Guest` `403`, `Sales User` chỉ đọc được bản ghi trong phạm vi mình).
+- **Frontend & i18n (`UI_DESIGN_STANDARD.md` v1.0):**
+  - `frontend/src/utils/auditLog.js`, `frontend/src/components/AuditLogPanel.vue` (timeline diff cũ → mới, child table add/remove/update, lọc trường/người sửa, Refresh, Export Excel `.xlsx`, `dd/mm/yyyy HH:mm`, responsive `360×800`).
+  - Gắn tab **Audit Log** (tải lười khi mở tab) trên đủ 6 trang chi tiết: `FrappeLead.vue`, `DealDetailView.vue`, `ContactDetailView.vue`, `DoubleTEntityDetail.vue` (`CompanyDetailView.vue`), `QuotationForm.vue`, `OrderForm.vue`.
+  - `doublet_crm/translations/vi.csv`: bổ sung 24 chuỗi tiếng Việt cho `X-03`.
+- **Verification (`doublet.localhost`, `crm-frappe-1`):**
+  - `bench --site doublet.localhost migrate`: **PASS**.
+  - Backend focused + regression (**21/21 PASS**): `test_b10_audit_log` **6/6**, `test_history` **12/12**, `test_ui_boot` **3/3**.
+  - Frontend focused + i18n (**9/9 PASS**): `b10AuditLog.test.mjs` **5/5**, `translation.test.mjs` **4/4**.
+  - Production `yarn build` (`2566 modules`, `1m 39s`) + `clear-cache` + `clear-website-cache` + Guest HTTP `403` (`2/2`): **PASS**.
+
+---
+
+# CURRENT_TASK — Worktree `cum1c-target-nn-custom-fields`
+
+- **Batch / Luồng:** `Cụm 1C · Sales Target, Contact–Company N–N & Custom Fields/Tags UI` (`X-02`, `EXT-01`, `EXT-28`)
+- **Owner:** Tuyền | **Branch:** `feat/cum1c-target-nn-custom-fields`
+- **Baseline:** `origin/main` (`d247b84`)
+- **Cập nhật gần nhất:** 18/12/2026
+- **Trạng thái:** `FINALIZED` (Scoped diff `/tmp/cum1c-target-nn-custom-fields-review.diff` **ACCEPTED** + đã vá 1 P1 & 2 P2; Backend **171/171 PASS** gồm re-test sau vá, Frontend **24/24 PASS**, Backup `20261218_100109` + `bench migrate` + `vite build` **PASS** trên `baseline-qa-v2.localhost`; Manual Browser QA `NOT RUN` — **approved deferral** sang QA1/QA4 trên `main`; đã đồng bộ [FEATURE_STATUS.md](tracking/FEATURE_STATUS.md) & [CUM1C_REVIEW.md](reviews/CUM1C_REVIEW.md))
+
+## Checkpoint Cụm 1C IMPLEMENT → HANDOFF (18/12/2026)
+- **Graphify:** `USED` + `FALLBACK` — truy vấn có scope trên `graphify-out/graph.json` (`10,178 nodes`, `21,852 links`: định vị `doublet_contact.py`, `doublet_company.py`, `doublet_deal.py`, `doublet_quotation.py`, `doublet_order.py`, `pricing.py`, `reports.py`) và `frontend/graphify-out/graph.json` (`3,298 nodes`, `5,872 links`: định vị `ContactDetailView.vue`, `CompanyDetailView.vue`, `DealDetailView.vue`, `FrappeLead.vue`, `SalesPerformanceReport.vue`); `FALLBACK` có giới hạn đối chiếu trực tiếp `deal_contacts.py`, `duplicate_merge.py`, `sales_completion.py`, `doublet_lead.py`, `permissions.py`, `DealCreateView.vue`, `DoubleTEntityDetail.vue`. Không rebuild Graphify.
+- **Đặc tả & Review:** [CUM1C_SPEC.md](specs/CUM1C_SPEC.md), [CUM1C_REVIEW.md](reviews/CUM1C_REVIEW.md).
+- **Schema & Backend (`X-02`, `EXT-01`, `EXT-28`):**
+  - `X-02`: Tạo `DoubleT Sales Target` + `hooks.py` permission hooks + `doublet_crm/api/sales_targets.py` (tính tiến độ & drill-down trực tiếp trên `reports.py`, RBAC 4 vai trò + Guest `403`).
+  - `EXT-01`: Tạo Child Table `DoubleT Contact Company` + trường `companies` trên `DoubleT Contact`, đồng bộ 2 chiều qua `get_doc_before_save()` trong `DoubleTContact.validate()`, patch `backfill_contact_companies`, `doublet_crm/api/contact_companies.py`, cập nhật 6 điểm backend (`doublet_deal.py`, `doublet_quotation.py`, `pricing.py`, `sales_completion.py`, `doublet_lead.py`, `duplicate_merge.py`).
+  - `EXT-28`: Tái sử dụng Frappe `Custom Field` (`custom_*`, `frappe.clear_cache(doctype=dt)`) & `Tag`/`Tag Link` qua `doublet_crm/api/custom_fields.py` và `doublet_crm/api/tags.py` (khớp chính xác theo `Tag Link`, không rò rỉ tag ngoài quyền).
+- **Frontend & i18n (`UI_DESIGN_STANDARD.md` v1.0):**
+  - `X-02`: `utils/salesTargets.js`, `SalesTargetsView.vue` (`/sales-targets`), `SalesTargetModal.vue`, `AppSidebar.vue`, `SalesPerformanceReport.vue`.
+  - `EXT-01`: `utils/contactCompanies.js`, `ContactCompaniesSection.vue`, `DoubleTContactInfoPanel.vue`, `DoubleTEntityDetail.vue`, `DealCreateView.vue`.
+  - `EXT-28`: `utils/customFields.js`, `CustomFieldsSettingsView.vue` (`/settings/custom-fields`), `CustomFieldModal.vue`, `CustomFieldsSection.vue`, `RecordTagsSection.vue`, `TagFilterSelect.vue` trên 4 Detail & 4 List Views (`LeadsView.vue`, `ContactsView.vue`, `CompaniesView.vue`, `DealsView.vue`).
+  - `doublet_crm/translations/vi.csv`: bổ sung 86 chuỗi tiếng Việt cho Cụm 1C.
+- **Verification (`baseline-qa-v2.localhost`, `PYTHONPATH=/workspace/worktrees/cum1c-target-nn-custom-fields`):**
+  - Backup (`20261218_100109`) + `bench migrate` (gồm `backfill_contact_companies`): **PASS**.
+  - Backend focused + regression (**170/170 PASS**): `test_sales_targets` **2/2**, `test_contact_companies` **3/3**, `test_custom_fields_tags` **2/2**, `test_reports` **56/56**, `test_doublet_deal` **29/29**, `test_doublet_deal_contacts` **4/4**, `test_doublet_quotation` **27/27**, `test_doublet_order` **21/21**, `test_doublet_lead` **21/21**, `test_duplicate_merge` **5/5**.
+  - Frontend tests (`salesTargets.test.mjs`, `contactCompanies.test.mjs`, `customFieldsTags.test.mjs`, `translation.test.mjs`, `dealContacts.test.mjs`, `salesPerformanceReport.test.mjs`): **PASS 24/24**.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (`2564 modules`, `1m`; đã gỡ symlink `node_modules`).
+  - Manual Browser QA (Chrome `100%` & `390px`): **NOT RUN**.
+- **Scoped diff:** `/tmp/cum1c-target-nn-custom-fields-review.diff`.
+
+---
+
+# CURRENT_TASK — Worktree `b11-unified-needs-review-merge`
+
+- **Batch / Luồng:** `Cụm 1B · Unified Needs Review & Duplicate Merge with Approval` (`CRM-06`, `NEW-03`, `EXT-04`)
+- **Owner:** Tuyền | **Branch:** `feat/b11-unified-needs-review-merge`
+- **Baseline:** `origin/main` (`b0ba92e`)
+- **Cập nhật gần nhất:** 18/12/2026
+- **Trạng thái:** `FINALIZED` (Scoped diff `b11-unified-needs-review-merge-review.diff` **ACCEPTED** + đã vá 4 điểm P1/P2; Backend **170/170 PASS**, Frontend **9/9 PASS**, Backup + `bench migrate` + `vite build` **PASS** trên `baseline-qa-v2.localhost`; Manual Browser QA `NOT RUN` — **approved deferral** sang QA1/QA4 trên `main`; đã đồng bộ [FEATURE_STATUS.md](tracking/FEATURE_STATUS.md) & [B11_MERGE_REVIEW.md](reviews/B11_MERGE_REVIEW.md))
+
+## Checkpoint Cụm 1B IMPLEMENT → HANDOFF (18/12/2026)
+- **Graphify:** `USED` + `FALLBACK` — truy vấn có scope trên `graphify-out/graph.json` (`10,178 nodes`, `21,852 links`: định vị `doublet_contact.py`, `doublet_company.py`, `doublet_lead.py`, `doublet_conversation.py`, `zalo_oa.py`) và `frontend/graphify-out/graph.json` (`3,298 nodes`, `5,872 links`: định vị `DoubleTContactDataPanel.vue`, `ZaloInbox.vue`, `ZaloConversationThread.vue`, `ZaloCustomerDetails.vue`, `AppSidebar.vue`, `router.js`); `FALLBACK` có giới hạn đối chiếu trực tiếp `email_inbox.py`, `woocommerce.py`, `zalo_workflow.py`, `permissions.py`, `ContactCenterInbox.vue` và schema Link/Dynamic Link toàn bộ DocType. Không rebuild Graphify.
+- **Đặc tả & Review:** [B11_MERGE_DUPLICATE_SPEC.md](specs/B11_MERGE_DUPLICATE_SPEC.md), [B11_MERGE_REVIEW.md](reviews/B11_MERGE_REVIEW.md).
+- **Schema & Backend (`NEW-03`, `CRM-06`, `EXT-04`):**
+  - Tạo mới 2 DocType: `DoubleT Duplicate Merge Request` & `DoubleT Duplicate Merge Log`; thêm 2 trường additive soft-merge (`merged_into`, `merged_at`, `read_only=1`, `no_copy=1`) vào `DoubleT Contact`, `DoubleT Company`, `DoubleT Lead`.
+  - `doublet_crm/api/duplicate_merge.py` + `hooks.py`: `get_unified_needs_review` (Zalo/Email/WooCommerce permission-scoped, `Sales Manager`/`Sales User` nhận `woocommerce = None`), `scan_duplicates` / `get_record_duplicates` / `dismiss_duplicate_pair` (chuẩn hóa Email/SĐT `+84`↔`0`/MST/Tên), `preview_merge` / `create_merge_request` / `approve_merge_request` / `reject_merge_request` / `cancel_merge_request` / `execute_merge` (DB savepoint + row lock + Reparenting Matrix bảo toàn snapshot Quotation/Order & `File.is_private` + idempotency + rollback sạch).
+- **Frontend & i18n (`UI_DESIGN_STANDARD.md` v1.0):**
+  - `frontend/src/utils/duplicateMerge.js`, `frontend/src/pages/DataHygieneView.vue` (`/data-hygiene`), `MergeComparisonModal.vue`, `MergeRequestDetailModal.vue`, `router.js`, `AppSidebar.vue`, nút **Request Merge** trên `DoubleTContactDataPanel.vue`, banner `merged_into` trên `ContactDetailView.vue`, `DoubleTEntityDetail.vue`, `FrappeLead.vue`.
+  - `doublet_crm/translations/vi.csv`: bổ sung 92 chuỗi tiếng Việt (0 missing keys).
+- **Verification (`baseline-qa-v2.localhost`, `PYTHONPATH=/workspace/worktrees/b11-unified-needs-review-merge`):**
+  - QA Backup (`20261218_090822`) + `bench --site baseline-qa-v2.localhost migrate`: **PASS**.
+  - Backend focused + regression (**170/170 PASS**): `test_duplicate_merge` **5/5** (đã bổ sung assertion MariaDB cho `DoubleT Conversation`, dedupe `DoubleT Deal Contact`, giữ snapshot `DoubleT Quotation`/`DoubleT Order`), `test_woocommerce` **24/24**, `test_history` **12/12**, `test_zalo_inbox` **15/15**, `test_email_inbox` **16/16**, `test_doublet_lead` **21/21**, `test_doublet_deal` **29/29**, `test_doublet_quotation` **27/27**, `test_doublet_order` **21/21**.
+  - Frontend focused (`duplicateMerge.test.mjs`, `translation.test.mjs`): **PASS 9/9**.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (`2553 modules`, `45.08s`; đã gỡ symlink `node_modules`).
+  - Manual Browser QA (Chrome `100%` & `390px`): **NOT RUN** (**approved deferral** sang QA1/QA4 trên `main`).
+- **Scoped diff:** `/tmp/b11-unified-needs-review-merge-review.diff`.
+
+---
+
+# CURRENT_TASK — Worktree `ext16-ext23-stage-rules-lead-routing`
+
+- **Batch / Luồng:** `Cụm 1A · Dynamic Stage Required Fields & Lead Assignment Rules` (`EXT-16`, `EXT-23`)
+- **Owner:** Tuyền | **Branch:** `feat/ext16-ext23-stage-rules-lead-routing`
+- **Baseline:** `origin/main` (`5c50fe6`, sau #78, #79, #80)
+- **Cập nhật gần nhất:** 18/12/2026
+- **Trạng thái:** `FINALIZED` (Scoped diff `/tmp/ext16-ext23-stage-rules-lead-routing-review.diff` **ACCEPTED** + vá P2 `lost_reason` cho Stage `LOST`; Backend **77/77 PASS**, Frontend **12/12 PASS**, Backup + `bench migrate` + `vite build` **PASS** trên `baseline-qa-v2.localhost`; Manual Browser QA `NOT RUN` — **approved deferral** sang QA1/QA4 trên `main`; đã đồng bộ [FEATURE_STATUS.md](tracking/FEATURE_STATUS.md) & [EXT16_EXT23_REVIEW.md](reviews/EXT16_EXT23_REVIEW.md))
+
+## Checkpoint Cụm 1A IMPLEMENT → HANDOFF (18/12/2026)
+- **Graphify:** `USED` + `FALLBACK` — truy vấn có scope trên `graphify-out/graph.json` (`10,178 nodes`, `21,852 links`) và `frontend/graphify-out/graph.json` (`3,298 nodes`, `5,872 links`); `FALLBACK` có giới hạn đối chiếu trực tiếp `stage_playbook.py`, `doublet_deal_stage.json`, `doublet_deal.json`, `doublet_lead.json`, `permissions.py`, `hooks.py`, `StagePlaybooksView.vue`. Không rebuild Graphify.
+- **EXT-16 (Dynamic Stage Required Fields):**
+  - Tạo Child Table `DoubleT Deal Stage Required Field` và thêm trường additive `required_fields` vào `DoubleT Deal Stage`.
+  - `doublet_crm/api/stage_rules.py` + `doublet_deal_stage.py` + `doublet_deal.py`: allowlist 13 trường `DoubleT Deal`, tự động bỏ qua `company` với `PERSONAL` Deal, enforce trong `DoubleTDeal.validate()` chỉ khi tạo mới hoặc chuyển Stage (giữ tương thích ngược khi sửa Deal cũ ở nguyên Stage), RBAC 4 vai trò + Guest `403` (`get_stage_required_fields`, `save_stage_required_fields`, `check_deal_stage_requirements`, `update_deal_stage_with_fields`).
+  - Frontend: `frontend/src/utils/stageRules.js`, `StageRequiredFieldsModal.vue`, tích hợp cấu hình vào `StagePlaybooksView.vue` và enforcement modal vào `DealsView.vue` (Kanban) & `DealDetailView.vue`.
+- **EXT-23 (Lead Assignment Rules):**
+  - Tạo mới 3 DocType độc lập: `DoubleT Lead Assignment Rule`, `DoubleT Lead Assignment Member`, `DoubleT Lead Assignment Log` (không sửa schema `DoubleT Lead`).
+  - `doublet_crm/api/lead_routing.py` + `doublet_lead.py` (`before_insert` / `after_insert`): hỗ trợ `Specific User` & `Round Robin` (khóa dòng `FOR UPDATE` chống race condition), `fallback_user`, tôn trọng `lead_owner` chỉ định sẵn, giữ nguyên bảo vệ `validate_crm_protected_fields` với cờ nội bộ `allow_crm_owner_assignment`, gửi `Notification Log` và ghi audit log (khi xóa rule sẽ giữ lại `rule_name` snapshot trên log).
+  - Frontend: `frontend/src/utils/leadRouting.js`, `LeadAssignmentRulesView.vue` (`/settings/lead-assignment-rules` + nút **Assignment Rules** trên `LeadsView.vue` + dry-run preview), `LeadAssignmentRuleModal.vue`, hiển thị rule trên `DoubleTLeadInfoPanel.vue`.
+- **i18n (`doublet_crm/translations/vi.csv`):** bổ sung 75 chuỗi tiếng Việt cho `EXT-16` & `EXT-23` (tổng 2,515 keys, 0 missing keys).
+- **Verification (`baseline-qa-v2.localhost`, `PYTHONPATH=/workspace/worktrees/ext16-ext23-stage-rules-lead-routing`):**
+  - Backup (`20261218_084203`) + `bench --site baseline-qa-v2.localhost migrate`: **PASS**.
+  - Backend focused + regression (**77/77 PASS**): `test_stage_rules` **4/4** (gồm P2 `lost_reason`), `test_lead_routing` **3/3**, `test_stage_playbook` **6/6**, `test_doublet_deal` **29/29**, `test_doublet_deal_kanban` **14/14**, `test_doublet_lead` **21/21**.
+  - Frontend focused + regression (**12/12 PASS**): `stageRules.test.mjs`, `leadRouting.test.mjs`, `stagePlaybook.test.mjs`, `translation.test.mjs`.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (`2549 modules`, `1m 53s`; đã gỡ symlink `node_modules`).
+  - Manual Browser QA (Chrome `100%` & `360px`/`390px`): **NOT RUN** (**approved deferral** sang QA1/QA4 trên `main`).
+- **Scoped diff:** `/tmp/ext16-ext23-stage-rules-lead-routing-review.diff`.
 
 ---
 

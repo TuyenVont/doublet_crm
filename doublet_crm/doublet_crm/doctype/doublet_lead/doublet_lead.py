@@ -3,6 +3,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, cstr, now_datetime
 
+from doublet_crm.api.lead_routing import apply_lead_assignment_rules, record_lead_assignment_outcome
+from doublet_crm.doublet_crm.doctype.doublet_contact.doublet_contact import contact_belongs_to_company
 from doublet_crm.currency import get_base_currency, validate_currency_code
 
 
@@ -74,16 +76,34 @@ def _validate_new_company_identity(company_name):
 
 def _validate_contact_company(contact, company):
 	if company:
-		if contact.company and contact.company != company.name:
-			frappe.throw(
-				_("The selected Contact belongs to a different Company."),
-				frappe.ValidationError,
+		if contact_belongs_to_company(contact, company.name):
+			return
+		contact.check_permission("write")
+		existing_inactive = next(
+			(
+				row
+				for row in (contact.get("companies") or [])
+				if cstr(row.get("company")).strip() == company.name
+			),
+			None,
+		)
+		if existing_inactive:
+			existing_inactive.is_active = 1
+		else:
+			has_primary = bool(contact.company) or any(
+				cint(row.get("is_primary")) and cint(row.get("is_active", 1))
+				for row in (contact.get("companies") or [])
 			)
-		if not contact.company:
-			contact.check_permission("write")
-			contact.company = company.name
-			contact.save()
-	elif contact.company:
+			contact.append(
+				"companies",
+				{
+					"company": company.name,
+					"is_primary": 0 if has_primary else 1,
+					"is_active": 1,
+				},
+			)
+		contact.save()
+	elif contact.company or any(cint(row.get("is_active", 1)) for row in (contact.get("companies") or [])):
 		frappe.throw(
 			_(
 				"The selected Contact belongs to a Company. "
@@ -94,6 +114,12 @@ def _validate_contact_company(contact, company):
 
 
 class DoubleTLead(Document):
+	def before_insert(self):
+		apply_lead_assignment_rules(self)
+
+	def after_insert(self):
+		record_lead_assignment_outcome(self)
+
 	def validate(self):
 		for fieldname in UTM_FIELDS:
 			value = cstr(self.get(fieldname)).strip()

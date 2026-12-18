@@ -166,6 +166,10 @@ test('B15 UI components use solid white z-50 overlays, role-gated Delete, and no
     dealsViewSource.indexOf('function clearDealSelections') <
       dealsViewSource.indexOf("useBulkActions('DoubleT Deal'"),
   )
+  assert.ok(
+    dealsViewSource.indexOf('const rawDeals =') < dealsViewSource.indexOf('watch('),
+    'DealsView.vue must declare rawDeals before immediate watch()',
+  )
   assert.match(useBulkActionsSource, /doublet_crm\.api\.bulk_actions\.execute_bulk_action/)
 })
 

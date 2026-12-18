@@ -74,6 +74,12 @@
           </template>
         </Dropdown>
 
+        <TagFilterSelect
+          v-model="selectedTag"
+          doctype="DoubleT Deal"
+          @docnames-resolved="taggedDocnames = $event"
+        />
+
         <!-- Renewal Filter -->
         <Dropdown :options="renewalDropdownOptions">
           <template #default="{ open }">
@@ -369,6 +375,18 @@
       @execute="runBulkAction"
       @dismiss-result="clearResult"
     />
+
+    <StageRequiredFieldsModal
+      v-model="showRequiredFieldsModal"
+      :deal-name="requiredFieldsContext.dealName"
+      :target-stage="requiredFieldsContext.targetStage"
+      :target-stage-name="requiredFieldsContext.targetStageName"
+      :missing-fields="requiredFieldsContext.missingFields"
+      :show-open-deal-button="true"
+      @saved="onRequiredFieldsSaved"
+      @cancel="cancelRequiredFieldsMove"
+      @open-deal="openDealFromRequiredModal"
+    />
   </div>
 </template>
 
@@ -383,6 +401,7 @@ import { matchesUtmQuery } from '@/utils/campaigns'
 import { dealNamesKey, normalizeOverdueCounts } from '@/utils/dealOverdue'
 import DealCreateModal from '@/components/Modals/DealCreateModal.vue'
 import BulkActionBar from '@/components/BulkActionBar.vue'
+import StageRequiredFieldsModal from '@/components/Deal/StageRequiredFieldsModal.vue'
 
 import {
   Button,
@@ -411,6 +430,7 @@ import {
   useDoubleTDeals,
 } from '@/composables/useDoubleTDeals'
 import { useBulkActions } from '@/composables/useBulkActions'
+import TagFilterSelect from '@/components/Common/TagFilterSelect.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -489,33 +509,6 @@ const overdueCounts = ref({})
 const selectedStage = computed(() => route.query.stage || '')
 const selectedCampaign = computed(() => route.query.campaign || '')
 
-watch(
-  [() => viewMode.value === 'kanban', () => dealNamesKey(rawDeals.value)],
-  async ([isKanban, namesKey], _, onCleanup) => {
-    let stale = false
-    onCleanup(() => { stale = true })
-
-    if (!isKanban) return
-    const names = JSON.parse(namesKey)
-    if (!names.length) {
-      overdueCounts.value = {}
-      return
-    }
-
-    try {
-      const res = await call('doublet_crm.kanban.get_overdue_task_counts', {
-        deals: names,
-      })
-      if (!stale) {
-        overdueCounts.value = normalizeOverdueCounts(res)
-      }
-    } catch {
-      if (!stale) overdueCounts.value = {}
-    }
-  },
-  { immediate: true },
-)
-
 onMounted(async () => {
   call('doublet_crm.api.stage_playbook.list_stage_playbooks')
     .then((res) => {
@@ -580,10 +573,19 @@ const selectedRenewalLabel = computed(() => {
 })
 
 const pendingMove = ref(null)
+const selectedTag = ref('')
+const taggedDocnames = ref(null)
 
 const showCreateDeal = ref(false)
 const showLostModal = ref(false)
 const showWonModal = ref(false)
+const showRequiredFieldsModal = ref(false)
+const requiredFieldsContext = ref({
+  dealName: '',
+  targetStage: '',
+  targetStageName: '',
+  missingFields: [],
+})
 
 const lostReason = ref('')
 const savingMove = ref(false)
@@ -704,6 +706,33 @@ const rawDeals = computed(() => {
   return result
 })
 
+watch(
+  [() => viewMode.value === 'kanban', () => dealNamesKey(rawDeals.value)],
+  async ([isKanban, namesKey], _, onCleanup) => {
+    let stale = false
+    onCleanup(() => { stale = true })
+
+    if (!isKanban) return
+    const names = JSON.parse(namesKey)
+    if (!names.length) {
+      overdueCounts.value = {}
+      return
+    }
+
+    try {
+      const res = await call('doublet_crm.kanban.get_overdue_task_counts', {
+        deals: names,
+      })
+      if (!stale) {
+        overdueCounts.value = normalizeOverdueCounts(res)
+      }
+    } catch {
+      if (!stale) overdueCounts.value = {}
+    }
+  },
+  { immediate: true },
+)
+
 /*
  * List View
  */
@@ -716,12 +745,17 @@ const filteredRows =
         ),
       )
 
-    return rows.value.filter(
+    let list = rows.value.filter(
       (row) =>
         allowedNames.has(
           row.name,
         ),
     )
+    if (taggedDocnames.value !== null) {
+      const tagged = new Set(taggedDocnames.value)
+      list = list.filter((row) => tagged.has(row.name))
+    }
+    return list
   })
 
 async function handleDealMove(move) {
@@ -734,6 +768,28 @@ async function handleDealMove(move) {
   pendingMove.value = move
   moveError.value = ''
   lostReason.value = ''
+
+  try {
+    const reqCheck = await call('doublet_crm.api.stage_rules.check_deal_stage_requirements', {
+      deal: move.item,
+      target_stage: move.to,
+    })
+    if (reqCheck && !reqCheck.eligible) {
+      requiredFieldsContext.value = {
+        dealName: move.item,
+        targetStage: move.to,
+        targetStageName: reqCheck.target_stage_name || targetStage.stage_name || move.to,
+        missingFields: reqCheck.missing_fields || [],
+      }
+      showRequiredFieldsModal.value = true
+      return
+    }
+  } catch (err) {
+    moveError.value = err?.message || __('Could not verify stage requirements.')
+    finishDealMove(false)
+    return
+  }
+
   const stageType = String(targetStage.stage_type || '').toUpperCase()
 
   if (stageType === 'LOST') {
@@ -785,6 +841,29 @@ async function confirmWon() {
 
 function cancelPendingMove() {
   if (!savingMove.value) finishDealMove(false)
+}
+
+function onRequiredFieldsSaved(result) {
+  const move = pendingMove.value
+  const deal = dealsResource.data?.find((item) => item.name === move?.item)
+  if (deal && move) {
+    Object.assign(deal, { stage: move.to }, result || {})
+  }
+  showRequiredFieldsModal.value = false
+  finishDealMove(true)
+}
+
+function cancelRequiredFieldsMove() {
+  showRequiredFieldsModal.value = false
+  finishDealMove(false)
+}
+
+function openDealFromRequiredModal(dealName) {
+  showRequiredFieldsModal.value = false
+  finishDealMove(false)
+  if (dealName) {
+    router.push({ name: 'DealDetail', params: { dealId: dealName } })
+  }
 }
 
 function finishDealMove(confirmed) {

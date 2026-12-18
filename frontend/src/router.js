@@ -4,6 +4,9 @@ import { createRouter, createWebHistory } from 'vue-router'
 import DealsView from '@/pages/DealsView.vue'
 const DealDetailView = () => import('@/pages/DealDetailView.vue')
 const StagePlaybooksView = () => import('@/pages/StagePlaybooksView.vue')
+const LeadAssignmentRulesView = () => import('@/pages/LeadAssignmentRulesView.vue')
+const SalesTargetsView = () => import('@/pages/SalesTargetsView.vue')
+const CustomFieldsSettingsView = () => import('@/pages/CustomFieldsSettingsView.vue')
 const DealCreateView = () => import('@/pages/DealCreateView.vue')
 import LeadsView from '@/pages/LeadsView.vue'
 const FrappeLead = () => import('@/pages/FrappeLead.vue')
@@ -34,6 +37,7 @@ const WooCommerceSettings = () => import('@/pages/WooCommerceSettings.vue')
 const N8nSettings = () => import('@/pages/N8nSettings.vue')
 const IntegrationsHub = () => import('@/pages/IntegrationsHub.vue')
 const CampaignsView = () => import('@/pages/CampaignsView.vue')
+const DataHygieneView = () => import('@/pages/DataHygieneView.vue')
 import NotesView from './pages/Notes.vue'
 import TasksView from './pages/Tasks.vue'
 const routes = [
@@ -65,6 +69,11 @@ const routes = [
       title: 'Dashboard',
       description: 'DoubleT CRM Analytics & Overview',
     },
+  },
+  {
+    path: '/sales-targets',
+    name: 'SalesTargets',
+    component: SalesTargetsView,
   },
   {
     path: '/reports',
@@ -131,6 +140,11 @@ const routes = [
     path: '/campaigns',
     name: 'Campaigns',
     component: CampaignsView,
+  },
+  {
+    path: '/data-hygiene',
+    name: 'DataHygiene',
+    component: DataHygieneView,
   },
   {
     path: '/leads/:leadId',
@@ -251,9 +265,19 @@ const routes = [
     component: N8nSettings,
   },
   {
+    path: '/settings/custom-fields',
+    name: 'CustomFieldsSettings',
+    component: CustomFieldsSettingsView,
+  },
+  {
     path: '/settings/stage-playbooks',
     name: 'StagePlaybooks',
     component: StagePlaybooksView,
+  },
+  {
+    path: '/settings/lead-assignment-rules',
+    name: 'LeadAssignmentRules',
+    component: LeadAssignmentRulesView,
   },
 ]
 

@@ -60,13 +60,23 @@
               </div>
             </div>
 
-            <button
-              type="button"
-              class="rounded-lg border border-outline-gray-2 bg-white px-3 py-1.5 text-sm text-blue-600 hover:bg-surface-gray-1"
-              @click="openDuplicate(item.name)"
-            >
-              {{ __('Open existing') }}
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                v-if="!isNew && contact?.name"
+                type="button"
+                class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100"
+                @click="openMergeForDuplicate(item.name)"
+              >
+                {{ __('Request Merge') }}
+              </button>
+              <button
+                type="button"
+                class="rounded-lg border border-outline-gray-2 bg-white px-3 py-1.5 text-sm text-blue-600 hover:bg-surface-gray-1"
+                @click="openDuplicate(item.name)"
+              >
+                {{ __('Open existing') }}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -234,6 +244,15 @@
       </section>
       </fieldset>
     </div>
+
+    <MergeComparisonModal
+      :open="mergeModalOpen"
+      entity-type="DoubleT Contact"
+      :primary-record="contact?.name || ''"
+      :duplicate-record="mergeTargetId"
+      @close="mergeModalOpen = false"
+      @submitted="onMergeSubmitted"
+    />
   </div>
 </template>
 
@@ -242,6 +261,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { call, toast } from 'frappe-ui'
 import Link from '@/components/Controls/Link.vue'
+import MergeComparisonModal from '@/components/DataHygiene/MergeComparisonModal.vue'
 
 const props = defineProps({
   contact: { type: Object, default: null },
@@ -255,6 +275,19 @@ const router = useRouter()
 const saving = ref(false)
 const error = ref('')
 const duplicates = ref([])
+const mergeModalOpen = ref(false)
+const mergeTargetId = ref('')
+
+function openMergeForDuplicate(targetName) {
+  mergeTargetId.value = targetName
+  mergeModalOpen.value = true
+}
+
+function onMergeSubmitted(res) {
+  if (res?.status !== 'Failed') {
+    duplicates.value = []
+  }
+}
 
 const fields = [
   'first_name',

@@ -181,6 +181,12 @@
             :docname="dealId"
           />
 
+          <AuditLogPanel
+            v-else-if="activeTabName === 'Audit Log'"
+            doctype="DoubleT Deal"
+            :docname="dealId"
+          />
+
           <Activities
             v-else
             ref="activities"
@@ -265,6 +271,17 @@
 
       </Resizer>
     </div>
+
+    <StageRequiredFieldsModal
+      v-model="showRequiredFieldsModal"
+      :deal-name="dealId"
+      :target-stage="requiredFieldsContext.targetStage"
+      :target-stage-name="requiredFieldsContext.targetStageName"
+      :missing-fields="requiredFieldsContext.missingFields"
+      :show-open-deal-button="false"
+      @saved="onRequiredFieldsSaved"
+      @cancel="cancelRequiredFieldsStage"
+    />
 
     <!-- LOST REASON MODAL -->
     <Teleport to="body">
@@ -356,6 +373,7 @@ import {
 } from 'frappe-ui'
 
 import LayoutHeader from '@/components/LayoutHeader.vue'
+import StageRequiredFieldsModal from '@/components/Deal/StageRequiredFieldsModal.vue'
 import Activities from '@/components/Activities/Activities.vue'
 import SharedNotes from '@/components/Notes/SharedNotes.vue'
 import ZaloRecordChat from '@/components/Zalo/ZaloRecordChat.vue'
@@ -368,6 +386,7 @@ import CustomerTimelinePanel from '@/components/History/CustomerTimelinePanel.vu
 import RecordEmailInbox from '@/components/History/RecordEmailInbox.vue'
 import Resizer from '@/components/Resizer.vue'
 import AssignTo from '@/components/AssignTo.vue'
+import AuditLogPanel from '@/components/AuditLogPanel.vue'
 
 import DoubleTDealDataPanel from '@/components/Deal/DoubleTDealDataPanel.vue'
 import DoubleTDealInfoPanel from '@/components/Deal/DoubleTDealInfoPanel.vue'
@@ -456,6 +475,12 @@ const previousStage = ref('')
 const pendingLostStage = ref('')
 
 const showLostModal = ref(false)
+const showRequiredFieldsModal = ref(false)
+const requiredFieldsContext = ref({
+  targetStage: '',
+  targetStageName: '',
+  missingFields: [],
+})
 const lostReason = ref('')
 const lostError = ref('')
 
@@ -631,6 +656,12 @@ const tabs = computed(() => {
       name: 'Attachments',
       label: __('Attachments'),
       icon: AttachmentIcon,
+    },
+
+    {
+      name: 'Audit Log',
+      label: __('Audit Log'),
+      icon: DetailsIcon,
     },
   ]
 })
@@ -840,6 +871,33 @@ async function changeStage() {
     return
   }
 
+  try {
+    const reqCheck = await call(
+      'doublet_crm.api.stage_rules.check_deal_stage_requirements',
+      {
+        deal: deal.value.name,
+        target_stage: nextStageName,
+      }
+    )
+    if (reqCheck && !reqCheck.eligible) {
+      requiredFieldsContext.value = {
+        targetStage: nextStageName,
+        targetStageName:
+          reqCheck.target_stage_name ||
+          nextStage.stage_name ||
+          nextStageName,
+        missingFields: reqCheck.missing_fields || [],
+      }
+      showRequiredFieldsModal.value = true
+      return
+    }
+  } catch (e) {
+    selectedStage.value = deal.value.stage
+    error.value = getApiError(e)
+    toast.error(error.value)
+    return
+  }
+
   /*
    * LOST
    */
@@ -888,6 +946,18 @@ async function changeStage() {
     nextStageName,
     null
   )
+}
+
+async function onRequiredFieldsSaved() {
+  showRequiredFieldsModal.value = false
+  await reloadDeal()
+  playbookRefreshKey.value += 1
+  toast.success(__('Deal stage updated'))
+}
+
+function cancelRequiredFieldsStage() {
+  showRequiredFieldsModal.value = false
+  selectedStage.value = deal.value?.stage || previousStage.value || ''
 }
 
 /* =====================================================

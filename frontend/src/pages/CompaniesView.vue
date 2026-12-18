@@ -45,6 +45,12 @@
             </Button>
           </template>
         </Dropdown>
+
+        <TagFilterSelect
+          v-model="selectedTag"
+          doctype="DoubleT Company"
+          @docnames-resolved="taggedDocnames = $event"
+        />
       </div>
 
       <Button
@@ -65,15 +71,15 @@
       </div>
 
       <DealsListView
-        v-else-if="rows.length"
+        v-else-if="filteredRows.length"
         doctype="DoubleT Company"
         detailRoute="CompanyDetail"
         detailParam="companyId"
         rowClickable
-        :rows="rows"
+        :rows="filteredRows"
         :columns="columns"
-        :rowCount="rows.length"
-        :totalCount="totalCount"
+        :rowCount="filteredRows.length"
+        :totalCount="selectedTag ? filteredRows.length : totalCount"
         :options="{
           selectable: true,
           showTooltip: true,
@@ -110,6 +116,7 @@ import RefreshIcon from '@/components/Icons/RefreshIcon.vue'
 import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 
 import { useDoubleTCompanies } from '@/composables/useDoubleTCompanies'
+import TagFilterSelect from '@/components/Common/TagFilterSelect.vue'
 
 import {
   Button,
@@ -129,6 +136,15 @@ const {
   reload,
   loadMore,
 } = useDoubleTCompanies()
+
+const selectedTag = ref('')
+const taggedDocnames = ref(null)
+
+const filteredRows = computed(() => {
+  if (taggedDocnames.value === null) return rows.value
+  const allowed = new Set(taggedDocnames.value)
+  return rows.value.filter((row) => allowed.has(row.name))
+})
 
 const industryDropdownOptions = computed(() => [
   {

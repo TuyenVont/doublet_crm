@@ -110,6 +110,21 @@
 
 		<div v-else-if="doc" class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
 			<div
+				v-if="doc.merged_into"
+				class="mx-auto mb-4 flex max-w-[1440px] flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900"
+			>
+				<span>
+					{{ __('This record has been merged into {0}.', [doc.merged_into]) }}
+				</span>
+				<Button
+					variant="outline"
+					size="sm"
+					icon-right="arrow-right"
+					:label="__('Open Primary Record')"
+					@click="router.push({ name: isContact ? 'ContactDetail' : 'CompanyDetail', params: isContact ? { contactId: doc.merged_into } : { companyId: doc.merged_into } })"
+				/>
+			</div>
+			<div
 				v-if="error"
 				role="alert"
 				class="mx-auto mb-4 max-w-[1440px] rounded border border-red-300 p-3 text-sm text-red-600"
@@ -198,6 +213,16 @@
 							</template>
 						</div>
 					</div>
+					<CustomFieldsSection
+						v-if="recordName"
+						:doctype="doctype"
+						:docname="recordName"
+					/>
+					<RecordTagsSection
+						v-if="recordName"
+						:doctype="doctype"
+						:docname="recordName"
+					/>
 				</aside>
 
 				<section
@@ -337,6 +362,11 @@
 									:reference-doctype="doctype"
 									:reference-name="recordName"
 								/>
+								<AuditLogPanel
+									v-else-if="activeRelatedTab === 'Audit Log'"
+									:doctype="doctype"
+									:docname="recordName"
+								/>
 							</template>
 						</template>
 					</Tabs>
@@ -375,6 +405,9 @@ import EmailIcon from "@/components/Icons/EmailIcon.vue";
 import PhoneIcon from "@/components/Icons/PhoneIcon.vue";
 import ActivityIcon from "@/components/Icons/ActivityIcon.vue";
 import Link from "@/components/Controls/Link.vue";
+import CustomFieldsSection from "@/components/Common/CustomFieldsSection.vue";
+import RecordTagsSection from "@/components/Common/RecordTagsSection.vue";
+import AuditLogPanel from "@/components/AuditLogPanel.vue";
 import { getCreatePermission } from "@/utils/permissions";
 import { SUPPORTED_HISTORY_DOCTYPES } from "@/utils/history";
 
@@ -465,6 +498,7 @@ const activityTabs = computed(() => [
 	{ name: "Tasks", label: __("Tasks"), icon: TaskIcon },
 	{ name: "Notes", label: __("Notes"), icon: NoteIcon },
 	{ name: "Zalo OA", label: __("Zalo OA"), icon: WhatsAppIcon },
+	{ name: "Audit Log", label: __("Audit Log"), icon: ActivityIcon },
 ]);
 const relatedTabIndex = ref(0);
 const relatedTabs = computed(() => [
@@ -589,13 +623,15 @@ const EntityField = defineComponent({
 
 async function getRelated(definition) {
 	try {
-		const result = await call("frappe.client.get_list", {
-			doctype: definition.doctype,
-			filters: definition.filters,
-			fields: definition.fields,
-			order_by: "modified desc",
-			limit_page_length: 100,
-		});
+		const result = definition.fetchRows
+			? await definition.fetchRows()
+			: await call("frappe.client.get_list", {
+					doctype: definition.doctype,
+					filters: definition.filters,
+					fields: definition.fields,
+					order_by: "modified desc",
+					limit_page_length: 100,
+				});
 		return {
 			...definition,
 			rows: (result || []).map(definition.mapRow),
@@ -667,19 +703,25 @@ async function loadRelated() {
 					name: "Contacts",
 					label: "Contacts",
 					doctype: "DoubleT Contact",
-					filters: { company: name },
-					fields: ["name", "first_name", "last_name", "email", "phone"],
+					fetchRows: async () => {
+						const res = await call("doublet_crm.api.contact_companies.get_company_contacts", {
+							company: name,
+							page_length: 100,
+						});
+						return res?.contacts || [];
+					},
 					route: "ContactDetail",
 					param: "contactId",
 					columns: [
 						{ key: "label", label: "Contact" },
+						{ key: "role_title", label: "Role" },
 						{ key: "email", label: "Email" },
 						{ key: "phone", label: "Phone" },
 					],
 					mapRow: (row) => ({
 						...row,
-						label:
-							[row.first_name, row.last_name].filter(Boolean).join(" ") || row.name,
+						label: row.contact_name || [row.first_name, row.last_name].filter(Boolean).join(" ") || row.name,
+						role_title: row.is_primary ? `${row.role_title || __("Contact")} (${__("Primary")})` : (row.role_title || "-"),
 					}),
 				},
 				{

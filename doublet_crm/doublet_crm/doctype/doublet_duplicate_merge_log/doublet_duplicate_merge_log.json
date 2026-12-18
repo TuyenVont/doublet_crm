@@ -1,0 +1,129 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-18 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "merge_request",
+  "action",
+  "entity_type",
+  "primary_record",
+  "duplicate_record",
+  "actor",
+  "occurred_at",
+  "note",
+  "before_snapshot_json",
+  "after_snapshot_json",
+  "reparent_counts_json"
+ ],
+ "fields": [
+  {
+   "fieldname": "merge_request",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Merge Request",
+   "options": "DoubleT Duplicate Merge Request",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "action",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Action",
+   "options": "Requested\nApproved\nRejected\nCancelled\nMerged\nFailed\nKept Separate",
+   "reqd": 1
+  },
+  {
+   "fieldname": "entity_type",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Entity Type",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "primary_record",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Primary Record",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "duplicate_record",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Duplicate Record",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "actor",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Actor",
+   "options": "User",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "occurred_at",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Occurred At",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note",
+   "read_only": 1
+  },
+  {
+   "fieldname": "before_snapshot_json",
+   "fieldtype": "Long Text",
+   "label": "Before Snapshot JSON",
+   "read_only": 1
+  },
+  {
+   "fieldname": "after_snapshot_json",
+   "fieldtype": "Long Text",
+   "label": "After Snapshot JSON",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reparent_counts_json",
+   "fieldtype": "Long Text",
+   "label": "Reparent Counts JSON",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-18 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DoubleT CRM",
+ "name": "DoubleT Duplicate Merge Log",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "report": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager"
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "occurred_at",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0
+}

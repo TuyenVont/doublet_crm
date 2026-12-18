@@ -144,6 +144,7 @@ const canReadOrders = ref(true)
 const canReadAppointments = ref(true)
 const canReadCampaigns = ref(false)
 const canManageIntegrations = ref(false)
+const canManageCustomFields = ref(false)
 onMounted(() => {
   notifications.load()
   notifications.bindSocket(socket)
@@ -159,6 +160,9 @@ onMounted(() => {
   call('frappe.client.has_permission', { doctype: 'DoubleT WooCommerce Connection', docname: '', perm_type: 'read' })
     .then((res) => { canManageIntegrations.value = Boolean(res?.has_permission) })
     .catch(() => { canManageIntegrations.value = false })
+  call('doublet_crm.api.custom_fields.get_custom_fields_schema', { doctype: 'DoubleT Lead' })
+    .then((res) => { canManageCustomFields.value = Boolean(res?.can_manage_schema) })
+    .catch(() => { canManageCustomFields.value = false })
 })
 
 onBeforeUnmount(() => {
@@ -168,11 +172,13 @@ onBeforeUnmount(() => {
 const links = computed(() => [
   { label: 'Dashboard', icon: DashboardIcon, to: 'Dashboard' },
   { label: 'Reports', icon: 'bar-chart-2', to: REPORTS_HOME_ROUTE },
+  { label: 'Sales Targets', icon: 'crosshair', to: 'SalesTargets' },
   { label: 'Leads', icon: LeadsIcon, to: 'Leads' },
   { label: 'Deals', icon: DealsIcon, to: 'Deals' },
   ...(canReadCampaigns.value ? [{ label: 'Campaigns', icon: 'target', to: 'Campaigns' }] : []),
   { label: 'Contacts', icon: ContactsIcon, to: 'Contacts' },
   { label: 'Companies', icon: OrganizationsIcon, to: 'Companies' },
+  { label: 'Data Hygiene', icon: 'shield-check', to: 'DataHygiene' },
   { label: 'Products', icon: 'package', to: 'Products' },
   { label: 'Price Lists', icon: 'tags', to: 'PriceLists' },
   { label: 'Quotations', icon: 'file-text', to: 'Quotations' },
@@ -182,6 +188,7 @@ const links = computed(() => [
   { label: 'Notes', icon: NoteIcon, to: 'Notes' },
   { label: 'Tasks', icon: TaskIcon, to: 'Tasks' },
   ...(canManageIntegrations.value ? [{ label: 'Integrations', icon: 'plug', to: 'Integrations' }] : []),
+  ...(canManageCustomFields.value ? [{ label: 'Custom Fields', icon: 'sliders', to: 'CustomFieldsSettings' }] : []),
 ])
 
 const contactCenterLinks = [

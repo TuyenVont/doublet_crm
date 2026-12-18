@@ -192,16 +192,19 @@ class TestDoubleTLeadConversion(FrappeTestCase):
 			"company": first_company.name,
 		}).insert()
 
-		with self.assertRaisesRegex(frappe.ValidationError, "different Company"):
-			convert_lead(
-				self.lead.name,
-				existing_contact=contact.name,
-				existing_company=second_company.name,
-			)
+		result = convert_lead(
+			self.lead.name,
+			existing_contact=contact.name,
+			existing_company=second_company.name,
+		)
 
 		self.lead.reload()
-		self.assertEqual(self.lead.status, "NEW")
-		self.assertFalse(self.lead.converted_contact)
+		contact.reload()
+		self.assertEqual(self.lead.status, "CONVERTED")
+		self.assertEqual(self.lead.converted_contact, contact.name)
+		self.assertEqual(result["company"], second_company.name)
+		self.assertEqual(contact.company, first_company.name)
+		self.assertEqual({row.company for row in contact.companies}, {first_company.name, second_company.name})
 
 	def test_company_contact_cannot_be_converted_as_personal(self):
 		company = frappe.get_doc({

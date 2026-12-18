@@ -7,7 +7,7 @@
       </template>
       <template #right-header>
         <Button v-if="doc?.quotation && !isNew && canReadQuotation" variant="subtle" :label="__('Back to Quotation')" @click="router.push({ name: 'QuotationDetail', params: { quotationId: doc.quotation } })" />
-        <Button v-if="doc && !isNew && !editing && canWrite && doc.status === 'Draft'" :label="__('Edit')" :disabled="saving" @click="editing = true" />
+        <Button v-if="doc && !isNew && !editing && canWrite && doc.status === 'Draft'" :label="__('Edit')" :disabled="saving" @click="startEditing" />
         <Button v-if="doc && !isNew && !editing && canDelete && doc.status === 'Draft'" variant="subtle" theme="red" :label="__('Delete')" :loading="saving" @click="pendingConfirmation = 'delete'" />
         <Button v-if="editable" variant="solid" :label="isNew ? __('Create') : __('Save')" :loading="saving" :disabled="dealLoading || pricingPending" @click="save" />
         <Button v-if="editing" :label="__('Cancel editing')" :disabled="saving" @click="loadDocument" />
@@ -19,6 +19,25 @@
         <ErrorMessage v-if="error" class="mb-4" :message="error" />
         <Button v-if="conflict" class="mb-4" :label="__('Reload latest Order')" @click="loadDocument" />
         <div v-if="doc" class="mx-auto max-w-5xl space-y-5">
+          <div v-if="!isNew" class="flex gap-1 border-b border-outline-gray-2" role="tablist" :aria-label="__('Order sections')">
+            <Button
+              :label="__('Details')"
+              variant="ghost"
+              :class="activeTab === 'details' ? 'border-b-2 border-ink-gray-8 rounded-b-none' : ''"
+              role="tab"
+              :aria-selected="activeTab === 'details'"
+              @click="activeTab = 'details'"
+            />
+            <Button
+              :label="__('Audit Log')"
+              variant="ghost"
+              :class="activeTab === 'audit' ? 'border-b-2 border-ink-gray-8 rounded-b-none' : ''"
+              role="tab"
+              :aria-selected="activeTab === 'audit'"
+              @click="activeTab = 'audit'"
+            />
+          </div>
+          <template v-if="isNew || activeTab === 'details'">
           <div class="flex flex-wrap items-center gap-3">
             <span class="rounded bg-surface-gray-2 px-3 py-1 text-sm">{{ __(doc.status) }}</span>
             <span class="text-sm text-ink-gray-6">{{ doc.currency }}</span>
@@ -123,6 +142,12 @@
             <p v-if="editable" class="text-xs text-ink-gray-5">{{ __('Preview; final amounts are calculated by the server.') }}</p>
           </div>
           <label class="field">{{ __('Notes') }}<textarea v-if="editable" v-model="doc.notes" rows="3" :disabled="saving" /><span v-else class="whitespace-pre-wrap">{{ doc.notes || '—' }}</span></label>
+          </template>
+          <AuditLogPanel
+            v-else
+            doctype="DoubleT Order"
+            :docname="doc.name"
+          />
         </div>
       </template>
     </div>
@@ -145,6 +170,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Button, Dialog, TextInput, call } from 'frappe-ui'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import Link from '@/components/Controls/Link.vue'
+import AuditLogPanel from '@/components/AuditLogPanel.vue'
 import { contactsForCustomer, dealsForCustomer, lineAmounts, message, money } from '@/utils/quotation'
 import { convertPreview, getBaseCurrency, getBootExchangeRate, getCurrencyStep, getSupportedCurrencies } from '@/utils/currency'
 
@@ -154,7 +180,7 @@ const bootRateForCurrency = (curr) => getBootExchangeRate(curr, baseCurrency)
 
 const route = useRoute(), router = useRouter()
 const isNew = computed(() => route.name === 'OrderCreate')
-const doc = ref(null), loading = ref(true), saving = ref(false), editing = ref(false)
+const doc = ref(null), loading = ref(true), saving = ref(false), editing = ref(false), activeTab = ref('details')
 const pendingConfirmation = ref('')
 const showConfirmation = computed({ get: () => Boolean(pendingConfirmation.value), set: value => { if (!value && !saving.value) pendingConfirmation.value = '' } })
 const canWrite = ref(false), canDelete = ref(false), error = ref(''), conflict = ref(false)
@@ -204,6 +230,7 @@ async function loadOptions() {
   optionsError.value = results.some(result => result.status === 'rejected') ? __('Some linked records could not be loaded. Check your access and refresh.') : ''
 }
 async function loadDocument() {
+  activeTab.value = 'details'
   const version = ++loadVersion
   optionsVersion += 1
   dealVersion += 1
@@ -242,6 +269,10 @@ async function loadDocument() {
     }
   } catch (e) { if (version === loadVersion) { doc.value = null; error.value = message(e) } }
   finally { if (version === loadVersion) loading.value = false }
+}
+function startEditing() {
+  activeTab.value = 'details'
+  editing.value = true
 }
 function clearIneligibleDeal() {
   if (doc.value?.deal && !matchingDeals.value.some(d => d.name === doc.value.deal)) {

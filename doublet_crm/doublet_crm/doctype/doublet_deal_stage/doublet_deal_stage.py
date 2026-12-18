@@ -5,6 +5,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, cstr
 
+from doublet_crm.api.stage_rules import validate_stage_required_fields_config
 from doublet_crm.deal_probability import set_probability_configuration
 
 PLAYBOOK_PRIORITIES = ("Low", "Medium", "High", "Urgent")
@@ -23,6 +24,10 @@ class DoubleTDealStage(Document):
 	def validate(self):
 		set_probability_configuration(self, "Default Close Probability")
 		self._validate_playbook_steps()
+		self._validate_required_fields()
+
+	def _validate_required_fields(self):
+		validate_stage_required_fields_config(self)
 
 	def _validate_playbook_steps(self):
 		self.playbook_summary = cstr(self.get("playbook_summary")).strip() or None

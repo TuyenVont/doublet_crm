@@ -396,6 +396,18 @@
       </div>
     </details>
 
+    <CustomFieldsSection
+      v-if="deal?.name"
+      doctype="DoubleT Deal"
+      :docname="deal.name"
+    />
+
+    <RecordTagsSection
+      v-if="deal?.name"
+      doctype="DoubleT Deal"
+      :docname="deal.name"
+    />
+
   </div>
 </template>
 
@@ -413,6 +425,8 @@ import {
 import {
   useRouter,
 } from 'vue-router'
+import CustomFieldsSection from '@/components/Common/CustomFieldsSection.vue'
+import RecordTagsSection from '@/components/Common/RecordTagsSection.vue'
 
 import {
   call,

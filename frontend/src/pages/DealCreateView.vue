@@ -173,16 +173,14 @@ async function loadCompanyContacts(company, preferredContact = '') {
   }
   contactsLoading.value = true
   try {
-    const rows = await call('frappe.client.get_list', {
-      doctype: 'DoubleT Contact',
-      filters: { company },
-      fields: ['name', 'first_name', 'last_name', 'company'],
-      order_by: 'first_name asc, last_name asc',
-      limit_page_length: 2,
+    const res = await call('doublet_crm.api.contact_companies.get_company_contacts', {
+      company,
+      page_length: 20,
     })
+    const rows = res?.contacts || []
     if (!contactRequests.isCurrent(request) || form.company !== company) return
-    companyContacts.value = rows || []
-    form.contact = (sourceContact.value?.name === preferredContact && sourceContact.value?.company === company) || companyContacts.value.some(row => row.name === preferredContact)
+    companyContacts.value = rows
+    form.contact = (sourceContact.value?.name === preferredContact && rows.some(row => row.name === preferredContact)) || companyContacts.value.some(row => row.name === preferredContact)
       ? preferredContact : representativeDefault(companyContacts.value)
   } catch (exception) {
     if (!contactRequests.isCurrent(request) || form.company !== company) return

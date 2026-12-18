@@ -1,0 +1,108 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-18 15:45:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "lead",
+  "rule",
+  "rule_name",
+  "assignment_mode",
+  "assigned_user",
+  "used_fallback",
+  "status",
+  "reason",
+  "triggered_by",
+  "triggered_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "lead",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Lead",
+   "options": "DoubleT Lead",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "rule",
+   "fieldtype": "Link",
+   "label": "Rule",
+   "options": "DoubleT Lead Assignment Rule"
+  },
+  {
+   "fieldname": "rule_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Rule Name"
+  },
+  {
+   "fieldname": "assignment_mode",
+   "fieldtype": "Data",
+   "label": "Assignment Mode"
+  },
+  {
+   "fieldname": "assigned_user",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Assigned User",
+   "options": "User"
+  },
+  {
+   "default": "0",
+   "fieldname": "used_fallback",
+   "fieldtype": "Check",
+   "label": "Used Fallback"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Status",
+   "options": "Assigned\nFallback Assigned\nSkipped Manual Owner\nNo Rule Matched\nNo Eligible User\nFailed",
+   "reqd": 1
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "label": "Reason"
+  },
+  {
+   "fieldname": "triggered_by",
+   "fieldtype": "Link",
+   "label": "Triggered By",
+   "options": "User"
+  },
+  {
+   "fieldname": "triggered_at",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Triggered At",
+   "reqd": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-18 15:45:00.000000",
+ "modified_by": "Administrator",
+ "module": "DoubleT CRM",
+ "name": "DoubleT Lead Assignment Log",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "report": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager"
+  }
+ ],
+ "sort_field": "triggered_at",
+ "sort_order": "DESC",
+ "states": []
+}

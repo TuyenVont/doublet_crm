@@ -4,6 +4,7 @@
  "module": "DoubleT CRM",
  "autoname": "hash",
  "engine": "InnoDB",
+ "track_changes": 1,
  "field_order": [
   "first_name",
   "last_name",
@@ -14,9 +15,12 @@
   "source",
   "contact_owner",
   "company",
+  "companies",
   "price_list",
   "job_title",
-  "notes"
+  "notes",
+  "merged_into",
+  "merged_at"
  ],
  "fields": [
   {
@@ -74,6 +78,12 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "companies",
+   "fieldtype": "Table",
+   "label": "Companies",
+   "options": "DoubleT Contact Company"
+  },
+  {
    "fieldname": "price_list",
    "fieldtype": "Link",
    "label": "Price List",
@@ -88,6 +98,21 @@
    "fieldname": "notes",
    "fieldtype": "Small Text",
    "label": "Notes"
+  },
+  {
+   "fieldname": "merged_into",
+   "fieldtype": "Data",
+   "label": "Merged Into",
+   "no_copy": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "merged_at",
+   "fieldtype": "Datetime",
+   "label": "Merged At",
+   "no_copy": 1,
+   "read_only": 1
   }
  ],
 
