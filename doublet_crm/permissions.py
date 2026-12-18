@@ -1,6 +1,6 @@
 import frappe
 from frappe import share
-from frappe.utils import cint
+from frappe.utils import cint, cstr
 
 
 CALL_MANAGER_ROLES = {"System Manager", "Sales Manager"}
@@ -14,6 +14,243 @@ CRM_OWNER_FIELDS = {
     "DoubleT Deal": "deal_owner",
 }
 CRM_READ_SCOPED_TYPES = {"read", "select", "print", "email", "report", "export"}
+TEAM_SCOPE_SETTINGS_CACHE_KEY = "doublet_crm:team_scope_settings"
+TEAM_SCOPE_VERSION_CACHE_KEY = "doublet_crm:team_scope_version"
+MAX_TEAM_HIERARCHY_DEPTH = 5
+
+
+def _empty_team_scope(enabled=False):
+    return {
+        "enabled": bool(enabled),
+        "is_team_manager": False,
+        "teams_managed": [],
+        "teams_member": [],
+        "scoped_users": frozenset(),
+        "peer_users": frozenset(),
+    }
+
+
+def _team_scope_version():
+    cache = frappe.cache()
+    version = cache.get_value(TEAM_SCOPE_VERSION_CACHE_KEY)
+    if not version:
+        version = "1"
+        cache.set_value(TEAM_SCOPE_VERSION_CACHE_KEY, version)
+    return str(version)
+
+
+def clear_team_scope_cache():
+    """Clear both per-request frappe.local and shared Redis cache for Team Scope."""
+    for attr in ("doublet_team_scope_settings", "doublet_team_scope_by_user"):
+        if hasattr(frappe.local, attr):
+            delattr(frappe.local, attr)
+    cache = frappe.cache()
+    cache.delete_value(TEAM_SCOPE_SETTINGS_CACHE_KEY)
+    current = cint(cache.get_value(TEAM_SCOPE_VERSION_CACHE_KEY) or 1)
+    cache.set_value(TEAM_SCOPE_VERSION_CACHE_KEY, str(current + 1))
+
+
+def get_team_scope_settings():
+    """Read DoubleT Team Scope Settings without calling permission-gated frappe.get_list."""
+    cached_local = getattr(frappe.local, "doublet_team_scope_settings", None)
+    if cached_local is not None:
+        return cached_local
+
+    defaults = {
+        "team_scope_enabled": False,
+        "team_manager_can_write": True,
+        "member_peer_visibility": "Own Only",
+    }
+    if not frappe.db.table_exists("DoubleT Team Scope Settings"):
+        frappe.local.doublet_team_scope_settings = defaults
+        return defaults
+
+    cache = frappe.cache()
+    cached_redis = cache.get_value(TEAM_SCOPE_SETTINGS_CACHE_KEY)
+    if isinstance(cached_redis, dict):
+        frappe.local.doublet_team_scope_settings = cached_redis
+        return cached_redis
+
+    enabled = cint(frappe.db.get_single_value("DoubleT Team Scope Settings", "team_scope_enabled"))
+    can_write = frappe.db.get_single_value("DoubleT Team Scope Settings", "team_manager_can_write")
+    peer_vis = cstr(
+        frappe.db.get_single_value("DoubleT Team Scope Settings", "member_peer_visibility")
+    ).strip() or "Own Only"
+    settings = {
+        "team_scope_enabled": bool(enabled),
+        "team_manager_can_write": True if can_write is None else bool(cint(can_write)),
+        "member_peer_visibility": peer_vis if peer_vis in {"Own Only", "Team Read-only"} else "Own Only",
+    }
+    cache.set_value(TEAM_SCOPE_SETTINGS_CACHE_KEY, settings)
+    frappe.local.doublet_team_scope_settings = settings
+    return settings
+
+
+def is_team_scope_enabled():
+    return bool(get_team_scope_settings().get("team_scope_enabled"))
+
+
+def _expand_child_teams(root_team_names, teams_by_name):
+    """Expand child teams when parent has include_child_teams=1, bounded by depth."""
+    children_map = {}
+    for name, info in teams_by_name.items():
+        if info.get("parent_team"):
+            children_map.setdefault(info["parent_team"], []).append(name)
+
+    expanded = set(root_team_names)
+    frontier = [(name, 0) for name in root_team_names if cint(teams_by_name.get(name, {}).get("include_child_teams"))]
+    while frontier:
+        current, depth = frontier.pop(0)
+        if depth >= MAX_TEAM_HIERARCHY_DEPTH:
+            continue
+        for child in children_map.get(current, []):
+            if child not in expanded:
+                expanded.add(child)
+                if cint(teams_by_name.get(child, {}).get("include_child_teams")):
+                    frontier.append((child, depth + 1))
+    return sorted(expanded)
+
+
+def get_team_scope(user=None):
+    """Resolve managed/member teams and scoped users via frappe.get_all (never get_list)."""
+    user = user or frappe.session.user
+    if not user or user == "Guest" or not is_team_scope_enabled():
+        return _empty_team_scope(enabled=False)
+
+    if not (frappe.db.table_exists("DoubleT Team") and frappe.db.table_exists("DoubleT Team Member")):
+        return _empty_team_scope(enabled=True)
+
+    local_map = getattr(frappe.local, "doublet_team_scope_by_user", None)
+    if local_map is None:
+        local_map = {}
+        frappe.local.doublet_team_scope_by_user = local_map
+    if user in local_map:
+        return local_map[user]
+
+    cache = frappe.cache()
+    redis_key = f"doublet_crm:team_scope:{_team_scope_version()}:{user}"
+    cached_redis = cache.get_value(redis_key)
+    if isinstance(cached_redis, dict):
+        result = {
+            "enabled": True,
+            "is_team_manager": bool(cached_redis.get("is_team_manager")),
+            "teams_managed": list(cached_redis.get("teams_managed") or []),
+            "teams_member": list(cached_redis.get("teams_member") or []),
+            "scoped_users": frozenset(cached_redis.get("scoped_users") or ()),
+            "peer_users": frozenset(cached_redis.get("peer_users") or ()),
+        }
+        local_map[user] = result
+        return result
+
+    enabled_teams = frappe.get_all(
+        "DoubleT Team",
+        filters={"enabled": 1},
+        fields=["name", "parent_team", "include_child_teams", "region"],
+        limit_page_length=0,
+    )
+    teams_by_name = {t.name: t for t in enabled_teams}
+    if not teams_by_name:
+        result = _empty_team_scope(enabled=True)
+        local_map[user] = result
+        return result
+
+    all_members = frappe.get_all(
+        "DoubleT Team Member",
+        filters={
+            "parenttype": "DoubleT Team",
+            "parent": ["in", list(teams_by_name.keys())],
+            "is_active": 1,
+        },
+        fields=["parent", "user", "team_role"],
+        limit_page_length=0,
+    )
+
+    direct_managed = set()
+    member_teams = set()
+    users_by_team = {}
+    for row in all_members:
+        if not row.user or row.parent not in teams_by_name:
+            continue
+        users_by_team.setdefault(row.parent, set()).add(row.user)
+        if row.user == user:
+            member_teams.add(row.parent)
+            if row.team_role == "Manager":
+                direct_managed.add(row.parent)
+
+    teams_managed = _expand_child_teams(direct_managed, teams_by_name) if direct_managed else []
+    scoped_users = set()
+    for team_name in teams_managed:
+        scoped_users.update(users_by_team.get(team_name, ()))
+    if teams_managed:
+        scoped_users.add(user)
+
+    peer_users = set()
+    for team_name in member_teams:
+        peer_users.update(users_by_team.get(team_name, ()))
+
+    result = {
+        "enabled": True,
+        "is_team_manager": bool(teams_managed),
+        "teams_managed": teams_managed,
+        "teams_member": sorted(member_teams),
+        "scoped_users": frozenset(scoped_users),
+        "peer_users": frozenset(peer_users),
+    }
+    cache.set_value(
+        redis_key,
+        {
+            "is_team_manager": result["is_team_manager"],
+            "teams_managed": result["teams_managed"],
+            "teams_member": result["teams_member"],
+            "scoped_users": sorted(result["scoped_users"]),
+            "peer_users": sorted(result["peer_users"]),
+        },
+    )
+    local_map[user] = result
+    return result
+
+
+def resolve_team_region_users(team=None, region=None):
+    """Resolve active member users matching optional team and/or region filters."""
+    if not (frappe.db.table_exists("DoubleT Team") and frappe.db.table_exists("DoubleT Team Member")):
+        return set()
+
+    team_filters = {"enabled": 1}
+    if team:
+        team_filters["name"] = team
+    if region:
+        team_filters["region"] = region
+
+    teams = frappe.get_all(
+        "DoubleT Team",
+        filters=team_filters,
+        fields=["name", "parent_team", "include_child_teams"],
+        limit_page_length=0,
+    )
+    if not teams:
+        return set()
+
+    selected_names = [t.name for t in teams]
+    if team and not region:
+        all_teams = frappe.get_all(
+            "DoubleT Team",
+            filters={"enabled": 1},
+            fields=["name", "parent_team", "include_child_teams"],
+            limit_page_length=0,
+        )
+        selected_names = _expand_child_teams([team], {t.name: t for t in all_teams})
+
+    members = frappe.get_all(
+        "DoubleT Team Member",
+        filters={
+            "parenttype": "DoubleT Team",
+            "parent": ["in", selected_names],
+            "is_active": 1,
+        },
+        fields=["user"],
+        limit_page_length=0,
+    )
+    return {row.user for row in members if row.user}
 
 
 def _conversation_access_condition(doctype, record_expression, user):
@@ -55,6 +292,17 @@ def _crm_scope(doctype, user):
         f"{table}.`owner` = {escaped}",
         f"{table}.`{owner_field}` = {escaped}",
     ]
+    if is_team_scope_enabled():
+        scope = get_team_scope(user)
+        settings = get_team_scope_settings()
+        extra_users = set(scope["scoped_users"])
+        if settings.get("member_peer_visibility") == "Team Read-only":
+            extra_users.update(scope["peer_users"])
+        extra_users.discard(user)
+        if extra_users:
+            escaped_users = ", ".join(frappe.db.escape(u, percent=False) for u in sorted(extra_users))
+            conditions.append(f"{table}.`owner` in ({escaped_users})")
+            conditions.append(f"{table}.`{owner_field}` in ({escaped_users})")
     if shared := share.get_shared(doctype, user):
         names = ", ".join(frappe.db.escape(name, percent=False) for name in shared)
         conditions.append(f"{table}.`name` in ({names})")
@@ -89,6 +337,21 @@ def has_crm_permission(doc, user=None, ptype=None, debug=False):
         return None
     if doc.owner == user or doc.get(owner_field) == user:
         return True
+    if doc.name and is_team_scope_enabled():
+        scope = get_team_scope(user)
+        settings = get_team_scope_settings()
+        record_owners = {doc.owner, doc.get(owner_field)} - {None, ""}
+        if record_owners & scope["scoped_users"]:
+            if ptype in CRM_READ_SCOPED_TYPES:
+                return True
+            if ptype == "write" and settings.get("team_manager_can_write"):
+                return True
+        if (
+            ptype in CRM_READ_SCOPED_TYPES
+            and settings.get("member_peer_visibility") == "Team Read-only"
+            and (record_owners & scope["peer_users"])
+        ):
+            return True
     share_field = "write" if ptype == "write" else "read"
     shared = bool(doc.name and frappe.db.exists("DocShare", {
         "share_doctype": doc.doctype,
@@ -141,6 +404,16 @@ def validate_crm_protected_fields(doc, method=None):
         return
 
     if not elevated and doc.get(owner_field) != previous.get(owner_field):
+        if is_team_scope_enabled():
+            scope = get_team_scope(user)
+            prev_owners = {previous.owner, previous.get(owner_field)} - {None, ""}
+            requested_owner = doc.get(owner_field)
+            if (
+                scope["is_team_manager"]
+                and (prev_owners & scope["scoped_users"])
+                and (not requested_owner or requested_owner in scope["scoped_users"])
+            ):
+                return
         frappe.throw("Only a CRM manager can change the CRM owner.", frappe.PermissionError)
 
 

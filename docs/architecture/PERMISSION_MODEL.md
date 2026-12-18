@@ -31,6 +31,11 @@
 - Cấu hình channel/team membership chưa có; danh sách assignee hiện lấy enabled System User mang một trong các role System Manager, Sales Manager hoặc Sales User.
 - Call AI Summary tái kiểm quyền Call/assignee ở API và worker; lưu next steps còn cần quyền Note và quyền đọc customer/reference.
 
+### CRM Team / Region scope (`EXT-27`)
+
+- `DoubleT Region`, `DoubleT Team`, `DoubleT Team Member` và `DoubleT Team Scope Settings` (`team_scope_enabled = 0` mặc định) mở rộng `permissions.py` thêm tầng **Team Manager** (`team_role="Manager"`, không tạo Frappe Role mới) cho `DoubleT Lead`, `DoubleT Contact`, `DoubleT Company`, `DoubleT Deal`, `DoubleT Sales Target` (chỉ đọc), Reports và Bulk `assign_owner`.
+- Team Manager được đọc và sửa (khi `team_manager_can_write=1`) hồ sơ của thành viên trong scope, chỉ đổi owner sang thành viên trong scope, **không** có quyền xóa customer master (`delete=False`), **không** được `bulk_delete` hoặc duyệt merge (`EXT-04`). `Sales Manager` giữ phạm vi toàn cục.
+
 ## 5.3 Permission risks
 
 Rủi ro chính là nhầm default DocPerm với site policy, coi frontend gating là authorization, aggregate report vượt record scope, hoặc trả link/label của record không đọc được. Mọi nghiệm thu quyền cần tối thiểu Administrator, Sales Manager, hai Sales User khác owner/assignee và Guest/API principal phù hợp.

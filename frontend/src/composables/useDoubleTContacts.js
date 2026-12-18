@@ -53,6 +53,7 @@ export function useDoubleTContacts() {
         email: contact.email || '-',
         phone: contact.phone || '-',
         source: contact.source || '-',
+        owner: contact.owner || '',
 
         contact_owner: {
           label: contact.contact_owner || tr('Unassigned'),
@@ -306,6 +307,7 @@ export function useDoubleTContacts() {
           'birthday',
           'address',
           'source',
+          'owner',
           'contact_owner',
           'company',
           'job_title',

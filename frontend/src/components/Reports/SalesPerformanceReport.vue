@@ -9,6 +9,12 @@
       :export-filters="appliedFilters || {}" :export-enabled="Boolean(appliedFilters)"
       @apply="loadReport" @reset="resetFilters" @restore="restoreFilters"
     />
+    <TeamRegionFilterSelect
+      v-model:team="filters.team"
+      v-model:region="filters.region"
+      @update:team="loadReport"
+      @update:region="loadReport"
+    />
 
     <div v-if="permissionDenied" class="rounded-xl border border-outline-gray-2 bg-surface-gray-1 p-6 text-center" role="alert">
       <h2 class="font-semibold text-ink-gray-9">{{ __('Permission required') }}</h2>
@@ -114,6 +120,7 @@
 import { computed, defineComponent, h, onMounted, reactive, ref } from 'vue'
 import { call } from 'frappe-ui'
 import ReportsFilters from '@/components/Reports/ReportsFilters.vue'
+import TeamRegionFilterSelect from '@/components/Common/TeamRegionFilterSelect.vue'
 import { isPermissionError, reportDatePreset } from '@/utils/reportFilters'
 import { message, money } from '@/utils/quotation'
 import { getBaseCurrency } from '@/utils/currency'
@@ -125,7 +132,7 @@ const MetricCard = defineComponent({ props: { label: String, value: String, note
 const ReportTable = defineComponent({ props: { title: String, description: String }, setup: (props, { slots }) => () => h('section', { class: 'overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white' }, [h('div', { class: 'p-4 sm:p-5' }, [h('h2', { class: 'font-semibold text-ink-gray-9' }, props.title), h('p', { class: 'mt-1 text-sm text-ink-gray-5' }, props.description)]), h('div', { class: 'overflow-x-auto' }, [h('table', { class: 'min-w-full text-left text-sm' }, [h('thead', { class: 'border-y border-outline-gray-2 bg-surface-gray-1 text-ink-gray-5' }, slots.head?.()), h('tbody', { class: 'text-ink-gray-7' }, slots.default?.())])])]) })
 
 const initialRange = reportDatePreset('30-days')
-const filters = reactive({ ...initialRange, salesperson: '', comparePrevious: false })
+const filters = reactive({ ...initialRange, salesperson: '', team: '', region: '', comparePrevious: false })
 const data = ref(null), loading = ref(false), errorMessage = ref(''), permissionDenied = ref(false)
 const appliedFilters = ref(null)
 const salespeople = computed(() => data.value?.salespeople || [])
@@ -156,15 +163,15 @@ function comparisonChange(metric, format = 'number') {
 }
 async function loadReport() {
   loading.value = true; errorMessage.value = ''; permissionDenied.value = false
-  try { const request = { start_date: filters.startDate, end_date: filters.endDate, salesperson: filters.salesperson || null, compare_previous: filters.comparePrevious ? 1 : 0 }; data.value = await call('doublet_crm.reports.get_sales_performance', request); appliedFilters.value = request }
+  try { const request = { start_date: filters.startDate, end_date: filters.endDate, salesperson: filters.salesperson || null, team: filters.team || null, region: filters.region || null, compare_previous: filters.comparePrevious ? 1 : 0 }; data.value = await call('doublet_crm.reports.get_sales_performance', request); appliedFilters.value = request }
   catch (error) { data.value = null; permissionDenied.value = isPermissionError(error); if (!permissionDenied.value) errorMessage.value = message(error) }
   finally { loading.value = false }
 }
-function resetFilters() { Object.assign(filters, reportDatePreset('30-days'), { salesperson: '', comparePrevious: false }); loadReport() }
+function resetFilters() { Object.assign(filters, reportDatePreset('30-days'), { salesperson: '', team: '', region: '', comparePrevious: false }); loadReport() }
 function restoreFilters(saved) {
   Object.assign(filters, {
     startDate: saved.start_date || filters.startDate, endDate: saved.end_date || filters.endDate,
-    salesperson: saved.salesperson || '', comparePrevious: Boolean(Number(saved.compare_previous || 0)),
+    salesperson: saved.salesperson || '', team: saved.team || '', region: saved.region || '', comparePrevious: Boolean(Number(saved.compare_previous || 0)),
   })
   loadReport()
 }

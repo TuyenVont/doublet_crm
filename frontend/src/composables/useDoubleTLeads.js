@@ -151,6 +151,7 @@ export function useDoubleTLeads(options = {}) {
         utm_content: lead.utm_content || '',
         utm_term: lead.utm_term || '',
         phone: lead.phone || '-',
+        owner: lead.owner || '',
         lead_owner: {
           label: lead.lead_owner || lead.owner || tr('Unassigned'),
           full_name: lead.lead_owner || lead.owner || tr('Unassigned'),

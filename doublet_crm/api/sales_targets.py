@@ -5,6 +5,7 @@ from frappe import _
 from frappe.utils import cint, cstr, flt, getdate
 
 from doublet_crm import reports
+from doublet_crm.api.team_scope import resolve_team_region_filter_owners
 from doublet_crm.currency import get_base_currency
 from doublet_crm.doublet_crm.doctype.doublet_sales_target.doublet_sales_target import (
 	ELIGIBLE_SALESPERSON_ROLES,
@@ -13,6 +14,7 @@ from doublet_crm.doublet_crm.doctype.doublet_sales_target.doublet_sales_target i
 	build_target_key,
 	compute_period_bounds,
 )
+from doublet_crm.permissions import get_team_scope, is_team_scope_enabled
 
 MANAGER_ROLES = {"Administrator", "System Manager", "Sales Manager"}
 
@@ -40,6 +42,11 @@ def sales_target_permission_query(user=None, doctype=None):
 	if _is_manager(user):
 		return ""
 	if "Sales User" in frappe.get_roles(user):
+		if is_team_scope_enabled():
+			scope = get_team_scope(user)
+			if scope.get("is_team_manager") and scope.get("scoped_users"):
+				escaped_users = ", ".join(frappe.db.escape(u, percent=False) for u in sorted(scope["scoped_users"]))
+				return f"`tabDoubleT Sales Target`.`salesperson` in ({escaped_users})"
 		escaped = frappe.db.escape(user, percent=False)
 		return f"`tabDoubleT Sales Target`.`salesperson` = {escaped}"
 	return "1=0"
@@ -53,6 +60,10 @@ def sales_target_has_permission(doc, user=None, ptype=None, debug=False):
 		return False
 	if ptype in {"create", "write", "delete"}:
 		return False
+	if is_team_scope_enabled():
+		scope = get_team_scope(user)
+		if scope.get("is_team_manager") and doc.salesperson in scope.get("scoped_users", ()):
+			return True
 	return doc.salesperson == user
 
 
@@ -72,6 +83,14 @@ def _user_labels(usernames):
 def _list_eligible_salespeople():
 	if not _is_manager():
 		user = frappe.session.user
+		if is_team_scope_enabled():
+			scope = get_team_scope(user)
+			if scope.get("is_team_manager") and scope.get("scoped_users"):
+				labels = _user_labels(scope["scoped_users"])
+				return [
+					{"value": u, "label": labels.get(u, u)}
+					for u in sorted(scope["scoped_users"], key=lambda x: (labels.get(x, x).lower(), x))
+				]
 		full_name = frappe.db.get_value("User", user, "full_name") or user
 		return [{"value": user, "label": cstr(full_name).strip() or user}]
 
@@ -112,7 +131,7 @@ def _serialize_target(doc, labels):
 	}
 
 
-def _period_filters(period_type=None, year=None, period_no=None, salesperson=None, target_metric=None, include_inactive=0):
+def _period_filters(period_type=None, year=None, period_no=None, salesperson=None, target_metric=None, include_inactive=0, team=None, region=None):
 	filters = {}
 	if period_type:
 		if period_type not in VALID_PERIOD_TYPES:
@@ -128,10 +147,34 @@ def _period_filters(period_type=None, year=None, period_no=None, salesperson=Non
 		filters["target_metric"] = target_metric
 	if not cint(include_inactive):
 		filters["is_active"] = 1
+
+	req_salesperson = cstr(salesperson).strip() or None
 	if not _is_manager():
-		filters["salesperson"] = frappe.session.user
-	elif salesperson:
-		filters["salesperson"] = cstr(salesperson).strip()
+		scope = get_team_scope(frappe.session.user) if is_team_scope_enabled() else {"is_team_manager": False, "scoped_users": frozenset()}
+		if scope.get("is_team_manager"):
+			allowed = set(scope.get("scoped_users") or ())
+			if req_salesperson:
+				if req_salesperson not in allowed:
+					frappe.throw(_("You do not have permission to view targets outside your team."), frappe.PermissionError)
+				filters["salesperson"] = req_salesperson
+			else:
+				filters["salesperson"] = ["in", sorted(allowed) or ["__none__"]]
+		else:
+			filters["salesperson"] = frappe.session.user
+	elif req_salesperson:
+		filters["salesperson"] = req_salesperson
+
+	team_owners = resolve_team_region_filter_owners(team=team, region=region)
+	if team_owners is not None:
+		team_set = set(team_owners)
+		current = filters.get("salesperson")
+		if isinstance(current, str):
+			filters["salesperson"] = current if current in team_set else ["in", ["__none__"]]
+		elif isinstance(current, list) and len(current) == 2 and current[0] == "in":
+			intersection = sorted(set(current[1]) & team_set)
+			filters["salesperson"] = ["in", intersection or ["__none__"]]
+		else:
+			filters["salesperson"] = ["in", sorted(team_set) or ["__none__"]]
 	return filters
 
 
@@ -143,10 +186,12 @@ def get_sales_targets(
 	salesperson=None,
 	target_metric=None,
 	include_inactive=0,
+	team=None,
+	region=None,
 ):
 	_require_authenticated_user()
 	frappe.has_permission("DoubleT Sales Target", "read", throw=True)
-	filters = _period_filters(period_type, year, period_no, salesperson, target_metric, include_inactive)
+	filters = _period_filters(period_type, year, period_no, salesperson, target_metric, include_inactive, team=team, region=region)
 	rows = frappe.get_list(
 		"DoubleT Sales Target",
 		filters=filters,
@@ -246,6 +291,8 @@ def get_sales_target_progress(
 	salesperson=None,
 	target_metric=None,
 	include_drilldown=0,
+	team=None,
+	region=None,
 ):
 	_require_authenticated_user()
 	frappe.has_permission("DoubleT Sales Target", "read", throw=True)
@@ -264,7 +311,7 @@ def get_sales_target_progress(
 
 	period_start, period_end = compute_period_bounds(resolved_type, resolved_year, resolved_period_no)
 	filters = _period_filters(
-		resolved_type, resolved_year, resolved_period_no, salesperson, target_metric, include_inactive=0
+		resolved_type, resolved_year, resolved_period_no, salesperson, target_metric, include_inactive=0, team=team, region=region
 	)
 	target_rows = frappe.get_list(
 		"DoubleT Sales Target",

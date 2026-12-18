@@ -19,11 +19,11 @@ from doublet_crm.smart_insights import build_smart_insights
 REPORTS = {
 	"sales-performance": {
 		"label": "Sales Performance", "sources": ("DoubleT Order", "DoubleT Deal"), "method": reports.get_sales_performance,
-		"filters": {"start_date", "end_date", "salesperson", "compare_previous"},
+		"filters": {"start_date", "end_date", "salesperson", "compare_previous", "team", "region"},
 	},
 	"pipeline-analytics": {
 		"label": "Pipeline Analytics", "sources": ("DoubleT Deal", "DoubleT Deal Stage", "Version"), "method": reports.get_pipeline_analytics,
-		"filters": {"start_date", "end_date", "salesperson", "compare_previous", "pipeline"},
+		"filters": {"start_date", "end_date", "salesperson", "compare_previous", "pipeline", "team", "region"},
 	},
 	"customer-journey": {
 		"label": "Customer Journey", "sources": ("DoubleT Lead", "DoubleT Deal", "DoubleT Quotation", "DoubleT Order"), "method": reports.get_customer_journey,

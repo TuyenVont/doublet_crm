@@ -10,8 +10,28 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, get_datetime, getdate, now_datetime, nowdate
 
+from doublet_crm.api.team_scope import resolve_team_region_filter_owners
 from doublet_crm.currency import get_base_currency, get_currency_precision
+from doublet_crm.permissions import CRM_MANAGER_ROLES, get_team_scope, is_team_scope_enabled
 from doublet_crm.stage_aging import readable_stage_evidence_fields, stage_aging_for_deals, summarize_stage_aging
+
+
+def _allowed_owners_set(salesperson=None, team_owners=None):
+	if team_owners is not None:
+		allowed = set(team_owners)
+		return (allowed & {salesperson}) if salesperson else allowed
+	return {salesperson} if salesperson else None
+
+
+def _team_filter_capability():
+	user = frappe.session.user
+	is_global = user == "Administrator" or bool(set(frappe.get_roles(user)) & CRM_MANAGER_ROLES)
+	is_team_mgr = is_team_scope_enabled() and bool(get_team_scope(user).get("is_team_manager"))
+	supported = bool(is_global or is_team_mgr)
+	return {
+		"supported": supported,
+		"reason": "" if supported else _("Team/Region filtering is available for managers only."),
+	}
 
 
 def _base_val(row, base_field, fallback_field):
@@ -279,34 +299,36 @@ def _outcome_deals(start, end, event_field):
 	)
 
 
-def _sales_period(start, end, salesperson, can_read_deals):
+def _sales_period(start, end, salesperson, can_read_deals, team_owners=None):
 	orders = _orders_for_period(start, end)
 	deals = _deal_map({row.deal for row in orders if row.deal}, can_read_deals)
 	won_deals = _outcome_deals(start, end, "won_on") if can_read_deals else []
 	lost_deals = _outcome_deals(start, end, "lost_on") if can_read_deals else []
 	available_owners = {deal.deal_owner for deal in deals.values() if deal.deal_owner}
 	available_owners.update(deal.deal_owner for deal in won_deals + lost_deals if deal.deal_owner)
-	if salesperson:
-		orders = [row for row in orders if deals.get(row.deal) and deals[row.deal].deal_owner == salesperson]
-		won_deals = [deal for deal in won_deals if deal.deal_owner == salesperson]
-		lost_deals = [deal for deal in lost_deals if deal.deal_owner == salesperson]
+	allowed = _allowed_owners_set(salesperson, team_owners)
+	if allowed is not None:
+		orders = [row for row in orders if deals.get(row.deal) and deals[row.deal].deal_owner in allowed]
+		won_deals = [deal for deal in won_deals if deal.deal_owner in allowed]
+		lost_deals = [deal for deal in lost_deals if deal.deal_owner in allowed]
 	order_summary = _summarize(orders, deals)
 	outcomes = _summarize_outcomes(won_deals, lost_deals) if can_read_deals else _unavailable_outcomes()
 	return orders, deals, order_summary, won_deals, lost_deals, outcomes, available_owners
 
 
 @frappe.whitelist()
-def get_sales_performance(start_date, end_date, salesperson=None, compare_previous=0):
+def get_sales_performance(start_date, end_date, salesperson=None, compare_previous=0, team=None, region=None):
 	"""Return booked Order metrics and Deal outcomes, each scoped by its own event date."""
 	frappe.has_permission("DoubleT Order", "read", throw=True)
 	start, end = _validated_range(start_date, end_date)
 	can_read_deals = bool(frappe.has_permission("DoubleT Deal", "read"))
 	salesperson = _validated_salesperson(salesperson, can_read_deals)
-	orders, deals, order_summary, won_deals, lost_deals, outcomes, available_owners = _sales_period(start, end, salesperson, can_read_deals)
+	team_owners = resolve_team_region_filter_owners(team=team, region=region)
+	orders, deals, order_summary, won_deals, lost_deals, outcomes, available_owners = _sales_period(start, end, salesperson, can_read_deals, team_owners=team_owners)
 	comparison = None
 	if cint(compare_previous):
 		previous_start, previous_end = _previous_period(start, end)
-		_previous_order_rows, _previous_deal_map, previous_orders, previous_won, previous_lost, previous_outcomes, _previous_owners = _sales_period(previous_start, previous_end, salesperson, can_read_deals)
+		_previous_order_rows, _previous_deal_map, previous_orders, previous_won, previous_lost, previous_outcomes, _previous_owners = _sales_period(previous_start, previous_end, salesperson, can_read_deals, team_owners=team_owners)
 		comparison = {
 			"definition": _("Immediately preceding period with the same inclusive number of calendar days."),
 			"start_date": str(previous_start), "end_date": str(previous_end),
@@ -321,9 +343,9 @@ def get_sales_performance(start_date, end_date, salesperson=None, compare_previo
 		owners.add(salesperson)
 	recent = sorted(orders, key=lambda row: (str(row.order_date), row.name), reverse=True)
 	return {
-		"filters": {"start_date": str(start), "end_date": str(end), "salesperson": salesperson},
+		"filters": {"start_date": str(start), "end_date": str(end), "salesperson": salesperson, "team": team or None, "region": region or None},
 		"permissions": {"orders": True, "deals": can_read_deals},
-		"capabilities": {"team_filter": {"supported": False, "reason": _("Team filtering is unavailable because DoubleT Deal has no team field.")}},
+		"capabilities": {"team_filter": _team_filter_capability()},
 		"currency": get_base_currency(),
 		"business_definition": _("Booked Sales uses Confirmed/Completed Order totals by Order Date and is not paid revenue. Won/Lost counts use Won On/Lost On; Won Deal Value is recorded Deal Amount, not revenue. Win Rate = Won / (Won + Lost). Average close duration uses valid Won On minus Creation records."),
 		"salespeople": [{"value": owner, "label": owner} for owner in sorted(owners)],
@@ -379,7 +401,7 @@ def _pipeline_rows(start, end, pipeline=None):
 	return created, lost, overdue, stale, as_of, stale_cutoff
 
 
-def _pipeline_period(start, end, salesperson, can_read_stages, pipeline=None, pipelines=None):
+def _pipeline_period(start, end, salesperson, can_read_stages, pipeline=None, pipelines=None, team_owners=None):
 	created, lost, overdue_candidates, stale_candidates, as_of, stale_cutoff = _pipeline_rows(start, end, pipeline=pipeline)
 	stages = _stages_for((created, lost, overdue_candidates, stale_candidates), can_read_stages)
 	overdue = [deal for deal in overdue_candidates if _deal_lifecycle(deal, stages.get(deal.stage)) == "OPEN"]
@@ -390,11 +412,12 @@ def _pipeline_period(start, end, salesperson, can_read_stages, pipeline=None, pi
 		for deal in deals
 		if deal.deal_owner
 	}
-	if salesperson:
-		created = [deal for deal in created if deal.deal_owner == salesperson]
-		lost = [deal for deal in lost if deal.deal_owner == salesperson]
-		overdue = [deal for deal in overdue if deal.deal_owner == salesperson]
-		stale = [deal for deal in stale if deal.deal_owner == salesperson]
+	allowed = _allowed_owners_set(salesperson, team_owners)
+	if allowed is not None:
+		created = [deal for deal in created if deal.deal_owner in allowed]
+		lost = [deal for deal in lost if deal.deal_owner in allowed]
+		overdue = [deal for deal in overdue if deal.deal_owner in allowed]
+		stale = [deal for deal in stale if deal.deal_owner in allowed]
 	return {
 		"created": created, "lost": lost,
 		"overdue": overdue,
@@ -555,7 +578,7 @@ def _summarize_forecast(
 	}
 
 
-def _sales_forecast(start, end, salesperson, can_read_stages, pipeline=None):
+def _sales_forecast(start, end, salesperson, can_read_stages, pipeline=None, team_owners=None):
 	from frappe.model import get_permitted_fields
 
 	required_fields = {"name", "deal_title", "amount", "deal_owner", "stage", "creation", "expected_close_date", "won_on", "lost_on"}
@@ -583,8 +606,9 @@ def _sales_forecast(start, end, salesperson, can_read_stages, pipeline=None):
 		"DoubleT Deal", filters=forecast_filters, fields=fields,
 		order_by="expected_close_date asc, name asc", limit_page_length=0,
 	)
-	if salesperson:
-		deals = [deal for deal in deals if deal.deal_owner == salesperson]
+	allowed = _allowed_owners_set(salesperson, team_owners)
+	if allowed is not None:
+		deals = [deal for deal in deals if deal.deal_owner in allowed]
 	stage_names = sorted({deal.stage for deal in deals if deal.stage})
 	stages = {}
 	if can_read_stages and stage_names:
@@ -605,31 +629,33 @@ def _sales_forecast(start, end, salesperson, can_read_stages, pipeline=None):
 	return result
 
 
-def _pipeline_stage_aging(end, salesperson, can_read_stages, pipeline=None):
+def _pipeline_stage_aging(end, salesperson, can_read_stages, pipeline=None, team_owners=None):
 	fields = DEAL_REPORT_FIELDS + [field for field in readable_stage_evidence_fields() if field not in DEAL_REPORT_FIELDS]
 	aging_filters = [["creation", "<", f"{add_days(end, 1)} 00:00:00"]]
 	if pipeline:
 		aging_filters.append(["pipeline", "=", pipeline])
 	deals = _get_deals(aging_filters, "creation asc, name asc", fields)
-	if salesperson:
-		deals = [deal for deal in deals if deal.deal_owner == salesperson]
+	allowed = _allowed_owners_set(salesperson, team_owners)
+	if allowed is not None:
+		deals = [deal for deal in deals if deal.deal_owner in allowed]
 	stages = _stages_for((deals,), can_read_stages)
 	open_deals = [deal for deal in deals if _deal_lifecycle(deal, stages.get(deal.stage)) == "OPEN"]
 	return summarize_stage_aging(stage_aging_for_deals(open_deals, stages, min(end, getdate(nowdate()))))
 
 
 @frappe.whitelist()
-def get_pipeline_analytics(start_date, end_date, salesperson=None, compare_previous=0, pipeline=None):
+def get_pipeline_analytics(start_date, end_date, salesperson=None, compare_previous=0, pipeline=None, team=None, region=None):
 	"""Return current-stage, Lost Reason and open-Deal risk analytics."""
 	frappe.has_permission("DoubleT Deal", "read", throw=True)
 	start, end = _validated_range(start_date, end_date)
 	salesperson = _validated_salesperson(salesperson, can_read_deals=True)
 	pipeline = _validated_pipeline_filter(pipeline)
+	team_owners = resolve_team_region_filter_owners(team=team, region=region)
 	pipelines = _pipeline_map()
 	can_read_stages = bool(frappe.has_permission("DoubleT Deal Stage", "read"))
-	period = _pipeline_period(start, end, salesperson, can_read_stages, pipeline=pipeline, pipelines=pipelines)
-	forecast = _sales_forecast(start, end, salesperson, can_read_stages, pipeline=pipeline)
-	stage_aging = _pipeline_stage_aging(end, salesperson, can_read_stages, pipeline=pipeline)
+	period = _pipeline_period(start, end, salesperson, can_read_stages, pipeline=pipeline, pipelines=pipelines, team_owners=team_owners)
+	forecast = _sales_forecast(start, end, salesperson, can_read_stages, pipeline=pipeline, team_owners=team_owners)
+	stage_aging = _pipeline_stage_aging(end, salesperson, can_read_stages, pipeline=pipeline, team_owners=team_owners)
 	owners = sorted(period["owners"] | set(forecast.get("owners") or []))
 	if salesperson and salesperson not in owners:
 		owners.append(salesperson)
@@ -637,7 +663,7 @@ def get_pipeline_analytics(start_date, end_date, salesperson=None, compare_previ
 	comparison = None
 	if cint(compare_previous):
 		previous_start, previous_end = _previous_period(start, end)
-		previous = _pipeline_period(previous_start, previous_end, salesperson, can_read_stages, pipeline=pipeline, pipelines=pipelines)
+		previous = _pipeline_period(previous_start, previous_end, salesperson, can_read_stages, pipeline=pipeline, pipelines=pipelines, team_owners=team_owners)
 		current_metrics = {**period["summary"], "lost_reason_deal_count": len(period["lost"]), "overdue_open_count": len(period["overdue"]), "stale_open_count": len(period["stale"])}
 		previous_metrics = {**previous["summary"], "lost_reason_deal_count": len(previous["lost"]), "overdue_open_count": len(previous["overdue"]), "stale_open_count": len(previous["stale"])}
 		comparison = {
@@ -652,6 +678,7 @@ def get_pipeline_analytics(start_date, end_date, salesperson=None, compare_previ
 	return {
 		"filters": {
 			"start_date": str(start), "end_date": str(end), "salesperson": salesperson, "pipeline": pipeline,
+			"team": team or None, "region": region or None,
 			"stage_date_field": "creation", "lost_reason_date_field": "lost_on", "overdue_date_field": "expected_close_date",
 		},
 		"pipelines": [
@@ -659,7 +686,7 @@ def get_pipeline_analytics(start_date, end_date, salesperson=None, compare_previ
 			for p in pipelines.values()
 		],
 		"permissions": {"deals": True, "stages": can_read_stages},
-		"capabilities": {"team_filter": {"supported": False, "reason": _("Team filtering is unavailable because DoubleT Deal has no team field.")}},
+		"capabilities": {"team_filter": _team_filter_capability()},
 		"currency": get_base_currency(),
 		"business_definition": _(
 			"Current-stage metrics use Deal Creation. Lost Reason uses Lost On. Overdue means an Open Deal "

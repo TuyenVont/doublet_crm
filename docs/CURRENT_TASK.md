@@ -1,3 +1,20 @@
+# CURRENT_TASK — Worktree `cum2c-team-region-scope`
+
+- **Batch / Luồng:** `Cụm 2C · Team / Region Scope` (`EXT-27`, Batch `B11`)
+- **Owner:** Tuyền | **Branch:** `feat/cum2c-team-region-scope`
+- **Baseline:** `origin/main` (sau Cụm 2B `EXT-18`)
+- **Cập nhật gần nhất:** 18/12/2026
+- **Trạng thái:** `FINALIZED` (Đã duyệt scoped diff + vá P0/P1/P2; Frontend **10/10 PASS**, Python `py_compile` **PASS**; Backend `bench migrate` / `run-tests` (`test_team_scope`) / `vite build` / Manual Browser QA: **NOT RUN — approved deferral** sang đợt QA1/QA4; đã đồng bộ [FEATURE_STATUS.md](tracking/FEATURE_STATUS.md), [PERMISSION_MODEL.md](architecture/PERMISSION_MODEL.md) & [EXT27_REVIEW.md](reviews/EXT27_REVIEW.md))
+- **Graphify:** `USED` + `FALLBACK` — truy vấn Python có scope trên `graphify-out/graph.json` (`10,178 nodes`, `21,852 links`) & `frontend/graphify-out/graph.json` (`3,298 nodes`, `5,872 links`); `FALLBACK` đối chiếu trực tiếp source cho `sales_targets.py`, `bulk_actions.py` và các hàm B01 mới hơn snapshot. Không rebuild Graphify.
+- **Checkpoint Cụm 2C (`EXT-27`) IMPLEMENT → HANDOFF:**
+  - **Schema & Patch:** tạo 4 DocType (`DoubleT Region`, `DoubleT Team`, `DoubleT Team Member`, `DoubleT Team Scope Settings` mặc định `team_scope_enabled = 0`) + `patches/seed_team_scope_settings.py` trong `patches.txt`.
+  - **Backend:** mở rộng `permissions.py` (resolver dùng `table_exists` + `get_all`/`get_single_value`, xóa cả `frappe.local` & Redis cache, giữ `allow_crm_owner_assignment`, `Team Read-only` chỉ mở `CRM_READ_SCOPED_TYPES`, `delete = False`); tạo `api/team_scope.py`; tích hợp filter/scope vào `reports.py`, `api/sales_targets.py`, `api/bulk_actions.py` (Team Manager chỉ `assign_owner` trong scope, cấm `bulk_delete`); thêm `test_team_scope.py`.
+  - **Frontend & i18n:** `utils/teamScope.js`, `TeamsSettingsView.vue` (`/settings/teams`), `TeamModal.vue`, `RegionModal.vue`, `TeamRegionFilterSelect.vue`, tích hợp `router.js`, `AppSidebar.vue`, `SalesTargetsView.vue`, `SalesPerformanceReport.vue`, `LeadsView.vue`, `DealsView.vue`, `ContactsView.vue`, `CompaniesView.vue`, `vi.csv` (+68 chuỗi).
+  - **Scoped diff:** `cum2c-team-region-scope-review.diff` trong artifact scratch (loại `vi.csv`, generated assets, Graphify và 8 file dirty có sẵn ngoài scope).
+- **Lưu ý dirty tree có sẵn (không thuộc scope, giữ nguyên):** `doublet_task/__init__.py`, `DealsListView.vue`, `UserDropdown.vue`, `ViewBreadcrumbs.vue`, `CompanyDetailView.vue`, `utils/index.js`, `scripts/test_ai_guardrail.js`, `scripts/test_scoring_node.js`.
+
+---
+
 # CURRENT_TASK — Worktree `cum2b-multi-pipeline`
 
 - **Batch / Luồng:** `Cụm 2B · Multi-Pipeline` (`EXT-18`, Batch `B08`)
