@@ -16,7 +16,9 @@
   "company",
   "price_list",
   "job_title",
-  "notes"
+  "notes",
+  "merged_into",
+  "merged_at"
  ],
  "fields": [
   {
@@ -88,6 +90,21 @@
    "fieldname": "notes",
    "fieldtype": "Small Text",
    "label": "Notes"
+  },
+  {
+   "fieldname": "merged_into",
+   "fieldtype": "Data",
+   "label": "Merged Into",
+   "no_copy": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "merged_at",
+   "fieldtype": "Datetime",
+   "label": "Merged At",
+   "no_copy": 1,
+   "read_only": 1
   }
  ],
 

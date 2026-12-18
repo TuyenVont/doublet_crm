@@ -35,6 +35,7 @@ const WooCommerceSettings = () => import('@/pages/WooCommerceSettings.vue')
 const N8nSettings = () => import('@/pages/N8nSettings.vue')
 const IntegrationsHub = () => import('@/pages/IntegrationsHub.vue')
 const CampaignsView = () => import('@/pages/CampaignsView.vue')
+const DataHygieneView = () => import('@/pages/DataHygieneView.vue')
 import NotesView from './pages/Notes.vue'
 import TasksView from './pages/Tasks.vue'
 const routes = [
@@ -132,6 +133,11 @@ const routes = [
     path: '/campaigns',
     name: 'Campaigns',
     component: CampaignsView,
+  },
+  {
+    path: '/data-hygiene',
+    name: 'DataHygiene',
+    component: DataHygieneView,
   },
   {
     path: '/leads/:leadId',

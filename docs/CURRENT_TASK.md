@@ -1,3 +1,30 @@
+# CURRENT_TASK — Worktree `b11-unified-needs-review-merge`
+
+- **Batch / Luồng:** `Cụm 1B · Unified Needs Review & Duplicate Merge with Approval` (`CRM-06`, `NEW-03`, `EXT-04`)
+- **Owner:** Tuyền | **Branch:** `feat/b11-unified-needs-review-merge`
+- **Baseline:** `origin/main` (`b0ba92e`)
+- **Cập nhật gần nhất:** 18/12/2026
+- **Trạng thái:** `FINALIZED` (Scoped diff `b11-unified-needs-review-merge-review.diff` **ACCEPTED** + đã vá 4 điểm P1/P2; Backend **170/170 PASS**, Frontend **9/9 PASS**, Backup + `bench migrate` + `vite build` **PASS** trên `baseline-qa-v2.localhost`; Manual Browser QA `NOT RUN` — **approved deferral** sang QA1/QA4 trên `main`; đã đồng bộ [FEATURE_STATUS.md](tracking/FEATURE_STATUS.md) & [B11_MERGE_REVIEW.md](reviews/B11_MERGE_REVIEW.md))
+
+## Checkpoint Cụm 1B IMPLEMENT → HANDOFF (18/12/2026)
+- **Graphify:** `USED` + `FALLBACK` — truy vấn có scope trên `graphify-out/graph.json` (`10,178 nodes`, `21,852 links`: định vị `doublet_contact.py`, `doublet_company.py`, `doublet_lead.py`, `doublet_conversation.py`, `zalo_oa.py`) và `frontend/graphify-out/graph.json` (`3,298 nodes`, `5,872 links`: định vị `DoubleTContactDataPanel.vue`, `ZaloInbox.vue`, `ZaloConversationThread.vue`, `ZaloCustomerDetails.vue`, `AppSidebar.vue`, `router.js`); `FALLBACK` có giới hạn đối chiếu trực tiếp `email_inbox.py`, `woocommerce.py`, `zalo_workflow.py`, `permissions.py`, `ContactCenterInbox.vue` và schema Link/Dynamic Link toàn bộ DocType. Không rebuild Graphify.
+- **Đặc tả & Review:** [B11_MERGE_DUPLICATE_SPEC.md](specs/B11_MERGE_DUPLICATE_SPEC.md), [B11_MERGE_REVIEW.md](reviews/B11_MERGE_REVIEW.md).
+- **Schema & Backend (`NEW-03`, `CRM-06`, `EXT-04`):**
+  - Tạo mới 2 DocType: `DoubleT Duplicate Merge Request` & `DoubleT Duplicate Merge Log`; thêm 2 trường additive soft-merge (`merged_into`, `merged_at`, `read_only=1`, `no_copy=1`) vào `DoubleT Contact`, `DoubleT Company`, `DoubleT Lead`.
+  - `doublet_crm/api/duplicate_merge.py` + `hooks.py`: `get_unified_needs_review` (Zalo/Email/WooCommerce permission-scoped, `Sales Manager`/`Sales User` nhận `woocommerce = None`), `scan_duplicates` / `get_record_duplicates` / `dismiss_duplicate_pair` (chuẩn hóa Email/SĐT `+84`↔`0`/MST/Tên), `preview_merge` / `create_merge_request` / `approve_merge_request` / `reject_merge_request` / `cancel_merge_request` / `execute_merge` (DB savepoint + row lock + Reparenting Matrix bảo toàn snapshot Quotation/Order & `File.is_private` + idempotency + rollback sạch).
+- **Frontend & i18n (`UI_DESIGN_STANDARD.md` v1.0):**
+  - `frontend/src/utils/duplicateMerge.js`, `frontend/src/pages/DataHygieneView.vue` (`/data-hygiene`), `MergeComparisonModal.vue`, `MergeRequestDetailModal.vue`, `router.js`, `AppSidebar.vue`, nút **Request Merge** trên `DoubleTContactDataPanel.vue`, banner `merged_into` trên `ContactDetailView.vue`, `DoubleTEntityDetail.vue`, `FrappeLead.vue`.
+  - `doublet_crm/translations/vi.csv`: bổ sung 92 chuỗi tiếng Việt (0 missing keys).
+- **Verification (`baseline-qa-v2.localhost`, `PYTHONPATH=/workspace/worktrees/b11-unified-needs-review-merge`):**
+  - QA Backup (`20261218_090822`) + `bench --site baseline-qa-v2.localhost migrate`: **PASS**.
+  - Backend focused + regression (**170/170 PASS**): `test_duplicate_merge` **5/5** (đã bổ sung assertion MariaDB cho `DoubleT Conversation`, dedupe `DoubleT Deal Contact`, giữ snapshot `DoubleT Quotation`/`DoubleT Order`), `test_woocommerce` **24/24**, `test_history` **12/12**, `test_zalo_inbox` **15/15**, `test_email_inbox` **16/16**, `test_doublet_lead` **21/21**, `test_doublet_deal` **29/29**, `test_doublet_quotation` **27/27**, `test_doublet_order` **21/21**.
+  - Frontend focused (`duplicateMerge.test.mjs`, `translation.test.mjs`): **PASS 9/9**.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (`2553 modules`, `45.08s`; đã gỡ symlink `node_modules`).
+  - Manual Browser QA (Chrome `100%` & `390px`): **NOT RUN** (**approved deferral** sang QA1/QA4 trên `main`).
+- **Scoped diff:** `/tmp/b11-unified-needs-review-merge-review.diff`.
+
+---
+
 # CURRENT_TASK — Worktree `ext16-ext23-stage-rules-lead-routing`
 
 - **Batch / Luồng:** `Cụm 1A · Dynamic Stage Required Fields & Lead Assignment Rules` (`EXT-16`, `EXT-23`)

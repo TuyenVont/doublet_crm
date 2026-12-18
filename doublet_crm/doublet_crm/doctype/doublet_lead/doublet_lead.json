@@ -23,7 +23,9 @@
   "converted_on",
   "converted_contact",
   "converted_company",
-  "converted_deal"
+  "converted_deal",
+  "merged_into",
+  "merged_at"
  ],
  "fields": [
   {
@@ -143,6 +145,21 @@
    "fieldtype": "Link",
    "label": "Converted Deal",
    "options": "DoubleT Deal",
+   "read_only": 1
+  },
+  {
+   "fieldname": "merged_into",
+   "fieldtype": "Data",
+   "label": "Merged Into",
+   "no_copy": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "merged_at",
+   "fieldtype": "Datetime",
+   "label": "Merged At",
+   "no_copy": 1,
    "read_only": 1
   }
  ],

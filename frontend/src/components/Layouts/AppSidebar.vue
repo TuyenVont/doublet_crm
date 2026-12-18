@@ -173,6 +173,7 @@ const links = computed(() => [
   ...(canReadCampaigns.value ? [{ label: 'Campaigns', icon: 'target', to: 'Campaigns' }] : []),
   { label: 'Contacts', icon: ContactsIcon, to: 'Contacts' },
   { label: 'Companies', icon: OrganizationsIcon, to: 'Companies' },
+  { label: 'Data Hygiene', icon: 'shield-check', to: 'DataHygiene' },
   { label: 'Products', icon: 'package', to: 'Products' },
   { label: 'Price Lists', icon: 'tags', to: 'PriceLists' },
   { label: 'Quotations', icon: 'file-text', to: 'Quotations' },

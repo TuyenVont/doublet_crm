@@ -14,7 +14,9 @@
   "industry",
   "size",
   "company_owner",
-  "price_list"
+  "price_list",
+  "merged_into",
+  "merged_at"
  ],
  "fields": [
   {
@@ -74,6 +76,21 @@
    "fieldtype": "Link",
    "label": "Price List",
    "options": "DoubleT Price List"
+  },
+  {
+   "fieldname": "merged_into",
+   "fieldtype": "Data",
+   "label": "Merged Into",
+   "no_copy": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "merged_at",
+   "fieldtype": "Datetime",
+   "label": "Merged At",
+   "no_copy": 1,
+   "read_only": 1
   }
  ],
  "permissions": [

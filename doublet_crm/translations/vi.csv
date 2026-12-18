@@ -2513,3 +2513,95 @@ yesterday,hôm qua,
 "⚠️ No class found for doctype: {0}, it is mandatory to have a class for the parent doctype. it can be empty, but it should be present.","⚠️ Không tìm thấy class cho doctype: {0}, bắt buộc phải có class cho doctype cha (có thể rỗng nhưng phải tồn tại).",
 ⚠️ No data found for parent field: {0},⚠️ Không tìm thấy dữ liệu cho trường cha: {0},
 ⚠️ No row found for idx: {0} in parent field: {1},⚠️ Không tìm thấy dòng idx: {0} trong trường cha: {1},
+Data Hygiene,Làm sạch dữ liệu
+Unified Needs Review & Duplicate Merge,Hàng chờ rà soát & Gộp hồ sơ trùng
+Data Hygiene sections,Các mục Làm sạch dữ liệu
+Duplicates,Hồ sơ trùng
+Merge Requests,Yêu cầu duyệt gộp
+Total Needs Review,Tổng mục cần rà soát
+All Channels,Tất cả kênh
+"Search by subject, sender, phone, or ID...","Tìm theo tiêu đề, người gửi, SĐT hoặc mã..."
+Loading review queue...,Đang tải hàng chờ rà soát...
+No items require identity review right now.,Hiện không có mục nào cần rà soát định danh.
+Open & Resolve,Mở & Xử lý
+All Confidence Levels,Tất cả mức độ
+Definite Duplicate,Trùng chắc chắn
+Probable Duplicate,Nghi vấn trùng
+Search duplicate pairs...,Tìm kiếm cặp hồ sơ trùng...
+Scan Duplicates,Quét hồ sơ trùng
+Scanning for duplicate records...,Đang quét hồ sơ trùng...
+No duplicate pairs found for the selected criteria.,Không tìm thấy cặp hồ sơ trùng phù hợp.
+Matched on,Khớp theo
+Pending Approval,Chờ phê duyệt
+Keep Separate,Giữ riêng
+View Request,Xem yêu cầu
+Compare & Merge,So sánh & Gộp
+Request Status,Trạng thái yêu cầu
+All Entity Types,Tất cả loại hồ sơ
+Loading merge requests...,Đang tải danh sách yêu cầu gộp...
+No merge requests found.,Không có yêu cầu duyệt gộp nào.
+Requested by,Người đề xuất
+View Details,Xem chi tiết
+Keep Records Separate,Đánh dấu giữ riêng hồ sơ
+Provide a reason why these two records are distinct and should not be flagged again.,Nhập lý do hai hồ sơ này là riêng biệt để không cảnh báo lại.
+Reason for keeping separate...,Lý do giữ riêng...
+Confirm Keep Separate,Xác nhận giữ riêng
+Marked pair as Keep Separate.,Đã đánh dấu giữ riêng cặp hồ sơ.
+Could not save decision.,Không thể lưu quyết định.
+Compare & Merge Records,So sánh & Gộp hồ sơ
+Select the primary record to keep and choose field values to preserve.,Chọn hồ sơ chính giữ lại và chọn giá trị từng trường cần bảo toàn.
+Loading merge preview...,Đang tải xem trước gộp hồ sơ...
+Primary Record,Hồ sơ chính
+Duplicate Record,Hồ sơ trùng
+Swap Primary,Đổi hồ sơ chính
+Cannot merge this pair,Không thể gộp cặp hồ sơ này
+Field Values to Keep,Giá trị trường giữ lại
+Linked Records to Preserve,Liên kết & Lịch sử được bảo toàn
+{0} linked records will be transferred,{0} bản ghi liên kết sẽ được chuyển
+"No linked deals, quotations, orders, or activities on the duplicate record.","Không có Deal, Báo giá, Đơn hàng hoặc Hoạt động nào trên hồ sơ trùng."
+Merge Reason,Lý do gộp hồ sơ
+Explain why these records should be merged...,Giải thích lý do cần gộp hai hồ sơ này...
+Submit for Approval,Gửi yêu cầu duyệt
+Approve & Merge,Duyệt & Gộp
+Could not load merge preview.,Không thể tải xem trước gộp hồ sơ.
+Merge execution failed and was rolled back.,Thực thi gộp thất bại và đã được hoàn tác.
+Records merged successfully.,Đã gộp hồ sơ thành công.
+Merge request submitted for approval.,Đã gửi yêu cầu duyệt gộp.
+Failed to submit merge request.,Không thể gửi yêu cầu duyệt gộp.
+Merge Request Details,Chi tiết yêu cầu gộp
+Loading request details...,Đang tải chi tiết yêu cầu...
+Entity Type,Loại hồ sơ
+Requested By,Người đề xuất
+Requested At,Thời gian đề xuất
+Reviewed By,Người phê duyệt
+Review Note,Ghi chú phê duyệt
+Execution Error,Lỗi thực thi
+Transferred Links Summary,Tóm tắt liên kết đã chuyển
+Required when rejecting,Bắt buộc khi từ chối
+Add approval note or rejection reason...,Nhập ghi chú phê duyệt hoặc lý do từ chối...
+Audit Log,Nhật ký kiểm toán
+No audit logs yet.,Chưa có nhật ký kiểm toán.
+Cancel Request,Hủy yêu cầu
+Reject Merge,Từ chối gộp
+Retry Merge,Thử gộp lại
+Could not load merge request.,Không thể tải yêu cầu gộp.
+Failed to approve merge request.,Không thể phê duyệt yêu cầu gộp.
+Merge request rejected.,Đã từ chối yêu cầu gộp.
+Failed to reject merge request.,Không thể từ chối yêu cầu gộp.
+Merge request cancelled.,Đã hủy yêu cầu gộp.
+Failed to cancel merge request.,Không thể hủy yêu cầu gộp.
+Failed to execute merge.,Không thể thực thi gộp.
+Request Merge,Đề xuất gộp
+This record has been merged into {0}.,Hồ sơ này đã được gộp vào {0}.
+Open Primary Record,Mở hồ sơ chính
+Kept Separate,Đã giữ riêng
+Merged,Đã gộp
+Converted Leads,Lead đã chuyển đổi
+Zalo Conversations,Hội thoại Zalo
+CSAT Records,Đánh giá CSAT
+WooCommerce Customers,Khách hàng WooCommerce
+WooCommerce Orders,Đơn hàng WooCommerce
+WooCommerce Logs,Nhật ký WooCommerce
+WooCommerce Resolutions,Quyết định WooCommerce
+Assignment Logs,Nhật ký phân công
+n8n Logs,Nhật ký n8n

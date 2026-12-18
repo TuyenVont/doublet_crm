@@ -1,0 +1,221 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-18 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "request_type",
+  "entity_type",
+  "primary_record",
+  "duplicate_record",
+  "primary_label",
+  "duplicate_label",
+  "pair_key",
+  "match_confidence",
+  "match_reasons",
+  "status",
+  "field_overrides_json",
+  "reason",
+  "requested_by",
+  "requested_at",
+  "reviewed_by",
+  "reviewed_at",
+  "review_note",
+  "executed_by",
+  "executed_at",
+  "execution_summary_json",
+  "error_message"
+ ],
+ "fields": [
+  {
+   "default": "Merge",
+   "fieldname": "request_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Request Type",
+   "options": "Merge\nKeep Separate",
+   "reqd": 1
+  },
+  {
+   "fieldname": "entity_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Entity Type",
+   "options": "DoubleT Contact\nDoubleT Company\nDoubleT Lead",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "primary_record",
+   "fieldtype": "Dynamic Link",
+   "in_list_view": 1,
+   "label": "Primary Record",
+   "options": "entity_type",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "duplicate_record",
+   "fieldtype": "Dynamic Link",
+   "in_list_view": 1,
+   "label": "Duplicate Record",
+   "options": "entity_type",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "primary_label",
+   "fieldtype": "Data",
+   "label": "Primary Label",
+   "read_only": 1
+  },
+  {
+   "fieldname": "duplicate_label",
+   "fieldtype": "Data",
+   "label": "Duplicate Label",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pair_key",
+   "fieldtype": "Data",
+   "label": "Pair Key",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "default": "Manual",
+   "fieldname": "match_confidence",
+   "fieldtype": "Select",
+   "label": "Match Confidence",
+   "options": "Definite\nProbable\nManual"
+  },
+  {
+   "fieldname": "match_reasons",
+   "fieldtype": "Small Text",
+   "label": "Match Reasons",
+   "read_only": 1
+  },
+  {
+   "default": "Pending",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Status",
+   "options": "Pending\nApproved\nMerged\nRejected\nCancelled\nFailed\nDismissed",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "field_overrides_json",
+   "fieldtype": "Long Text",
+   "label": "Field Overrides JSON"
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "label": "Reason",
+   "reqd": 1
+  },
+  {
+   "fieldname": "requested_by",
+   "fieldtype": "Link",
+   "label": "Requested By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "requested_at",
+   "fieldtype": "Datetime",
+   "label": "Requested At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reviewed_by",
+   "fieldtype": "Link",
+   "label": "Reviewed By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reviewed_at",
+   "fieldtype": "Datetime",
+   "label": "Reviewed At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "review_note",
+   "fieldtype": "Small Text",
+   "label": "Review Note"
+  },
+  {
+   "fieldname": "executed_by",
+   "fieldtype": "Link",
+   "label": "Executed By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "executed_at",
+   "fieldtype": "Datetime",
+   "label": "Executed At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "execution_summary_json",
+   "fieldtype": "Long Text",
+   "label": "Execution Summary JSON",
+   "read_only": 1
+  },
+  {
+   "fieldname": "error_message",
+   "fieldtype": "Small Text",
+   "label": "Error Message",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-18 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DoubleT CRM",
+ "name": "DoubleT Duplicate Merge Request",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales User"
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "primary_label",
+ "track_changes": 0
+}

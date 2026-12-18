@@ -66,7 +66,23 @@
       />
     </div>
 
-    <div v-else-if="contact" class="flex min-h-0 flex-1 overflow-hidden">
+    <div v-else-if="contact" class="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div
+        v-if="contact.merged_into"
+        class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-sm text-amber-900"
+      >
+        <span>
+          {{ __('This record has been merged into {0}.', [contact.merged_into]) }}
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          icon-right="arrow-right"
+          :label="__('Open Primary Record')"
+          @click="router.push({ name: 'ContactDetail', params: { contactId: contact.merged_into } })"
+        />
+      </div>
+      <div class="flex min-h-0 flex-1 overflow-hidden">
       <Tabs
         v-model="tabIndex"
         :tabs="tabs"
@@ -175,6 +191,7 @@
           <DoubleTContactInfoPanel :contact="contact" />
         </div>
       </Resizer>
+      </div>
     </div>
 
     <DealCreateModal v-model="showCreateDeal" :contact-id="contactId" @created="onDealCreated" />

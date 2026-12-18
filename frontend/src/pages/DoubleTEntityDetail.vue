@@ -104,6 +104,21 @@
 
 		<div v-else-if="doc" class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
 			<div
+				v-if="doc.merged_into"
+				class="mx-auto mb-4 flex max-w-[1440px] flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900"
+			>
+				<span>
+					{{ __('This record has been merged into {0}.', [doc.merged_into]) }}
+				</span>
+				<Button
+					variant="outline"
+					size="sm"
+					icon-right="arrow-right"
+					:label="__('Open Primary Record')"
+					@click="router.push({ name: isContact ? 'ContactDetail' : 'CompanyDetail', params: isContact ? { contactId: doc.merged_into } : { companyId: doc.merged_into } })"
+				/>
+			</div>
+			<div
 				v-if="error"
 				role="alert"
 				class="mx-auto mb-4 max-w-[1440px] rounded border border-red-300 p-3 text-sm text-red-600"
