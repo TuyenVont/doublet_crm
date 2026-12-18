@@ -21,7 +21,15 @@
     </div>
 
     <template v-else-if="data">
-      <p class="rounded-lg bg-surface-gray-1 px-4 py-3 text-sm text-ink-gray-6">{{ data.business_definition }}</p>
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-gray-1 px-4 py-3 text-sm text-ink-gray-6">
+        <p>{{ data.business_definition }}</p>
+        <RouterLink
+          :to="{ name: 'SalesTargets' }"
+          class="shrink-0 font-medium text-blue-600 hover:underline"
+        >
+          {{ __('View Sales Targets') }} →
+        </RouterLink>
+      </div>
       <p v-if="data.comparison" class="text-sm text-ink-gray-6" role="status">
         {{ data.comparison.definition }} {{ displayDate(data.comparison.start_date) }}–{{ displayDate(data.comparison.end_date) }}.
       </p>

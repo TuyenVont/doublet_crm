@@ -2605,3 +2605,89 @@ WooCommerce Logs,Nhật ký WooCommerce
 WooCommerce Resolutions,Quyết định WooCommerce
 Assignment Logs,Nhật ký phân công
 n8n Logs,Nhật ký n8n
+Sales Targets,Chỉ tiêu doanh số
+New Target,Tạo chỉ tiêu
+Period Type,Loại kỳ
+Year,Năm
+Target Metric,Chỉ số mục tiêu
+All Metrics,Tất cả chỉ số
+Salesperson,Nhân viên kinh doanh
+All Salespeople,Tất cả nhân viên
+Unable to load Sales Targets,Không thể tải chỉ tiêu doanh số
+Loading Sales Targets...,Đang tải chỉ tiêu doanh số...
+Total Target,Tổng chỉ tiêu
+Total Actual,Tổng thực đạt
+Attainment,Tỷ lệ đạt
+Remaining,Còn thiếu
+No Sales Targets for this period,Chưa có chỉ tiêu cho kỳ này
+Create a target to track team performance for this period.,Tạo chỉ tiêu để theo dõi hiệu suất đội ngũ trong kỳ này.
+No target has been assigned to you for this period.,Bạn chưa được giao chỉ tiêu cho kỳ này.
+Target,Chỉ tiêu
+Actual,Thực đạt
+Progress,Tiến độ
+No qualifying records in this period.,Không có bản ghi đạt điều kiện trong kỳ này.
+Delete Sales Target,Xóa chỉ tiêu doanh số
+Are you sure you want to delete this Sales Target?,Bạn có chắc chắn muốn xóa chỉ tiêu doanh số này?
+Unable to load Sales Targets.,Không thể tải chỉ tiêu doanh số.
+Unable to delete Sales Target.,Không thể xóa chỉ tiêu doanh số.
+Edit Sales Target,Sửa chỉ tiêu doanh số
+New Sales Target,Chỉ tiêu doanh số mới
+Select Salesperson,Chọn nhân viên
+Target Amount,Giá trị chỉ tiêu
+Target Count,Số lượng mục tiêu
+Optional notes,Ghi chú tùy chọn
+Create Target,Tạo chỉ tiêu
+Unable to save Sales Target.,Không thể lưu chỉ tiêu doanh số.
+View Sales Targets,Xem chỉ tiêu doanh số
+Yearly,Theo năm
+Won Deal Value,Giá trị Deal Won
+Booked Sales,Doanh số đơn hàng
+Achieved,Đạt chỉ tiêu
+On Track,Đúng tiến độ
+At Risk,Có rủi ro
+Add Company,Thêm công ty
+No Companies linked yet.,Chưa liên kết công ty nào.
+Restricted Company,Công ty bị hạn chế
+Set Primary,Đặt làm chính
+Add Company Link,Thêm liên kết công ty
+Job Title / Role,Chức danh / Vai trò
+"e.g. Director, Purchasing","VD: Giám đốc, Mua hàng"
+Set as Primary Company,Đặt làm công ty chính
+Unable to load Companies.,Không thể tải danh sách công ty.
+Unable to update Companies.,Không thể cập nhật danh sách công ty.
+Please select a Company.,Vui lòng chọn công ty.
+Custom Fields,Trường tùy chỉnh
+New Custom Field,Tạo trường tùy chỉnh
+Unable to load Custom Fields,Không thể tải trường tùy chỉnh
+Only System Manager can configure Custom Fields.,Chỉ Quản trị hệ thống mới có quyền cấu hình trường tùy chỉnh.
+Loading Custom Fields...,Đang tải trường tùy chỉnh...
+No Custom Fields configured,Chưa có trường tùy chỉnh nào
+Add custom business fields for this DocType without modifying core.,Thêm trường nghiệp vụ cho DocType này mà không sửa core.
+Fieldname,Tên trường (DB)
+Perm Level,Mức quyền
+Flags,Thuộc tính
+Mandatory,Bắt buộc
+Read Only,Chỉ đọc
+Delete Custom Field,Xóa trường tùy chỉnh
+Are you sure you want to delete this Custom Field?,Bạn có chắc chắn muốn xóa trường tùy chỉnh này?
+Unable to load Custom Fields.,Không thể tải trường tùy chỉnh.
+Unable to delete Custom Field.,Không thể xóa trường tùy chỉnh.
+Edit Custom Field,Sửa trường tùy chỉnh
+DocType,Loại hồ sơ
+Field Type,Kiểu dữ liệu
+custom_...,custom_...
+Permission Level,Mức phân quyền
+Default Value,Giá trị mặc định
+Options (one per line),Tùy chọn (mỗi dòng một giá trị)
+Create Field,Tạo trường
+Unable to save Custom Field.,Không thể lưu trường tùy chỉnh.
+Unable to save Custom Fields.,Không thể lưu giá trị trường tùy chỉnh.
+Tags,Nhãn (Tags)
+Remove tag,Gỡ nhãn
+No tags yet.,Chưa có nhãn nào.
+Add tag...,Thêm nhãn...
+Unable to load tags.,Không thể tải nhãn.
+Unable to add tag.,Không thể thêm nhãn.
+Unable to remove tag.,Không thể gỡ nhãn.
+Filter by Tag,Lọc theo nhãn
+All Tags,Tất cả nhãn

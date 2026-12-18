@@ -6,7 +6,7 @@ from collections import defaultdict
 
 import frappe
 from frappe import _
-from frappe.utils import cint, now_datetime
+from frappe.utils import cint, cstr, now_datetime
 
 from doublet_crm import email_inbox, email_inbound, woocommerce, zalo_workflow
 from doublet_crm.permissions import CRM_MANAGER_ROLES
@@ -1054,6 +1054,93 @@ def _reparent_deal_contacts(old_contact, new_contact):
     return moved
 
 
+def _merge_contact_companies(primary_doc, dup_doc):
+    existing = {cstr(r.get("company")).strip() for r in (primary_doc.get("companies") or []) if cstr(r.get("company")).strip()}
+    has_primary = any(cint(r.get("is_primary")) and cint(r.get("is_active", 1)) for r in (primary_doc.get("companies") or []))
+    added = 0
+    for row in (dup_doc.get("companies") or []):
+        comp = cstr(row.get("company")).strip()
+        if not comp or comp in existing:
+            continue
+        is_primary = 1 if (not has_primary and cint(row.get("is_primary")) and cint(row.get("is_active", 1))) else 0
+        if is_primary:
+            has_primary = True
+        primary_doc.append(
+            "companies",
+            {
+                "company": comp,
+                "role_title": cstr(row.get("role_title")).strip() or None,
+                "is_primary": is_primary,
+                "is_active": 1 if cint(row.get("is_active", 1)) else 0,
+                "notes": cstr(row.get("notes")).strip() or None,
+            },
+        )
+        existing.add(comp)
+        added += 1
+    if added:
+        primary_doc.flags.allow_merge_reparent = True
+        primary_doc.flags.allow_crm_owner_assignment = True
+        primary_doc.save(ignore_permissions=True)
+    return added
+
+
+def _reparent_company_contact_links(old_company, new_company):
+    affected_parents = set(
+        frappe.get_all(
+            "DoubleT Contact Company",
+            filters={"parenttype": "DoubleT Contact", "company": old_company},
+            pluck="parent",
+        )
+    )
+    affected_parents.update(
+        frappe.get_all(
+            "DoubleT Contact",
+            filters={"company": old_company},
+            pluck="name",
+        )
+    )
+    moved = 0
+    for contact_name in sorted(affected_parents):
+        contact_doc = frappe.get_doc("DoubleT Contact", contact_name, for_update=True)
+        rows = list(contact_doc.get("companies") or [])
+        old_row = next((r for r in rows if cstr(r.get("company")).strip() == old_company), None)
+        new_row = next((r for r in rows if cstr(r.get("company")).strip() == new_company), None)
+
+        if old_row and new_row:
+            if cint(old_row.get("is_primary")) and not cint(new_row.get("is_primary")):
+                new_row.is_primary = 1
+            if cint(old_row.get("is_active", 1)) and not cint(new_row.get("is_active", 1)):
+                new_row.is_active = 1
+            if not cstr(new_row.get("role_title")).strip() and cstr(old_row.get("role_title")).strip():
+                new_row.role_title = old_row.role_title
+            if not cstr(new_row.get("notes")).strip() and cstr(old_row.get("notes")).strip():
+                new_row.notes = old_row.notes
+            contact_doc.remove(old_row)
+            moved += 1
+        elif old_row:
+            old_row.company = new_company
+            moved += 1
+        elif cstr(contact_doc.get("company")).strip() == old_company:
+            contact_doc.company = new_company
+            moved += 1
+
+        # Guarantee at most 1 is_primary=1 and sync contact.company
+        primary_seen = False
+        for row in contact_doc.get("companies") or []:
+            if cint(row.get("is_primary")) and cint(row.get("is_active", 1)):
+                if not primary_seen:
+                    primary_seen = True
+                else:
+                    row.is_primary = 0
+            else:
+                row.is_primary = 0
+
+        contact_doc.flags.allow_merge_reparent = True
+        contact_doc.flags.allow_crm_owner_assignment = True
+        contact_doc.save(ignore_permissions=True)
+    return moved
+
+
 def _reparent_conversations(field, old_val, new_val):
     names = frappe.get_all("DoubleT Conversation", filters={field: old_val}, pluck="name")
     for name in names:
@@ -1084,6 +1171,7 @@ def _reparent_all(entity_type, primary_doc, dup_doc):
     new_id = primary_doc.name
 
     if entity_type == "DoubleT Contact":
+        counts["contact_companies"] = _merge_contact_companies(primary_doc, dup_doc)
         counts["deals"] = _reparent_direct("DoubleT Deal", "contact", old_id, new_id)
         counts["deal_contacts"] = _reparent_deal_contacts(old_id, new_id)
         counts["quotations"] = _reparent_direct("DoubleT Quotation", "contact", old_id, new_id)
@@ -1099,7 +1187,7 @@ def _reparent_all(entity_type, primary_doc, dup_doc):
             + _reparent_direct("DoubleT WooCommerce Resolution", "candidate_contact", old_id, new_id)
         )
     elif entity_type == "DoubleT Company":
-        counts["contacts"] = _reparent_direct("DoubleT Contact", "company", old_id, new_id)
+        counts["contacts"] = _reparent_company_contact_links(old_id, new_id)
         counts["deals"] = _reparent_direct("DoubleT Deal", "company", old_id, new_id)
         counts["quotations"] = _reparent_direct("DoubleT Quotation", "company", old_id, new_id)
         counts["orders"] = _reparent_direct("DoubleT Order", "company", old_id, new_id)

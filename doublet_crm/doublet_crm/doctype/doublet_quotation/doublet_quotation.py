@@ -13,6 +13,7 @@ from doublet_crm.currency import (
 	round_money,
 	validate_currency_code,
 )
+from doublet_crm.doublet_crm.doctype.doublet_contact.doublet_contact import contact_belongs_to_company
 from doublet_crm.pricing import readable_doc as pricing_readable_doc, resolve_product_price
 
 
@@ -266,8 +267,16 @@ class DoubleTQuotation(Document):
 		contact = readable_doc("DoubleT Contact", self.contact) if self.contact else None
 		if self.company:
 			readable_doc("DoubleT Company", self.company)
-		if self.customer_type == "COMPANY" and contact and contact.company != self.company:
-			frappe.throw(_("Contact must belong to the selected Company."))
+		if self.customer_type == "COMPANY" and contact:
+			previous = self.get_doc_before_save()
+			preserved_snapshot = bool(
+				previous
+				and previous.status != "Draft"
+				and (previous.customer_type, previous.contact or None, previous.company or None)
+				== (self.customer_type, self.contact or None, self.company or None)
+			)
+			if not preserved_snapshot and not contact_belongs_to_company(contact, self.company):
+				frappe.throw(_("Contact must belong to the selected Company."))
 		if self.deal:
 			deal = readable_doc("DoubleT Deal", self.deal)
 			customer_levels = {deal.meta.get_field(field).permlevel for field in ("contact", "company")}

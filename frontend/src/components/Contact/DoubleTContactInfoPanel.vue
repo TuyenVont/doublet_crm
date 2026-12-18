@@ -31,6 +31,21 @@
       </div>
     </details>
 
+    <ContactCompaniesSection
+      :contact="contact"
+      @updated="onCompaniesUpdated"
+    />
+
+    <CustomFieldsSection
+      doctype="DoubleT Contact"
+      :docname="contact.name"
+    />
+
+    <RecordTagsSection
+      doctype="DoubleT Contact"
+      :docname="contact.name"
+    />
+
     <details open class="border-b">
       <summary class="cursor-pointer px-5 py-4 text-sm font-semibold text-ink-gray-9">
         {{ __('Related') }}
@@ -121,6 +136,9 @@ import { computed, defineComponent, h, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { call, frappeRequest } from 'frappe-ui'
 import { formatCurrency } from '@/utils'
+import ContactCompaniesSection from '@/components/Contact/ContactCompaniesSection.vue'
+import CustomFieldsSection from '@/components/Common/CustomFieldsSection.vue'
+import RecordTagsSection from '@/components/Common/RecordTagsSection.vue'
 
 const props = defineProps({
   contact: { type: Object, required: true },
@@ -138,6 +156,15 @@ const stageMap = computed(() => {
   for (const stage of dealStages.value) map.set(stage.name, stage)
   return map
 })
+
+async function onCompaniesUpdated(res) {
+  if (res?.primary_company) {
+    const companyDoc = await getDoc('DoubleT Company', res.primary_company)
+    labels.company = companyDoc?.company_name || res.primary_company
+  } else {
+    labels.company = ''
+  }
+}
 
 async function getDoc(doctype, name) {
   if (!name) return null

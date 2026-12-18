@@ -74,6 +74,12 @@
           </template>
         </Dropdown>
 
+        <TagFilterSelect
+          v-model="selectedTag"
+          doctype="DoubleT Deal"
+          @docnames-resolved="taggedDocnames = $event"
+        />
+
         <!-- Renewal Filter -->
         <Dropdown :options="renewalDropdownOptions">
           <template #default="{ open }">
@@ -402,6 +408,7 @@ import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 import {
   useDoubleTDeals,
 } from '@/composables/useDoubleTDeals'
+import TagFilterSelect from '@/components/Common/TagFilterSelect.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -548,6 +555,8 @@ const selectedRenewalLabel = computed(() => {
 })
 
 const pendingMove = ref(null)
+const selectedTag = ref('')
+const taggedDocnames = ref(null)
 
 const showCreateDeal = ref(false)
 const showLostModal = ref(false)
@@ -688,12 +697,17 @@ const filteredRows =
         ),
       )
 
-    return rows.value.filter(
+    let list = rows.value.filter(
       (row) =>
         allowedNames.has(
           row.name,
         ),
     )
+    if (taggedDocnames.value !== null) {
+      const tagged = new Set(taggedDocnames.value)
+      list = list.filter((row) => tagged.has(row.name))
+    }
+    return list
   })
 
 async function handleDealMove(move) {
