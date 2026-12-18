@@ -23,7 +23,7 @@ REPORTS = {
 	},
 	"pipeline-analytics": {
 		"label": "Pipeline Analytics", "sources": ("DoubleT Deal", "DoubleT Deal Stage", "Version"), "method": reports.get_pipeline_analytics,
-		"filters": {"start_date", "end_date", "salesperson", "compare_previous"},
+		"filters": {"start_date", "end_date", "salesperson", "compare_previous", "pipeline"},
 	},
 	"customer-journey": {
 		"label": "Customer Journey", "sources": ("DoubleT Lead", "DoubleT Deal", "DoubleT Quotation", "DoubleT Order"), "method": reports.get_customer_journey,

@@ -15,7 +15,7 @@ from doublet_crm.doublet_crm.doctype.doublet_saved_view.doublet_saved_view impor
 
 FILTER_ALLOWLIST = {
 	"DoubleT Lead": {"search", "status", "source", "lead_owner", "tag"},
-	"DoubleT Deal": {"search", "stage", "deal_type", "deal_owner", "tag"},
+	"DoubleT Deal": {"search", "pipeline", "stage", "deal_type", "deal_owner", "tag"},
 	"DoubleT Contact": {"search", "source", "contact_owner", "company", "tag"},
 	"DoubleT Company": {"search", "industry", "company_owner", "tag"},
 	"DoubleT Task": {"myTasks", "status", "priority", "due", "tag"},

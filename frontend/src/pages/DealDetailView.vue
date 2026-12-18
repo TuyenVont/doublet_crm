@@ -45,6 +45,21 @@
             :docname="dealId"
           />
 
+          <!-- PIPELINE BADGE & CHANGE PIPELINE -->
+          <span
+            v-if="currentPipelineLabel"
+            class="inline-flex items-center rounded-full border border-outline-gray-2 bg-surface-gray-1 px-2.5 py-1 text-xs font-medium text-ink-gray-7"
+          >
+            {{ currentPipelineLabel }}
+          </span>
+          <Button
+            v-if="pipelines.length > 1"
+            variant="subtle"
+            size="sm"
+            :label="__('Change Pipeline')"
+            @click="showChangePipelineModal = true"
+          />
+
           <!-- STAGE STATUS -->
           <span
             v-if="deal.stage"
@@ -65,7 +80,7 @@
             @change="changeStage"
           >
             <option
-              v-for="stage in stageOptions"
+              v-for="stage in visibleStageOptions"
               :key="stage.name"
               :value="stage.name"
             >
@@ -283,6 +298,13 @@
       @cancel="cancelRequiredFieldsStage"
     />
 
+    <ChangePipelineModal
+      v-model="showChangePipelineModal"
+      :deal="deal"
+      :pipelines="pipelines"
+      @changed="onPipelineChanged"
+    />
+
     <!-- LOST REASON MODAL -->
     <Teleport to="body">
       <div
@@ -374,6 +396,8 @@ import {
 
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import StageRequiredFieldsModal from '@/components/Deal/StageRequiredFieldsModal.vue'
+import ChangePipelineModal from '@/components/Deal/ChangePipelineModal.vue'
+import { filterStagesByPipeline } from '@/utils/pipelines'
 import Activities from '@/components/Activities/Activities.vue'
 import SharedNotes from '@/components/Notes/SharedNotes.vue'
 import ZaloRecordChat from '@/components/Zalo/ZaloRecordChat.vue'
@@ -465,7 +489,20 @@ function parseAssigneesFromJson(value) {
  * DEAL STAGE
  * ===================================================== */
 
+const pipelines = ref([])
+const showChangePipelineModal = ref(false)
 const stageOptions = ref([])
+
+const currentPipelineLabel = computed(() => {
+  const pid = deal.value?.pipeline
+  if (!pid) return ''
+  const found = pipelines.value.find((p) => p.name === pid)
+  return found?.pipeline_name || pid
+})
+
+const visibleStageOptions = computed(() =>
+  filterStagesByPipeline(stageOptions.value, deal.value?.pipeline || '')
+)
 const stagesLoading = ref(false)
 const stageSaving = ref(false)
 
@@ -781,32 +818,37 @@ async function loadStages() {
   stagesLoading.value = true
 
   try {
-    const result = await call(
-      'frappe.client.get_list',
-      {
-        doctype:
-          'DoubleT Deal Stage',
+    const [pRes, result] = await Promise.all([
+      call('doublet_crm.api.pipelines.list_pipelines', { include_disabled: 0 }).catch(() => null),
+      call(
+        'frappe.client.get_list',
+        {
+          doctype:
+            'DoubleT Deal Stage',
 
-        fields: [
-          'name',
-          'stage_name',
-          'stage_type',
-          'sort_order',
-          'enabled',
-        ],
+          fields: [
+            'name',
+            'stage_name',
+            'pipeline',
+            'stage_type',
+            'sort_order',
+            'enabled',
+          ],
 
-        filters: {
-          enabled: 1,
-        },
+          filters: {
+            enabled: 1,
+          },
 
-        order_by:
-          'sort_order asc',
+          order_by:
+            'sort_order asc',
 
-        limit_page_length:
-          200,
-      }
-    )
+          limit_page_length:
+            200,
+        }
+      ),
+    ])
 
+    pipelines.value = pRes?.pipelines || []
     stageOptions.value =
       Array.isArray(result)
         ? result
@@ -824,6 +866,12 @@ async function loadStages() {
     stagesLoading.value =
       false
   }
+}
+
+async function onPipelineChanged() {
+  playbookRefreshKey.value += 1
+  toast.success(__('Pipeline updated'))
+  await reloadDeal()
 }
 
 function getStage(

@@ -191,7 +191,7 @@ def _extract_reason(exc: Exception, new_messages: list) -> str:
 
 
 @frappe.whitelist(methods=["GET", "POST"])
-def get_bulk_action_options(doctype: str):
+def get_bulk_action_options(doctype: str, pipeline: str | None = None):
 	"""Return allowed bulk action metadata (owners, statuses/stages, delete capability) for a DocType."""
 	roles = _require_crm_user()
 	dt = _validate_doctype(doctype)
@@ -219,18 +219,28 @@ def get_bulk_action_options(doctype: str):
 	elif dt == "DoubleT Task":
 		statuses = [{"value": s, "label": _(s)} for s in TASK_STATUSES]
 	else:
+		stage_filters = {"enabled": 1}
+		pipeline_clean = cstr(pipeline).strip()
+		if pipeline_clean:
+			stage_filters["pipeline"] = pipeline_clean
 		stages = frappe.get_all(
 			"DoubleT Deal Stage",
-			filters={"enabled": 1},
-			fields=["name", "stage_name", "stage_type"],
+			filters=stage_filters,
+			fields=["name", "stage_name", "stage_type", "pipeline"],
 			order_by="sort_order asc",
-			limit_page_length=100,
+			limit_page_length=200,
 		)
+		pipeline_names = {}
+		if frappe.db.table_exists("DoubleT Pipeline"):
+			for p in frappe.get_all("DoubleT Pipeline", fields=["name", "pipeline_name"]):
+				pipeline_names[p.name] = p.pipeline_name
 		statuses = [
 			{
 				"value": s.name,
 				"label": s.stage_name or s.name,
 				"stage_type": cstr(s.stage_type).upper(),
+				"pipeline": s.get("pipeline"),
+				"pipeline_name": pipeline_names.get(s.get("pipeline"), ""),
 			}
 			for s in stages
 		]

@@ -406,14 +406,18 @@ def toggle_playbook_step(deal, step_key, done=1):
 
 
 @frappe.whitelist(methods=["GET", "POST"])
-def list_stage_playbooks():
-	"""List all Deal Stages with their Playbook configuration and Manager-scoped automation logs."""
+def list_stage_playbooks(pipeline=None):
+	"""List Deal Stages (optionally filtered by Pipeline) with Playbook configuration and Manager-scoped logs."""
 	_require_authenticated_user()
 	if not frappe.has_permission(STAGE_DOCTYPE, "read"):
 		frappe.throw(_("You do not have permission to read Deal Stages."), frappe.PermissionError)
 
+	filters = {}
+	if pipeline:
+		filters["pipeline"] = cstr(pipeline).strip()
 	stage_names = frappe.get_list(
 		STAGE_DOCTYPE,
+		filters=filters,
 		pluck="name",
 		order_by="sort_order asc, name asc",
 		limit_page_length=200,
@@ -425,6 +429,7 @@ def list_stage_playbooks():
 			{
 				"name": stage_doc.name,
 				"stage_name": stage_doc.stage_name or stage_doc.name,
+				"pipeline": stage_doc.get("pipeline"),
 				"stage_type": stage_doc.stage_type,
 				"sort_order": stage_doc.sort_order,
 				"enabled": cint(stage_doc.enabled),

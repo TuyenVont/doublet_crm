@@ -73,16 +73,53 @@
             {{ __('Only Sales Manager or System Manager can edit Stage Playbooks. You are viewing in read-only mode.') }}
           </div>
 
+          <!-- PIPELINE SELECTOR & MANAGEMENT (EXT-18) -->
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-gray-2 bg-white px-4 py-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wide text-ink-gray-5">
+                {{ __('Pipeline') }}
+              </span>
+              <select
+                v-model="selectedPipelineName"
+                class="h-9 min-w-[220px] rounded-lg border border-outline-gray-2 bg-white px-3 text-sm font-medium text-ink-gray-9"
+                @change="onPipelineSelect"
+              >
+                <option v-for="pl in pipelines" :key="pl.name" :value="pl.name">
+                  {{ pl.pipeline_name }}{{ pl.is_default ? ` (${__('Default')})` : '' }}{{ !pl.enabled ? ` (${__('Disabled')})` : '' }}
+                </option>
+              </select>
+            </div>
+            <div v-if="canManage" class="flex flex-wrap items-center gap-2">
+              <Button variant="subtle" size="sm" iconLeft="edit-2" :disabled="!selectedPipelineObj" @click="openPipelineModal(selectedPipelineObj)">
+                {{ __('Edit Pipeline') }}
+              </Button>
+              <Button variant="subtle" size="sm" iconLeft="plus" @click="openPipelineModal(null)">
+                {{ __('New Pipeline') }}
+              </Button>
+            </div>
+          </div>
+
           <!-- MAIN EDITOR GRID -->
           <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <!-- STAGES LIST -->
             <div class="rounded-xl border border-outline-gray-2 bg-white p-4 lg:col-span-4">
-              <h2 class="mb-3 text-sm font-semibold text-ink-gray-9">
-                {{ __('Deal Stages') }}
-              </h2>
+              <div class="mb-3 flex items-center justify-between gap-2">
+                <h2 class="text-sm font-semibold text-ink-gray-9">
+                  {{ __('Deal Stages') }}
+                </h2>
+                <Button
+                  v-if="canManage && selectedPipelineName"
+                  variant="subtle"
+                  size="sm"
+                  iconLeft="plus"
+                  @click="openStageModal(null)"
+                >
+                  {{ __('Add Stage') }}
+                </Button>
+              </div>
               <div class="space-y-1.5">
                 <button
-                  v-for="stage in stages"
+                  v-for="stage in filteredStages"
                   :key="stage.name"
                   type="button"
                   class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors"
@@ -520,15 +557,100 @@
         </template>
       </div>
     </div>
+
+    <!-- PIPELINE MODAL -->
+    <div
+      v-if="showPipelineModal"
+      class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div class="w-full max-w-md rounded-xl border border-outline-gray-2 bg-white shadow-xl" style="background-color: #ffffff;">
+        <div class="border-b border-outline-gray-2 px-5 py-3.5">
+          <h3 class="text-base font-semibold text-ink-gray-9">
+            {{ pipelineForm.name ? __('Edit Pipeline') : __('New Pipeline') }}
+          </h3>
+        </div>
+        <div class="space-y-3 px-5 py-4">
+          <div v-if="pipelineModalError" role="alert" class="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            {{ pipelineModalError }}
+          </div>
+          <label class="block space-y-1">
+            <span class="text-xs font-medium text-ink-gray-8">{{ __('Pipeline Name') }} *</span>
+            <input v-model="pipelineForm.pipeline_name" type="text" maxlength="140" class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm" />
+          </label>
+          <label class="block space-y-1">
+            <span class="text-xs font-medium text-ink-gray-8">{{ __('Description') }}</span>
+            <textarea v-model="pipelineForm.description" rows="2" class="w-full rounded-md border border-outline-gray-2 px-3 py-2 text-sm" />
+          </label>
+          <div class="flex flex-wrap items-center gap-4 text-xs">
+            <label class="inline-flex items-center gap-2">
+              <input v-model="pipelineForm.is_default" type="checkbox" class="rounded border-outline-gray-3" />
+              <span>{{ __('Set as Default Pipeline') }}</span>
+            </label>
+            <label class="inline-flex items-center gap-2">
+              <input v-model="pipelineForm.enabled" type="checkbox" class="rounded border-outline-gray-3" />
+              <span>{{ __('Enabled') }}</span>
+            </label>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 border-t border-outline-gray-2 px-5 py-3">
+          <Button variant="subtle" :disabled="savingPipeline" @click="showPipelineModal = false">{{ __('Cancel') }}</Button>
+          <Button variant="solid" :loading="savingPipeline" @click="submitPipeline">{{ __('Save') }}</Button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADD STAGE MODAL -->
+    <div
+      v-if="showStageModal"
+      class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div class="w-full max-w-md rounded-xl border border-outline-gray-2 bg-white shadow-xl" style="background-color: #ffffff;">
+        <div class="border-b border-outline-gray-2 px-5 py-3.5">
+          <h3 class="text-base font-semibold text-ink-gray-9">{{ __('Add Stage') }}</h3>
+        </div>
+        <div class="space-y-3 px-5 py-4">
+          <div v-if="stageModalError" role="alert" class="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            {{ stageModalError }}
+          </div>
+          <label class="block space-y-1">
+            <span class="text-xs font-medium text-ink-gray-8">{{ __('Stage Name') }} *</span>
+            <input v-model="stageForm.stage_name" type="text" maxlength="140" class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm" />
+          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block space-y-1">
+              <span class="text-xs font-medium text-ink-gray-8">{{ __('Stage Type') }}</span>
+              <select v-model="stageForm.stage_type" class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm">
+                <option value="OPEN">OPEN</option>
+                <option value="WON">WON</option>
+                <option value="LOST">LOST</option>
+              </select>
+            </label>
+            <label class="block space-y-1">
+              <span class="text-xs font-medium text-ink-gray-8">{{ __('Sort Order') }}</span>
+              <input v-model.number="stageForm.sort_order" type="number" class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm tabular-nums" />
+            </label>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 border-t border-outline-gray-2 px-5 py-3">
+          <Button variant="subtle" :disabled="savingStage" @click="showStageModal = false">{{ __('Cancel') }}</Button>
+          <Button variant="solid" :loading="savingStage" @click="submitStage">{{ __('Save') }}</Button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { reactive, computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Button, call, toast } from 'frappe-ui'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import Link from '@/components/Controls/Link.vue'
+import { filterStagesByPipeline, pickDefaultPipeline } from '@/utils/pipelines'
 import { isRecordPermissionError, recordErrorText } from '@/utils/recordErrors'
 import {
   PLAYBOOK_ASSIGNEE_RULES,
@@ -552,6 +674,8 @@ const loadError = ref('')
 const isPermissionError = ref(false)
 const formError = ref('')
 const canManage = ref(false)
+const pipelines = ref([])
+const selectedPipelineName = ref('')
 const stages = ref([])
 const logs = ref([])
 const selectedStageName = ref('')
@@ -563,8 +687,28 @@ const draftRequiredFields = ref([])
 const savingRules = ref(false)
 const rulesError = ref('')
 
+const showPipelineModal = ref(false)
+const savingPipeline = ref(false)
+const pipelineModalError = ref('')
+const pipelineForm = reactive({ name: '', pipeline_name: '', description: '', is_default: false, enabled: true })
+
+const showStageModal = ref(false)
+const savingStage = ref(false)
+const stageModalError = ref('')
+const stageForm = reactive({ stage_name: '', stage_type: 'OPEN', sort_order: 10 })
+
+const selectedPipelineObj = computed(() =>
+  pipelines.value.find((p) => p.name === selectedPipelineName.value) || null
+)
+
+const filteredStages = computed(() =>
+  selectedPipelineName.value
+    ? filterStagesByPipeline(stages.value, selectedPipelineName.value, { includeDisabled: true })
+    : stages.value
+)
+
 const selectedStage = computed(() =>
-  stages.value.find((s) => s.name === selectedStageName.value) || null
+  filteredStages.value.find((s) => s.name === selectedStageName.value) || null
 )
 
 function syncDraftFromSelected() {
@@ -621,16 +765,95 @@ function moveStep(index, delta) {
   draftSteps.value = next
 }
 
+function onPipelineSelect() {
+  if (!filteredStages.value.some((s) => s.name === selectedStageName.value)) {
+    selectedStageName.value = filteredStages.value[0]?.name || ''
+  }
+  syncDraftFromSelected()
+}
+
+function openPipelineModal(pl = null) {
+  pipelineModalError.value = ''
+  pipelineForm.name = pl?.name || ''
+  pipelineForm.pipeline_name = pl?.pipeline_name || ''
+  pipelineForm.description = pl?.description || ''
+  pipelineForm.is_default = Boolean(pl?.is_default)
+  pipelineForm.enabled = pl ? Boolean(pl.enabled) : true
+  showPipelineModal.value = true
+}
+
+async function submitPipeline() {
+  if (!pipelineForm.pipeline_name.trim()) {
+    pipelineModalError.value = __('Pipeline Name is required.')
+    return
+  }
+  savingPipeline.value = true
+  pipelineModalError.value = ''
+  try {
+    const saved = await call('doublet_crm.api.pipelines.save_pipeline', {
+      pipeline: pipelineForm.name || null,
+      pipeline_name: pipelineForm.pipeline_name.trim(),
+      description: pipelineForm.description.trim(),
+      is_default: pipelineForm.is_default ? 1 : 0,
+      enabled: pipelineForm.enabled ? 1 : 0,
+      create_default_stages: pipelineForm.name ? 0 : 1,
+    })
+    showPipelineModal.value = false
+    selectedPipelineName.value = saved?.name || selectedPipelineName.value
+    toast.success(__('Pipeline saved'))
+    await loadPlaybooks()
+  } catch (e) {
+    pipelineModalError.value = recordErrorText(e) || __('Unable to save Pipeline.')
+  } finally {
+    savingPipeline.value = false
+  }
+}
+
+function openStageModal() {
+  stageModalError.value = ''
+  stageForm.stage_name = ''
+  stageForm.stage_type = 'OPEN'
+  stageForm.sort_order = (filteredStages.value.length + 1) * 10
+  showStageModal.value = true
+}
+
+async function submitStage() {
+  if (!stageForm.stage_name.trim()) {
+    stageModalError.value = __('Stage Name is required.')
+    return
+  }
+  savingStage.value = true
+  stageModalError.value = ''
+  try {
+    const saved = await call('doublet_crm.api.pipelines.save_pipeline_stage', {
+      pipeline: selectedPipelineName.value,
+      stage_name: stageForm.stage_name.trim(),
+      stage_type: stageForm.stage_type,
+      sort_order: stageForm.sort_order,
+    })
+    showStageModal.value = false
+    selectedStageName.value = saved?.name || selectedStageName.value
+    toast.success(__('Stage saved'))
+    await loadPlaybooks()
+  } catch (e) {
+    stageModalError.value = recordErrorText(e) || __('Unable to save Stage.')
+  } finally {
+    savingStage.value = false
+  }
+}
+
 async function loadPlaybooks() {
   loading.value = true
   loadError.value = ''
   isPermissionError.value = false
   try {
-    const [res, rulesRes] = await Promise.all([
+    const [pRes, res, rulesRes] = await Promise.all([
+      call('doublet_crm.api.pipelines.list_pipelines', { include_disabled: 1 }).catch(() => null),
       call('doublet_crm.api.stage_playbook.list_stage_playbooks'),
       call('doublet_crm.api.stage_rules.get_stage_required_fields'),
     ])
     canManage.value = Boolean(res?.can_manage)
+    pipelines.value = Array.isArray(pRes?.pipelines) ? pRes.pipelines : []
     stages.value = Array.isArray(res?.stages) ? res.stages : []
     logs.value = Array.isArray(res?.logs) ? res.logs : []
     allowedDealFields.value = Array.isArray(rulesRes?.allowed_fields) ? rulesRes.allowed_fields : []
@@ -642,9 +865,16 @@ async function loadPlaybooks() {
 
     const requestedStage = String(route.query.stage || '').trim()
     if (requestedStage && stages.value.some((s) => s.name === requestedStage)) {
+      const matched = stages.value.find((s) => s.name === requestedStage)
+      if (matched?.pipeline) selectedPipelineName.value = matched.pipeline
       selectedStageName.value = requestedStage
-    } else if (!selectedStageName.value || !stages.value.some((s) => s.name === selectedStageName.value)) {
-      selectedStageName.value = stages.value[0]?.name || ''
+    } else {
+      if (!selectedPipelineName.value || !pipelines.value.some((p) => p.name === selectedPipelineName.value)) {
+        selectedPipelineName.value = pickDefaultPipeline(pipelines.value, pRes?.default_pipeline)
+      }
+      if (!selectedStageName.value || !filteredStages.value.some((s) => s.name === selectedStageName.value)) {
+        selectedStageName.value = filteredStages.value[0]?.name || ''
+      }
     }
     syncDraftFromSelected()
   } catch (e) {

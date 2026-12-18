@@ -10,7 +10,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <ListExportMenu
             doctype="DoubleT Deal"
-            :filters="{ stage: selectedStage }"
+            :filters="{ pipeline: selectedPipeline, stage: selectedStage }"
             :search="searchQuery"
             :tag="selectedTag"
           />
@@ -54,6 +54,17 @@
           </TextInput>
         </div>
 
+        <!-- Pipeline Filter -->
+        <Dropdown :options="pipelineDropdownOptions">
+          <template #default="{ open }">
+            <Button
+              variant="subtle"
+              :label="selectedPipelineLabel"
+              :iconRight="open ? 'chevron-up' : 'chevron-down'"
+            />
+          </template>
+        </Dropdown>
+
         <!-- Stage Filter -->
         <Dropdown :options="stageDropdownOptions">
           <template #default="{ open }">
@@ -88,7 +99,7 @@
 
         <SavedViewSelector
           doctype-name="DoubleT Deal"
-          :current-filters="{ search: searchQuery, stage: selectedStage, tag: selectedTag }"
+          :current-filters="{ search: searchQuery, pipeline: selectedPipeline, stage: selectedStage, tag: selectedTag }"
           :view-mode="viewMode"
           @apply-view="applySavedView"
           @clear-view="clearSavedView"
@@ -177,7 +188,7 @@
       <!-- Kanban -->
       <DoubleTDealKanban
         v-else-if="viewMode === 'kanban'"
-        :stages="stages"
+        :stages="kanbanStages"
         :deals="rawDeals"
         :overdue-counts="overdueCounts"
         @create="openDeskCreate"
@@ -371,7 +382,12 @@
 
  
     
-    <DealCreateModal v-model="showCreateDeal" @created="handleDealCreated" />
+    <DealCreateModal
+      v-model="showCreateDeal"
+      :initial-pipeline="createModalContext.pipeline"
+      :initial-stage="createModalContext.stage"
+      @created="handleDealCreated"
+    />
 
     <BulkActionBar
       doctype="DoubleT Deal"
@@ -379,7 +395,7 @@
       :can-delete="bulkOptions.can_delete"
       :can-assign-owner="bulkOptions.can_assign_owner"
       :owners="bulkOptions.owners"
-      :statuses="bulkOptions.statuses"
+      :statuses="filteredBulkStatuses"
       :loading-options="loadingOptions"
       :running="runningBulk"
       :max-records="bulkOptions.max_records"
@@ -413,6 +429,12 @@ import {
 } from 'vue'
 import { matchesUtmQuery } from '@/utils/campaigns'
 import { dealNamesKey, normalizeOverdueCounts } from '@/utils/dealOverdue'
+import {
+  filterStagesByPipeline,
+  formatStageWithPipeline,
+  isStageInPipeline,
+  pickDefaultPipeline,
+} from '@/utils/pipelines'
 import DealCreateModal from '@/components/Modals/DealCreateModal.vue'
 import BulkActionBar from '@/components/BulkActionBar.vue'
 import StageRequiredFieldsModal from '@/components/Deal/StageRequiredFieldsModal.vue'
@@ -475,26 +497,6 @@ const {
   },
 })
 
-const {
-  stages,
-  dealsResource,
-  dealsWithLabels,
-  columns,
-  rows,
-  reload,
-  loadMore,
-} = useDoubleTDeals(() => ({
-  lifecycle: route.query.lifecycle,
-  stage: route.query.stage,
-  campaign: route.query.campaign,
-  utmSource: route.query.utm_source,
-  utmCampaign: route.query.utm_campaign,
-  creationStart: route.query.creation_start,
-  creationEnd: route.query.creation_end,
-  dealOwner: route.query.deal_owner,
-  renewal: route.query.renewal,
-}))
-
 const VIEW_STORAGE_KEY =
   'doublet-deals-view-mode'
 
@@ -518,12 +520,93 @@ const initialView =
 
 const viewMode = ref(initialView)
 
+const {
+  pipelines,
+  defaultPipeline,
+  pipelinesMap,
+  pipelinesLoaded,
+  stages,
+  dealsResource,
+  dealsWithLabels,
+  columns,
+  rows,
+  reload,
+  loadMore,
+} = useDoubleTDeals(() => ({
+  lifecycle: route.query.lifecycle,
+  pipeline: route.query.pipeline || '',
+  useDefaultPipelineWhenEmpty: viewMode.value === 'kanban',
+  stage: route.query.stage,
+  campaign: route.query.campaign,
+  utmSource: route.query.utm_source,
+  utmCampaign: route.query.utm_campaign,
+  creationStart: route.query.creation_start,
+  creationEnd: route.query.creation_end,
+  dealOwner: route.query.deal_owner,
+  renewal: route.query.renewal,
+}))
+
 const searchQuery = ref('')
 const utmQuery = ref(String(route.query.utm || ''))
 const campaigns = ref([])
 const overdueCounts = ref({})
+const selectedPipeline = computed(() => route.query.pipeline || '')
 const selectedStage = computed(() => route.query.stage || '')
 const selectedCampaign = computed(() => route.query.campaign || '')
+
+const effectivePipelineFilter = computed(() => {
+  if (selectedPipeline.value) return selectedPipeline.value
+  if (viewMode.value === 'kanban') {
+    return defaultPipeline.value || pickDefaultPipeline(pipelines.value)
+  }
+  return ''
+})
+
+const kanbanStages = computed(() =>
+  filterStagesByPipeline(stages.value, effectivePipelineFilter.value)
+)
+
+const filteredBulkStatuses = computed(() => {
+  const list = bulkOptions.value?.statuses || []
+  if (selectedPipeline.value) {
+    return list.filter((s) => !s.pipeline || s.pipeline === selectedPipeline.value)
+  }
+  return list.map((s) => ({
+    ...s,
+    label: s.pipeline_name ? `${s.label} (${s.pipeline_name})` : s.label,
+  }))
+})
+
+function setPipeline(pipeline) {
+  const query = { ...route.query }
+  if (pipeline) query.pipeline = pipeline
+  else delete query.pipeline
+  if (query.stage && pipeline && !isStageInPipeline(query.stage, stages.value, pipeline)) {
+    delete query.stage
+  }
+  router.replace({ query })
+  clearDealSelections()
+}
+
+const pipelineDropdownOptions = computed(() => {
+  const items = []
+  if (viewMode.value !== 'kanban') {
+    items.push({ label: __('All Pipelines'), onClick: () => setPipeline('') })
+  }
+  pipelines.value.forEach((p) => {
+    items.push({
+      label: p.pipeline_name || p.name,
+      onClick: () => setPipeline(p.name),
+    })
+  })
+  return items
+})
+
+const selectedPipelineLabel = computed(() => {
+  const active = effectivePipelineFilter.value
+  if (!active) return __('All Pipelines')
+  return pipelinesMap.value[active]?.pipeline_name || active
+})
 
 onMounted(async () => {
   call('doublet_crm.api.stage_playbook.list_stage_playbooks')
@@ -612,6 +695,11 @@ function applySavedView(view) {
   searchQuery.value = f.search || ''
   selectedTag.value = f.tag || ''
   const nextQuery = { ...route.query }
+  if (f.pipeline) {
+    nextQuery.pipeline = f.pipeline
+  } else {
+    delete nextQuery.pipeline
+  }
   if (f.stage) {
     nextQuery.stage = f.stage
   } else {
@@ -628,6 +716,7 @@ function clearSavedView() {
   searchQuery.value = ''
   selectedTag.value = ''
   const nextQuery = { ...route.query }
+  delete nextQuery.pipeline
   delete nextQuery.stage
   router.replace({ query: nextQuery })
   clearDealSelections()
@@ -653,6 +742,10 @@ function setViewMode(mode) {
 
   if (mode === 'kanban') {
     query.view = 'kanban'
+    if (!query.pipeline) {
+      const def = defaultPipeline.value || pickDefaultPipeline(pipelines.value)
+      if (def) query.pipeline = def
+    }
   } else {
     delete query.view
   }
@@ -672,10 +765,14 @@ function setStage(stage) {
   router.replace({ query })
 }
 
+const visibleStageOptions = computed(() =>
+  filterStagesByPipeline(stages.value, effectivePipelineFilter.value)
+)
+
 const stageDropdownOptions = computed(() => [
   { label: __('All Stages'), onClick: () => setStage('') },
-  ...stages.value.map((stage) => ({
-    label: stage.stage_name || stage.name,
+  ...visibleStageOptions.value.map((stage) => ({
+    label: formatStageWithPipeline(stage, pipelinesMap.value, !effectivePipelineFilter.value),
     onClick: () => setStage(stage.name),
   })),
 ])
@@ -920,7 +1017,13 @@ function finishDealMove(confirmed) {
 /*
  * Create Deal
  */
-function openDeskCreate() {
+const createModalContext = ref({ pipeline: '', stage: '' })
+
+function openDeskCreate(column = null) {
+  createModalContext.value = {
+    pipeline: column?.pipeline || effectivePipelineFilter.value || '',
+    stage: column?.name || '',
+  }
   showCreateDeal.value = true
 }
 

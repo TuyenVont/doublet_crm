@@ -10,6 +10,23 @@
       @apply="loadReport" @reset="resetFilters" @restore="restoreFilters"
     />
 
+    <div v-if="pipelineOptions.length" class="flex flex-wrap items-center gap-3 rounded-xl border border-outline-gray-2 bg-surface-white px-4 py-2.5">
+      <label class="flex items-center gap-2 text-sm text-ink-gray-7">
+        <span class="font-medium">{{ __('Pipeline') }}:</span>
+        <select
+          v-model="filters.pipeline"
+          :disabled="loading"
+          class="h-8 rounded-lg border border-outline-gray-2 bg-white px-2.5 text-sm text-ink-gray-9"
+          @change="loadReport"
+        >
+          <option value="">{{ __('All Pipelines') }}</option>
+          <option v-for="pl in pipelineOptions" :key="pl.value" :value="pl.value">
+            {{ pl.label }}
+          </option>
+        </select>
+      </label>
+    </div>
+
     <div v-if="permissionDenied" class="rounded-xl border border-outline-gray-2 bg-surface-gray-1 p-6 text-center" role="alert">
       <h2 class="font-semibold text-ink-gray-9">{{ __('Permission required') }}</h2>
       <p class="mt-1 text-sm text-ink-gray-5">{{ __('You do not have permission to view pipeline analytics from Deals.') }}</p>
@@ -96,7 +113,7 @@
           <div class="mt-5 space-y-4" role="img" :aria-label="__('Current Deal value by stage')">
             <RouterLink v-for="stage in data.by_stage" :key="stage.name || stage.label" :to="stageRoute(stage)" class="group block rounded-lg p-2 transition hover:bg-surface-gray-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3" :title="`${stage.label}: ${integer(stage.deal_count)} Deals; ${money(stage.deal_value)}`">
               <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <div class="flex min-w-0 items-center gap-2"><span class="size-2.5 shrink-0 rounded-full" :class="stageColor(stage.stage_type)" /><span class="truncate font-medium text-ink-gray-8">{{ stage.label }}</span><span class="rounded bg-surface-gray-2 px-1.5 py-0.5 text-xs">{{ stage.stage_type }}</span></div>
+                <div class="flex min-w-0 items-center gap-2"><span class="size-2.5 shrink-0 rounded-full" :class="stageColor(stage.stage_type)" /><span class="truncate font-medium text-ink-gray-8">{{ stage.label }}</span><span v-if="!filters.pipeline && stage.pipeline_name" class="rounded bg-blue-50 px-1.5 py-0.5 text-xs text-blue-700">{{ stage.pipeline_name }}</span><span class="rounded bg-surface-gray-2 px-1.5 py-0.5 text-xs">{{ stage.stage_type }}</span></div>
                 <span class="text-ink-gray-6">{{ integer(stage.deal_count) }} {{ __('Deals') }} · {{ money(stage.deal_value) }}</span>
               </div>
               <div class="mt-2 h-3 overflow-hidden rounded-full bg-surface-gray-2"><div class="h-full rounded-full" :class="stageColor(stage.stage_type)" :style="{ width: barWidth(stage.deal_value) }" /></div>
@@ -144,10 +161,11 @@ const ReportTable = defineComponent({ props: { title: String, description: Strin
 const RiskTable = defineComponent({ props: { title: String, rows: Array, dateLabel: String, dateField: String }, setup: (props) => () => h(ReportTable, { title: props.title, description: 'Every readable Open Deal included in this risk aggregate.' }, { head: () => h('tr', [h(Th, 'Deal'), h(Th, 'Stage'), h(Th, 'Deal Owner'), h(Th, props.dateLabel), h(Th, { right: true }, () => 'Deal Value')]), default: () => props.rows.map(deal => h('tr', { class: 'border-t border-outline-gray-1', key: deal.name }, [h(Td, () => h(RouterLink, { to: { name: 'DealDetail', params: { dealId: deal.name } }, class: 'font-medium text-[#1D4ED8] hover:underline' }, () => deal.deal_title || deal.name)), h(Td, deal.stage_label), h(Td, deal.deal_owner || 'Unassigned'), h(Td, displayDate(deal[props.dateField])), h(Td, { right: true }, () => money(deal.amount))])) }) })
 
 const initialRange = reportDatePreset('30-days')
-const filters = reactive({ ...initialRange, salesperson: '', comparePrevious: false })
+const filters = reactive({ ...initialRange, salesperson: '', pipeline: '', comparePrevious: false })
 const data = ref(null), loading = ref(false), errorMessage = ref(''), permissionDenied = ref(false)
 const appliedFilters = ref(null)
 const salespeople = computed(() => data.value?.salespeople || [])
+const pipelineOptions = computed(() => data.value?.pipelines || [])
 const teamUnsupportedReason = computed(() => data.value?.capabilities?.team_filter?.reason || 'Team filtering is unavailable because DoubleT Deal has no team field.')
 const hasResults = computed(() => Boolean(data.value?.deal_count || data.value?.lost_reason_count || data.value?.overdue_open_count || data.value?.stale_open_count || data.value?.forecast?.open_deal_count || data.value?.stage_aging?.rows?.length))
 const maxStageValue = computed(() => Math.max(...(data.value?.by_stage || []).map(stage => Number(stage.deal_value) || 0), 0))
@@ -164,6 +182,7 @@ const monthLabel = value => value ? new Intl.DateTimeFormat('en-US', { month: 'l
 const stageRoute = stage => ({
   name: 'Deals',
   query: {
+    ...(stage.pipeline ? { pipeline: stage.pipeline } : (data.value?.filters?.pipeline ? { pipeline: data.value.filters.pipeline } : {})),
     ...(stage.name ? { stage: stage.name } : {}),
     creation_start: data.value.filters.start_date,
     creation_end: data.value.filters.end_date,
@@ -181,15 +200,15 @@ function comparisonChange(metric, format = 'number') {
 }
 async function loadReport() {
   loading.value = true; errorMessage.value = ''; permissionDenied.value = false
-  try { const request = { start_date: filters.startDate, end_date: filters.endDate, salesperson: filters.salesperson || null, compare_previous: filters.comparePrevious ? 1 : 0 }; data.value = await call('doublet_crm.reports.get_pipeline_analytics', request); appliedFilters.value = request }
+  try { const request = { start_date: filters.startDate, end_date: filters.endDate, salesperson: filters.salesperson || null, pipeline: filters.pipeline || null, compare_previous: filters.comparePrevious ? 1 : 0 }; data.value = await call('doublet_crm.reports.get_pipeline_analytics', request); appliedFilters.value = request }
   catch (error) { data.value = null; permissionDenied.value = isPermissionError(error); if (!permissionDenied.value) errorMessage.value = message(error) }
   finally { loading.value = false }
 }
-function resetFilters() { Object.assign(filters, reportDatePreset('30-days'), { salesperson: '', comparePrevious: false }); loadReport() }
+function resetFilters() { Object.assign(filters, reportDatePreset('30-days'), { salesperson: '', pipeline: '', comparePrevious: false }); loadReport() }
 function restoreFilters(saved) {
   Object.assign(filters, {
     startDate: saved.start_date || filters.startDate, endDate: saved.end_date || filters.endDate,
-    salesperson: saved.salesperson || '', comparePrevious: Boolean(Number(saved.compare_previous || 0)),
+    salesperson: saved.salesperson || '', pipeline: saved.pipeline || '', comparePrevious: Boolean(Number(saved.compare_previous || 0)),
   })
   loadReport()
 }

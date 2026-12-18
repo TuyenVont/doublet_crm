@@ -2,10 +2,10 @@
  "doctype": "DocType",
  "name": "DoubleT Deal Stage",
  "module": "DoubleT CRM",
- "autoname": "field:stage_name",
  "engine": "InnoDB",
  "field_order": [
   "stage_name",
+  "pipeline",
   "sort_order",
   "stage_type",
   "probability_configured",
@@ -24,8 +24,15 @@
    "fieldtype": "Data",
    "label": "Stage Name",
    "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "pipeline",
+   "fieldtype": "Link",
+   "label": "Pipeline",
+   "options": "DoubleT Pipeline",
    "in_list_view": 1,
-   "unique": 1
+   "search_index": 1
   },
   {
    "fieldname": "sort_order",

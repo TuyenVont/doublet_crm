@@ -30,13 +30,27 @@
         </label>
 
         <label class="space-y-1">
+          <span class="block text-sm font-medium text-ink-gray-8">{{ __('Pipeline') }} *</span>
+          <select
+            v-model="form.pipeline"
+            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
+            @change="pipelineChanged"
+          >
+            <option value="">{{ __('Select Pipeline') }}</option>
+            <option v-for="pl in pipelines" :key="pl.name" :value="pl.name">
+              {{ pl.pipeline_name || pl.name }}
+            </option>
+          </select>
+        </label>
+
+        <label class="space-y-1">
           <span class="block text-sm font-medium text-ink-gray-8">{{ __('Stage') }} *</span>
           <select
             v-model="form.stage"
             class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
           >
             <option value="">{{ __('Select Stage') }}</option>
-            <option v-for="stage in stages" :key="stage.name" :value="stage.name">
+            <option v-for="stage in filteredStages" :key="stage.name" :value="stage.name">
               {{ stage.stage_name || stage.name }}
             </option>
           </select>
@@ -215,6 +229,12 @@ import RecordLoadError from '@/components/RecordLoadError.vue'
 import { getCreatePermission } from '@/utils/permissions'
 import { getBaseCurrency, getCurrencyPrecision, getCurrencyStep, getSupportedCurrencies } from '@/utils/currency'
 import {
+  filterStagesByPipeline,
+  findFirstOpenStage,
+  isStageInPipeline,
+  pickDefaultPipeline,
+} from '@/utils/pipelines'
+import {
   createLatestRequestGate,
   contactCompanyDealContext,
   customerContextFromSource,
@@ -226,6 +246,8 @@ const show = defineModel({ type: Boolean, default: false })
 const props = defineProps({
   contactId: { type: String, default: '' },
   companyId: { type: String, default: '' },
+  initialPipeline: { type: String, default: '' },
+  initialStage: { type: String, default: '' },
 })
 const emit = defineEmits(['created'])
 
@@ -235,6 +257,7 @@ const contactsLoading = ref(false)
 const contactsError = ref('')
 const error = ref('')
 const loadError = ref(null)
+const pipelines = ref([])
 const stages = ref([])
 const sourceContact = ref(null)
 const sourceCompany = ref(null)
@@ -244,6 +267,7 @@ const companyContacts = ref([])
 function emptyModalDealForm() {
   return {
     ...emptyDealForm(),
+    pipeline: '',
     currency: getBaseCurrency(),
     campaign: '',
     utm_source: '',
@@ -256,6 +280,7 @@ function emptyModalDealForm() {
 
 const supportedCurrencies = getSupportedCurrencies()
 const form = reactive(emptyModalDealForm())
+const filteredStages = computed(() => filterStagesByPipeline(stages.value, form.pipeline))
 const amountStep = computed(() => getCurrencyStep(form.currency))
 const amountPlaceholder = computed(() => getCurrencyPrecision(form.currency) === 0 ? '0' : '0.00')
 const contextRequests = createLatestRequestGate()
@@ -322,16 +347,25 @@ async function load() {
     if (permission.error) throw permission.error
     if (!permission.allowed) throw new Error(__('You do not have permission to create Deals.'))
 
-    const loadedStages = await call('frappe.client.get_list', {
-      doctype: 'DoubleT Deal Stage',
-      filters: { enabled: 1 },
-      fields: ['name', 'stage_name', 'stage_type', 'sort_order'],
-      order_by: 'sort_order asc',
-      limit_page_length: 200,
-    }) || []
+    const [pRes, loadedStages] = await Promise.all([
+      call('doublet_crm.api.pipelines.list_pipelines', { include_disabled: 0 }).catch(() => null),
+      call('frappe.client.get_list', {
+        doctype: 'DoubleT Deal Stage',
+        filters: { enabled: 1 },
+        fields: ['name', 'stage_name', 'pipeline', 'stage_type', 'sort_order'],
+        order_by: 'sort_order asc',
+        limit_page_length: 200,
+      }),
+    ])
     if (!contextRequests.isCurrent(request)) return
-    stages.value = loadedStages
-    form.stage = stages.value.find(stage => stage.stage_type === 'OPEN')?.name || stages.value[0]?.name || ''
+    pipelines.value = pRes?.pipelines || []
+    stages.value = loadedStages || []
+    form.pipeline = pickDefaultPipeline(pipelines.value, props.initialPipeline || pRes?.default_pipeline)
+    if (props.initialStage && isStageInPipeline(props.initialStage, stages.value, form.pipeline)) {
+      form.stage = props.initialStage
+    } else {
+      form.stage = findFirstOpenStage(stages.value, form.pipeline)
+    }
 
     const contactName = String(props.contactId || '')
     const companyName = String(props.companyId || '')
@@ -396,10 +430,17 @@ async function retryCompanyContacts() {
   await loadCompanyContacts(form.company)
 }
 
+function pipelineChanged() {
+  if (!isStageInPipeline(form.stage, stages.value, form.pipeline)) {
+    form.stage = findFirstOpenStage(stages.value, form.pipeline)
+  }
+}
+
 function validate() {
   if (contactsLoading.value) return __('Wait for Company Contacts to finish loading.')
   if (contactsError.value) return __('Retry loading Company Contacts before creating the Deal.')
   if (!form.deal_title.trim()) return __('Deal Title is required.')
+  if (pipelines.value.length && !form.pipeline) return __('Pipeline is required.')
   if (!form.stage) return __('Stage is required.')
   if (!['PERSONAL', 'COMPANY'].includes(form.deal_type)) return __('Customer Type is required.')
   if (form.deal_type === 'PERSONAL' && !form.contact) return __('Contact is required for a Personal Deal.')
@@ -419,6 +460,7 @@ async function save() {
       doc: {
         doctype: 'DoubleT Deal',
         deal_title: form.deal_title.trim(),
+        pipeline: form.pipeline || null,
         stage: form.stage,
         deal_type: form.deal_type,
         contact: form.contact || null,

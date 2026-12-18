@@ -27,6 +27,7 @@
   "source_lead",
   "interested_products",
   "expected_close_date",
+  "pipeline",
   "stage",
   "stage_entered_on",
   "stage_entered_by",
@@ -169,6 +170,14 @@
    "label": "Interested Products",
    "options": "DoubleT Deal Product",
    "permlevel": 0
+  },
+  {
+   "fieldname": "pipeline",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Pipeline",
+   "options": "DoubleT Pipeline",
+   "search_index": 1
   },
   {
    "fieldname": "stage",

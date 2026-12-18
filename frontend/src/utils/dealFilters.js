@@ -1,5 +1,6 @@
 export function buildDealListFilters(options = {}) {
   const filters = {}
+  if (options.pipeline) filters.pipeline = options.pipeline
   if (options.stage) filters.stage = options.stage
   if (options.dealOwner) filters.deal_owner = options.dealOwner
   if (options.campaign) filters.campaign = options.campaign

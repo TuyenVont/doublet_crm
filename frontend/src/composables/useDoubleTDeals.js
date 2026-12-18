@@ -20,11 +20,22 @@ import { buildDealListFilters } from '@/utils/dealFilters'
 const tr = (msg) => (typeof globalThis.__ === 'function' ? globalThis.__(msg) : msg)
 
 export function useDoubleTDeals(options = {}) {
+  const pipelines = ref([])
+  const defaultPipeline = ref('')
+  const pipelinesLoaded = ref(false)
   const stages = ref([])
   const stagesLoaded = ref(false)
   const contactLabels = ref({})
   const companyLabels = ref({})
   const campaignLabels = ref({})
+
+  const pipelinesMap = computed(() => {
+    const map = {}
+    pipelines.value.forEach((p) => {
+      map[p.name] = p
+    })
+    return map
+  })
 
   const stagesMap = computed(() => {
     const map = {}
@@ -36,7 +47,9 @@ export function useDoubleTDeals(options = {}) {
 
   const filters = computed(() => {
     const selected = toValue(options)
-    const filters = buildDealListFilters(selected)
+    const resolvedPipeline =
+      selected.pipeline || (selected.useDefaultPipelineWhenEmpty ? defaultPipeline.value : '')
+    const filters = buildDealListFilters({ ...selected, pipeline: resolvedPipeline })
     if (selected.lifecycle) {
       const stageNames = stages.value
         .filter((stage) => stage.stage_type === selected.lifecycle)
@@ -50,11 +63,26 @@ export function useDoubleTDeals(options = {}) {
 
   async function fetchStages() {
     try {
+      try {
+        const pRes = await call('doublet_crm.api.pipelines.list_pipelines', {
+          include_disabled: 0,
+        })
+        if (pRes && Array.isArray(pRes.pipelines)) {
+          pipelines.value = pRes.pipelines
+          defaultPipeline.value = pRes.default_pipeline || ''
+        }
+      } catch (e) {
+        console.warn('Failed to fetch pipelines', e)
+      } finally {
+        pipelinesLoaded.value = true
+      }
+
       const res = await call('frappe.client.get_list', {
         doctype: 'DoubleT Deal Stage',
         fields: [
           'name',
           'stage_name',
+          'pipeline',
           'stage_type',
           'color',
           'sort_order',
@@ -64,7 +92,7 @@ export function useDoubleTDeals(options = {}) {
           enabled: 1,
         },
         order_by: 'sort_order asc',
-        limit_page_length: 50,
+        limit_page_length: 200,
       })
       stages.value = res || []
 
@@ -103,6 +131,7 @@ export function useDoubleTDeals(options = {}) {
       'utm_content',
       'utm_term',
       'expected_close_date',
+      'pipeline',
       'stage',
       'won_on',
       'lost_on',
@@ -248,6 +277,10 @@ export function useDoubleTDeals(options = {}) {
   })
 
   return {
+    pipelines,
+    defaultPipeline,
+    pipelinesMap,
+    pipelinesLoaded,
     stages,
     dealsResource,
     dealsWithLabels,
