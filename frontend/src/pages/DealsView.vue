@@ -167,6 +167,7 @@
       <!-- List -->
       <DealsListView
         v-else-if="filteredRows.length"
+        ref="dealsListRef"
         :rows="filteredRows"
         :columns="columns"
         :options="{
@@ -174,6 +175,7 @@
           showTooltip: true,
           resizeColumn: true,
         }"
+        @selectionsChanged="setSelections"
       />
 
       <!-- Empty -->
@@ -350,6 +352,22 @@
  
     
     <DealCreateModal v-model="showCreateDeal" @created="handleDealCreated" />
+
+    <BulkActionBar
+      doctype="DoubleT Deal"
+      :selected-names="selectedNames"
+      :can-delete="bulkOptions.can_delete"
+      :owners="bulkOptions.owners"
+      :statuses="bulkOptions.statuses"
+      :loading-options="loadingOptions"
+      :running="runningBulk"
+      :max-records="bulkOptions.max_records"
+      :result="bulkResult"
+      :error-message="bulkError"
+      @clear="clearDealSelections"
+      @execute="runBulkAction"
+      @dismiss-result="clearResult"
+    />
   </div>
 </template>
 
@@ -362,6 +380,7 @@ import {
 import { matchesUtmQuery } from '@/utils/campaigns'
 import { dealNamesKey, normalizeOverdueCounts } from '@/utils/dealOverdue'
 import DealCreateModal from '@/components/Modals/DealCreateModal.vue'
+import BulkActionBar from '@/components/BulkActionBar.vue'
 
 import {
   Button,
@@ -389,10 +408,34 @@ import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 import {
   useDoubleTDeals,
 } from '@/composables/useDoubleTDeals'
+import { useBulkActions } from '@/composables/useBulkActions'
 
 const route = useRoute()
 const router = useRouter()
 const canManagePlaybooks = ref(false)
+const dealsListRef = ref(null)
+
+function clearDealSelections() {
+  dealsListRef.value?.clearSelections?.()
+  setSelections([])
+}
+
+const {
+  selectedNames,
+  bulkOptions,
+  loadingOptions,
+  runningBulk,
+  bulkResult,
+  bulkError,
+  setSelections,
+  clearResult,
+  runBulkAction,
+} = useBulkActions('DoubleT Deal', {
+  onAfterSuccess: async () => {
+    clearDealSelections()
+    await reload()
+  },
+})
 
 const {
   stages,
@@ -549,6 +592,9 @@ const moveError = ref('')
  */
 function setViewMode(mode) {
   viewMode.value = mode
+  if (mode === 'kanban') {
+    clearDealSelections()
+  }
 
   window.localStorage.setItem(
     VIEW_STORAGE_KEY,

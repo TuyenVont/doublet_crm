@@ -131,6 +131,7 @@
 
       <LeadsListView
         v-else-if="filteredRows.length"
+        ref="leadsListRef"
         :rows="filteredRows"
         :columns="columns"
         :options="{
@@ -139,6 +140,7 @@
           resizeColumn: true,
         }"
         @loadMore="loadMore"
+        @selectionsChanged="setSelections"
       />
 
       <EmptyState
@@ -155,6 +157,22 @@
       @created="handleLeadCreated"
     />
 
+    <BulkActionBar
+      doctype="DoubleT Lead"
+      :selected-names="selectedNames"
+      :can-delete="bulkOptions.can_delete"
+      :owners="bulkOptions.owners"
+      :statuses="bulkOptions.statuses"
+      :loading-options="loadingOptions"
+      :running="runningBulk"
+      :max-records="bulkOptions.max_records"
+      :result="bulkResult"
+      :error-message="bulkError"
+      @clear="clearLeadSelections"
+      @execute="runBulkAction"
+      @dismiss-result="clearResult"
+    />
+
   </div>
 </template>
 
@@ -168,12 +186,14 @@ import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
 import LeadCreateModal from '@/components/Modals/LeadCreateModal.vue'
 import LeadsListView from '@/components/ListViews/FrappeLeadsListView.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
+import BulkActionBar from '@/components/BulkActionBar.vue'
 
 import FilterIcon from '@/components/Icons/FilterIcon.vue'
 import RefreshIcon from '@/components/Icons/RefreshIcon.vue'
 import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 
 import { useDoubleTLeads } from '@/composables/useDoubleTLeads'
+import { useBulkActions } from '@/composables/useBulkActions'
 
 import {
   Button,
@@ -206,6 +226,29 @@ const selectedSource = ref('')
 const campaigns = ref([])
 const selectedCampaign = computed(() => route.query.campaign || '')
 const showCreateLead = ref(false)
+const leadsListRef = ref(null)
+
+function clearLeadSelections() {
+  leadsListRef.value?.clearSelections?.()
+  setSelections([])
+}
+
+const {
+  selectedNames,
+  bulkOptions,
+  loadingOptions,
+  runningBulk,
+  bulkResult,
+  bulkError,
+  setSelections,
+  clearResult,
+  runBulkAction,
+} = useBulkActions('DoubleT Lead', {
+  onAfterSuccess: async () => {
+    clearLeadSelections()
+    await reload()
+  },
+})
 
 onMounted(async () => {
   try {

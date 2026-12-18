@@ -288,6 +288,23 @@
 
       <!-- Task List -->
       <div v-else>
+        <!-- Mobile Select All Strip (< 640px) -->
+        <div class="flex items-center justify-between border-b border-outline-gray-1 px-3 py-2 text-xs text-ink-gray-6 sm:hidden">
+          <label class="inline-flex cursor-pointer items-center gap-2 select-none">
+            <input
+              type="checkbox"
+              class="size-4 rounded border-outline-gray-3 text-ink-gray-9"
+              :checked="allTasksSelected"
+              :aria-label="__('Select all tasks')"
+              @change="(e) => toggleAllTasks(e.target.checked)"
+            />
+            <span>{{ __('Select all') }}</span>
+          </label>
+          <span v-if="selectedNames.length" class="font-medium text-ink-gray-9 tabular-nums">
+            {{ __('{0} selected', [selectedNames.length]) }}
+          </span>
+        </div>
+
         <!-- Mobile Card List (< 640px) -->
         <div class="divide-y divide-outline-gray-1 sm:hidden">
           <article
@@ -296,6 +313,14 @@
             class="min-w-0 space-y-2.5 px-3 py-3 transition-colors hover:bg-surface-gray-1/60"
           >
             <div class="flex min-w-0 items-start justify-between gap-2">
+              <input
+                type="checkbox"
+                class="mt-1 size-4 shrink-0 rounded border-outline-gray-3 text-ink-gray-9"
+                :checked="selectedTaskSet.has(task.name)"
+                :aria-label="__('Select task {0}', [task.title || task.name])"
+                @click.stop
+                @change="(e) => toggleTask(task.name, e.target.checked)"
+              />
               <div class="min-w-0 flex-1">
                 <button
                   type="button"
@@ -385,7 +410,16 @@
           <table class="w-full border-collapse text-left text-sm">
             <thead class="sticky top-0 z-10 border-b border-outline-gray-2/60 bg-surface-white text-xs font-medium text-ink-gray-5">
               <tr>
-                <th class="py-2.5 pl-5 pr-3 font-medium">{{ __('Task') }}</th>
+                <th class="w-10 py-2.5 pl-4 pr-2">
+                  <input
+                    type="checkbox"
+                    class="size-4 rounded border-outline-gray-3 text-ink-gray-9"
+                    :checked="allTasksSelected"
+                    :aria-label="__('Select all tasks')"
+                    @change="(e) => toggleAllTasks(e.target.checked)"
+                  />
+                </th>
+                <th class="py-2.5 pl-2 pr-3 font-medium">{{ __('Task') }}</th>
                 <th class="px-3 py-2.5 font-medium">{{ __('Status') }}</th>
                 <th class="px-3 py-2.5 font-medium">{{ __('Priority') }}</th>
                 <th class="px-3 py-2.5 font-medium">{{ __('Due Date') }}</th>
@@ -402,7 +436,17 @@
                 class="cursor-pointer transition-colors hover:bg-surface-gray-1/60"
                 @click="startEdit(task)"
               >
-                <td class="min-w-[220px] max-w-[360px] py-2.5 pl-5 pr-3 align-top">
+                <td class="w-10 py-2.5 pl-4 pr-2 align-top" @click.stop>
+                  <input
+                    type="checkbox"
+                    class="mt-0.5 size-4 rounded border-outline-gray-3 text-ink-gray-9"
+                    :checked="selectedTaskSet.has(task.name)"
+                    :aria-label="__('Select task {0}', [task.title || task.name])"
+                    @click.stop
+                    @change="(e) => toggleTask(task.name, e.target.checked)"
+                  />
+                </td>
+                <td class="min-w-[220px] max-w-[360px] py-2.5 pl-2 pr-3 align-top">
                   <button
                     type="button"
                     class="line-clamp-2 break-words text-left font-medium text-ink-gray-9 hover:text-ink-gray-7 focus:outline-none focus-visible:underline"
@@ -768,6 +812,22 @@
         </div>
       </template>
     </Dialog>
+
+    <BulkActionBar
+      doctype="DoubleT Task"
+      :selected-names="selectedNames"
+      :can-delete="bulkOptions.can_delete"
+      :owners="bulkOptions.owners"
+      :statuses="bulkOptions.statuses"
+      :loading-options="loadingOptions"
+      :running="runningBulk"
+      :max-records="bulkOptions.max_records"
+      :result="bulkResult"
+      :error-message="bulkError"
+      @clear="clearTaskSelections"
+      @execute="runBulkAction"
+      @dismiss-result="clearResult"
+    />
   </div>
 </template>
 
@@ -781,7 +841,10 @@ import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
 import FilterIcon from '@/components/Icons/FilterIcon.vue'
 import RefreshIcon from '@/components/Icons/RefreshIcon.vue'
+import BulkActionBar from '@/components/BulkActionBar.vue'
 import { sessionStore } from '@/stores/session'
+import { useBulkActions } from '@/composables/useBulkActions'
+import { toggleAllSelectionItems, toggleSelectionItem } from '@/utils/bulkActions'
 import { getCreatePermission } from '@/utils/permissions'
 import {
   TASK_DUE_FILTERS,
@@ -856,6 +919,47 @@ const dueDropdownOptions = computed(() =>
 )
 
 const tasks = ref([])
+const {
+  selectedNames,
+  bulkOptions,
+  loadingOptions,
+  runningBulk,
+  bulkResult,
+  bulkError,
+  setSelections,
+  clearResult,
+  runBulkAction,
+} = useBulkActions(TASK_DOCTYPE, {
+  onAfterSuccess: async () => {
+    clearTaskSelections()
+    await loadTasks()
+  },
+})
+
+const selectedTaskSet = computed(() => new Set(selectedNames.value))
+const allTasksSelected = computed(
+  () =>
+    tasks.value.length > 0 &&
+    tasks.value.every((t) => selectedTaskSet.value.has(t.name)),
+)
+
+function toggleTask(name, checked) {
+  setSelections(toggleSelectionItem(selectedNames.value, name, checked))
+}
+
+function toggleAllTasks(checked) {
+  setSelections(
+    toggleAllSelectionItems(
+      selectedNames.value,
+      tasks.value.map((t) => t.name),
+      checked,
+    ),
+  )
+}
+
+function clearTaskSelections() {
+  setSelections([])
+}
 const users = ref([])
 const relatedRecords = ref([])
 const relatedLabels = ref({})
@@ -1017,6 +1121,8 @@ async function loadTasks() {
     const result = await fetchPage(0)
     if (currentId !== fetchId) return
     tasks.value = result || []
+    const visibleSet = new Set(tasks.value.map((t) => t.name))
+    setSelections(selectedNames.value.filter((name) => visibleSet.has(name)))
     page.value = 1
     hasMore.value = tasks.value.length === pageSize
     await loadRelatedLabels(tasks.value)

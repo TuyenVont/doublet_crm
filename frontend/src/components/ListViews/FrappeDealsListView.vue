@@ -1,5 +1,6 @@
 <template>
   <ListView
+    ref="listViewRef"
     :class="$attrs.class"
     :columns="columns"
     :rows="rows"
@@ -276,5 +277,11 @@ watch(pageLengthCount, (val, old_value) => {
   if (val === old_value) return
   emit('updatePageCount', val)
 })
+
+const listViewRef = ref(null)
+function clearSelections() {
+  listViewRef.value?.toggleAllRows?.(false)
+}
+defineExpose({ clearSelections })
 
 </script>
