@@ -347,15 +347,20 @@ class TestReportsB14(FrappeTestCase):
 			self.assertTrue(att["fname"].endswith(".pdf"))
 			self.assertTrue(att["fcontent"].startswith(b"%PDF"))
 
-		# SMTP failure handled cleanly without crashing 500
+		# SMTP failure handled cleanly without crashing 500 and redacts embedded secrets
 		with patch(
 			"doublet_crm.api.scheduled_reports.frappe.sendmail",
-			side_effect=frappe.OutgoingEmailError("SMTP not configured"),
+			side_effect=frappe.OutgoingEmailError(
+				"SMTP not configured for smtp://crm_user:s3cr3tPass!@smtp.example.com password=my_pw Bearer tok_abc123"
+			),
 		):
 			fail_res = scheduled_reports.send_test_now(sched_name)
 			self.assertFalse(fail_res["ok"])
 			self.assertEqual(fail_res["status"], "Failed")
 			self.assertIn("SMTP not configured", fail_res["error"])
+			self.assertNotIn("s3cr3tPass!", fail_res["error"])
+			self.assertNotIn("my_pw", fail_res["error"])
+			self.assertNotIn("tok_abc123", fail_res["error"])
 			self.assertEqual(fail_res["schedule"]["last_run_status"], "Failed")
 
 		# Toggle & Delete

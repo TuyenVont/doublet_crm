@@ -35,7 +35,7 @@
         <span>{{ __(selected.handling_status) }}</span>
         <span>{{ __('Handled by {0}', [selected.assigned_to || __('Unassigned')]) }}</span>
         <span v-if="selected.last_message_sent_at">
-          {{ __('Last message') }} · <time :datetime="selected.last_message_sent_at">{{ formatDate(selected.last_message_sent_at) }}</time>
+          {{ __('Last message') }} · <time :datetime="selected.last_message_sent_at">{{ formatDate(selected.last_message_sent_at, 'DD/MM/YYYY HH:mm') }}</time>
         </span>
       </div>
       <ZaloConversationActions :conversation="selected" @changed="retry" />

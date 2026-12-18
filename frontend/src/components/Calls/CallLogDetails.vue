@@ -116,7 +116,7 @@
               <FeatherIcon name="arrow-up-right" class="size-3.5" aria-hidden="true" />
             </RouterLink>
             <p v-if="log.callback_task.due_date" class="text-sm text-ink-gray-6">
-              {{ __('Due date') }} · {{ log.callback_task.due_date }}
+              {{ __('Due date') }} · {{ formatCallTime(log.callback_task.due_date) }}
             </p>
             <div v-if="log.callback_task.callback_result || log.callback_task.callback_notes" class="space-y-1 rounded-md bg-surface-gray-1 p-2.5">
               <p v-if="log.callback_task.callback_result" class="text-sm text-ink-gray-8">

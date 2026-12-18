@@ -173,3 +173,57 @@ test('all __() literal keys in Tuyền scope Vue/JS files are present in vi.csv'
 
   assert.deepEqual(missing, [], `Missing keys in vi.csv:\n${missing.join('\n')}`)
 })
+
+test('all __() literal keys in UX-02 Contact Center, Reports, Currency, Bulk/Export/Audit files are present in vi.csv', () => {
+  const raw = fs.readFileSync(csvPath, 'utf8')
+  const dict = new Set(parseCsvRows(raw).map((r) => r[0]))
+
+  const ux02Files = [
+    'frontend/src/components/Modals/CurrencySettingsModal.vue',
+    'frontend/src/pages/ContactCenterInbox.vue',
+    'frontend/src/pages/ZaloInbox.vue',
+    'frontend/src/components/Zalo/ZaloRecordChat.vue',
+    'frontend/src/components/Zalo/ZaloConversationThread.vue',
+    'frontend/src/components/Zalo/ZaloConversationActions.vue',
+    'frontend/src/components/Zalo/ZaloCustomerDetails.vue',
+    'frontend/src/pages/ContactCenterCalls.vue',
+    'frontend/src/components/Calls/CallLogDetails.vue',
+    'frontend/src/components/Modals/CallLogDetailModal.vue',
+    'frontend/src/pages/MessageTemplatesView.vue',
+    'frontend/src/components/Email/EmailInbox.vue',
+    'frontend/src/components/Email/EmailActionDialog.vue',
+    'frontend/src/components/ContactCenter/ContactCenterSettingsDialog.vue',
+    'frontend/src/components/ContactCenter/ConversationCsatSection.vue',
+    'frontend/src/pages/Dashboard.vue',
+    'frontend/src/pages/ReportsPage.vue',
+    'frontend/src/components/Reports/PeriodComparisonReport.vue',
+    'frontend/src/components/Reports/ScheduledReportsPanel.vue',
+    'frontend/src/components/Reports/ContactCenterFrtCsatReport.vue',
+    'frontend/src/components/Reports/ActivityContactCenterReport.vue',
+    'frontend/src/components/Reports/CustomerJourneyReport.vue',
+    'frontend/src/components/Reports/PipelineAnalyticsReport.vue',
+    'frontend/src/components/Reports/QuotationOrderReport.vue',
+    'frontend/src/components/Reports/ReportActions.vue',
+    'frontend/src/components/Reports/ReportsFilters.vue',
+    'frontend/src/components/Reports/SalesPerformanceReport.vue',
+    'frontend/src/components/Reports/SmartInsightsReport.vue',
+    'frontend/src/components/BulkActionBar.vue',
+    'frontend/src/components/ProfileExportMenu.vue',
+    'frontend/src/components/AuditLogPanel.vue',
+  ]
+
+  const missing = []
+  const callRe = /(?<!\w)__\(\s*(['"])((?:\\.|(?!\1).)*?)\1/g
+
+  for (const rel of ux02Files) {
+    const content = fs.readFileSync(path.join(repoRoot, rel), 'utf8')
+    for (const match of content.matchAll(callRe)) {
+      const key = match[2].replace(/\\'/g, "'").replace(/\\"/g, '"')
+      if (key && !dict.has(key)) {
+        missing.push(`${rel}: ${key}`)
+      }
+    }
+  }
+
+  assert.deepEqual(missing, [], `Missing UX-02 keys in vi.csv:\n${missing.join('\n')}`)
+})

@@ -17,7 +17,7 @@
         <span class="mb-1.5 block text-sm font-medium text-ink-gray-7">{{ __('Lead Source') }}</span>
         <select v-model="filters.source" class="h-9 w-full rounded border border-outline-gray-2 bg-surface-white px-3 text-sm" :disabled="loading">
           <option value="">{{ __('All sources') }}</option>
-          <option v-for="item in sources" :key="item.value" :value="item.value">{{ item.label }}</option>
+          <option v-for="item in sources" :key="item.value" :value="item.value">{{ __(item.label) }}</option>
         </select>
       </label>
     </section>
@@ -74,7 +74,7 @@
                 <div class="flex h-32 w-full items-end justify-center rounded-md bg-surface-gray-1 px-2">
                   <div class="w-full rounded-t bg-surface-gray-7" :style="{ height: funnelHeight(stage.count) }" :title="`${stage.stage}: ${metric(stage.count)} cohort Leads`" />
                 </div>
-                <span class="whitespace-nowrap text-sm font-medium text-ink-gray-9">{{ stage.stage }}</span>
+                <span class="whitespace-nowrap text-sm font-medium text-ink-gray-9">{{ __(stage.stage) }}</span>
                 <span class="text-xs text-ink-gray-5">{{ metric(stage.count) }}</span>
               </div>
             </div>
@@ -82,19 +82,19 @@
         </section>
 
         <ReportTable v-if="data.by_owner.length" title="Performance by Lead Owner" description="Unique cohort Leads reaching each stage, grouped only by Lead Owner.">
-          <template #head><tr><Th>Lead Owner</Th><Th right>Leads</Th><Th right>Deals</Th><Th right>Won Leads</Th><Th right>Quotations</Th><Th right>Orders</Th><Th right>Cohort Deal Value</Th><Th right>Order Value</Th></tr></template>
+          <template #head><tr><Th>{{ __('Lead Owner') }}</Th><Th right>{{ __('Leads') }}</Th><Th right>{{ __('Deals') }}</Th><Th right>{{ __('Won Leads') }}</Th><Th right>{{ __('Quotations') }}</Th><Th right>{{ __('Orders') }}</Th><Th right>{{ __('Cohort Deal Value') }}</Th><Th right>{{ __('Order Value') }}</Th></tr></template>
           <tr v-for="row in data.by_owner" :key="row.label" class="border-t border-outline-gray-1">
             <Td>{{ row.label }}</Td><Td right>{{ metric(row.lead_count) }}</Td><Td right>{{ metric(row.deal_count) }}</Td>
             <Td right>{{ metric(row.won_lead_count) }}</Td><Td right>{{ metric(row.quotation_count) }}</Td><Td right>{{ metric(row.order_count) }}</Td><Td right>{{ moneyMetric(row.deal_value) }}</Td><Td right>{{ moneyMetric(row.order_value) }}</Td>
           </tr>
         </ReportTable>
 
-        <ReportTable v-if="data.journey_rows.length" title="Lead journey drill-down" :description="__('All {0} readable cohort Leads behind the funnel.'.replace('{0}', String(data.journey_rows.length)))">
-          <template #head><tr><Th>Lead</Th><Th>Source</Th><Th>Stage</Th><Th>Related records</Th><Th right>Deal Value</Th><Th right>Order Value</Th></tr></template>
+        <ReportTable v-if="data.journey_rows.length" title="Lead journey drill-down" :description="__('All {0} readable cohort Leads behind the funnel.', [data.journey_rows.length])">
+          <template #head><tr><Th>{{ __('Lead') }}</Th><Th>{{ __('Source') }}</Th><Th>{{ __('Stage') }}</Th><Th>{{ __('Related records') }}</Th><Th right>{{ __('Deal Value') }}</Th><Th right>{{ __('Order Value') }}</Th></tr></template>
           <tr v-for="row in data.journey_rows" :key="row.name" class="border-t border-outline-gray-1">
             <Td><RouterLink :to="{ name: 'LeadDetail', params: { leadId: row.name } }" class="font-medium text-[#1D4ED8] hover:underline">{{ row.lead_name || row.name }}</RouterLink></Td>
-            <Td>{{ row.source || '—' }}</Td><Td><span :class="stageClass(row.stage)">{{ row.stage }}</span></Td>
-            <Td><div class="flex min-w-64 flex-wrap gap-2"><RouterLink v-for="item in row.deals || []" :key="`d-${item.name}`" :to="{ name: 'DealDetail', params: { dealId: item.name } }" class="text-[#1D4ED8] hover:underline">{{ item.label }}</RouterLink><RouterLink v-for="item in row.quotations || []" :key="`q-${item.name}`" :to="{ name: 'QuotationDetail', params: { quotationId: item.name } }" class="text-[#1D4ED8] hover:underline">{{ item.name }}</RouterLink><RouterLink v-for="item in row.orders || []" :key="`o-${item.name}`" :to="{ name: 'OrderDetail', params: { orderId: item.name } }" class="text-[#1D4ED8] hover:underline">{{ item.name }} ({{ item.link_type }})</RouterLink><span v-if="!(row.deals?.length || row.quotations?.length || row.orders?.length)" class="text-ink-gray-5">—</span></div></Td>
+            <Td>{{ row.source ? __(row.source) : '—' }}</Td><Td><span :class="stageClass(row.stage)">{{ __(row.stage) }}</span></Td>
+            <Td><div class="flex min-w-64 flex-wrap gap-2"><RouterLink v-for="item in row.deals || []" :key="`d-${item.name}`" :to="{ name: 'DealDetail', params: { dealId: item.name } }" class="text-[#1D4ED8] hover:underline">{{ item.label }}</RouterLink><RouterLink v-for="item in row.quotations || []" :key="`q-${item.name}`" :to="{ name: 'QuotationDetail', params: { quotationId: item.name } }" class="text-[#1D4ED8] hover:underline">{{ item.name }}</RouterLink><RouterLink v-for="item in row.orders || []" :key="`o-${item.name}`" :to="{ name: 'OrderDetail', params: { orderId: item.name } }" class="text-[#1D4ED8] hover:underline">{{ item.name }} ({{ __(item.link_type) }})</RouterLink><span v-if="!(row.deals?.length || row.quotations?.length || row.orders?.length)" class="text-ink-gray-5">—</span></div></Td>
             <Td right>{{ moneyMetric(row.deal_amount) }}</Td><Td right>{{ moneyMetric(row.order_value) }}</Td>
           </tr>
         </ReportTable>
@@ -111,14 +111,14 @@
 import { computed, defineComponent, h, onMounted, reactive, ref } from 'vue'
 import { call } from 'frappe-ui'
 import ReportsFilters from '@/components/Reports/ReportsFilters.vue'
-import { isPermissionError, reportDatePreset } from '@/utils/reportFilters'
+import { formatDisplayDate, isPermissionError, reportDatePreset } from '@/utils/reportFilters'
 import { message, money } from '@/utils/quotation'
 
 const cell = (tag, right, slots) => h(tag, { class: ['whitespace-nowrap px-4 py-3', right ? 'text-right' : 'text-left'] }, slots.default?.())
 const Th = defineComponent({ props: { right: Boolean }, setup: (props, { slots }) => () => cell('th', props.right, slots) })
 const Td = defineComponent({ props: { right: Boolean }, setup: (props, { slots }) => () => cell('td', props.right, slots) })
-const MetricCard = defineComponent({ props: { label: String, value: String, note: String, change: String }, setup: (props) => () => h('article', { class: 'rounded-xl border border-outline-gray-2 bg-surface-white p-4' }, [h('p', { class: 'text-sm text-ink-gray-5' }, props.label), h('p', { class: 'mt-2 text-2xl font-semibold text-ink-gray-9' }, props.value), props.note ? h('p', { class: 'mt-1 text-xs text-ink-gray-5' }, props.note) : null, props.change ? h('p', { class: 'mt-1 text-xs text-ink-gray-6' }, props.change) : null]) })
-const ReportTable = defineComponent({ props: { title: String, description: String }, setup: (props, { slots }) => () => h('section', { class: 'overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white' }, [h('div', { class: 'p-4 sm:p-5' }, [h('h2', { class: 'font-semibold text-ink-gray-9' }, props.title), h('p', { class: 'mt-1 text-sm text-ink-gray-5' }, props.description)]), h('div', { class: 'overflow-x-auto' }, [h('table', { class: 'min-w-full text-left text-sm' }, [h('thead', { class: 'border-y border-outline-gray-2 bg-surface-gray-1 text-ink-gray-5' }, slots.head?.()), h('tbody', { class: 'text-ink-gray-7' }, slots.default?.())])])]) })
+const MetricCard = defineComponent({ props: { label: String, value: String, note: String, change: String }, setup: (props) => () => h('article', { class: 'rounded-xl border border-outline-gray-2 bg-surface-white p-4' }, [h('p', { class: 'text-sm text-ink-gray-5' }, props.label ? __(props.label) : ''), h('p', { class: 'mt-2 text-2xl font-semibold text-ink-gray-9' }, props.value), props.note ? h('p', { class: 'mt-1 text-xs text-ink-gray-5' }, props.note) : null, props.change ? h('p', { class: 'mt-1 text-xs text-ink-gray-6' }, props.change) : null]) })
+const ReportTable = defineComponent({ props: { title: String, description: String }, setup: (props, { slots }) => () => h('section', { class: 'overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white' }, [h('div', { class: 'p-4 sm:p-5' }, [h('h2', { class: 'font-semibold text-ink-gray-9' }, props.title ? __(props.title) : ''), h('p', { class: 'mt-1 text-sm text-ink-gray-5' }, props.description ? __(props.description) : '')]), h('div', { class: 'overflow-x-auto' }, [h('table', { class: 'min-w-full text-left text-sm' }, [h('thead', { class: 'border-y border-outline-gray-2 bg-surface-gray-1 text-ink-gray-5' }, slots.head?.()), h('tbody', { class: 'text-ink-gray-7' }, slots.default?.())])])]) })
 
 const initialRange = reportDatePreset('30-days')
 const filters = reactive({ ...initialRange, salesperson: '', source: '', comparePrevious: false })
@@ -127,7 +127,7 @@ const appliedFilters = ref(null)
 const salespeople = computed(() => data.value?.salespeople || [])
 const sources = computed(() => data.value?.sources || [])
 const salespersonSupported = computed(() => data.value?.permissions?.leads !== false)
-const teamUnsupportedReason = computed(() => data.value?.capabilities?.team_filter?.reason || 'Team filtering is unavailable because DoubleT Deal has no team field.')
+const teamUnsupportedReason = computed(() => data.value?.capabilities?.team_filter?.reason || __('Team filtering is unavailable because DoubleT Deal has no team field.'))
 const hasResults = computed(() => Boolean(data.value?.lead_count))
 const maxFunnelCount = computed(() => Math.max(...(data.value?.funnel || []).map(r => Number(r.count) || 0), 1))
 const integer = value => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Number(value) || 0)
@@ -136,7 +136,7 @@ const percent = value => `${decimal(value)}%`
 const metric = value => value == null ? __('Unavailable') : integer(value)
 const percentage = value => value == null ? __('Unavailable') : percent(value)
 const moneyMetric = value => value == null ? __('Unavailable') : money(value)
-const displayDate = value => value ? new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${String(value).slice(0, 10)}T00:00:00Z`)) : ''
+const displayDate = value => formatDisplayDate(value)
 const funnelHeight = count => count == null ? '0%' : `${Math.max((Number(count) / maxFunnelCount.value) * 100, Number(count) ? 4 : 0)}%`
 const stageClass = (stage) => {
   const classes = {
@@ -153,7 +153,7 @@ function comparisonChange(metric, format = 'number') {
   const item = data.value?.comparison?.metrics?.[metric]
   if (!item || item.change == null) return ''
   const value = format === 'money' ? money(Math.abs(item.change)) : format === 'points' ? `${decimal(Math.abs(item.change))} pp` : integer(Math.abs(item.change))
-  return `${item.change >= 0 ? '+' : '−'}${value} vs previous period`
+  return `${item.change >= 0 ? '+' : '−'}${value} ${__('vs previous period')}`
 }
 async function loadReport() {
   loading.value = true; errorMessage.value = ''; permissionDenied.value = false

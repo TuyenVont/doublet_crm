@@ -263,7 +263,7 @@ def _summarize_pipeline(deals, stages, pipelines=None):
 def _summarize_lost_reasons(deals):
 	groups = defaultdict(lambda: {"deal_count": 0, "deal_value": 0.0, "deals": []})
 	for deal in deals:
-		reason = (deal.lost_reason or "").strip() or MISSING_LOST_REASON
+		reason = (deal.lost_reason or "").strip() or _(MISSING_LOST_REASON)
 		groups[reason]["deal_count"] += 1
 		groups[reason]["deal_value"] += _base_val(deal, "base_amount", "amount")
 		groups[reason]["deals"].append(_deal_row(deal, "lost_on"))

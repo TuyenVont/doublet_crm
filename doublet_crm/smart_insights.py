@@ -422,7 +422,7 @@ def create_follow_up_task(alert_type, source_id, title=None, due_date=None, assi
 			}
 		doc = frappe.get_doc({
 			"doctype": "DoubleT Task", "title": (title or _("Follow up: {0}").format(alert["source_label"]))[:140],
-			"description": f"{marker}\n{alert['reason']}\nNext step: {next_step}", "status": "Todo", "priority": "High" if alert["severity"] == "critical" else "Medium",
+			"description": "\n".join([marker, alert["reason"], _("Next step: {0}").format(next_step)]), "status": "Todo", "priority": "High" if alert["severity"] == "critical" else "Medium",
 			"due_date": due_date or str(add_days(getdate(nowdate()), 1)), "assigned_to": resolved_assignee,
 			"reference_doctype": reference_doctype, "reference_docname": reference_docname,
 		})

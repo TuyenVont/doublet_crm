@@ -60,7 +60,7 @@
         </div>
 
         <div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
-          <section class="rounded-lg border p-4">
+          <section class="min-w-0 rounded-lg border p-4">
             <h2 class="mb-4 font-semibold">{{ __('Leads by source') }}</h2>
             <Restricted v-if="!data.permissions.leads" />
             <DashboardEmpty
@@ -74,7 +74,7 @@
             />
           </section>
 
-          <section class="rounded-lg border p-4">
+          <section class="min-w-0 rounded-lg border p-4">
             <h2 class="mb-4 font-semibold">{{ __('Deals by current stage') }}</h2>
             <Restricted v-if="!data.permissions.deals || !data.permissions.stages" />
             <DashboardEmpty
@@ -110,7 +110,7 @@
           </div>
         </section>
 
-        <section class="rounded-lg border p-4">
+        <section class="min-w-0 rounded-lg border p-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div><h2 class="font-semibold">{{ __('Upcoming Activities') }}</h2><p class="mt-1 text-xs text-ink-gray-5">{{ __('Readable scheduled appointments and unfinished tasks, ordered by due time.') }}</p></div>
             <div class="flex flex-wrap items-center gap-2">
@@ -133,7 +133,7 @@
           </div>
         </section>
 
-        <section class="rounded-lg border p-4">
+        <section class="min-w-0 rounded-lg border p-4">
           <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 class="font-semibold">{{ __('Quotations to follow up') }}</h2>
@@ -183,7 +183,7 @@
                     <span v-else>{{ linkedLabel(row.deal_label, row.deal_restricted) }}</span>
                   </td>
                   <td><span :class="quotationStatusClass(row.display_status)">{{ __(row.display_status) }}</span></td>
-                  <td>{{ row.valid_until || '—' }}</td>
+                  <td>{{ formatDisplayDate(row.valid_until) || '—' }}</td>
                 </tr>
               </tbody>
             </table>
@@ -202,6 +202,7 @@ import { Button, call } from 'frappe-ui'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
 import { money } from '@/utils/quotation'
+import { formatDisplayDate, formatDisplayDateTime } from '@/utils/reportFilters'
 
 const router = useRouter()
 const data = ref(null)
@@ -220,7 +221,7 @@ const cards = [
 ]
 const severityClass = value => value === 'critical' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'
 const quotationStatusClass = value => ({ Expired: 'rounded bg-red-100 px-2 py-1 text-xs text-red-700', Sent: 'rounded bg-blue-100 px-2 py-1 text-xs text-blue-700', Draft: 'rounded bg-gray-100 px-2 py-1 text-xs text-gray-700' }[value] || '')
-const displayDateTime = value => value ? new Date(String(value).replace(' ', 'T')).toLocaleString() : '—'
+const displayDateTime = value => formatDisplayDateTime(value) || '—'
 
 const Bars = {
   props: ['items'],

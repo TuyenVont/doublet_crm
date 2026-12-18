@@ -51,7 +51,7 @@
             type="search"
             :placeholder="activeTab === 'email' ? __('Search email templates…') : __('Search title, /shortcut, or content…')"
             :aria-label="__('Search templates')"
-            class="h-9 min-w-[200px] flex-1 rounded-md border border-outline-gray-3 bg-surface-white px-3 text-sm"
+            class="h-9 min-w-0 w-full flex-1 rounded-md border border-outline-gray-3 bg-surface-white px-3 text-sm sm:w-auto sm:min-w-[200px]"
             @input="debouncedLoad"
           />
           <select

@@ -75,7 +75,7 @@
           </div>
         </section>
         <ReportTable v-if="forecastDeals.length" title="Forecast Deal drill-down" description="Every readable Open Deal contributing to a selected forecast month.">
-          <template #head><tr><Th>Forecast Month</Th><Th>Deal</Th><Th>Deal Owner</Th><Th>Expected Close</Th><Th right>Deal Value</Th><Th right>Probability</Th><Th>Probability Source</Th><Th right>Weighted Value</Th></tr></template>
+          <template #head><tr><Th>{{ __('Forecast Month') }}</Th><Th>{{ __('Deal') }}</Th><Th>{{ __('Deal Owner') }}</Th><Th>{{ __('Expected Close') }}</Th><Th right>{{ __('Deal Value') }}</Th><Th right>{{ __('Probability') }}</Th><Th>{{ __('Probability Source') }}</Th><Th right>{{ __('Weighted Value') }}</Th></tr></template>
           <tr v-for="deal in forecastDeals" :key="`${deal.forecast_month}-${deal.name}`" class="border-t border-outline-gray-1"><Td>{{ monthLabel(deal.forecast_month) }}</Td><Td><RouterLink :to="{ name: 'DealDetail', params: { dealId: deal.name } }" class="font-medium text-[#1D4ED8] hover:underline">{{ deal.deal_title || deal.name }}</RouterLink></Td><Td>{{ deal.deal_owner || __('Unassigned') }}</Td><Td>{{ displayDate(deal.expected_close_date) }}</Td><Td right>{{ money(deal.amount) }}</Td><Td right>{{ deal.probability == null ? __('Missing') : percent(deal.probability) }}</Td><Td>{{ probabilitySource(deal.probability_source) }}</Td><Td right>{{ deal.weighted_value == null ? '—' : money(deal.weighted_value) }}</Td></tr>
         </ReportTable>
       </section>
@@ -91,11 +91,11 @@
           <MetricCard v-for="bucket in data.stage_aging.buckets" :key="bucket.key" :label="bucket.label" :value="integer(bucket.deal_count)" :note="__('Open Deals')" />
         </div>
         <ReportTable v-if="data.stage_aging.by_stage.length" title="Current-stage aging coverage" description="Deal counts reconcile to the readable Open Deal population; averages exclude Unknown history.">
-          <template #head><tr><Th>Current Stage</Th><Th right>Deals</Th><Th right>Known</Th><Th right>Unknown</Th><Th right>Average Days</Th></tr></template>
+          <template #head><tr><Th>{{ __('Current Stage') }}</Th><Th right>{{ __('Deals') }}</Th><Th right>{{ __('Known') }}</Th><Th right>{{ __('Unknown') }}</Th><Th right>{{ __('Average Days') }}</Th></tr></template>
           <tr v-for="stage in data.stage_aging.by_stage" :key="stage.stage || stage.stage_label" class="border-t border-outline-gray-1"><Td>{{ stage.stage_label }}</Td><Td right>{{ integer(stage.deal_count) }}</Td><Td right>{{ integer(stage.known_count) }}</Td><Td right>{{ integer(stage.unknown_count) }}</Td><Td right>{{ stage.average_days_in_stage == null ? __('Unknown') : decimal(stage.average_days_in_stage) }}</Td></tr>
         </ReportTable>
         <ReportTable v-if="data.stage_aging.rows.length" title="Stage Aging drill-down" description="Unknown means readable stage-transition evidence was unavailable or incomplete; unrelated edits never reset this duration.">
-          <template #head><tr><Th>Deal</Th><Th>Current Stage</Th><Th>Deal Owner</Th><Th>Stage Entry</Th><Th>Entered By</Th><Th>Evidence</Th><Th right>Days in Stage</Th></tr></template>
+          <template #head><tr><Th>{{ __('Deal') }}</Th><Th>{{ __('Current Stage') }}</Th><Th>{{ __('Deal Owner') }}</Th><Th>{{ __('Stage Entry') }}</Th><Th>{{ __('Entered By') }}</Th><Th>{{ __('Evidence') }}</Th><Th right>{{ __('Days in Stage') }}</Th></tr></template>
           <tr v-for="deal in data.stage_aging.rows" :key="deal.name" class="border-t border-outline-gray-1"><Td><RouterLink :to="{ name: 'DealDetail', params: { dealId: deal.name } }" class="font-medium text-[#1D4ED8] hover:underline">{{ deal.deal_title || deal.name }}</RouterLink></Td><Td>{{ deal.stage_label }}</Td><Td>{{ deal.deal_owner || __('Unassigned') }}</Td><Td>{{ deal.stage_entry_date ? displayDate(deal.stage_entry_date) : __('Unknown') }}<span v-if="deal.unknown_reason" class="block max-w-xs whitespace-normal text-xs text-ink-gray-5">{{ deal.unknown_reason }}</span></Td><Td>{{ deal.stage_entry_actor || __('Unknown') }}</Td><Td>{{ stageEvidence(deal.evidence_source) }}</Td><Td right>{{ deal.days_in_stage == null ? __('Unknown') : integer(deal.days_in_stage) }}</Td></tr>
         </ReportTable>
       </section>
@@ -122,7 +122,7 @@
         </section>
 
         <ReportTable v-if="data.lost_reasons.length" title="Lost Reasons" :description="data.rounding_definition">
-          <template #head><tr><Th>Reason</Th><Th right>Lost Deals</Th><Th right>Count Share</Th><Th right>Deal Value</Th><Th right>Value Share</Th></tr></template>
+          <template #head><tr><Th>{{ __('Reason') }}</Th><Th right>{{ __('Lost Deals') }}</Th><Th right>{{ __('Count Share') }}</Th><Th right>{{ __('Deal Value') }}</Th><Th right>{{ __('Value Share') }}</Th></tr></template>
           <template v-for="reason in data.lost_reasons" :key="reason.reason">
             <tr class="border-t border-outline-gray-1 font-medium text-ink-gray-8"><Td>{{ reason.reason }}</Td><Td right>{{ integer(reason.deal_count) }}</Td><Td right>{{ percent(reason.count_percentage) }}</Td><Td right>{{ money(reason.deal_value) }}</Td><Td right>{{ percent(reason.value_percentage) }}</Td></tr>
             <tr v-for="deal in reason.deals" :key="deal.name" class="border-t border-outline-gray-1 bg-surface-gray-1 text-xs">
@@ -135,7 +135,7 @@
         <RiskTable v-if="data.stale_deals.length" title="Stale Open Deal drill-down" :rows="data.stale_deals" date-label="Last Modified" date-field="modified" />
 
         <ReportTable v-if="data.recent_deals.length" title="Recently created Deals" description="Latest 20 readable Deals in the applied Creation range.">
-          <template #head><tr><Th>Deal</Th><Th>Stage</Th><Th>Deal Owner</Th><Th>Created</Th><Th right>Deal Value</Th></tr></template>
+          <template #head><tr><Th>{{ __('Deal') }}</Th><Th>{{ __('Stage') }}</Th><Th>{{ __('Deal Owner') }}</Th><Th>{{ __('Created') }}</Th><Th right>{{ __('Deal Value') }}</Th></tr></template>
           <tr v-for="deal in data.recent_deals" :key="deal.name" class="border-t border-outline-gray-1"><Td><RouterLink :to="{ name: 'DealDetail', params: { dealId: deal.name } }" class="font-medium text-[#1D4ED8] hover:underline">{{ deal.deal_title || deal.name }}</RouterLink></Td><Td>{{ deal.stage_label }}</Td><Td>{{ deal.deal_owner || __('Unassigned') }}</Td><Td>{{ displayDate(deal.creation) }}</Td><Td right>{{ money(deal.amount) }}</Td></tr>
         </ReportTable>
       </template>
@@ -150,15 +150,15 @@ import { computed, defineComponent, h, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { call } from 'frappe-ui'
 import ReportsFilters from '@/components/Reports/ReportsFilters.vue'
-import { isPermissionError, reportDatePreset } from '@/utils/reportFilters'
+import { formatDisplayDate, isPermissionError, reportDatePreset } from '@/utils/reportFilters'
 import { message, money } from '@/utils/quotation'
 
 const cell = (tag, right, slots) => h(tag, { class: ['whitespace-nowrap px-4 py-3', right ? 'text-right' : 'text-left'] }, slots.default?.())
 const Th = defineComponent({ props: { right: Boolean }, setup: (props, { slots }) => () => cell('th', props.right, slots) })
 const Td = defineComponent({ props: { right: Boolean }, setup: (props, { slots }) => () => cell('td', props.right, slots) })
-const MetricCard = defineComponent({ props: { label: String, value: String, note: String, change: String }, setup: (props) => () => h('article', { class: 'rounded-xl border border-outline-gray-2 bg-surface-white p-4' }, [h('p', { class: 'text-sm text-ink-gray-5' }, props.label), h('p', { class: 'mt-2 text-2xl font-semibold text-ink-gray-9' }, props.value), props.note ? h('p', { class: 'mt-1 text-xs text-ink-gray-5' }, props.note) : null, props.change ? h('p', { class: 'mt-1 text-xs text-ink-gray-6' }, props.change) : null]) })
-const ReportTable = defineComponent({ props: { title: String, description: String }, setup: (props, { slots }) => () => h('section', { class: 'overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white' }, [h('div', { class: 'p-4 sm:p-5' }, [h('h2', { class: 'font-semibold text-ink-gray-9' }, props.title), h('p', { class: 'mt-1 text-sm text-ink-gray-5' }, props.description)]), h('div', { class: 'overflow-x-auto' }, [h('table', { class: 'min-w-full text-left text-sm' }, [h('thead', { class: 'border-y border-outline-gray-2 bg-surface-gray-1 text-ink-gray-5' }, slots.head?.()), h('tbody', { class: 'text-ink-gray-7' }, slots.default?.())])])]) })
-const RiskTable = defineComponent({ props: { title: String, rows: Array, dateLabel: String, dateField: String }, setup: (props) => () => h(ReportTable, { title: props.title, description: 'Every readable Open Deal included in this risk aggregate.' }, { head: () => h('tr', [h(Th, 'Deal'), h(Th, 'Stage'), h(Th, 'Deal Owner'), h(Th, props.dateLabel), h(Th, { right: true }, () => 'Deal Value')]), default: () => props.rows.map(deal => h('tr', { class: 'border-t border-outline-gray-1', key: deal.name }, [h(Td, () => h(RouterLink, { to: { name: 'DealDetail', params: { dealId: deal.name } }, class: 'font-medium text-[#1D4ED8] hover:underline' }, () => deal.deal_title || deal.name)), h(Td, deal.stage_label), h(Td, deal.deal_owner || 'Unassigned'), h(Td, displayDate(deal[props.dateField])), h(Td, { right: true }, () => money(deal.amount))])) }) })
+const MetricCard = defineComponent({ props: { label: String, value: String, note: String, change: String }, setup: (props) => () => h('article', { class: 'rounded-xl border border-outline-gray-2 bg-surface-white p-4' }, [h('p', { class: 'text-sm text-ink-gray-5' }, props.label ? __(props.label) : ''), h('p', { class: 'mt-2 text-2xl font-semibold text-ink-gray-9' }, props.value), props.note ? h('p', { class: 'mt-1 text-xs text-ink-gray-5' }, props.note) : null, props.change ? h('p', { class: 'mt-1 text-xs text-ink-gray-6' }, props.change) : null]) })
+const ReportTable = defineComponent({ props: { title: String, description: String }, setup: (props, { slots }) => () => h('section', { class: 'overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white' }, [h('div', { class: 'p-4 sm:p-5' }, [h('h2', { class: 'font-semibold text-ink-gray-9' }, props.title ? __(props.title) : ''), h('p', { class: 'mt-1 text-sm text-ink-gray-5' }, props.description ? __(props.description) : '')]), h('div', { class: 'overflow-x-auto' }, [h('table', { class: 'min-w-full text-left text-sm' }, [h('thead', { class: 'border-y border-outline-gray-2 bg-surface-gray-1 text-ink-gray-5' }, slots.head?.()), h('tbody', { class: 'text-ink-gray-7' }, slots.default?.())])])]) })
+const RiskTable = defineComponent({ props: { title: String, rows: Array, dateLabel: String, dateField: String }, setup: (props) => () => h(ReportTable, { title: props.title, description: 'Every readable Open Deal included in this risk aggregate.' }, { head: () => h('tr', [h(Th, () => __('Deal')), h(Th, () => __('Stage')), h(Th, () => __('Deal Owner')), h(Th, () => __(props.dateLabel)), h(Th, { right: true }, () => __('Deal Value'))]), default: () => props.rows.map(deal => h('tr', { class: 'border-t border-outline-gray-1', key: deal.name }, [h(Td, () => h(RouterLink, { to: { name: 'DealDetail', params: { dealId: deal.name } }, class: 'font-medium text-[#1D4ED8] hover:underline' }, () => deal.deal_title || deal.name)), h(Td, deal.stage_label), h(Td, deal.deal_owner || __('Unassigned')), h(Td, displayDate(deal[props.dateField])), h(Td, { right: true }, () => money(deal.amount))])) }) })
 
 const initialRange = reportDatePreset('30-days')
 const filters = reactive({ ...initialRange, salesperson: '', pipeline: '', comparePrevious: false })
@@ -166,7 +166,7 @@ const data = ref(null), loading = ref(false), errorMessage = ref(''), permission
 const appliedFilters = ref(null)
 const salespeople = computed(() => data.value?.salespeople || [])
 const pipelineOptions = computed(() => data.value?.pipelines || [])
-const teamUnsupportedReason = computed(() => data.value?.capabilities?.team_filter?.reason || 'Team filtering is unavailable because DoubleT Deal has no team field.')
+const teamUnsupportedReason = computed(() => data.value?.capabilities?.team_filter?.reason || __('Team filtering is unavailable because DoubleT Deal has no team field.'))
 const hasResults = computed(() => Boolean(data.value?.deal_count || data.value?.lost_reason_count || data.value?.overdue_open_count || data.value?.stale_open_count || data.value?.forecast?.open_deal_count || data.value?.stage_aging?.rows?.length))
 const maxStageValue = computed(() => Math.max(...(data.value?.by_stage || []).map(stage => Number(stage.deal_value) || 0), 0))
 const forecastMonths = computed(() => data.value?.forecast?.months || [])
@@ -177,8 +177,8 @@ const decimal = value => new Intl.NumberFormat('en-US', { maximumFractionDigits:
 const percent = value => `${decimal(value)}%`
 const probabilitySource = value => value?.startsWith('DoubleT Deal Stage.') ? __('Stage default') : value?.startsWith('DoubleT Deal.') ? __('Deal override') : __('Unknown')
 const stageEvidence = value => value === 'deal_transition' ? __('Recorded transition') : value === 'version' ? __('Version history') : __('Unknown')
-const displayDate = value => value ? new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${String(value).slice(0, 10)}T00:00:00Z`)) : ''
-const monthLabel = value => value ? new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}-01T00:00:00Z`)) : ''
+const displayDate = value => formatDisplayDate(value)
+const monthLabel = value => value ? `${value.slice(5, 7)}/${value.slice(0, 4)}` : ''
 const stageRoute = stage => ({
   name: 'Deals',
   query: {
@@ -196,7 +196,7 @@ function comparisonChange(metric, format = 'number') {
   const item = data.value?.comparison?.metrics?.[metric]
   if (!item || item.change == null) return ''
   const value = format === 'money' ? money(Math.abs(item.change)) : integer(Math.abs(item.change))
-  return `${item.change >= 0 ? '+' : '−'}${value} vs previous period`
+  return `${item.change >= 0 ? '+' : '−'}${value} ${__('vs previous period')}`
 }
 async function loadReport() {
   loading.value = true; errorMessage.value = ''; permissionDenied.value = false

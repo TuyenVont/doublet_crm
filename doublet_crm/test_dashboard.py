@@ -133,3 +133,18 @@ class TestDoubleTCRMDashboard(FrappeTestCase):
 		self.assertEqual(lead.status, "NEW")
 		self.assertFalse(lead.converted_contact)
 		self.assertFalse(frappe.db.exists("DoubleT Contact", {"first_name": lead.first_name}))
+
+	def test_overview_needs_attention_returns_vietnamese_when_lang_is_vi(self):
+		from doublet_crm.dashboard import get_overview
+
+		prev_lang = getattr(frappe.local, "lang", "en")
+		frappe.local.lang = "vi"
+		frappe.translate.clear_cache()
+		try:
+			with patch("doublet_crm.dashboard._can_read", return_value=False):
+				result = get_overview()
+		finally:
+			frappe.local.lang = prev_lang
+
+		self.assertIn("Đánh giá các hồ sơ hiện có", result["needs_attention"]["semantics"])
+		self.assertIn("permissions", result)

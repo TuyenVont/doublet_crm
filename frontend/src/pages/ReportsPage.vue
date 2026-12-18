@@ -72,7 +72,7 @@
         </section>
 
         <section v-else class="space-y-6">
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Report sections">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" :aria-label="__('Report sections')">
             <RouterLink
               v-for="section in REPORT_SECTIONS"
               :key="section.key"
