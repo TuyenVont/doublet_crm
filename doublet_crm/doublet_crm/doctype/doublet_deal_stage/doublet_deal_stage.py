@@ -1,3 +1,4 @@
+import hashlib
 import re
 
 import frappe
@@ -7,6 +8,7 @@ from frappe.utils import cint, cstr
 
 from doublet_crm.api.stage_rules import validate_stage_required_fields_config
 from doublet_crm.deal_probability import set_probability_configuration
+from doublet_crm.patches.backfill_default_pipeline import ensure_default_pipeline
 
 PLAYBOOK_PRIORITIES = ("Low", "Medium", "High", "Urgent")
 PLAYBOOK_ASSIGNEE_RULES = ("Deal Owner", "Stage Changer", "Specific User")
@@ -21,10 +23,84 @@ def normalize_step_key(raw_key, fallback_title="", index=1):
 
 
 class DoubleTDealStage(Document):
+	def autoname(self):
+		stage_label = cstr(self.stage_name).strip()
+		if not stage_label:
+			frappe.throw(_("Stage Name is required."), frappe.ValidationError)
+
+		pipeline_name = cstr(self.get("pipeline")).strip()
+		if not pipeline_name and frappe.db.table_exists("DoubleT Pipeline"):
+			pipeline_name = ensure_default_pipeline()
+			self.pipeline = pipeline_name
+
+		is_default = bool(
+			pipeline_name
+			and frappe.db.table_exists("DoubleT Pipeline")
+			and cint(frappe.db.get_value("DoubleT Pipeline", pipeline_name, "is_default"))
+		)
+		if (is_default or not pipeline_name) and not frappe.db.exists("DoubleT Deal Stage", stage_label):
+			self.name = stage_label[:140]
+			return
+
+		pipeline_code = (
+			cstr(frappe.db.get_value("DoubleT Pipeline", pipeline_name, "pipeline_code")).strip()
+			if pipeline_name
+			else ""
+		) or cstr(pipeline_name).strip() or "pipeline"
+		candidate = f"{pipeline_code} - {stage_label}"
+		if len(candidate) <= 140 and not frappe.db.exists("DoubleT Deal Stage", candidate):
+			self.name = candidate
+			return
+
+		digest = hashlib.sha256(f"{pipeline_name}:{stage_label}".encode("utf-8")).hexdigest()[:6]
+		base = candidate[: 140 - 9]
+		self.name = f"{base} ({digest})"
+
 	def validate(self):
+		self.stage_name = cstr(self.stage_name).strip()
+		if not self.stage_name:
+			frappe.throw(_("Stage Name is required."), frappe.ValidationError)
+		self._validate_pipeline()
 		set_probability_configuration(self, "Default Close Probability")
 		self._validate_playbook_steps()
 		self._validate_required_fields()
+
+	def _validate_pipeline(self):
+		if not frappe.db.table_exists("DoubleT Pipeline"):
+			return
+		pipeline_name = cstr(self.get("pipeline")).strip()
+		if not pipeline_name:
+			pipeline_name = ensure_default_pipeline()
+			self.pipeline = pipeline_name
+
+		if not frappe.db.exists("DoubleT Pipeline", pipeline_name):
+			frappe.throw(_("Selected Pipeline '{0}' does not exist.").format(pipeline_name), frappe.ValidationError)
+
+		previous = self.get_doc_before_save() if not self.is_new() else None
+		if previous and cstr(previous.get("pipeline")).strip() and previous.get("pipeline") != pipeline_name:
+			if frappe.db.exists("DoubleT Deal", {"stage": self.name}):
+				frappe.throw(
+					_("Cannot move Stage '{0}' to another Pipeline while Deals use it.").format(
+						self.stage_name or self.name
+					),
+					frappe.ValidationError,
+				)
+
+		duplicate = frappe.db.sql(
+			"""
+			SELECT name FROM `tabDoubleT Deal Stage`
+			WHERE pipeline = %s
+			  AND lower(trim(stage_name)) = %s
+			  AND name != %s
+			LIMIT 1
+			""",
+			(pipeline_name, self.stage_name.lower(), self.name or ""),
+		)
+		if duplicate:
+			frappe.throw(
+				_("Stage Name '{0}' already exists in this Pipeline.").format(self.stage_name),
+				frappe.ValidationError,
+			)
 
 	def _validate_required_fields(self):
 		validate_stage_required_fields_config(self)

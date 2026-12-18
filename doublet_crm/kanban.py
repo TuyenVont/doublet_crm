@@ -14,6 +14,20 @@ OPEN_TASK_EXCLUDED_STATUSES = ("Done", "Canceled")
 MAX_OVERDUE_DEAL_BATCH = 500
 
 
+def _kanban_stage_names():
+	filters = {}
+	if frappe.db.table_exists("DoubleT Pipeline"):
+		default_pipeline = frappe.db.get_value("DoubleT Pipeline", {"is_default": 1}, "name")
+		if default_pipeline:
+			filters["pipeline"] = default_pipeline
+	return frappe.get_all(
+		"DoubleT Deal Stage",
+		filters=filters,
+		pluck="name",
+		order_by="sort_order asc, name asc",
+	)
+
+
 def validate_deal_kanban_board(board, method=None):
 	"""Keep only real Stage columns, in master-data order, on this board."""
 	if board.name != DEAL_BOARD_NAME and board.kanban_board_name != DEAL_BOARD_NAME:
@@ -22,9 +36,7 @@ def validate_deal_kanban_board(board, method=None):
 	if board.reference_doctype != "DoubleT Deal" or board.field_name != "stage":
 		frappe.throw(_("The DoubleT Deal Pipeline must use DoubleT Deal.stage."), frappe.ValidationError)
 
-	stage_names = frappe.get_all(
-		"DoubleT Deal Stage", pluck="name", order_by="sort_order asc, name asc"
-	)
+	stage_names = _kanban_stage_names()
 	if [column.column_name for column in board.columns] != stage_names:
 		frappe.throw(
 			_("Deal Kanban columns are managed by DoubleT Deal Stage. Edit Stage records instead."),
@@ -34,11 +46,7 @@ def validate_deal_kanban_board(board, method=None):
 
 def sync_deal_kanban_board(doc=None, method=None, *args):
 	"""Create or update the public Deal board using Stage names as Link values."""
-	stage_names = frappe.get_all(
-		"DoubleT Deal Stage",
-		pluck="name",
-		order_by="sort_order asc, name asc",
-	)
+	stage_names = _kanban_stage_names()
 	board_exists = frappe.db.exists("Kanban Board", DEAL_BOARD_NAME)
 	if not stage_names and not board_exists:
 		return None

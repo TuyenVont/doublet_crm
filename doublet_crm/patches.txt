@@ -15,3 +15,4 @@ doublet_crm.patches.backfill_conversation_identity_status
 doublet_crm.patches.setup_woocommerce_lead_source
 doublet_crm.patches.backfill_multi_currency
 doublet_crm.patches.backfill_contact_companies
+doublet_crm.patches.backfill_default_pipeline

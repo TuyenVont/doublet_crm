@@ -49,15 +49,20 @@ def _strip_renewal_suffix(title):
 
 
 def _resolve_target_stage(source_deal):
+	source_pipeline = cstr(source_deal.get("pipeline")).strip()
 	target = cstr(source_deal.get("renewal_target_stage")).strip()
 	if target:
-		info = frappe.db.get_value(STAGE_DOCTYPE, target, ["stage_type", "enabled"], as_dict=True)
-		if info and cint(info.enabled) and info.stage_type == "OPEN":
+		info = frappe.db.get_value(STAGE_DOCTYPE, target, ["stage_type", "enabled", "pipeline"], as_dict=True)
+		same_pipeline = not source_pipeline or not info or not info.get("pipeline") or info.pipeline == source_pipeline
+		if info and cint(info.enabled) and info.stage_type == "OPEN" and same_pipeline:
 			return target
 
+	filters = {"enabled": 1, "stage_type": "OPEN"}
+	if source_pipeline:
+		filters["pipeline"] = source_pipeline
 	rows = frappe.get_all(
 		STAGE_DOCTYPE,
-		filters={"enabled": 1, "stage_type": "OPEN"},
+		filters=filters,
 		pluck="name",
 		order_by="sort_order asc, creation asc",
 		limit_page_length=1,
@@ -271,6 +276,7 @@ def create_renewal_deal_for_source(source_deal_name, trigger_mode="Manual", as_o
 		"deal_contacts": _inherit_deal_contacts(source_deal, is_scheduler=is_scheduler),
 		"interested_products": _inherit_interested_products(source_deal),
 		"expected_close_date": due_date,
+		"pipeline": source_deal.get("pipeline"),
 		"stage": target_stage,
 		"is_recurring": 1,
 		"renewal_interval": source_deal.renewal_interval,
@@ -439,9 +445,12 @@ def get_deal_renewal_context(deal_name):
 			as_dict=True,
 		)
 
+	open_stage_filters = {"enabled": 1, "stage_type": "OPEN"}
+	if deal.get("pipeline"):
+		open_stage_filters["pipeline"] = deal.get("pipeline")
 	open_stages = frappe.get_all(
 		STAGE_DOCTYPE,
-		filters={"enabled": 1, "stage_type": "OPEN"},
+		filters=open_stage_filters,
 		fields=["name", "stage_name", "sort_order"],
 		order_by="sort_order asc, creation asc",
 		limit_page_length=50,

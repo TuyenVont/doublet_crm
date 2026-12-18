@@ -117,11 +117,18 @@ class DoubleTDeal(Document):
 
 		if not self.stage:
 			frappe.throw(_("Deal Stage is required."), frappe.ValidationError)
-		stage_type = frappe.db.get_value("DoubleT Deal Stage", self.stage, "stage_type")
+		stage_info = frappe.db.get_value(
+			"DoubleT Deal Stage",
+			self.stage,
+			["name", "pipeline", "stage_type", "enabled"],
+			as_dict=True,
+		)
+		stage_type = stage_info.stage_type if stage_info else None
 		if stage_type not in {"OPEN", "WON", "LOST"}:
 			frappe.throw(_("Select a valid Deal Stage."), frappe.ValidationError)
 
 		previous = self.get_doc_before_save()
+		self._validate_pipeline_and_stage(stage_info, previous)
 		self._set_stage_transition_evidence(previous)
 		previous_stage_type = (
 			frappe.db.get_value("DoubleT Deal Stage", previous.stage, "stage_type")
@@ -268,6 +275,52 @@ class DoubleTDeal(Document):
 			row.quantity = quantity
 			row.reference_price = resolution["price"]
 
+	def _validate_pipeline_and_stage(self, stage_info, previous):
+		"""Ensure Deal pipeline is valid and Stage belongs to the Deal's Pipeline."""
+		if not frappe.db.table_exists("DoubleT Pipeline"):
+			return
+
+		from doublet_crm.patches.backfill_default_pipeline import ensure_default_pipeline
+
+		stage_pipeline = cstr(stage_info.get("pipeline")).strip() if stage_info else ""
+		deal_pipeline = cstr(self.get("pipeline")).strip()
+		if not deal_pipeline:
+			deal_pipeline = stage_pipeline or ensure_default_pipeline()
+			self.pipeline = deal_pipeline
+
+		pipeline_info = frappe.db.get_value(
+			"DoubleT Pipeline",
+			deal_pipeline,
+			["name", "pipeline_name", "enabled"],
+			as_dict=True,
+		)
+		if not pipeline_info:
+			frappe.throw(_("Select a valid Pipeline."), frappe.ValidationError)
+
+		pipeline_changed = bool(previous and cstr(previous.get("pipeline")).strip() != deal_pipeline)
+		if (self.is_new() or pipeline_changed) and not cint(pipeline_info.enabled):
+			frappe.throw(
+				_("Pipeline '{0}' is disabled and cannot be assigned to new or moved Deals.").format(
+					pipeline_info.pipeline_name or deal_pipeline
+				),
+				frappe.ValidationError,
+			)
+
+		if stage_pipeline and stage_pipeline != deal_pipeline:
+			frappe.throw(
+				_(
+					"Stage '{0}' does not belong to Pipeline '{1}'. Use Change Pipeline to move this Deal to another pipeline."
+				).format(self.stage, pipeline_info.pipeline_name or deal_pipeline),
+				frappe.ValidationError,
+			)
+
+		stage_changed = bool(previous and previous.stage != self.stage)
+		if (self.is_new() or stage_changed) and not cint(stage_info.get("enabled")):
+			frappe.throw(
+				_("Stage '{0}' is disabled and cannot be selected.").format(self.stage),
+				frappe.ValidationError,
+			)
+
 	def _set_stage_transition_evidence(self, previous):
 		"""Record a real initial Stage entry or Stage transition exactly once per save."""
 		if self.is_new() or (previous and previous.stage != self.stage):
@@ -335,12 +388,21 @@ class DoubleTDeal(Document):
 			stage_info = frappe.db.get_value(
 				"DoubleT Deal Stage",
 				target_stage,
-				["stage_type", "enabled"],
+				["stage_type", "enabled", "pipeline"],
 				as_dict=True,
 			)
 			if not stage_info or not cint(stage_info.enabled) or stage_info.stage_type != "OPEN":
 				frappe.throw(
 					_("Target Stage for Next Cycle must be an enabled OPEN stage."),
+					frappe.ValidationError,
+				)
+			if (
+				self.get("pipeline")
+				and stage_info.get("pipeline")
+				and cstr(stage_info.get("pipeline")).strip() != cstr(self.get("pipeline")).strip()
+			):
+				frappe.throw(
+					_("Target Stage for Next Cycle must belong to the Deal's Pipeline."),
 					frappe.ValidationError,
 				)
 		self.renewal_target_stage = target_stage

@@ -1,3 +1,20 @@
+# CURRENT_TASK — Worktree `cum2b-multi-pipeline`
+
+- **Batch / Luồng:** `Cụm 2B · Multi-Pipeline` (`EXT-18`, Batch `B08`)
+- **Owner:** Tuyền | **Branch:** `feat/cum2b-multi-pipeline`
+- **Baseline:** `origin/main` (`0e50e83`, sau Cụm 2A)
+- **Cập nhật gần nhất:** 18/12/2026
+- **Trạng thái:** `FINALIZED` (Đã vá P0 TDZ & P2; FE **27/27 PASS**, Python `py_compile` **PASS**; Backend `bench migrate` / `run-tests` / `vite build` và Manual Browser QA: **NOT RUN — approved deferral**, chưa chạy trên QA site do ưu tiên tiến độ, kiểm chứng gộp khi đồng bộ `main` / QA1–QA4; xem [EXT18_REVIEW.md](reviews/EXT18_REVIEW.md))
+- **Graphify:** `USED` (`graphify-out/graph.json`: 10,178 nodes / 21,852 links; `frontend/graphify-out/graph.json`: 3,298 nodes / 5,872 links) + `FALLBACK` có giới hạn cho các file mới sau snapshot (`stage_playbook.py`, `stage_rules.py`, `recurring_deals.py`, `bulk_actions.py`, `saved_views.py`, `data_transfer.py`, `doublet_lead.py`, `StagePlaybooksView.vue`, `DealCreateView.vue`, `DealCreateModal.vue`, `DealRenewalSection.vue`, `PipelineAnalyticsReport.vue`). Không rebuild Graphify.
+- **Đặc tả & Review:** [EXT18_MULTI_PIPELINE_SPEC.md](specs/EXT18_MULTI_PIPELINE_SPEC.md), [EXT18_REVIEW.md](reviews/EXT18_REVIEW.md).
+- **Verification:**
+  - Frontend focused + regression + i18n (`node --test frontend/tests/pipelines.test.mjs frontend/tests/savedViews.test.mjs frontend/tests/stagePlaybook.test.mjs frontend/tests/stageRules.test.mjs frontend/tests/recurringDeal.test.mjs frontend/tests/b15BulkExport.test.mjs frontend/tests/translation.test.mjs`): **27/27 PASS**.
+  - Python `py_compile` (16 files): **PASS**.
+  - Backend `bench migrate` / `run-tests` / `vite build`: **NOT RUN** (**approved deferral** sang kiểm chứng gộp khi đồng bộ `main` / QA1–QA4).
+  - Manual Browser QA: **NOT RUN** (**approved deferral** sang QA1–QA4 trên `main`).
+
+---
+
 # CURRENT_TASK — Worktree `cum2a-triage-saved-views-import`
 
 - **Batch / Luồng:** `Cụm 2A · Task Auto-Triage, Saved Views & Row-Validated Import/Export` (`EXT-12`, `EXT-25`, `EXT-26`)

@@ -245,13 +245,17 @@ def _serialize_required_field(row):
 
 
 @frappe.whitelist(methods=["GET", "POST"])
-def get_stage_required_fields(stage=None):
+def get_stage_required_fields(stage=None, pipeline=None):
 	"""Return allowlisted Deal fields and required_fields rules per Deal Stage."""
 	_require_authenticated_user()
 	if not frappe.has_permission(STAGE_DOCTYPE, "read"):
 		frappe.throw(_("You do not have permission to read Deal Stages."), frappe.PermissionError)
 
-	filters = {"name": stage} if stage else {}
+	filters = {}
+	if stage:
+		filters["name"] = stage
+	if pipeline:
+		filters["pipeline"] = cstr(pipeline).strip()
 	stage_names = frappe.get_list(
 		STAGE_DOCTYPE,
 		filters=filters,
@@ -267,6 +271,7 @@ def get_stage_required_fields(stage=None):
 			{
 				"name": stage_doc.name,
 				"stage_name": stage_doc.stage_name or stage_doc.name,
+				"pipeline": stage_doc.get("pipeline"),
 				"stage_type": stage_doc.stage_type,
 				"sort_order": stage_doc.sort_order,
 				"enabled": cint(stage_doc.enabled),
@@ -325,11 +330,12 @@ def save_stage_required_fields(stage, required_fields=None):
 
 
 @frappe.whitelist(methods=["GET", "POST"])
-def check_deal_stage_requirements(deal, target_stage):
+def check_deal_stage_requirements(deal, target_stage, target_pipeline=None):
 	"""Evaluate missing required fields before moving a Deal to target_stage."""
 	_require_authenticated_user()
 	deal = cstr(deal).strip()
 	target_stage = cstr(target_stage).strip()
+	target_pipeline = cstr(target_pipeline).strip()
 
 	if not deal or not frappe.db.exists(DEAL_DOCTYPE, deal):
 		frappe.throw(_("Deal does not exist."), frappe.DoesNotExistError)
@@ -341,6 +347,17 @@ def check_deal_stage_requirements(deal, target_stage):
 	deal_doc = frappe.get_doc(DEAL_DOCTYPE, deal)
 	deal_doc.check_permission("read")
 	stage_doc = frappe.get_doc(STAGE_DOCTYPE, target_stage)
+	if stage_doc.get("pipeline") and deal_doc.get("pipeline"):
+		if target_pipeline and stage_doc.pipeline != target_pipeline:
+			frappe.throw(
+				_("Stage '{0}' does not belong to the selected Pipeline.").format(stage_doc.stage_name or stage_doc.name),
+				frappe.ValidationError,
+			)
+		if not target_pipeline and stage_doc.pipeline != deal_doc.pipeline:
+			frappe.throw(
+				_("Stage '{0}' does not belong to this Deal's Pipeline.").format(stage_doc.stage_name or stage_doc.name),
+				frappe.ValidationError,
+			)
 
 	missing = get_missing_stage_required_fields(deal_doc, stage_doc)
 	if (
@@ -374,25 +391,8 @@ def check_deal_stage_requirements(deal, target_stage):
 	}
 
 
-@frappe.whitelist(methods=["POST"])
-def update_deal_stage_with_fields(deal_name, stage, field_values=None, lost_reason=None):
-	"""Update missing required scalar fields and transition Deal stage atomically."""
-	_require_authenticated_user()
-	deal_name = cstr(deal_name).strip()
-	stage = cstr(stage).strip()
-
-	if not deal_name or not frappe.db.exists(DEAL_DOCTYPE, deal_name):
-		frappe.throw(_("Deal does not exist."), frappe.DoesNotExistError)
-	if not stage or not frappe.db.exists(STAGE_DOCTYPE, stage):
-		frappe.throw(_("Deal Stage does not exist."), frappe.ValidationError)
-
-	stage_doc = frappe.get_doc(STAGE_DOCTYPE, stage)
-	if not stage_doc.enabled:
-		frappe.throw(_("Deal Stage is disabled."), frappe.ValidationError)
-
-	deal_doc = frappe.get_doc(DEAL_DOCTYPE, deal_name)
-	deal_doc.check_permission("write")
-
+def apply_stage_field_values(deal_doc, stage_doc, field_values=None, lost_reason=None):
+	"""Validate and apply allowlisted scalar field values and LOST reason before Deal save."""
 	if field_values is None:
 		field_values = {}
 	elif isinstance(field_values, str):
@@ -427,6 +427,28 @@ def update_deal_stage_with_fields(deal_name, stage, field_values=None, lost_reas
 		if not reason:
 			frappe.throw(_("Lost Reason is required."), frappe.ValidationError)
 		deal_doc.lost_reason = reason
+
+
+@frappe.whitelist(methods=["POST"])
+def update_deal_stage_with_fields(deal_name, stage, field_values=None, lost_reason=None):
+	"""Update missing required scalar fields and transition Deal stage atomically."""
+	_require_authenticated_user()
+	deal_name = cstr(deal_name).strip()
+	stage = cstr(stage).strip()
+
+	if not deal_name or not frappe.db.exists(DEAL_DOCTYPE, deal_name):
+		frappe.throw(_("Deal does not exist."), frappe.DoesNotExistError)
+	if not stage or not frappe.db.exists(STAGE_DOCTYPE, stage):
+		frappe.throw(_("Deal Stage does not exist."), frappe.ValidationError)
+
+	stage_doc = frappe.get_doc(STAGE_DOCTYPE, stage)
+	if not stage_doc.enabled:
+		frappe.throw(_("Deal Stage is disabled."), frappe.ValidationError)
+
+	deal_doc = frappe.get_doc(DEAL_DOCTYPE, deal_name)
+	deal_doc.check_permission("write")
+
+	apply_stage_field_values(deal_doc, stage_doc, field_values=field_values, lost_reason=lost_reason)
 
 	deal_doc.stage = stage
 	deal_doc.save()

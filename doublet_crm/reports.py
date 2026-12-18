@@ -183,7 +183,33 @@ def _deal_lifecycle(deal, stage=None):
 	return "WON" if deal.won_on else "LOST" if deal.lost_on else "OPEN"
 
 
-def _summarize_pipeline(deals, stages):
+def _pipeline_map():
+	if not frappe.db.table_exists("DoubleT Pipeline") or not frappe.has_permission("DoubleT Pipeline", "read"):
+		return {}
+	rows = frappe.get_list(
+		"DoubleT Pipeline",
+		fields=["name", "pipeline_name", "is_default", "enabled", "sort_order"],
+		order_by="is_default desc, sort_order asc, pipeline_name asc",
+		limit_page_length=100,
+	)
+	return {row.name: row for row in rows}
+
+
+def _validated_pipeline_filter(pipeline):
+	value = (pipeline or "").strip()
+	if not value:
+		return None
+	if not frappe.db.table_exists("DoubleT Pipeline"):
+		return None
+	if not frappe.has_permission("DoubleT Pipeline", "read"):
+		frappe.throw(_("You do not have permission to filter by Pipeline."), frappe.PermissionError)
+	if not frappe.db.exists("DoubleT Pipeline", value):
+		frappe.throw(_("Pipeline '{0}' does not exist.").format(value), frappe.ValidationError)
+	return value
+
+
+def _summarize_pipeline(deals, stages, pipelines=None):
+	pipelines = pipelines or {}
 	by_stage = {}
 	lifecycle = {key: {"deal_count": 0, "deal_value": 0.0} for key in DEAL_LIFECYCLES}
 	total_value = 0.0
@@ -194,8 +220,12 @@ def _summarize_pipeline(deals, stages):
 		total_value += amount
 		lifecycle[stage_type]["deal_count"] += 1
 		lifecycle[stage_type]["deal_value"] += amount
+		stage_pipeline = getattr(stage, "pipeline", None) or getattr(deal, "pipeline", None)
+		pipeline_doc = pipelines.get(stage_pipeline) if stage_pipeline else None
 		group = by_stage.setdefault(deal.stage or "__unassigned__", {
 			"name": deal.stage, "label": stage.stage_name if stage else (deal.stage or _("Unassigned Stage")),
+			"pipeline": stage_pipeline,
+			"pipeline_name": pipeline_doc.pipeline_name if pipeline_doc else None,
 			"stage_type": stage_type, "color": stage.color if stage else None,
 			"sort_order": stage.sort_order if stage else 999999, "deal_count": 0, "deal_value": 0.0,
 		})
@@ -316,7 +346,7 @@ def get_sales_performance(start_date, end_date, salesperson=None, compare_previo
 	}
 
 
-DEAL_REPORT_FIELDS = ["name", "deal_title", "amount", "base_amount", "deal_owner", "stage", "creation", "modified", "expected_close_date", "won_on", "lost_on", "lost_reason"]
+DEAL_REPORT_FIELDS = ["name", "deal_title", "amount", "base_amount", "deal_owner", "pipeline", "stage", "creation", "modified", "expected_close_date", "won_on", "lost_on", "lost_reason"]
 PROBABILITY_FIELD_NAMES = ("probability", "win_probability", "conversion_probability", "stage_probability")
 
 
@@ -332,24 +362,25 @@ def _stages_for(deal_groups, can_read_stages):
 		return {}
 	rows = frappe.get_list(
 		"DoubleT Deal Stage", filters={"name": ["in", stage_names]},
-		fields=["name", "stage_name", "stage_type", "color", "sort_order"], order_by="sort_order asc, name asc", limit_page_length=0,
+		fields=["name", "stage_name", "pipeline", "stage_type", "color", "sort_order"], order_by="sort_order asc, name asc", limit_page_length=0,
 	)
 	return {stage.name: stage for stage in rows}
 
 
-def _pipeline_rows(start, end):
-	created = _get_deals([["creation", ">=", f"{start} 00:00:00"], ["creation", "<", f"{add_days(end, 1)} 00:00:00"]], "creation desc, name desc")
-	lost = _get_deals([["lost_on", ">=", f"{start} 00:00:00"], ["lost_on", "<", f"{add_days(end, 1)} 00:00:00"]], "lost_on desc, name desc")
+def _pipeline_rows(start, end, pipeline=None):
+	extra = [["pipeline", "=", pipeline]] if pipeline else []
+	created = _get_deals([["creation", ">=", f"{start} 00:00:00"], ["creation", "<", f"{add_days(end, 1)} 00:00:00"], *extra], "creation desc, name desc")
+	lost = _get_deals([["lost_on", ">=", f"{start} 00:00:00"], ["lost_on", "<", f"{add_days(end, 1)} 00:00:00"], *extra], "lost_on desc, name desc")
 	as_of = min(end, getdate(nowdate()))
-	overdue_filters = [["expected_close_date", "between", [start, add_days(as_of, -1)]], ["creation", "<", f"{add_days(as_of, 1)} 00:00:00"]] if start < as_of else [["name", "=", "__no_overdue_deals__"]]
+	overdue_filters = [["expected_close_date", "between", [start, add_days(as_of, -1)]], ["creation", "<", f"{add_days(as_of, 1)} 00:00:00"], *extra] if start < as_of else [["name", "=", "__no_overdue_deals__"]]
 	overdue = _get_deals(overdue_filters, "expected_close_date asc, name asc")
 	stale_cutoff = add_days(as_of, -STALE_DEAL_DAYS)
-	stale = _get_deals([["creation", "<", f"{add_days(as_of, 1)} 00:00:00"], ["modified", "<=", f"{stale_cutoff} 23:59:59.999999"]], "modified asc, name asc")
+	stale = _get_deals([["creation", "<", f"{add_days(as_of, 1)} 00:00:00"], ["modified", "<=", f"{stale_cutoff} 23:59:59.999999"], *extra], "modified asc, name asc")
 	return created, lost, overdue, stale, as_of, stale_cutoff
 
 
-def _pipeline_period(start, end, salesperson, can_read_stages):
-	created, lost, overdue_candidates, stale_candidates, as_of, stale_cutoff = _pipeline_rows(start, end)
+def _pipeline_period(start, end, salesperson, can_read_stages, pipeline=None, pipelines=None):
+	created, lost, overdue_candidates, stale_candidates, as_of, stale_cutoff = _pipeline_rows(start, end, pipeline=pipeline)
 	stages = _stages_for((created, lost, overdue_candidates, stale_candidates), can_read_stages)
 	overdue = [deal for deal in overdue_candidates if _deal_lifecycle(deal, stages.get(deal.stage)) == "OPEN"]
 	stale = [deal for deal in stale_candidates if _deal_lifecycle(deal, stages.get(deal.stage)) == "OPEN"]
@@ -369,13 +400,13 @@ def _pipeline_period(start, end, salesperson, can_read_stages):
 		"overdue": overdue,
 		"stale": stale,
 		"as_of": as_of, "stale_cutoff": stale_cutoff, "stages": stages,
-		"owners": available_owners, "summary": _summarize_pipeline(created, stages),
+		"owners": available_owners, "summary": _summarize_pipeline(created, stages, pipelines=pipelines),
 	}
 
 
 def _risk_row(deal, stages):
 	return {
-		**_deal_row(deal), "stage": deal.stage,
+		**_deal_row(deal), "pipeline": getattr(deal, "pipeline", None), "stage": deal.stage,
 		"stage_label": stages[deal.stage].stage_name if deal.stage in stages else (deal.stage or _("Unassigned Stage")),
 		"expected_close_date": deal.expected_close_date, "modified": deal.modified,
 	}
@@ -524,7 +555,7 @@ def _summarize_forecast(
 	}
 
 
-def _sales_forecast(start, end, salesperson, can_read_stages):
+def _sales_forecast(start, end, salesperson, can_read_stages, pipeline=None):
 	from frappe.model import get_permitted_fields
 
 	required_fields = {"name", "deal_title", "amount", "deal_owner", "stage", "creation", "expected_close_date", "won_on", "lost_on"}
@@ -545,8 +576,11 @@ def _sales_forecast(start, end, salesperson, can_read_stages):
 		field for field in (deal_probability_field, deal_probability_configured_field)
 		if field and field not in DEAL_REPORT_FIELDS
 	]
+	forecast_filters = [["creation", "<", f"{add_days(end, 1)} 00:00:00"]]
+	if pipeline:
+		forecast_filters.append(["pipeline", "=", pipeline])
 	deals = frappe.get_list(
-		"DoubleT Deal", filters=[["creation", "<", f"{add_days(end, 1)} 00:00:00"]], fields=fields,
+		"DoubleT Deal", filters=forecast_filters, fields=fields,
 		order_by="expected_close_date asc, name asc", limit_page_length=0,
 	)
 	if salesperson:
@@ -554,7 +588,7 @@ def _sales_forecast(start, end, salesperson, can_read_stages):
 	stage_names = sorted({deal.stage for deal in deals if deal.stage})
 	stages = {}
 	if can_read_stages and stage_names:
-		stage_fields = ["name", "stage_name", "stage_type", "color", "sort_order"]
+		stage_fields = ["name", "stage_name", "pipeline", "stage_type", "color", "sort_order"]
 		for field in (stage_probability_field, stage_probability_configured_field):
 			if field not in (None, *stage_fields):
 				stage_fields.append(field)
@@ -571,9 +605,12 @@ def _sales_forecast(start, end, salesperson, can_read_stages):
 	return result
 
 
-def _pipeline_stage_aging(end, salesperson, can_read_stages):
+def _pipeline_stage_aging(end, salesperson, can_read_stages, pipeline=None):
 	fields = DEAL_REPORT_FIELDS + [field for field in readable_stage_evidence_fields() if field not in DEAL_REPORT_FIELDS]
-	deals = _get_deals([["creation", "<", f"{add_days(end, 1)} 00:00:00"]], "creation asc, name asc", fields)
+	aging_filters = [["creation", "<", f"{add_days(end, 1)} 00:00:00"]]
+	if pipeline:
+		aging_filters.append(["pipeline", "=", pipeline])
+	deals = _get_deals(aging_filters, "creation asc, name asc", fields)
 	if salesperson:
 		deals = [deal for deal in deals if deal.deal_owner == salesperson]
 	stages = _stages_for((deals,), can_read_stages)
@@ -582,15 +619,17 @@ def _pipeline_stage_aging(end, salesperson, can_read_stages):
 
 
 @frappe.whitelist()
-def get_pipeline_analytics(start_date, end_date, salesperson=None, compare_previous=0):
+def get_pipeline_analytics(start_date, end_date, salesperson=None, compare_previous=0, pipeline=None):
 	"""Return current-stage, Lost Reason and open-Deal risk analytics."""
 	frappe.has_permission("DoubleT Deal", "read", throw=True)
 	start, end = _validated_range(start_date, end_date)
 	salesperson = _validated_salesperson(salesperson, can_read_deals=True)
+	pipeline = _validated_pipeline_filter(pipeline)
+	pipelines = _pipeline_map()
 	can_read_stages = bool(frappe.has_permission("DoubleT Deal Stage", "read"))
-	period = _pipeline_period(start, end, salesperson, can_read_stages)
-	forecast = _sales_forecast(start, end, salesperson, can_read_stages)
-	stage_aging = _pipeline_stage_aging(end, salesperson, can_read_stages)
+	period = _pipeline_period(start, end, salesperson, can_read_stages, pipeline=pipeline, pipelines=pipelines)
+	forecast = _sales_forecast(start, end, salesperson, can_read_stages, pipeline=pipeline)
+	stage_aging = _pipeline_stage_aging(end, salesperson, can_read_stages, pipeline=pipeline)
 	owners = sorted(period["owners"] | set(forecast.get("owners") or []))
 	if salesperson and salesperson not in owners:
 		owners.append(salesperson)
@@ -598,7 +637,7 @@ def get_pipeline_analytics(start_date, end_date, salesperson=None, compare_previ
 	comparison = None
 	if cint(compare_previous):
 		previous_start, previous_end = _previous_period(start, end)
-		previous = _pipeline_period(previous_start, previous_end, salesperson, can_read_stages)
+		previous = _pipeline_period(previous_start, previous_end, salesperson, can_read_stages, pipeline=pipeline, pipelines=pipelines)
 		current_metrics = {**period["summary"], "lost_reason_deal_count": len(period["lost"]), "overdue_open_count": len(period["overdue"]), "stale_open_count": len(period["stale"])}
 		previous_metrics = {**previous["summary"], "lost_reason_deal_count": len(previous["lost"]), "overdue_open_count": len(previous["overdue"]), "stale_open_count": len(previous["stale"])}
 		comparison = {
@@ -612,9 +651,13 @@ def get_pipeline_analytics(start_date, end_date, salesperson=None, compare_previ
 	stages = period["stages"]
 	return {
 		"filters": {
-			"start_date": str(start), "end_date": str(end), "salesperson": salesperson,
+			"start_date": str(start), "end_date": str(end), "salesperson": salesperson, "pipeline": pipeline,
 			"stage_date_field": "creation", "lost_reason_date_field": "lost_on", "overdue_date_field": "expected_close_date",
 		},
+		"pipelines": [
+			{"value": p.name, "label": p.pipeline_name, "is_default": cint(p.is_default)}
+			for p in pipelines.values()
+		],
 		"permissions": {"deals": True, "stages": can_read_stages},
 		"capabilities": {"team_filter": {"supported": False, "reason": _("Team filtering is unavailable because DoubleT Deal has no team field.")}},
 		"currency": get_base_currency(),

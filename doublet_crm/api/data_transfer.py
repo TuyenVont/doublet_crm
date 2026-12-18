@@ -77,6 +77,7 @@ EXPORT_COLUMNS = {
 		"name",
 		"deal_title",
 		"deal_type",
+		"pipeline",
 		"stage",
 		"amount",
 		"currency",
@@ -132,7 +133,7 @@ SEARCH_FIELDS = {
 
 EXPORT_FILTER_ALLOWLIST = {
 	"DoubleT Lead": {"status", "source", "lead_owner"},
-	"DoubleT Deal": {"stage", "deal_type", "deal_owner"},
+	"DoubleT Deal": {"pipeline", "stage", "deal_type", "deal_owner"},
 	"DoubleT Contact": {"source", "contact_owner", "company"},
 	"DoubleT Company": {"industry", "company_owner"},
 	"DoubleT Task": {"status", "priority", "assigned_to"},

@@ -323,6 +323,7 @@ def convert_lead(
 	company_name=None,
 	create_deal=0,
 	deal_title=None,
+	pipeline=None,
 	stage=None,
 	amount=0,
 ):
@@ -336,6 +337,7 @@ def convert_lead(
 
 	company_name = cstr(company_name).strip()
 	deal_title = cstr(deal_title).strip()
+	pipeline = cstr(pipeline).strip()
 	stage = cstr(stage).strip()
 
 	# --------------------------------
@@ -491,6 +493,7 @@ def convert_lead(
 			_require_create_permission(DEAL)
 			stage_doc = frappe.get_doc(DEAL_STAGE, stage)
 			stage_doc.check_permission("read")
+			resolved_pipeline = pipeline or cstr(stage_doc.get("pipeline")).strip() or None
 			deal = _insert_conversion_destination({
 				"doctype": DEAL,
 
@@ -502,6 +505,7 @@ def convert_lead(
 					else "PERSONAL"
 				),
 
+				"pipeline": resolved_pipeline,
 				"stage": stage,
 
 				"amount": (
