@@ -206,13 +206,17 @@ class TestB15BulkActionsAndProfileExport(FrappeTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			bulk_actions.execute_bulk_action("DoubleT Lead", "bulk_delete", [l_own])
 
-		# Sales User blocked 403 on bulk_delete across all doctypes
+		# Sales User blocked 403 on bulk_delete AND assign_owner across all doctypes
 		frappe.set_user(self.sales1)
 		opts = bulk_actions.get_bulk_action_options("DoubleT Lead")
 		self.assertFalse(opts["can_delete"])
+		self.assertFalse(opts["can_assign_owner"])
+		self.assertEqual(opts["owners"], [])
 		for dt in ("DoubleT Lead", "DoubleT Deal", "DoubleT Task"):
 			with self.assertRaises(frappe.PermissionError):
 				bulk_actions.execute_bulk_action(dt, "bulk_delete", [l_own])
+			with self.assertRaises(frappe.PermissionError):
+				bulk_actions.execute_bulk_action(dt, "assign_owner", [l_own], self.sales2)
 
 		# Partial failure: sales1 updates own lead + other's lead + missing lead
 		res = bulk_actions.execute_bulk_action(
@@ -229,11 +233,26 @@ class TestB15BulkActionsAndProfileExport(FrappeTestCase):
 		self.assertEqual(frappe.db.get_value("DoubleT Lead", l_own, "status"), "CONTACTED")
 		self.assertEqual(frappe.db.get_value("DoubleT Lead", l_other, "status"), "NEW")
 
-		# Sales User cannot silently reassign Lead owner (validate_crm_protected_fields -> errors)
-		res_owner = bulk_actions.execute_bulk_action("DoubleT Lead", "assign_owner", [l_own], self.sales2)
-		self.assertEqual(res_owner["succeeded"], 0)
-		self.assertEqual(res_owner["failed"], 1)
-		self.assertEqual(frappe.db.get_value("DoubleT Lead", l_own, "lead_owner"), self.sales1)
+		# _Test synthetic users must be filtered out from manager/admin options and rejected as target owner
+		frappe.set_user("Administrator")
+		junk_user_1 = _ensure_user(f"test{self.tag}@example.com", "_Test", "Sales User")
+		junk_user_2 = _ensure_user(f"foo_test_{self.tag}@example.com", "Test Junk", "Sales User")
+		for elevated_user in (self.manager, "Administrator"):
+			frappe.set_user(elevated_user)
+			mgr_opts = bulk_actions.get_bulk_action_options("DoubleT Lead")
+			self.assertTrue(mgr_opts["can_assign_owner"])
+			owner_names = {o["name"] for o in mgr_opts["owners"]}
+			owner_labels = {o["full_name"] for o in mgr_opts["owners"]}
+			self.assertNotIn(junk_user_1, owner_names)
+			self.assertNotIn(junk_user_2, owner_names)
+			self.assertFalse(any(lbl == "_Test" or lbl.startswith("_Test") for lbl in owner_labels))
+			self.assertFalse(any(name.startswith("test") and name.endswith("@example.com") for name in owner_names))
+			self.assertIn(self.sales1, owner_names)
+
+		with self.assertRaises(frappe.ValidationError):
+			bulk_actions.execute_bulk_action("DoubleT Lead", "assign_owner", [l_own], junk_user_1)
+		with self.assertRaises(frappe.ValidationError):
+			bulk_actions.execute_bulk_action("DoubleT Lead", "assign_owner", [l_own], junk_user_2)
 
 	# ---------------- X-17 PROFILE PDF / EXCEL EXPORT TESTS ----------------
 

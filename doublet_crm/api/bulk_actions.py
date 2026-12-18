@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import frappe
 from frappe import _
@@ -89,11 +90,32 @@ def _parse_names(names) -> list[str]:
 	return unique_names
 
 
+def _is_synthetic_test_user(user: str, first_name: str | None = None, full_name: str | None = None) -> bool:
+	first_clean = cstr(first_name).strip()
+	full_clean = cstr(full_name).strip()
+	if first_clean == "_Test" or full_clean == "_Test" or first_clean.startswith("_Test") or full_clean.startswith("_Test"):
+		return True
+	email_lower = cstr(user).strip().lower()
+	local_part = email_lower.split("@", 1)[0]
+	if re.match(r"^test[^@]*@example\.com$", email_lower):
+		return True
+	if "_test" in local_part:
+		return True
+	return False
+
+
 def _is_eligible_owner(user: str) -> bool:
 	if not user or user in EXCLUDED_OWNER_ACCOUNTS:
 		return False
-	row = frappe.db.get_value("User", user, ["name", "enabled", "user_type"], as_dict=True)
+	row = frappe.db.get_value(
+		"User",
+		user,
+		["name", "enabled", "user_type", "first_name", "full_name"],
+		as_dict=True,
+	)
 	if not row or not cint(row.enabled) or row.user_type != "System User":
+		return False
+	if _is_synthetic_test_user(row.name, row.first_name, row.full_name):
 		return False
 	if user == "Administrator":
 		return True
@@ -175,15 +197,22 @@ def get_bulk_action_options(doctype: str):
 	dt = _validate_doctype(doctype)
 	is_manager = _is_manager_or_admin(roles)
 
-	eligible_names = [u for u in _assignable_user_names() if _is_eligible_owner(u)]
-	owners = [
-		{
-			"name": u.name,
-			"full_name": u.full_name or u.name,
-			"role": u.role,
-		}
-		for u in _user_profiles(eligible_names)
-	]
+	can_assign_owner = is_manager
+	can_delete = is_manager and bool(frappe.has_permission(dt, "delete"))
+
+	if can_assign_owner:
+		eligible_names = [u for u in _assignable_user_names() if _is_eligible_owner(u)]
+		owners = [
+			{
+				"name": u.name,
+				"full_name": u.full_name or u.name,
+				"role": u.role,
+			}
+			for u in _user_profiles(eligible_names)
+			if not _is_synthetic_test_user(u.name, u.get("first_name"), u.get("full_name"))
+		]
+	else:
+		owners = []
 
 	if dt == "DoubleT Lead":
 		statuses = [{"value": s, "label": _(s)} for s in LEAD_UPDATABLE_STATUSES]
@@ -206,14 +235,12 @@ def get_bulk_action_options(doctype: str):
 			for s in stages
 		]
 
-	can_delete = is_manager and bool(frappe.has_permission(dt, "delete"))
-	can_assign = is_manager if dt in ("DoubleT Lead", "DoubleT Deal") else bool(frappe.has_permission(dt, "write"))
-
 	return {
 		"doctype": dt,
 		"max_records": MAX_BULK_RECORDS,
 		"can_delete": can_delete,
-		"can_assign": can_assign,
+		"can_assign_owner": can_assign_owner,
+		"can_assign": can_assign_owner,
 		"owners": owners,
 		"statuses": statuses,
 	}
@@ -234,11 +261,13 @@ def execute_bulk_action(
 	if act not in ALLOWED_ACTIONS:
 		frappe.throw(_("Unsupported bulk action: {0}").format(act or _("(empty)")), frappe.ValidationError)
 
-	if act == "bulk_delete" and not _is_manager_or_admin(roles):
-		frappe.throw(
-			_("Only Administrators or Sales Managers can delete records in bulk."),
-			frappe.PermissionError,
+	if act in {"bulk_delete", "assign_owner"} and not _is_manager_or_admin(roles):
+		msg = (
+			_("Only Administrators or Sales Managers can delete records in bulk.")
+			if act == "bulk_delete"
+			else _("Only Administrators or Sales Managers can assign record owners in bulk.")
 		)
+		frappe.throw(msg, frappe.PermissionError)
 
 	unique_names = _parse_names(names)
 

@@ -100,6 +100,7 @@
 
       <div class="flex flex-wrap items-center gap-2">
         <button
+          v-if="canAssignOwner"
           type="button"
           class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-xs font-medium text-gray-800 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
           style="background-color: #ffffff;"
@@ -308,6 +309,7 @@ const props = defineProps({
   doctype: { type: String, required: true },
   selectedNames: { type: Array, default: () => [] },
   canDelete: { type: Boolean, default: false },
+  canAssignOwner: { type: Boolean, default: false },
   owners: { type: Array, default: () => [] },
   statuses: { type: Array, default: () => [] },
   loadingOptions: { type: Boolean, default: false },
@@ -350,12 +352,15 @@ const confirmButtonLabel = computed(() => {
 const canSubmitModal = computed(() => {
   if (limitExceeded.value || selectedCount.value === 0) return false
   if (activeModal.value === 'bulk_delete') return props.canDelete
+  if (activeModal.value === 'assign_owner' && !props.canAssignOwner) return false
   if (!selectedValue.value) return false
   if (needsLostReason.value && !lostReason.value.trim()) return false
   return true
 })
 
 function openModal(mode) {
+  if (mode === 'assign_owner' && !props.canAssignOwner) return
+  if (mode === 'bulk_delete' && !props.canDelete) return
   emit('dismiss-result')
   selectedValue.value = ''
   lostReason.value = ''

@@ -6,7 +6,7 @@ export function useBulkActions(doctype, { onAfterSuccess } = {}) {
   const selectedNames = ref([])
   const bulkOptions = ref({
     can_delete: false,
-    can_assign: false,
+    can_assign_owner: false,
     owners: [],
     statuses: [],
     max_records: 100,
@@ -25,7 +25,7 @@ export function useBulkActions(doctype, { onAfterSuccess } = {}) {
       if (res) {
         bulkOptions.value = {
           can_delete: Boolean(res.can_delete),
-          can_assign: Boolean(res.can_assign),
+          can_assign_owner: Boolean(res.can_assign_owner ?? res.can_assign),
           owners: Array.isArray(res.owners) ? res.owners : [],
           statuses: Array.isArray(res.statuses) ? res.statuses : [],
           max_records: Number(res.max_records || 100),
@@ -34,7 +34,7 @@ export function useBulkActions(doctype, { onAfterSuccess } = {}) {
     } catch {
       bulkOptions.value = {
         can_delete: false,
-        can_assign: false,
+        can_assign_owner: false,
         owners: [],
         statuses: [],
         max_records: 100,

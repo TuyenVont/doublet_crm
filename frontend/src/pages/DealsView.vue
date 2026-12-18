@@ -357,6 +357,7 @@
       doctype="DoubleT Deal"
       :selected-names="selectedNames"
       :can-delete="bulkOptions.can_delete"
+      :can-assign-owner="bulkOptions.can_assign_owner"
       :owners="bulkOptions.owners"
       :statuses="bulkOptions.statuses"
       :loading-options="loadingOptions"

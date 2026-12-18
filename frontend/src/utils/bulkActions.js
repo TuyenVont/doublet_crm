@@ -40,6 +40,10 @@ export function canShowBulkDelete(options) {
   return Boolean(options?.can_delete)
 }
 
+export function canShowBulkAssignOwner(options) {
+  return Boolean(options?.can_assign_owner ?? options?.can_assign)
+}
+
 export function statusActionLabel(doctype) {
   return doctype === 'DoubleT Deal' ? 'Update Stage' : 'Update Status'
 }

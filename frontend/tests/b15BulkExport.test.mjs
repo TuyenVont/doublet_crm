@@ -5,6 +5,7 @@ import test from 'node:test'
 import {
   BULK_ACTION_DOCTYPES,
   MAX_BULK_RECORDS,
+  canShowBulkAssignOwner,
   canShowBulkDelete,
   formatBulkResultSummary,
   normalizeSelectedNames,
@@ -67,9 +68,11 @@ test('bulkActions helpers normalize selections, enforce 100 limit, and gate Dele
   assert.equal(overCheck.valid, false)
   assert.match(overCheck.reason, /100/)
 
-  // Sales User cannot see Delete; Admin/Manager with delete perm can
+  // Sales User cannot see Delete or Assign Owner; Admin/Manager with perms can
   assert.equal(canShowBulkDelete({ can_delete: false }), false)
   assert.equal(canShowBulkDelete({ can_delete: true }), true)
+  assert.equal(canShowBulkAssignOwner({ can_assign_owner: false }), false)
+  assert.equal(canShowBulkAssignOwner({ can_assign_owner: true }), true)
 
   assert.equal(statusActionLabel('DoubleT Lead'), 'Update Status')
   assert.equal(statusActionLabel('DoubleT Deal'), 'Update Stage')
@@ -126,11 +129,12 @@ test('profileExport helpers build safe download URLs and filenames for Contact &
 })
 
 test('B15 UI components use solid white z-50 overlays, role-gated Delete, and no TDZ', () => {
-  // BulkActionBar solid white + z-50 + Delete gated by v-if="canDelete"
+  // BulkActionBar solid white + z-50 + Delete gated by v-if="canDelete" + Assign Owner gated by v-if="canAssignOwner"
   assert.match(bulkBarSource, /bg-white/)
   assert.match(bulkBarSource, /style="background-color: #ffffff;"/)
   assert.match(bulkBarSource, /z-50/)
   assert.match(bulkBarSource, /v-if="canDelete"/)
+  assert.match(bulkBarSource, /v-if="canAssignOwner"/)
   assert.doesNotMatch(bulkBarSource, /window\.(confirm|alert|prompt)/)
 
   // ProfileExportMenu solid white dropdown + z-50 + PDF & Excel options
@@ -142,10 +146,13 @@ test('B15 UI components use solid white z-50 overlays, role-gated Delete, and no
 
   // Wired into Lead, Deal, Task lists and Contact & Company detail pages
   assert.match(leadsViewSource, /BulkActionBar/)
+  assert.match(leadsViewSource, /:can-assign-owner="bulkOptions\.can_assign_owner"/)
   assert.match(leadsViewSource, /useBulkActions\('DoubleT Lead'/)
   assert.match(dealsViewSource, /BulkActionBar/)
+  assert.match(dealsViewSource, /:can-assign-owner="bulkOptions\.can_assign_owner"/)
   assert.match(dealsViewSource, /useBulkActions\('DoubleT Deal'/)
   assert.match(tasksViewSource, /BulkActionBar/)
+  assert.match(tasksViewSource, /:can-assign-owner="bulkOptions\.can_assign_owner"/)
   assert.match(tasksViewSource, /useBulkActions\(TASK_DOCTYPE/)
   assert.match(contactDetailSource, /ProfileExportMenu/)
   assert.match(entityDetailSource, /ProfileExportMenu/)
