@@ -1,3 +1,23 @@
+# CURRENT_TASK — Branch `docs/qa1-qa4-thu-handover`
+
+- **Batch / Luồng:** `Chốt bàn giao Bước 2` (`QA-01` Hồi quy E2E & Ma trận phân quyền 4 mức + `QA-04` Bảng 32 FR & Đo chỉ số `SM-01`, `SM-02`, `SM-03`, `SM-05`)
+- **Owner:** Thư | **Branch:** `docs/qa1-qa4-thu-handover` | **Baseline (`origin/main` sau PR #88):** `50d85f66ac14b0d6de2beaa49eb674073d4ec53b`
+- **Cập nhật gần nhất:** 18/12/2026
+- **Trạng thái:** `HANDOFF / READY FOR PR` (Docs-only — không sửa code tính năng; xem chi tiết tại [QA1_QA4_THU_HANDOFF.md](reviews/QA1_QA4_THU_HANDOFF.md))
+- **Graphify:** `NOT REQUIRED` (nhiệm vụ `VERIFY + MEASURE + DOCS-ONLY`, toàn bộ file test/API/DB xác minh trực tiếp trên `BASE_SHA` `50d85f66`; không rebuild Graphify).
+- **Kết quả `QA-01` trên `doublet.localhost` (`50d85f66`):**
+  - **Backend (23 modules):** **21/23 modules PASS 100%** khi bật `auto_reply=0` cho nhóm Inbox/Quotation (`test_contact_center_b17` **6/6**, `test_contact_center_b18b` **4/4**, `test_zalo_realtime` **3/3**, `test_message_templates` **4/4**, `test_notifications` **2/2**, `test_dashboard` **8/8**, `test_activity_reports` **9/9**, `test_smart_insights` **31/31**, `test_reports_b14` **3/3**, `test_b15_bulk_export` **5/5**, `test_b10_audit_log` **6/6**, `test_history` **12/12**, `test_ui_boot` **3/3**, `test_users_assignments` **4/4**, `test_n8n` **15/15**, `test_contact_center_calls` **22/22**, `test_doublet_call_log` **9/9**, `test_callback_task_permissions` **4/4**, `test_doublet_call_ai_summary` **17/17**, `test_email_inbox` **16/16** khi `auto_reply=0` / 13/16 khi `=1`, `test_quotation_email` **10/10** khi `auto_reply=0` / 9/10 khi `=1`); `test_zalo_inbox` **14/15** khi `auto_reply=0` / 2/15 khi `=1` (1 lỗi cross-module `EXT-01` của Tuyền); `test_reports` **54/56** (2 lỗi pre-existing PR #86/#87). Đã khôi phục nguyên trạng `enable_auto_reply=1` & `enable_auto_assignment=1` trên `doublet.localhost`.
+  - **Frontend (`verify.sh frontend-all`):** **243/247 PASS** trên 54 files (51/54 files PASS; 4 fail pre-existing tại `pipelineAnalytics.test.mjs`, `customerLifecycle.test.mjs`, `dealContext.test.mjs`).
+  - **Build & Site:** `yarn build` (`2,586` modules, `2m 29s`) **PASS**; `doublet_crm.html` SHA-256 `4167909d...0ad6ae` khớp `index.html`; `HTTP 301 → 200` trên `/doublet-crm`.
+  - **Ma trận RBAC 4 mức + Guest:** Guest HTTP `403` **30/30 PASS**; Admin / Sales Manager / Sales User 1 vs Sales User 2 **PASS 100%** cho Zalo/Email Inbox, Queue/SLA/CSAT, `@mention`, Calls, Dashboard & 8 Reports, Scheduled Reports, Bulk Actions (`Sales User 403`), Export 360° PDF/Excel, Field Audit Log.
+- **Kết quả `QA-04` (`BASE_SHA` `50d85f66`):**
+  - Hoàn thiện bảng đối chiếu **32 FR** (tách rõ **Thư / Tuyền / Chung**, **LIVE / MOCK / CODE**, `R2-01`/`EXT-19` Zalo LIVE = `BLOCKED`, `CC-09` = `Future Scope`).
+  - **`SM-05` (DB vs API parity):** **216/216 (100% khớp)** across `Administrator`, `Sales Manager`, `Sales User 1`, `Sales User 2` trên Dashboard + 8 Reports + Smart Insights + MoM.
+  - **`SM-01` / `SM-02` / `SM-03`:** Email DB `5/5` (`100%`) unique `message_id` & linked Lead; Zalo MOCK demo `7/7` (`28/28` tin nhắn dedupe `100%`, `6/6` hội thoại đã định danh khớp đúng Lead); Contact/Company/Deal 360° `complete=True` (`14/14` luồng truy xuất đủ); ghi rõ phần chờ Tuyền ghép thêm dữ liệu CRM/Sales/Woo (`B11`/`B12`).
+- **Open Findings cho Tuyền:** (1) `test_reports.py:131,367` (`team_filter.supported`); (2) `test_reports.py:347` (`has_permission` mock thiếu lượt cho `DoubleT Pipeline`); (3) `doublet_contact.py:117` × `doublet_lead.py:467` (`PermissionError` khi Sales User convert tạo Company mới); (4) 4 stale frontend test assertions; (5) 4 bảng `DoubleT Team*` PR #87 chưa migrate trên `doublet.localhost`.
+
+---
+
 # CURRENT_TASK — Branch `fix/ux02-r206-handover-polish`
 
 - **Batch / Luồng:** `Chốt bàn giao Bước 1` (`UX-02` Việt hóa & UI 360px Contact Center / Reports / Currency Modal + `R2-06` Rà soát Log / Retry / Idempotency kênh Email & Zalo)
