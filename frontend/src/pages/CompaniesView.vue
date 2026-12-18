@@ -60,6 +60,13 @@
           @docnames-resolved="taggedDocnames = $event"
         />
 
+        <TeamRegionFilterSelect
+          v-model:team="selectedTeam"
+          v-model:region="selectedRegion"
+          resolve-owners
+          @owners-resolved="teamAllowedOwners = $event"
+        />
+
         <SavedViewSelector
           doctype-name="DoubleT Company"
           :current-filters="{ search: searchQuery, industry: selectedIndustry, tag: selectedTag }"
@@ -94,7 +101,7 @@
         :rows="filteredRows"
         :columns="columns"
         :rowCount="filteredRows.length"
-        :totalCount="selectedTag ? filteredRows.length : totalCount"
+        :totalCount="selectedTag || selectedTeam || selectedRegion ? filteredRows.length : totalCount"
         :options="{
           selectable: true,
           showTooltip: true,
@@ -132,6 +139,8 @@ import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 
 import { useDoubleTCompanies } from '@/composables/useDoubleTCompanies'
 import TagFilterSelect from '@/components/Common/TagFilterSelect.vue'
+import TeamRegionFilterSelect from '@/components/Common/TeamRegionFilterSelect.vue'
+import { filterRecordsByAllowedOwners } from '@/utils/teamScope'
 import SavedViewSelector from '@/components/SavedViewSelector.vue'
 import ListExportMenu from '@/components/ListExportMenu.vue'
 
@@ -156,6 +165,9 @@ const {
 
 const selectedTag = ref('')
 const taggedDocnames = ref(null)
+const selectedTeam = ref('')
+const selectedRegion = ref('')
+const teamAllowedOwners = ref(null)
 
 function applySavedView(view) {
   const f = view?.filters || {}
@@ -168,12 +180,20 @@ function clearSavedView() {
   searchQuery.value = ''
   selectedIndustry.value = ''
   selectedTag.value = ''
+  selectedTeam.value = ''
+  selectedRegion.value = ''
 }
 
 const filteredRows = computed(() => {
-  if (taggedDocnames.value === null) return rows.value
-  const allowed = new Set(taggedDocnames.value)
-  return rows.value.filter((row) => allowed.has(row.name))
+  let result = rows.value
+  if (taggedDocnames.value !== null) {
+    const allowed = new Set(taggedDocnames.value)
+    result = result.filter((row) => allowed.has(row.name))
+  }
+  if (teamAllowedOwners.value !== null) {
+    result = filterRecordsByAllowedOwners(result, teamAllowedOwners.value, 'company_owner')
+  }
+  return result
 })
 
 const industryDropdownOptions = computed(() => [

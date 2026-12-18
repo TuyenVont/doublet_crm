@@ -145,6 +145,7 @@ const canReadAppointments = ref(true)
 const canReadCampaigns = ref(false)
 const canManageIntegrations = ref(false)
 const canManageCustomFields = ref(false)
+const canViewTeamsSettings = ref(false)
 onMounted(() => {
   notifications.load()
   notifications.bindSocket(socket)
@@ -163,6 +164,9 @@ onMounted(() => {
   call('doublet_crm.api.custom_fields.get_custom_fields_schema', { doctype: 'DoubleT Lead' })
     .then((res) => { canManageCustomFields.value = Boolean(res?.can_manage_schema) })
     .catch(() => { canManageCustomFields.value = false })
+  call('doublet_crm.api.team_scope.get_my_team_scope')
+    .then((res) => { canViewTeamsSettings.value = Boolean(res?.can_manage || res?.is_team_manager) })
+    .catch(() => { canViewTeamsSettings.value = false })
 })
 
 onBeforeUnmount(() => {
@@ -189,6 +193,7 @@ const links = computed(() => [
   { label: 'Tasks', icon: TaskIcon, to: 'Tasks' },
   ...(canManageIntegrations.value ? [{ label: 'Integrations', icon: 'plug', to: 'Integrations' }] : []),
   ...(canManageCustomFields.value ? [{ label: 'Custom Fields', icon: 'sliders', to: 'CustomFieldsSettings' }] : []),
+  ...(canViewTeamsSettings.value ? [{ label: 'Teams & Regions', icon: 'users', to: 'TeamsSettings' }] : []),
 ])
 
 const contactCenterLinks = [

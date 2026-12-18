@@ -90,6 +90,13 @@
           @docnames-resolved="taggedDocnames = $event"
         />
 
+        <TeamRegionFilterSelect
+          v-model:team="selectedTeam"
+          v-model:region="selectedRegion"
+          resolve-owners
+          @owners-resolved="teamAllowedOwners = $event"
+        />
+
         <SavedViewSelector
           doctype-name="DoubleT Contact"
           :current-filters="{ search: searchQuery, source: selectedSource, tag: selectedTag }"
@@ -134,7 +141,7 @@
         :rows="filteredRows"
         :columns="columns"
         :rowCount="filteredRows.length"
-        :totalCount="selectedTag ? filteredRows.length : totalCount"
+        :totalCount="selectedTag || selectedTeam || selectedRegion ? filteredRows.length : totalCount"
         :options="{
           selectable: true,
           showTooltip: true,
@@ -183,6 +190,8 @@ import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 import { useDoubleTContacts } from '@/composables/useDoubleTContacts'
 import { getCreatePermission } from '@/utils/permissions'
 import TagFilterSelect from '@/components/Common/TagFilterSelect.vue'
+import TeamRegionFilterSelect from '@/components/Common/TeamRegionFilterSelect.vue'
+import { filterRecordsByAllowedOwners } from '@/utils/teamScope'
 import SavedViewSelector from '@/components/SavedViewSelector.vue'
 import DataImportModal from '@/components/DataImportModal.vue'
 import ListExportMenu from '@/components/ListExportMenu.vue'
@@ -200,6 +209,9 @@ const canCreate = ref(false)
 const showCreateContact = ref(false)
 const selectedTag = ref('')
 const taggedDocnames = ref(null)
+const selectedTeam = ref('')
+const selectedRegion = ref('')
+const teamAllowedOwners = ref(null)
 
 const {
   loading,
@@ -230,12 +242,20 @@ function clearSavedView() {
   searchQuery.value = ''
   selectedSource.value = ''
   selectedTag.value = ''
+  selectedTeam.value = ''
+  selectedRegion.value = ''
 }
 
 const filteredRows = computed(() => {
-  if (taggedDocnames.value === null) return rows.value
-  const allowed = new Set(taggedDocnames.value)
-  return rows.value.filter((row) => allowed.has(row.name))
+  let result = rows.value
+  if (taggedDocnames.value !== null) {
+    const allowed = new Set(taggedDocnames.value)
+    result = result.filter((row) => allowed.has(row.name))
+  }
+  if (teamAllowedOwners.value !== null) {
+    result = filterRecordsByAllowedOwners(result, teamAllowedOwners.value, 'contact_owner')
+  }
+  return result
 })
 
 const sourceDropdownOptions =

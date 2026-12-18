@@ -260,6 +260,7 @@ export function useDoubleTDeals(options = {}) {
         deal.contact_label || deal.contact || '-',
       company:
         deal.company_label || deal.company || '-',
+      owner: deal.owner || '',
       deal_owner: {
         label: deal.deal_owner || deal.owner || tr('Unassigned'),
         full_name: deal.deal_owner || deal.owner || tr('Unassigned'),

@@ -70,6 +70,7 @@ export function useDoubleTCompanies() {
 
       website:
         company.website || '-',
+      owner: company.owner || '',
 
       company_owner: {
         label: company.company_owner || tr('Unassigned'),

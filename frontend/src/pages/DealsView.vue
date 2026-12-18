@@ -97,6 +97,13 @@
           @docnames-resolved="taggedDocnames = $event"
         />
 
+        <TeamRegionFilterSelect
+          v-model:team="selectedTeam"
+          v-model:region="selectedRegion"
+          resolve-owners
+          @owners-resolved="teamAllowedOwners = $event"
+        />
+
         <SavedViewSelector
           doctype-name="DoubleT Deal"
           :current-filters="{ search: searchQuery, pipeline: selectedPipeline, stage: selectedStage, tag: selectedTag }"
@@ -467,6 +474,8 @@ import {
 } from '@/composables/useDoubleTDeals'
 import { useBulkActions } from '@/composables/useBulkActions'
 import TagFilterSelect from '@/components/Common/TagFilterSelect.vue'
+import TeamRegionFilterSelect from '@/components/Common/TeamRegionFilterSelect.vue'
+import { filterRecordsByAllowedOwners } from '@/utils/teamScope'
 import SavedViewSelector from '@/components/SavedViewSelector.vue'
 import ListExportMenu from '@/components/ListExportMenu.vue'
 
@@ -674,6 +683,9 @@ const selectedRenewalLabel = computed(() => {
 const pendingMove = ref(null)
 const selectedTag = ref('')
 const taggedDocnames = ref(null)
+const selectedTeam = ref('')
+const selectedRegion = ref('')
+const teamAllowedOwners = ref(null)
 
 const showCreateDeal = ref(false)
 const showLostModal = ref(false)
@@ -893,6 +905,9 @@ const filteredRows =
     if (taggedDocnames.value !== null) {
       const tagged = new Set(taggedDocnames.value)
       list = list.filter((row) => tagged.has(row.name))
+    }
+    if (teamAllowedOwners.value !== null) {
+      list = filterRecordsByAllowedOwners(list, teamAllowedOwners.value, 'deal_owner')
     }
     return list
   })

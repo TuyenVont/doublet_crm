@@ -75,7 +75,7 @@
               </select>
             </label>
 
-            <label v-if="canManage" class="block space-y-1">
+            <label v-if="canManage || salespeople.length > 1" class="block space-y-1">
               <span class="text-xs font-medium text-ink-gray-6">{{ __('Salesperson') }}</span>
               <select
                 v-model="filters.salesperson"
@@ -86,6 +86,14 @@
                 <option v-for="sp in salespeople" :key="sp.value" :value="sp.value">{{ sp.label }}</option>
               </select>
             </label>
+          </div>
+          <div class="mt-3">
+            <TeamRegionFilterSelect
+              v-model:team="filters.team"
+              v-model:region="filters.region"
+              @update:team="loadProgress"
+              @update:region="loadProgress"
+            />
           </div>
         </section>
 
@@ -316,6 +324,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { Button, Dialog, call } from 'frappe-ui'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import SalesTargetModal from '@/components/SalesTarget/SalesTargetModal.vue'
+import TeamRegionFilterSelect from '@/components/Common/TeamRegionFilterSelect.vue'
 import {
   TARGET_METRICS,
   TARGET_PERIOD_TYPES,
@@ -333,6 +342,8 @@ const filters = reactive({
   period_no: now.getMonth() + 1,
   target_metric: 'Won Deal Value',
   salesperson: '',
+  team: '',
+  region: '',
 })
 
 const periodTypes = TARGET_PERIOD_TYPES
@@ -378,6 +389,8 @@ async function loadProgress() {
       period_no: filters.period_no,
       target_metric: filters.target_metric || undefined,
       salesperson: filters.salesperson || undefined,
+      team: filters.team || undefined,
+      region: filters.region || undefined,
       include_drilldown: 1,
     })
   } catch (err) {

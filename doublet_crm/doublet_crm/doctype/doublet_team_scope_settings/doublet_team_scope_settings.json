@@ -1,0 +1,51 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "team_scope_enabled",
+  "team_manager_can_write",
+  "member_peer_visibility"
+ ],
+ "fields": [
+  {
+   "default": "0",
+   "fieldname": "team_scope_enabled",
+   "fieldtype": "Check",
+   "label": "Enable Team Scope"
+  },
+  {
+   "default": "1",
+   "fieldname": "team_manager_can_write",
+   "fieldtype": "Check",
+   "label": "Team Manager Can Write"
+  },
+  {
+   "default": "Own Only",
+   "fieldname": "member_peer_visibility",
+   "fieldtype": "Select",
+   "label": "Member Peer Visibility",
+   "options": "Own Only\nTeam Read-only"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "module": "DoubleT CRM",
+ "name": "DoubleT Team Scope Settings",
+ "permissions": [
+  {
+   "create": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "role": "Sales Manager",
+   "write": 1
+  }
+ ],
+ "states": [],
+ "track_changes": 1
+}

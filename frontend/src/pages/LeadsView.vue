@@ -126,6 +126,13 @@
           @docnames-resolved="taggedDocnames = $event"
         />
 
+        <TeamRegionFilterSelect
+          v-model:team="selectedTeam"
+          v-model:region="selectedRegion"
+          resolve-owners
+          @owners-resolved="teamAllowedOwners = $event"
+        />
+
         <SavedViewSelector
           doctype-name="DoubleT Lead"
           :current-filters="currentSavedViewFilters"
@@ -234,6 +241,8 @@ import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 import { useDoubleTLeads } from '@/composables/useDoubleTLeads'
 import { useBulkActions } from '@/composables/useBulkActions'
 import TagFilterSelect from '@/components/Common/TagFilterSelect.vue'
+import TeamRegionFilterSelect from '@/components/Common/TeamRegionFilterSelect.vue'
+import { filterRecordsByAllowedOwners } from '@/utils/teamScope'
 import SavedViewSelector from '@/components/SavedViewSelector.vue'
 import DataImportModal from '@/components/DataImportModal.vue'
 import ListExportMenu from '@/components/ListExportMenu.vue'
@@ -268,6 +277,9 @@ const selectedStatus = ref('')
 const selectedSource = ref('')
 const selectedTag = ref('')
 const taggedDocnames = ref(null)
+const selectedTeam = ref('')
+const selectedRegion = ref('')
+const teamAllowedOwners = ref(null)
 const campaigns = ref([])
 const selectedCampaign = computed(() => route.query.campaign || '')
 const showCreateLead = ref(false)
@@ -300,6 +312,8 @@ function clearSavedView() {
   selectedStatus.value = ''
   selectedSource.value = ''
   selectedTag.value = ''
+  selectedTeam.value = ''
+  selectedRegion.value = ''
   clearLeadSelections()
 }
 
@@ -444,6 +458,10 @@ const filteredRows = computed(() => {
   if (taggedDocnames.value !== null) {
     const allowed = new Set(taggedDocnames.value)
     result = result.filter((row) => allowed.has(row.name))
+  }
+
+  if (teamAllowedOwners.value !== null) {
+    result = filterRecordsByAllowedOwners(result, teamAllowedOwners.value, 'lead_owner')
   }
 
   if (searchQuery.value.trim()) {

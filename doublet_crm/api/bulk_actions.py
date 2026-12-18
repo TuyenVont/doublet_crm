@@ -8,6 +8,7 @@ from frappe import _
 from frappe.utils import cint, cstr
 
 from doublet_crm.api import _assignable_user_names, _user_profiles
+from doublet_crm.permissions import CRM_OWNER_FIELDS, get_team_scope, get_team_scope_settings, is_team_scope_enabled
 
 ALLOWED_DOCTYPES = frozenset({"DoubleT Lead", "DoubleT Deal", "DoubleT Task"})
 ALLOWED_ACTIONS = frozenset({"assign_owner", "update_status", "bulk_delete"})
@@ -196,12 +197,18 @@ def get_bulk_action_options(doctype: str, pipeline: str | None = None):
 	roles = _require_crm_user()
 	dt = _validate_doctype(doctype)
 	is_manager = _is_manager_or_admin(roles)
+	team_scope = get_team_scope(frappe.session.user) if is_team_scope_enabled() else {"is_team_manager": False, "scoped_users": frozenset()}
+	can_team_write = bool(get_team_scope_settings().get("team_manager_can_write")) if is_team_scope_enabled() else False
+	is_team_manager = bool(team_scope.get("is_team_manager")) and can_team_write and dt in CRM_OWNER_FIELDS
 
-	can_assign_owner = is_manager
+	can_assign_owner = is_manager or is_team_manager
 	can_delete = is_manager and bool(frappe.has_permission(dt, "delete"))
 
 	if can_assign_owner:
 		eligible_names = [u for u in _assignable_user_names() if _is_eligible_owner(u)]
+		if not is_manager:
+			allowed_users = set(team_scope.get("scoped_users") or ())
+			eligible_names = [u for u in eligible_names if u in allowed_users]
 		owners = [
 			{
 				"name": u.name,
@@ -271,13 +278,15 @@ def execute_bulk_action(
 	if act not in ALLOWED_ACTIONS:
 		frappe.throw(_("Unsupported bulk action: {0}").format(act or _("(empty)")), frappe.ValidationError)
 
-	if act in {"bulk_delete", "assign_owner"} and not _is_manager_or_admin(roles):
-		msg = (
-			_("Only Administrators or Sales Managers can delete records in bulk.")
-			if act == "bulk_delete"
-			else _("Only Administrators or Sales Managers can assign record owners in bulk.")
-		)
-		frappe.throw(msg, frappe.PermissionError)
+	is_global_manager = _is_manager_or_admin(roles)
+	team_scope = get_team_scope(frappe.session.user) if is_team_scope_enabled() else {"is_team_manager": False, "scoped_users": frozenset()}
+	can_team_write = bool(get_team_scope_settings().get("team_manager_can_write")) if is_team_scope_enabled() else False
+	is_team_manager = bool(team_scope.get("is_team_manager")) and can_team_write and dt in CRM_OWNER_FIELDS
+
+	if act == "bulk_delete" and not is_global_manager:
+		frappe.throw(_("Only Administrators or Sales Managers can delete records in bulk."), frappe.PermissionError)
+	if act == "assign_owner" and not (is_global_manager or is_team_manager):
+		frappe.throw(_("Only Administrators or Sales Managers can assign record owners in bulk."), frappe.PermissionError)
 
 	unique_names = _parse_names(names)
 
@@ -286,6 +295,8 @@ def execute_bulk_action(
 	clean_reason = ""
 	if act == "assign_owner":
 		target_value = _validate_target_owner(value)
+		if not is_global_manager and target_value not in set(team_scope.get("scoped_users") or ()):
+			frappe.throw(_("You cannot assign records outside your team."), frappe.PermissionError)
 	elif act == "update_status":
 		target_value, target_stage_type, clean_reason = _validate_target_status(dt, value, lost_reason)
 
