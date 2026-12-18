@@ -10,13 +10,28 @@
       </template>
 
       <template #right-header>
-        <Button
-          v-if="canCreate"
-          variant="solid"
-          :label="__('Create')"
-          iconLeft="plus"
-          @click="openCreate"
-        />
+        <div class="flex flex-wrap items-center gap-2">
+          <ListExportMenu
+            doctype="DoubleT Contact"
+            :filters="{ source: selectedSource }"
+            :search="searchQuery"
+            :tag="selectedTag"
+          />
+          <Button
+            v-if="canCreate"
+            variant="subtle"
+            :label="__('Import')"
+            iconLeft="upload"
+            @click="showImportModal = true"
+          />
+          <Button
+            v-if="canCreate"
+            variant="solid"
+            :label="__('Create')"
+            iconLeft="plus"
+            @click="openCreate"
+          />
+        </div>
       </template>
     </LayoutHeader>
 
@@ -73,6 +88,13 @@
           v-model="selectedTag"
           doctype="DoubleT Contact"
           @docnames-resolved="taggedDocnames = $event"
+        />
+
+        <SavedViewSelector
+          doctype-name="DoubleT Contact"
+          :current-filters="{ search: searchQuery, source: selectedSource, tag: selectedTag }"
+          @apply-view="applySavedView"
+          @clear-view="clearSavedView"
         />
       </div>
 
@@ -136,6 +158,11 @@
     </div>
 
     <ContactCreateModal v-model="showCreateContact" @created="handleContactCreated" />
+    <DataImportModal
+      v-model="showImportModal"
+      doctype="DoubleT Contact"
+      @imported="reload"
+    />
   </div>
 </template>
 
@@ -156,6 +183,9 @@ import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 import { useDoubleTContacts } from '@/composables/useDoubleTContacts'
 import { getCreatePermission } from '@/utils/permissions'
 import TagFilterSelect from '@/components/Common/TagFilterSelect.vue'
+import SavedViewSelector from '@/components/SavedViewSelector.vue'
+import DataImportModal from '@/components/DataImportModal.vue'
+import ListExportMenu from '@/components/ListExportMenu.vue'
 
 import {
   Button,
@@ -186,6 +216,21 @@ const {
   reload,
   loadMore,
 } = useDoubleTContacts()
+
+const showImportModal = ref(false)
+
+function applySavedView(view) {
+  const f = view?.filters || {}
+  searchQuery.value = f.search || ''
+  selectedSource.value = f.source || ''
+  selectedTag.value = f.tag || ''
+}
+
+function clearSavedView() {
+  searchQuery.value = ''
+  selectedSource.value = ''
+  selectedTag.value = ''
+}
 
 const filteredRows = computed(() => {
   if (taggedDocnames.value === null) return rows.value

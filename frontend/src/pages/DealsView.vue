@@ -7,7 +7,13 @@
       </template>
 
       <template #right-header>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <ListExportMenu
+            doctype="DoubleT Deal"
+            :filters="{ stage: selectedStage }"
+            :search="searchQuery"
+            :tag="selectedTag"
+          />
           <Button
             v-if="canManagePlaybooks"
             variant="subtle"
@@ -78,6 +84,14 @@
           v-model="selectedTag"
           doctype="DoubleT Deal"
           @docnames-resolved="taggedDocnames = $event"
+        />
+
+        <SavedViewSelector
+          doctype-name="DoubleT Deal"
+          :current-filters="{ search: searchQuery, stage: selectedStage, tag: selectedTag }"
+          :view-mode="viewMode"
+          @apply-view="applySavedView"
+          @clear-view="clearSavedView"
         />
 
         <!-- Renewal Filter -->
@@ -431,6 +445,8 @@ import {
 } from '@/composables/useDoubleTDeals'
 import { useBulkActions } from '@/composables/useBulkActions'
 import TagFilterSelect from '@/components/Common/TagFilterSelect.vue'
+import SavedViewSelector from '@/components/SavedViewSelector.vue'
+import ListExportMenu from '@/components/ListExportMenu.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -590,6 +606,32 @@ const requiredFieldsContext = ref({
 const lostReason = ref('')
 const savingMove = ref(false)
 const moveError = ref('')
+
+function applySavedView(view) {
+  const f = view?.filters || {}
+  searchQuery.value = f.search || ''
+  selectedTag.value = f.tag || ''
+  const nextQuery = { ...route.query }
+  if (f.stage) {
+    nextQuery.stage = f.stage
+  } else {
+    delete nextQuery.stage
+  }
+  router.replace({ query: nextQuery })
+  if (view?.view_mode && (view.view_mode === 'list' || view.view_mode === 'kanban')) {
+    setViewMode(view.view_mode)
+  }
+  clearDealSelections()
+}
+
+function clearSavedView() {
+  searchQuery.value = ''
+  selectedTag.value = ''
+  const nextQuery = { ...route.query }
+  delete nextQuery.stage
+  router.replace({ query: nextQuery })
+  clearDealSelections()
+}
 
 /*
  * List / Kanban

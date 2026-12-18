@@ -1,0 +1,110 @@
+{
+ "doctype": "DocType",
+ "name": "DoubleT Saved View",
+ "module": "DoubleT CRM",
+ "autoname": "hash",
+ "engine": "InnoDB",
+ "title_field": "view_name",
+ "field_order": [
+  "view_name",
+  "doctype_name",
+  "scope",
+  "owner_user",
+  "is_default",
+  "view_mode",
+  "filters_json",
+  "sort_by",
+  "view_key"
+ ],
+ "fields": [
+  {
+   "fieldname": "view_name",
+   "fieldtype": "Data",
+   "label": "View Name",
+   "reqd": 1,
+   "in_list_view": 1,
+   "length": 120
+  },
+  {
+   "fieldname": "doctype_name",
+   "fieldtype": "Select",
+   "label": "DocType",
+   "options": "DoubleT Lead\nDoubleT Deal\nDoubleT Contact\nDoubleT Company\nDoubleT Task",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "scope",
+   "fieldtype": "Select",
+   "label": "Scope",
+   "options": "Personal\nShared",
+   "default": "Personal",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "owner_user",
+   "fieldtype": "Link",
+   "label": "Owner User",
+   "options": "User",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "is_default",
+   "fieldtype": "Check",
+   "label": "Is Default",
+   "default": "0"
+  },
+  {
+   "fieldname": "view_mode",
+   "fieldtype": "Data",
+   "label": "View Mode",
+   "default": "list"
+  },
+  {
+   "fieldname": "filters_json",
+   "fieldtype": "Long Text",
+   "label": "Filters JSON"
+  },
+  {
+   "fieldname": "sort_by",
+   "fieldtype": "Data",
+   "label": "Sort By"
+  },
+  {
+   "fieldname": "view_key",
+   "fieldtype": "Data",
+   "label": "View Key",
+   "unique": 1,
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Sales Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  }
+ ]
+}

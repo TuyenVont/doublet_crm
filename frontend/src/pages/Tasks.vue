@@ -6,13 +6,41 @@
       </template>
 
       <template #right-header>
-        <Button
-          v-if="canCreate && !focusedTask"
-          variant="solid"
-          :label="__('Create Task')"
-          iconLeft="plus"
-          @click="startCreate"
-        />
+        <div class="flex flex-wrap items-center gap-2">
+          <div
+            v-if="!focusedTask"
+            class="inline-flex rounded-md border border-outline-gray-2 bg-surface-white p-0.5"
+          >
+            <button
+              type="button"
+              class="rounded px-2.5 py-1 text-xs font-medium transition-colors"
+              :class="taskViewMode === 'list' ? 'bg-surface-gray-2 text-ink-gray-9' : 'text-ink-gray-6 hover:text-ink-gray-9'"
+              @click="setTaskViewMode('list')"
+            >
+              {{ __('List') }}
+            </button>
+            <button
+              type="button"
+              class="rounded px-2.5 py-1 text-xs font-medium transition-colors"
+              :class="taskViewMode === 'triage' ? 'bg-ink-gray-9 text-white' : 'text-ink-gray-6 hover:text-ink-gray-9'"
+              @click="setTaskViewMode('triage')"
+            >
+              {{ __('Triage Queue') }}
+            </button>
+          </div>
+          <ListExportMenu
+            v-if="!focusedTask"
+            doctype="DoubleT Task"
+            :filters="{ status: statusFilter, priority: priorityFilter }"
+          />
+          <Button
+            v-if="canCreate && !focusedTask"
+            variant="solid"
+            :label="__('Create Task')"
+            iconLeft="plus"
+            @click="startCreate"
+          />
+        </div>
       </template>
     </LayoutHeader>
 
@@ -199,8 +227,16 @@
         />
       </div>
 
-      <!-- Refresh -->
+      <!-- Refresh & Saved Views -->
       <div class="flex shrink-0 items-center gap-2">
+        <SavedViewSelector
+          v-if="!focusedTask"
+          doctype-name="DoubleT Task"
+          :current-filters="{ myTasks, status: statusFilter, priority: priorityFilter, due: dueFilter }"
+          :view-mode="taskViewMode"
+          @apply-view="applySavedView"
+          @clear-view="clearSavedView"
+        />
         <Button
           :tooltip="__('Refresh')"
           :aria-label="__('Refresh')"
@@ -211,8 +247,19 @@
       </div>
     </div>
 
+    <!-- Triage Queue Mode -->
+    <TaskTriageQueue
+      v-if="taskViewMode === 'triage' && !focusedTask"
+      ref="triageQueueRef"
+      @create-task-for-deal="startCreateForDeal"
+      @task-updated="loadTasks"
+    />
+
     <!-- List Content -->
-    <div class="relative flex-1 overflow-auto bg-surface-white">
+    <div
+      v-else
+      class="relative flex-1 overflow-auto bg-surface-white"
+    >
       <!-- Loading Skeleton -->
       <div
         v-if="loading && !tasks.length"
@@ -843,6 +890,9 @@ import EmptyState from '@/components/ListViews/EmptyState.vue'
 import FilterIcon from '@/components/Icons/FilterIcon.vue'
 import RefreshIcon from '@/components/Icons/RefreshIcon.vue'
 import BulkActionBar from '@/components/BulkActionBar.vue'
+import TaskTriageQueue from '@/components/TaskTriageQueue.vue'
+import SavedViewSelector from '@/components/SavedViewSelector.vue'
+import ListExportMenu from '@/components/ListExportMenu.vue'
 import { sessionStore } from '@/stores/session'
 import { useBulkActions } from '@/composables/useBulkActions'
 import { toggleAllSelectionItems, toggleSelectionItem } from '@/utils/bulkActions'
@@ -880,6 +930,31 @@ const route = useRoute()
 const router = useRouter()
 const { user } = storeToRefs(sessionStore())
 const canCreate = ref(false)
+const taskViewMode = ref(route.query.mode === 'triage' ? 'triage' : 'list')
+const triageQueueRef = ref(null)
+
+function setTaskViewMode(mode) {
+  taskViewMode.value = mode
+  clearTaskSelections()
+}
+
+function applySavedView(view) {
+  const f = view?.filters || {}
+  myTasks.value = f.myTasks !== undefined ? Boolean(f.myTasks) : true
+  statusFilter.value = f.status || ''
+  priorityFilter.value = f.priority || ''
+  dueFilter.value = f.due || 'All'
+  if (view?.view_mode === 'triage' || view?.view_mode === 'list') {
+    setTaskViewMode(view.view_mode)
+  } else {
+    clearTaskSelections()
+  }
+}
+
+function clearSavedView() {
+  resetFilters()
+  clearTaskSelections()
+}
 const focusedTask = computed(() => (typeof route.query.task === 'string' ? route.query.task : ''))
 const initialFilters = parseTaskFilterQuery(route.query)
 const myTasks = ref(initialFilters.myTasks)
@@ -1248,6 +1323,14 @@ function startCreate() {
   confirmingDelete.value = false
   editorOpen.value = true
   loadUsers()
+}
+
+function startCreateForDeal(deal) {
+  startCreate()
+  if (deal?.name) {
+    form.value.reference_doctype = 'DoubleT Deal'
+    form.value.reference_docname = deal.name
+  }
 }
 
 function startEdit(task) {

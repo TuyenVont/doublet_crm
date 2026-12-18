@@ -7,7 +7,19 @@
       </template>
 
       <template #right-header>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <ListExportMenu
+            doctype="DoubleT Lead"
+            :filters="currentExportFilters"
+            :search="searchQuery"
+            :tag="selectedTag"
+          />
+          <Button
+            variant="subtle"
+            :label="__('Import')"
+            iconLeft="upload"
+            @click="showImportModal = true"
+          />
           <Button
             variant="subtle"
             :label="__('Assignment Rules')"
@@ -114,6 +126,13 @@
           @docnames-resolved="taggedDocnames = $event"
         />
 
+        <SavedViewSelector
+          doctype-name="DoubleT Lead"
+          :current-filters="currentSavedViewFilters"
+          @apply-view="applySavedView"
+          @clear-view="clearSavedView"
+        />
+
       </div>
 
       <!-- Refresh -->
@@ -188,6 +207,11 @@
       @dismiss-result="clearResult"
     />
 
+    <DataImportModal
+      v-model="showImportModal"
+      doctype="DoubleT Lead"
+      @imported="reload"
+    />
   </div>
 </template>
 
@@ -210,6 +234,9 @@ import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 import { useDoubleTLeads } from '@/composables/useDoubleTLeads'
 import { useBulkActions } from '@/composables/useBulkActions'
 import TagFilterSelect from '@/components/Common/TagFilterSelect.vue'
+import SavedViewSelector from '@/components/SavedViewSelector.vue'
+import DataImportModal from '@/components/DataImportModal.vue'
+import ListExportMenu from '@/components/ListExportMenu.vue'
 
 import {
   Button,
@@ -244,7 +271,37 @@ const taggedDocnames = ref(null)
 const campaigns = ref([])
 const selectedCampaign = computed(() => route.query.campaign || '')
 const showCreateLead = ref(false)
+const showImportModal = ref(false)
 const leadsListRef = ref(null)
+
+const currentSavedViewFilters = computed(() => ({
+  search: searchQuery.value,
+  status: selectedStatus.value,
+  source: selectedSource.value,
+  tag: selectedTag.value,
+}))
+
+const currentExportFilters = computed(() => ({
+  status: selectedStatus.value,
+  source: selectedSource.value,
+}))
+
+function applySavedView(view) {
+  const f = view?.filters || {}
+  searchQuery.value = f.search || ''
+  selectedStatus.value = f.status || ''
+  selectedSource.value = f.source || ''
+  selectedTag.value = f.tag || ''
+  clearLeadSelections()
+}
+
+function clearSavedView() {
+  searchQuery.value = ''
+  selectedStatus.value = ''
+  selectedSource.value = ''
+  selectedTag.value = ''
+  clearLeadSelections()
+}
 
 function clearLeadSelections() {
   leadsListRef.value?.clearSelections?.()
