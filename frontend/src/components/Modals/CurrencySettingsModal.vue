@@ -1,111 +1,137 @@
 <template>
-  <Dialog
-    v-model:open="open"
-    :title="__('Currency & Exchange Rates')"
-    size="2xl"
-    :dismissible="!saving"
-    :showCloseButton="!saving"
+  <div
+    v-if="open"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="currency-settings-modal-title"
+    @click.self="!saving && (open = false)"
   >
-    <form class="space-y-4" @submit.prevent="save">
-      <ErrorMessage v-if="error" :message="error" />
-      <p class="text-xs text-ink-gray-6">
-        {{ __('Configure the base reporting currency and two-way exchange rates. Existing Sent/Accepted Quotations and Confirmed/Completed Orders keep their historical rate snapshot.') }}
-      </p>
-
-      <div class="grid gap-4 sm:grid-cols-2">
-        <label class="flex flex-col gap-1 text-sm">
-          <span class="font-medium text-ink-gray-8">{{ __('Base Currency') }}</span>
-          <select
-            v-model="baseCurrency"
-            class="h-9 rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm"
-            :disabled="saving || loading || !canManageBase"
-          >
-            <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
-          </select>
-          <span v-if="!canManageBase" class="text-xs text-ink-gray-5">
-            {{ __('Only System Manager can change Base Currency.') }}
-          </span>
-        </label>
+    <div
+      class="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl"
+      style="background-color: #ffffff;"
+    >
+      <div class="flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3.5 sm:px-5" style="background-color: #ffffff;">
+        <h3 id="currency-settings-modal-title" class="min-w-0 truncate text-base font-semibold text-gray-900">
+          {{ __('Currency & Exchange Rates') }}
+        </h3>
+        <button
+          type="button"
+          class="shrink-0 rounded-md p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900 disabled:opacity-50"
+          :disabled="saving"
+          :aria-label="__('Close')"
+          @click="open = false"
+        >
+          ✕
+        </button>
       </div>
 
-      <div class="space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-medium text-ink-gray-8">{{ __('Exchange Rates') }}</span>
-          <Button
-            v-if="canManageRates"
-            type="button"
-            variant="subtle"
-            size="sm"
-            iconLeft="plus"
-            :label="__('Add Rate')"
-            :disabled="saving || loading"
-            @click="addRow"
-          />
-        </div>
+      <form class="flex min-h-0 flex-1 flex-col" @submit.prevent="save">
+        <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+          <ErrorMessage v-if="error" :message="error" />
+          <p class="text-xs text-gray-600">
+            {{ __('Configure the base reporting currency and two-way exchange rates. Existing Sent/Accepted Quotations and Confirmed/Completed Orders keep their historical rate snapshot.') }}
+          </p>
 
-        <div class="overflow-x-auto rounded-lg border border-outline-gray-2">
-          <table class="w-full min-w-[600px] text-left text-sm">
-            <thead class="bg-surface-gray-1 text-xs text-ink-gray-6">
-              <tr>
-                <th class="px-3 py-2">{{ __('From') }}</th>
-                <th class="px-3 py-2">{{ __('To') }}</th>
-                <th class="px-3 py-2 text-right">{{ __('Rate') }}</th>
-                <th class="px-3 py-2">{{ __('Effective Date') }}</th>
-                <th class="px-3 py-2">{{ __('Notes') }}</th>
-                <th v-if="canManageRates" class="w-16 px-3 py-2"></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="!rates.length" class="border-t border-outline-gray-1">
-                <td :colspan="canManageRates ? 6 : 5" class="px-3 py-4 text-center text-xs text-ink-gray-5">
-                  {{ __('No exchange rates configured yet.') }}
-                </td>
-              </tr>
-              <tr v-for="(row, idx) in rates" :key="idx" class="border-t border-outline-gray-1">
-                <td class="px-2 py-2">
-                  <select
-                    v-model="row.from_currency"
-                    class="h-8 w-full rounded border border-outline-gray-2 bg-surface-white px-2 text-sm"
-                    :disabled="saving || loading || !canManageRates"
-                  >
-                    <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
-                  </select>
-                </td>
-                <td class="px-2 py-2">
-                  <select
-                    v-model="row.to_currency"
-                    class="h-8 w-full rounded border border-outline-gray-2 bg-surface-white px-2 text-sm"
-                    :disabled="saving || loading || !canManageRates"
-                  >
-                    <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
-                  </select>
-                </td>
-                <td class="px-2 py-2">
-                  <TextInput
-                    v-model="row.exchange_rate"
-                    type="number"
-                    min="0.000001"
-                    step="any"
-                    :disabled="saving || loading || !canManageRates"
-                  />
-                </td>
-                <td class="px-2 py-2">
-                  <TextInput
-                    v-model="row.effective_date"
-                    type="date"
-                    :disabled="saving || loading || !canManageRates"
-                  />
-                </td>
-                <td class="px-2 py-2">
-                  <TextInput
-                    v-model="row.notes"
-                    type="text"
-                    :placeholder="__('Optional note')"
-                    :disabled="saving || loading || !canManageRates"
-                  />
-                </td>
-                <td v-if="canManageRates" class="px-2 py-2 text-right">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="flex flex-col gap-1 text-sm">
+              <span class="font-medium text-gray-800">{{ __('Base Currency') }}</span>
+              <select
+                v-model="baseCurrency"
+                class="h-9 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900"
+                style="background-color: #ffffff; color: #111827;"
+                :disabled="saving || loading || !canManageBase"
+              >
+                <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
+              </select>
+              <span v-if="!canManageBase" class="text-xs text-gray-500">
+                {{ __('Only System Manager can change Base Currency.') }}
+              </span>
+            </label>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm font-medium text-gray-800">{{ __('Exchange Rates') }}</span>
+              <Button
+                v-if="canManageRates"
+                type="button"
+                variant="subtle"
+                size="sm"
+                iconLeft="plus"
+                :label="__('Add Rate')"
+                :disabled="saving || loading"
+                @click="addRow"
+              />
+            </div>
+
+            <!-- Mobile stacked cards (< 640px) to avoid horizontal overflow at 360x800 -->
+            <div class="space-y-3 sm:hidden">
+              <p v-if="!rates.length" class="rounded-lg border border-dashed border-gray-200 px-3 py-4 text-center text-xs text-gray-500">
+                {{ __('No exchange rates configured yet.') }}
+              </p>
+              <div
+                v-for="(row, idx) in rates"
+                :key="`mobile-${idx}`"
+                class="space-y-2.5 rounded-lg border border-gray-200 bg-white p-3"
+                style="background-color: #ffffff;"
+              >
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="flex flex-col gap-1 text-xs">
+                    <span class="font-medium text-gray-600">{{ __('From') }}</span>
+                    <select
+                      v-model="row.from_currency"
+                      class="h-8 w-full rounded border border-gray-300 bg-white px-2 text-sm text-gray-900"
+                      style="background-color: #ffffff; color: #111827;"
+                      :disabled="saving || loading || !canManageRates"
+                    >
+                      <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
+                    </select>
+                  </label>
+                  <label class="flex flex-col gap-1 text-xs">
+                    <span class="font-medium text-gray-600">{{ __('To') }}</span>
+                    <select
+                      v-model="row.to_currency"
+                      class="h-8 w-full rounded border border-gray-300 bg-white px-2 text-sm text-gray-900"
+                      style="background-color: #ffffff; color: #111827;"
+                      :disabled="saving || loading || !canManageRates"
+                    >
+                      <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="flex flex-col gap-1 text-xs">
+                    <span class="font-medium text-gray-600">{{ __('Rate') }}</span>
+                    <TextInput
+                      v-model="row.exchange_rate"
+                      type="number"
+                      min="0.000001"
+                      step="any"
+                      :disabled="saving || loading || !canManageRates"
+                    />
+                  </label>
+                  <label class="flex flex-col gap-1 text-xs">
+                    <span class="font-medium text-gray-600">{{ __('Effective Date') }}</span>
+                    <TextInput
+                      v-model="row.effective_date"
+                      type="date"
+                      :disabled="saving || loading || !canManageRates"
+                    />
+                  </label>
+                </div>
+                <div class="flex items-end gap-2">
+                  <label class="min-w-0 flex-1 flex-col gap-1 text-xs flex">
+                    <span class="font-medium text-gray-600">{{ __('Notes') }}</span>
+                    <TextInput
+                      v-model="row.notes"
+                      type="text"
+                      :placeholder="__('Optional note')"
+                      :disabled="saving || loading || !canManageRates"
+                    />
+                  </label>
                   <Button
+                    v-if="canManageRates"
                     type="button"
                     variant="ghost"
                     icon="trash-2"
@@ -113,31 +139,119 @@
                     :disabled="saving || loading"
                     @click="removeRow(idx)"
                   />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+                </div>
+              </div>
+            </div>
 
-      <div class="flex justify-end gap-2 border-t border-outline-gray-2 pt-3">
-        <Button type="button" :label="__('Close')" :disabled="saving" @click="open = false" />
-        <Button
-          v-if="canManageRates"
-          type="submit"
-          variant="solid"
-          :label="__('Save')"
-          :loading="saving"
-          :disabled="loading"
-        />
-      </div>
-    </form>
-  </Dialog>
+            <!-- Desktop / tablet table (sm+) -->
+            <div class="hidden overflow-x-auto rounded-lg border border-gray-200 sm:block">
+              <table class="w-full min-w-[600px] text-left text-sm">
+                <thead class="bg-gray-50 text-xs text-gray-600">
+                  <tr>
+                    <th class="px-3 py-2">{{ __('From') }}</th>
+                    <th class="px-3 py-2">{{ __('To') }}</th>
+                    <th class="px-3 py-2 text-right">{{ __('Rate') }}</th>
+                    <th class="px-3 py-2">{{ __('Effective Date') }}</th>
+                    <th class="px-3 py-2">{{ __('Notes') }}</th>
+                    <th v-if="canManageRates" class="w-16 px-3 py-2"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-if="!rates.length" class="border-t border-gray-100">
+                    <td :colspan="canManageRates ? 6 : 5" class="px-3 py-4 text-center text-xs text-gray-500">
+                      {{ __('No exchange rates configured yet.') }}
+                    </td>
+                  </tr>
+                  <tr v-for="(row, idx) in rates" :key="idx" class="border-t border-gray-100">
+                    <td class="px-2 py-2">
+                      <select
+                        v-model="row.from_currency"
+                        class="h-8 w-full rounded border border-gray-300 bg-white px-2 text-sm text-gray-900"
+                        style="background-color: #ffffff; color: #111827;"
+                        :disabled="saving || loading || !canManageRates"
+                      >
+                        <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
+                      </select>
+                    </td>
+                    <td class="px-2 py-2">
+                      <select
+                        v-model="row.to_currency"
+                        class="h-8 w-full rounded border border-gray-300 bg-white px-2 text-sm text-gray-900"
+                        style="background-color: #ffffff; color: #111827;"
+                        :disabled="saving || loading || !canManageRates"
+                      >
+                        <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
+                      </select>
+                    </td>
+                    <td class="px-2 py-2">
+                      <TextInput
+                        v-model="row.exchange_rate"
+                        type="number"
+                        min="0.000001"
+                        step="any"
+                        :disabled="saving || loading || !canManageRates"
+                      />
+                    </td>
+                    <td class="px-2 py-2">
+                      <TextInput
+                        v-model="row.effective_date"
+                        type="date"
+                        :disabled="saving || loading || !canManageRates"
+                      />
+                    </td>
+                    <td class="px-2 py-2">
+                      <TextInput
+                        v-model="row.notes"
+                        type="text"
+                        :placeholder="__('Optional note')"
+                        :disabled="saving || loading || !canManageRates"
+                      />
+                    </td>
+                    <td v-if="canManageRates" class="px-2 py-2 text-right">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        icon="trash-2"
+                        :aria-label="__('Remove')"
+                        :disabled="saving || loading"
+                        @click="removeRow(idx)"
+                      />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex shrink-0 flex-wrap justify-end gap-2 border-t border-gray-200 bg-white px-4 py-3 sm:px-5" style="background-color: #ffffff;">
+          <button
+            type="button"
+            class="inline-flex h-9 items-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-50"
+            style="background-color: #ffffff; color: #1f2937;"
+            :disabled="saving"
+            @click="open = false"
+          >
+            {{ __('Close') }}
+          </button>
+          <button
+            v-if="canManageRates"
+            type="submit"
+            class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-gray-900 bg-gray-900 px-4 text-sm font-medium text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+            style="background-color: #111827; color: #ffffff;"
+            :disabled="saving || loading"
+          >
+            {{ saving ? __('Saving...') : __('Save') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Button, Dialog, ErrorMessage, TextInput, call } from 'frappe-ui'
+import { Button, ErrorMessage, TextInput, call } from 'frappe-ui'
 import { message } from '@/utils/quotation'
 
 const props = defineProps({

@@ -8,7 +8,7 @@
       :salesperson-supported="employeeFilterSupported"
       person-label="Employee (Call Agent / Task Assignee)"
       all-people-label="All employees"
-      :person-unsupported-text="data ? 'Employee filtering is unavailable because neither Calls nor Tasks is readable.' : ''"
+      :person-unsupported-text="data ? __('Employee filtering is unavailable because neither Calls nor Tasks is readable.') : ''"
       :show-compare="false"
       :loading="loading"
       report-key="activity-contact-center"
@@ -23,7 +23,7 @@
         <span class="mb-1.5 block text-sm font-medium text-ink-gray-7">{{ __('Channel') }}</span>
         <select v-model="filters.channel" class="h-9 w-full rounded border border-outline-gray-2 bg-surface-white px-3 text-sm" :disabled="loading">
           <option value="">{{ __('All channels') }}</option>
-          <option v-for="item in channelOptions" :key="item.value" :value="item.value">{{ item.label }}</option>
+          <option v-for="item in channelOptions" :key="item.value" :value="item.value">{{ __(item.label) }}</option>
         </select>
         <span class="mt-1 block text-xs text-ink-gray-5">{{ __('Employee applies to Call Agent and Task Assignee only; Email and Zalo attribution is unavailable.') }}</span>
       </label>
@@ -65,7 +65,7 @@
         <ReportTable v-if="sources.calls.rows.length" :headers="['Call', 'Agent', 'Type', 'Status', 'Start Time', 'Duration']">
           <tr v-for="item in sources.calls.rows" :key="item.name" class="border-t border-outline-gray-1">
             <td class="px-4 py-3"><RouterLink class="font-medium text-[#1D4ED8] hover:underline" :to="{ name: 'CallHistoryDetail', params: { callId: item.name } }">{{ item.name }}</RouterLink></td>
-            <td class="px-4 py-3">{{ item.agent }}</td><td class="px-4 py-3">{{ item.call_type }}</td><td class="px-4 py-3">{{ item.status }}</td>
+            <td class="px-4 py-3">{{ item.agent }}</td><td class="px-4 py-3">{{ __(item.call_type) }}</td><td class="px-4 py-3">{{ __(item.status) }}</td>
             <td class="px-4 py-3">{{ displayDateTime(item.start_time) }}</td><td class="px-4 py-3 text-right">{{ duration(item.duration) }}</td>
           </tr>
         </ReportTable>
@@ -82,7 +82,7 @@
         <ReportTable v-if="sources.tasks.rows.length" :headers="['Task', 'Assignee', 'Status', 'Created', 'Due Date']">
           <tr v-for="item in sources.tasks.rows" :key="item.name" class="border-t border-outline-gray-1">
             <td class="px-4 py-3"><RouterLink class="font-medium text-[#1D4ED8] hover:underline" :to="{ name: 'Tasks', query: { task: item.name } }">{{ item.title || item.name }}</RouterLink></td>
-            <td class="px-4 py-3">{{ item.assigned_to || __('Unassigned') }}</td><td class="px-4 py-3">{{ item.status }}</td>
+            <td class="px-4 py-3">{{ item.assigned_to || __('Unassigned') }}</td><td class="px-4 py-3">{{ __(item.status) }}</td>
             <td class="px-4 py-3">{{ displayDateTime(item.creation) }}</td><td class="px-4 py-3">{{ displayDateTime(item.due_date) || '—' }}</td>
           </tr>
         </ReportTable>
@@ -98,7 +98,7 @@
         <ReportTable v-if="sources.appointments.rows.length" :headers="['Appointment', 'Assignee', 'Status', 'Starts On', 'Ends On']">
           <tr v-for="item in sources.appointments.rows" :key="item.name" class="border-t border-outline-gray-1">
             <td class="px-4 py-3"><RouterLink class="font-medium text-[#1D4ED8] hover:underline" :to="{ name: 'AppointmentDetail', params: { appointmentId: item.name } }">{{ item.title || item.name }}</RouterLink></td>
-            <td class="px-4 py-3">{{ item.assigned_to || __('Unassigned') }}</td><td class="px-4 py-3">{{ item.status }}</td>
+            <td class="px-4 py-3">{{ item.assigned_to || __('Unassigned') }}</td><td class="px-4 py-3">{{ __(item.status) }}</td>
             <td class="px-4 py-3">{{ displayDateTime(item.starts_on) }}</td><td class="px-4 py-3 text-right">{{ displayDateTime(item.ends_on) }}</td>
           </tr>
         </ReportTable>
@@ -117,7 +117,7 @@
         </div>
         <ReportTable v-if="sources.email.rows.length" :headers="['Subject', 'Direction', 'Sender', 'Recipients', 'Created']">
           <tr v-for="item in sources.email.rows" :key="item.name" class="border-t border-outline-gray-1">
-            <td class="px-4 py-3 font-medium">{{ item.subject || item.name }}</td><td class="px-4 py-3">{{ item.sent_or_received }}</td>
+            <td class="px-4 py-3 font-medium">{{ item.subject || item.name }}</td><td class="px-4 py-3">{{ __(item.sent_or_received) }}</td>
             <td class="px-4 py-3">{{ item.sender }}</td><td class="max-w-xs truncate px-4 py-3">{{ item.recipients }}</td><td class="px-4 py-3">{{ displayDateTime(item.creation) }}</td>
           </tr>
         </ReportTable>
@@ -139,7 +139,7 @@
             <td class="max-w-md truncate px-4 py-3">
               <RouterLink v-if="item.conversation" class="font-medium text-[#1D4ED8] hover:underline" :to="{ name: 'Inbox', query: { conversation: item.conversation } }">{{ item.content }}</RouterLink>
               <span v-else>{{ item.content }}</span>
-            </td><td class="px-4 py-3">{{ item.direction }}</td>
+            </td><td class="px-4 py-3">{{ item.direction === 'outbound' ? __('Outbound') : item.direction === 'inbound' ? __('Inbound') : __(item.direction) }}</td>
             <td class="px-4 py-3"><span class="rounded bg-surface-gray-2 px-2 py-1 text-xs text-ink-gray-7">{{ item.is_simulated ? __('Mock / simulated') : __('Real') }}</span></td>
             <td class="px-4 py-3">{{ displayDateTime(item.sent_at) }}</td>
           </tr>
@@ -157,12 +157,12 @@ import { RouterLink } from 'vue-router'
 import { call } from 'frappe-ui'
 
 import ReportsFilters from '@/components/Reports/ReportsFilters.vue'
-import { reportDatePreset } from '@/utils/reportFilters'
+import { formatDisplayDate, formatDisplayDateTime, reportDatePreset } from '@/utils/reportFilters'
 import { message } from '@/utils/quotation'
 
-const MetricCard = defineComponent({ props: { label: String, value: String }, setup: props => () => h('article', { class: 'rounded-lg bg-surface-gray-1 p-4' }, [h('p', { class: 'text-sm text-ink-gray-5' }, props.label), h('p', { class: 'mt-1 text-2xl font-semibold text-ink-gray-9' }, props.value)]) })
-const SourceSection = defineComponent({ props: { title: String, available: Boolean, dateNote: String }, setup: (props, { slots }) => () => h('section', { class: 'space-y-4 rounded-xl border border-outline-gray-2 bg-surface-white p-4 sm:p-5' }, [h('div', [h('h2', { class: 'font-semibold text-ink-gray-9' }, props.title), h('p', { class: 'mt-1 text-sm text-ink-gray-5' }, props.dateNote)]), props.available ? slots.default?.() : h('p', { class: 'rounded-lg bg-surface-gray-1 px-4 py-6 text-center text-sm text-ink-gray-5' }, 'Unavailable — you do not have read permission for this source.')]) })
-const ReportTable = defineComponent({ props: { headers: Array }, setup: (props, { slots }) => () => h('div', { class: 'overflow-x-auto rounded-lg border border-outline-gray-2' }, [h('table', { class: 'min-w-full text-left text-sm text-ink-gray-7' }, [h('thead', { class: 'bg-surface-gray-1 text-ink-gray-5' }, h('tr', props.headers.map((label, index) => h('th', { class: ['whitespace-nowrap px-4 py-3', index === props.headers.length - 1 ? 'text-right' : ''] }, label)))), h('tbody', slots.default?.())])]) })
+const MetricCard = defineComponent({ props: { label: String, value: String }, setup: props => () => h('article', { class: 'rounded-lg bg-surface-gray-1 p-4' }, [h('p', { class: 'text-sm text-ink-gray-5' }, props.label ? __(props.label) : ''), h('p', { class: 'mt-1 text-2xl font-semibold text-ink-gray-9' }, props.value)]) })
+const SourceSection = defineComponent({ props: { title: String, available: Boolean, dateNote: String }, setup: (props, { slots }) => () => h('section', { class: 'space-y-4 rounded-xl border border-outline-gray-2 bg-surface-white p-4 sm:p-5' }, [h('div', [h('h2', { class: 'font-semibold text-ink-gray-9' }, props.title ? __(props.title) : ''), h('p', { class: 'mt-1 text-sm text-ink-gray-5' }, props.dateNote ? __(props.dateNote) : '')]), props.available ? slots.default?.() : h('p', { class: 'rounded-lg bg-surface-gray-1 px-4 py-6 text-center text-sm text-ink-gray-5' }, __('Unavailable — you do not have read permission for this source.'))]) })
+const ReportTable = defineComponent({ props: { headers: Array }, setup: (props, { slots }) => () => h('div', { class: 'overflow-x-auto rounded-lg border border-outline-gray-2' }, [h('table', { class: 'min-w-full text-left text-sm text-ink-gray-7' }, [h('thead', { class: 'bg-surface-gray-1 text-ink-gray-5' }, h('tr', props.headers.map((label, index) => h('th', { class: ['whitespace-nowrap px-4 py-3', index === props.headers.length - 1 ? 'text-right' : ''] }, __(label))))), h('tbody', slots.default?.())])]) })
 const UnsupportedEmployee = defineComponent({ props: { text: String }, setup: props => () => h('p', { class: 'rounded-md bg-surface-gray-1 px-3 py-2 text-xs text-ink-gray-7', role: 'status' }, props.text) })
 
 const initialRange = reportDatePreset('30-days')
@@ -181,11 +181,14 @@ const legend = [
 const maxDaily = computed(() => Math.max(...(data.value?.trend || []).map(point => legend.reduce((sum, item) => sum + (Number(point[item.key]) || 0), 0)), 1))
 const metric = value => value == null ? __('Unavailable') : new Intl.NumberFormat('en-US').format(value)
 const duration = seconds => seconds == null ? __('Unavailable') : `${Math.floor(Number(seconds) / 60)}m ${Number(seconds) % 60}s`
-const displayDateTime = value => value ? new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(String(value).replace(' ', 'T'))) : ''
-const shortDate = value => value.slice(5).replace('-', '/')
+const displayDateTime = value => formatDisplayDateTime(value) || formatDisplayDate(value)
+const shortDate = value => {
+  const formatted = formatDisplayDate(value)
+  return formatted ? formatted.slice(0, 5) : value.slice(5).replace('-', '/')
+}
 const pointTotal = point => legend.reduce((sum, item) => sum + (Number(point[item.key]) || 0), 0)
 const barHeight = point => `${Math.max(pointTotal(point) / maxDaily.value * 112, pointTotal(point) ? 4 : 0)}px`
-const trendTitle = point => `${point.date}: ${legend.map(item => `${item.label} ${point[item.key] == null ? __('Unavailable') : point[item.key]}`).join(', ')}`
+const trendTitle = point => `${formatDisplayDate(point.date) || point.date}: ${legend.map(item => `${__(item.label)} ${point[item.key] == null ? __('Unavailable') : point[item.key]}`).join(', ')}`
 
 async function loadReport() {
   loading.value = true; errorMessage.value = ''

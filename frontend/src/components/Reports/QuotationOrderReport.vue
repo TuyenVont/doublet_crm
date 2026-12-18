@@ -62,7 +62,7 @@
           <h2 class="font-semibold text-ink-gray-9">{{ __('Quotation status chart') }}</h2>
           <div class="mt-4 space-y-3">
             <div v-for="row in quotationSummary.by_status" :key="row.status">
-              <div class="flex justify-between text-sm"><span>{{ row.status }}</span><span>{{ metric(row.count) }}</span></div>
+              <div class="flex justify-between text-sm"><span>{{ __(row.status) }}</span><span>{{ metric(row.count) }}</span></div>
               <div class="mt-1 h-3 rounded-full bg-surface-gray-2"><div class="h-full rounded-full bg-blue-500" :style="{ width: statusWidth(row.count, quotationSummary.quotation_count) }" /></div>
             </div>
           </div>
@@ -72,16 +72,16 @@
           <h2 class="font-semibold text-ink-gray-9">{{ __('Order status chart') }}</h2>
           <div class="mt-4 space-y-3">
             <div v-for="row in orderSummary.by_status" :key="row.status">
-              <div class="flex justify-between text-sm"><span>{{ row.status }}</span><span>{{ metric(row.count) }}</span></div>
+              <div class="flex justify-between text-sm"><span>{{ __(row.status) }}</span><span>{{ metric(row.count) }}</span></div>
               <div class="mt-1 h-3 rounded-full bg-surface-gray-2"><div class="h-full rounded-full bg-green-500" :style="{ width: statusWidth(row.count, orderSummary.order_count) }" /></div>
             </div>
           </div>
         </section>
 
         <ReportTable v-if="quotationSummary?.by_status?.length" title="Quotations by Status" description="Count, value and percentage by quotation status.">
-          <template #head><tr><Th>Status</Th><Th right>Count</Th><Th right>Value</Th><Th right>Count %</Th><Th right>Value %</Th></tr></template>
+          <template #head><tr><Th>{{ __('Status') }}</Th><Th right>{{ __('Count') }}</Th><Th right>{{ __('Value') }}</Th><Th right>{{ __('Count %') }}</Th><Th right>{{ __('Value %') }}</Th></tr></template>
           <tr v-for="row in quotationSummary.by_status" :key="row.status" class="border-t border-outline-gray-1">
-            <Td><span :class="statusClass(row.status, 'Quotation')">{{ row.status }}</span></Td>
+            <Td><span :class="statusClass(row.status, 'Quotation')">{{ __(row.status) }}</span></Td>
             <Td right>{{ integer(row.count) }}</Td>
             <Td right>{{ money(row.value) }}</Td>
             <Td right>{{ percent(row.count_percentage) }}</Td>
@@ -90,31 +90,31 @@
         </ReportTable>
 
         <ReportTable v-if="orderSummary?.by_status?.length" title="Orders by Status" description="Count, booked value and total value by order status. Booked includes Confirmed/Completed only.">
-          <template #head><tr><Th>Status</Th><Th right>Count</Th><Th right>Booked Value</Th><Th right>Total Value</Th></tr></template>
+          <template #head><tr><Th>{{ __('Status') }}</Th><Th right>{{ __('Count') }}</Th><Th right>{{ __('Booked Value') }}</Th><Th right>{{ __('Total Value') }}</Th></tr></template>
           <tr v-for="row in orderSummary.by_status" :key="row.status" class="border-t border-outline-gray-1">
-            <Td><span :class="statusClass(row.status, 'Order')">{{ row.status }}</span></Td>
+            <Td><span :class="statusClass(row.status, 'Order')">{{ __(row.status) }}</span></Td>
             <Td right>{{ integer(row.count) }}</Td>
             <Td right>{{ money(row.booked_value) }}</Td>
             <Td right>{{ money(row.total_value) }}</Td>
           </tr>
         </ReportTable>
 
-        <ReportTable v-if="data.quotation_drilldown && data.quotation_drilldown.length" title="Quotation drill-down" :description="__('All {0} readable Quotations behind the status aggregate.'.replace('{0}', String(data.quotation_drilldown.length)))">
-          <template #head><tr><Th>Quotation</Th><Th>Status</Th><Th>Date</Th><Th>Deal</Th><Th right>Value</Th></tr></template>
+        <ReportTable v-if="data.quotation_drilldown && data.quotation_drilldown.length" title="Quotation drill-down" :description="__('All {0} readable Quotations behind the status aggregate.', [data.quotation_drilldown.length])">
+          <template #head><tr><Th>{{ __('Quotation') }}</Th><Th>{{ __('Status') }}</Th><Th>{{ __('Date') }}</Th><Th>{{ __('Deal') }}</Th><Th right>{{ __('Value') }}</Th></tr></template>
           <tr v-for="row in data.quotation_drilldown" :key="row.name" class="border-t border-outline-gray-1">
             <Td><RouterLink :to="{ name: 'QuotationDetail', params: { quotationId: row.name } }" class="font-medium text-[#1D4ED8] hover:underline">{{ row.name }}</RouterLink></Td>
-            <Td><span :class="statusClass(row.status, 'Quotation')">{{ row.status }}</span></Td>
+            <Td><span :class="statusClass(row.status, 'Quotation')">{{ __(row.status) }}</span></Td>
             <Td>{{ displayDate(row.quotation_date) }}</Td>
             <Td><RouterLink v-if="row.deal" :to="{ name: 'DealDetail', params: { dealId: row.deal } }" class="text-[#1D4ED8] hover:underline">{{ row.deal_title || row.deal }}</RouterLink><span v-else class="text-ink-gray-5">{{ row.deal_restricted ? __('Unavailable') : '—' }}</span></Td>
             <Td right>{{ money(row.grand_total) }}</Td>
           </tr>
         </ReportTable>
 
-        <ReportTable v-if="data.order_drilldown && data.order_drilldown.length" title="Order drill-down" :description="__('All {0} readable Orders behind the status aggregate.'.replace('{0}', String(data.order_drilldown.length)))">
-          <template #head><tr><Th>Order</Th><Th>Status</Th><Th>Date</Th><Th>Deal</Th><Th right>Total</Th><Th>Booked</Th></tr></template>
+        <ReportTable v-if="data.order_drilldown && data.order_drilldown.length" title="Order drill-down" :description="__('All {0} readable Orders behind the status aggregate.', [data.order_drilldown.length])">
+          <template #head><tr><Th>{{ __('Order') }}</Th><Th>{{ __('Status') }}</Th><Th>{{ __('Date') }}</Th><Th>{{ __('Deal') }}</Th><Th right>{{ __('Total') }}</Th><Th>{{ __('Booked') }}</Th></tr></template>
           <tr v-for="row in data.order_drilldown" :key="row.name" class="border-t border-outline-gray-1">
             <Td><RouterLink :to="{ name: 'OrderDetail', params: { orderId: row.name } }" class="font-medium text-[#1D4ED8] hover:underline">{{ row.name }}</RouterLink></Td>
-            <Td><span :class="statusClass(row.status, 'Order')">{{ row.status }}</span></Td>
+            <Td><span :class="statusClass(row.status, 'Order')">{{ __(row.status) }}</span></Td>
             <Td>{{ displayDate(row.order_date) }}</Td>
             <Td><RouterLink v-if="row.deal" :to="{ name: 'DealDetail', params: { dealId: row.deal } }" class="text-[#1D4ED8] hover:underline">{{ row.deal_title || row.deal }}</RouterLink><span v-else class="text-ink-gray-5">{{ row.deal_restricted ? __('Unavailable') : '—' }}</span></Td>
             <Td right>{{ money(row.total) }}</Td>
@@ -123,7 +123,7 @@
         </ReportTable>
 
         <ReportTable v-if="conversion?.accepted_conversion_drilldown?.length" title="Accepted Quotation → Booked Order drill-down" description="Current Accepted Quotations dated in the selected range; linked Confirmed/Completed Orders are deduplicated and may have any Order Date.">
-          <template #head><tr><Th>Quotation</Th><Th>Date</Th><Th>Converted</Th><Th>Booked Orders</Th><Th right>Quotation Value</Th></tr></template>
+          <template #head><tr><Th>{{ __('Quotation') }}</Th><Th>{{ __('Date') }}</Th><Th>{{ __('Converted') }}</Th><Th>{{ __('Booked Orders') }}</Th><Th right>{{ __('Quotation Value') }}</Th></tr></template>
           <tr v-for="row in conversion.accepted_conversion_drilldown" :key="row.name" class="border-t border-outline-gray-1">
             <Td><RouterLink :to="{ name: 'QuotationDetail', params: { quotationId: row.name } }" class="font-medium text-[#1D4ED8] hover:underline">{{ row.name }}</RouterLink></Td>
             <Td>{{ displayDate(row.quotation_date) }}</Td><Td>{{ row.converted ? __('Yes') : __('No') }}</Td>
@@ -144,14 +144,14 @@
 import { computed, defineComponent, h, onMounted, reactive, ref } from 'vue'
 import { call } from 'frappe-ui'
 import ReportsFilters from '@/components/Reports/ReportsFilters.vue'
-import { isPermissionError, reportDatePreset } from '@/utils/reportFilters'
+import { formatDisplayDate, isPermissionError, reportDatePreset } from '@/utils/reportFilters'
 import { message, money } from '@/utils/quotation'
 
 const cell = (tag, right, slots) => h(tag, { class: ['whitespace-nowrap px-4 py-3', right ? 'text-right' : 'text-left'] }, slots.default?.())
 const Th = defineComponent({ props: { right: Boolean }, setup: (props, { slots }) => () => cell('th', props.right, slots) })
 const Td = defineComponent({ props: { right: Boolean }, setup: (props, { slots }) => () => cell('td', props.right, slots) })
-const MetricCard = defineComponent({ props: { label: String, value: String, note: String, change: String }, setup: (props) => () => h('article', { class: 'rounded-xl border border-outline-gray-2 bg-surface-white p-4' }, [h('p', { class: 'text-sm text-ink-gray-5' }, props.label), h('p', { class: 'mt-2 text-2xl font-semibold text-ink-gray-9' }, props.value), props.note ? h('p', { class: 'mt-1 text-xs text-ink-gray-5' }, props.note) : null, props.change ? h('p', { class: 'mt-1 text-xs text-ink-gray-6' }, props.change) : null]) })
-const ReportTable = defineComponent({ props: { title: String, description: String }, setup: (props, { slots }) => () => h('section', { class: 'overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white' }, [h('div', { class: 'p-4 sm:p-5' }, [h('h2', { class: 'font-semibold text-ink-gray-9' }, props.title), h('p', { class: 'mt-1 text-sm text-ink-gray-5' }, props.description)]), h('div', { class: 'overflow-x-auto' }, [h('table', { class: 'min-w-full text-left text-sm' }, [h('thead', { class: 'border-y border-outline-gray-2 bg-surface-gray-1 text-ink-gray-5' }, slots.head?.()), h('tbody', { class: 'text-ink-gray-7' }, slots.default?.())])])]) })
+const MetricCard = defineComponent({ props: { label: String, value: String, note: String, change: String }, setup: (props) => () => h('article', { class: 'rounded-xl border border-outline-gray-2 bg-surface-white p-4' }, [h('p', { class: 'text-sm text-ink-gray-5' }, props.label ? __(props.label) : ''), h('p', { class: 'mt-2 text-2xl font-semibold text-ink-gray-9' }, props.value), props.note ? h('p', { class: 'mt-1 text-xs text-ink-gray-5' }, props.note) : null, props.change ? h('p', { class: 'mt-1 text-xs text-ink-gray-6' }, props.change) : null]) })
+const ReportTable = defineComponent({ props: { title: String, description: String }, setup: (props, { slots }) => () => h('section', { class: 'overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white' }, [h('div', { class: 'p-4 sm:p-5' }, [h('h2', { class: 'font-semibold text-ink-gray-9' }, props.title ? __(props.title) : ''), h('p', { class: 'mt-1 text-sm text-ink-gray-5' }, props.description ? __(props.description) : '')]), h('div', { class: 'overflow-x-auto' }, [h('table', { class: 'min-w-full text-left text-sm' }, [h('thead', { class: 'border-y border-outline-gray-2 bg-surface-gray-1 text-ink-gray-5' }, slots.head?.()), h('tbody', { class: 'text-ink-gray-7' }, slots.default?.())])])]) })
 
 const initialRange = reportDatePreset('30-days')
 const filters = reactive({ ...initialRange, salesperson: '', comparePrevious: false })
@@ -162,7 +162,7 @@ const salespersonSupported = computed(() => data.value?.permissions?.deals !== f
 const quotationSummary = computed(() => data.value?.quotation_summary || null)
 const orderSummary = computed(() => data.value?.order_summary || null)
 const conversion = computed(() => data.value?.conversion || null)
-const teamUnsupportedReason = computed(() => data.value?.capabilities?.team_filter?.reason || 'Team filtering is unavailable because DoubleT Deal has no team field.')
+const teamUnsupportedReason = computed(() => data.value?.capabilities?.team_filter?.reason || __('Team filtering is unavailable because DoubleT Deal has no team field.'))
 const hasResults = computed(() => Boolean(quotationSummary.value?.quotation_count || orderSummary.value?.order_count))
 const integer = value => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Number(value) || 0)
 const decimal = value => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(value) || 0)
@@ -171,7 +171,7 @@ const metric = value => value == null ? __('Unavailable') : integer(value)
 const percentage = value => value == null ? __('Unavailable') : percent(value)
 const moneyMetric = value => value == null ? __('Unavailable') : money(value)
 const statusWidth = (count, total) => !total ? '0%' : `${Number(count) * 100 / Number(total)}%`
-const displayDate = value => value ? new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${String(value).slice(0, 10)}T00:00:00Z`)) : ''
+const displayDate = value => formatDisplayDate(value)
 const statusClass = (status, type) => {
   if (type === 'Quotation') {
     const classes = { 'Draft': 'text-ink-gray-5', 'Sent': 'text-ink-blue-4', 'Accepted': 'text-ink-green-5', 'Rejected': 'text-ink-red-4' }
@@ -184,7 +184,7 @@ function comparisonChange(metric, format = 'number') {
   const item = data.value?.comparison?.metrics?.[metric]
   if (!item || item.change == null) return ''
   const value = format === 'money' ? money(Math.abs(item.change)) : format === 'points' ? `${decimal(Math.abs(item.change))} pp` : integer(Math.abs(item.change))
-  return `${item.change >= 0 ? '+' : '−'}${value} vs previous period`
+  return `${item.change >= 0 ? '+' : '−'}${value} ${__('vs previous period')}`
 }
 async function loadReport() {
   loading.value = true; errorMessage.value = ''; permissionDenied.value = false

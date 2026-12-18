@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-wrap items-center gap-2 border-t border-outline-gray-1 pt-3">
     <Button :label="exportFormat === 'xlsx' ? __('Export Excel') : __('Export CSV')" :loading="exporting" :disabled="!enabled" @click="exportFile" />
-    <select v-model="selected" class="h-8 min-w-44 rounded border border-outline-gray-2 bg-surface-white px-2 text-sm">
+    <select v-model="selected" class="h-8 min-w-0 w-full rounded border border-outline-gray-2 bg-surface-white px-2 text-sm sm:w-auto sm:min-w-44">
       <option value="">{{ __('Saved filters') }}</option>
       <option v-for="item in saved" :key="item.name" :value="item.name">{{ item.name }}</option>
     </select>
@@ -50,14 +50,14 @@ async function exportFile() {
     if (props.exportFormat === 'xlsx') {
       const result = await call('doublet_crm.report_tools.export_report_xlsx', { report: props.reportKey, filters: JSON.stringify(props.filters) })
       downloadBase64File(result.content_base64, result.mime_type, result.filename)
-      status.value = __('Exported {0} authorized row(s).'.replace('{0}', String(result.row_count)))
+      status.value = __('Exported {0} authorized row(s).', [result.row_count])
     } else {
       const result = await call('doublet_crm.report_tools.export_report', { report: props.reportKey, filters: JSON.stringify(props.filters) })
       const url = URL.createObjectURL(new Blob([result.content], { type: result.mime_type }))
       const link = document.createElement('a')
       link.href = url; link.download = result.filename; link.click()
       URL.revokeObjectURL(url)
-      status.value = __('Exported {0} authorized row(s).'.replace('{0}', String(result.row_count)))
+      status.value = __('Exported {0} authorized row(s).', [result.row_count])
     }
   } catch (requestError) {
     error.value = message(requestError)

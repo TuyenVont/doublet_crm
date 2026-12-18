@@ -430,8 +430,21 @@ function safeContent(content) {
 }
 
 function timestamp(value) {
-  const time = value && new Date(value.replace(' ', 'T'))
-  return time && !Number.isNaN(time.valueOf()) ? time.toLocaleString() : ''
+  if (!value) return ''
+  const raw = String(value).trim()
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(raw)
+  if (match) {
+    const datePart = `${match[3]}/${match[2]}/${match[1]}`
+    return match[4] && match[5] ? `${datePart} ${match[4]}:${match[5]}` : datePart
+  }
+  const time = new Date(raw.replace(' ', 'T'))
+  if (Number.isNaN(time.valueOf())) return ''
+  const dd = String(time.getDate()).padStart(2, '0')
+  const mm = String(time.getMonth() + 1).padStart(2, '0')
+  const yyyy = time.getFullYear()
+  const hh = String(time.getHours()).padStart(2, '0')
+  const min = String(time.getMinutes()).padStart(2, '0')
+  return `${dd}/${mm}/${yyyy} ${hh}:${min}`
 }
 
 async function loadList(offset = 0) {

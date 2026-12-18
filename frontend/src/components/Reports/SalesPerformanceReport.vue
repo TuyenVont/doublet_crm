@@ -82,7 +82,7 @@
         </section>
 
         <ReportTable title="Performance by Deal Owner" description="Order and closed-Deal metrics use their respective event dates.">
-          <template #head><tr><Th>Deal Owner</Th><Th right>Orders</Th><Th right>Booked Sales</Th><Th right>Won</Th><Th right>Lost</Th><Th right>Won Deal Value</Th><Th right>Win Rate</Th></tr></template>
+          <template #head><tr><Th>{{ __('Deal Owner') }}</Th><Th right>{{ __('Orders') }}</Th><Th right>{{ __('Booked Sales') }}</Th><Th right>{{ __('Won') }}</Th><Th right>{{ __('Lost') }}</Th><Th right>{{ __('Won Deal Value') }}</Th><Th right>{{ __('Win Rate') }}</Th></tr></template>
           <tr v-for="row in data.employee_breakdown" :key="row.label" class="border-t border-outline-gray-1">
             <Td>{{ row.label }}</Td><Td right>{{ integer(row.order_count) }}</Td><Td right>{{ money(row.booked_sales) }}</Td>
             <Td right>{{ dealMetric(row.won_count, integer) }}</Td><Td right>{{ dealMetric(row.lost_count, integer) }}</Td><Td right>{{ dealMetric(row.won_deal_value, money) }}</Td><Td right>{{ dealMetric(row.win_rate, percent) }}</Td>
@@ -90,19 +90,19 @@
         </ReportTable>
 
         <ReportTable v-if="data.won_deals.length || data.lost_deals.length" title="Closed Deal drill-down" description="Every readable Deal included in the Won/Lost aggregates.">
-          <template #head><tr><Th>Deal</Th><Th>Outcome</Th><Th>Event Date</Th><Th>Deal Owner</Th><Th right>Deal Amount</Th><Th right>Close Duration</Th></tr></template>
+          <template #head><tr><Th>{{ __('Deal') }}</Th><Th>{{ __('Outcome') }}</Th><Th>{{ __('Event Date') }}</Th><Th>{{ __('Deal Owner') }}</Th><Th right>{{ __('Deal Amount') }}</Th><Th right>{{ __('Close Duration') }}</Th></tr></template>
           <tr v-for="deal in closedDeals" :key="`${deal.outcome}-${deal.name}`" class="border-t border-outline-gray-1">
             <Td><RouterLink :to="{ name: 'DealDetail', params: { dealId: deal.name } }" class="font-medium text-[#1D4ED8] hover:underline">{{ deal.deal_title || deal.name }}</RouterLink></Td>
-            <Td>{{ deal.outcome }}</Td><Td>{{ displayDateTime(deal.event_date) }}</Td><Td>{{ deal.deal_owner || __('Unassigned') }}</Td><Td right>{{ money(deal.amount) }}</Td>
+            <Td>{{ __(deal.outcome) }}</Td><Td>{{ displayDateTime(deal.event_date) }}</Td><Td>{{ deal.deal_owner || __('Unassigned') }}</Td><Td right>{{ money(deal.amount) }}</Td>
             <Td right>{{ deal.close_duration_days == null ? '—' : `${decimal(deal.close_duration_days)} ${__('days')}` }}</Td>
           </tr>
         </ReportTable>
 
         <ReportTable v-if="data.recent_orders.length" title="Recent booked orders" description="Latest 10 readable Orders in the applied Order Date range.">
-          <template #head><tr><Th>Order</Th><Th>Order Date</Th><Th>Status</Th><Th>Deal</Th><Th right>Total</Th></tr></template>
+          <template #head><tr><Th>{{ __('Order') }}</Th><Th>{{ __('Order Date') }}</Th><Th>{{ __('Status') }}</Th><Th>{{ __('Deal') }}</Th><Th right>{{ __('Total') }}</Th></tr></template>
           <tr v-for="order in data.recent_orders" :key="order.name" class="border-t border-outline-gray-1">
             <Td><RouterLink :to="{ name: 'OrderDetail', params: { orderId: order.name } }" class="font-medium text-[#1D4ED8] hover:underline">{{ order.name }}</RouterLink></Td>
-            <Td>{{ displayDate(order.order_date) }}</Td><Td>{{ order.status }}</Td>
+            <Td>{{ displayDate(order.order_date) }}</Td><Td>{{ __(order.status) }}</Td>
             <Td><RouterLink v-if="order.deal" :to="{ name: 'DealDetail', params: { dealId: order.deal } }" class="text-[#1D4ED8] hover:underline">{{ order.deal_label || order.deal }}</RouterLink><span v-else>{{ order.deal_restricted ? __('Unavailable') : __('No Deal') }}</span></Td>
             <Td right>{{ money(order.total) }}</Td>
           </tr>
@@ -121,15 +121,15 @@ import { computed, defineComponent, h, onMounted, reactive, ref } from 'vue'
 import { call } from 'frappe-ui'
 import ReportsFilters from '@/components/Reports/ReportsFilters.vue'
 import TeamRegionFilterSelect from '@/components/Common/TeamRegionFilterSelect.vue'
-import { isPermissionError, reportDatePreset } from '@/utils/reportFilters'
+import { formatDisplayDate, formatDisplayDateTime, isPermissionError, reportDatePreset } from '@/utils/reportFilters'
 import { message, money } from '@/utils/quotation'
 import { getBaseCurrency } from '@/utils/currency'
 
 const cell = (tag, right, slots) => h(tag, { class: ['whitespace-nowrap px-4 py-3', right ? 'text-right' : 'text-left'] }, slots.default?.())
 const Th = defineComponent({ props: { right: Boolean }, setup: (props, { slots }) => () => cell('th', props.right, slots) })
 const Td = defineComponent({ props: { right: Boolean }, setup: (props, { slots }) => () => cell('td', props.right, slots) })
-const MetricCard = defineComponent({ props: { label: String, value: String, note: String, change: String }, setup: (props) => () => h('article', { class: 'rounded-xl border border-outline-gray-2 bg-surface-white p-4' }, [h('p', { class: 'text-sm text-ink-gray-5' }, props.label), h('p', { class: 'mt-2 text-2xl font-semibold text-ink-gray-9' }, props.value), props.note ? h('p', { class: 'mt-1 text-xs text-ink-gray-5' }, props.note) : null, props.change ? h('p', { class: 'mt-1 text-xs text-ink-gray-6' }, props.change) : null]) })
-const ReportTable = defineComponent({ props: { title: String, description: String }, setup: (props, { slots }) => () => h('section', { class: 'overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white' }, [h('div', { class: 'p-4 sm:p-5' }, [h('h2', { class: 'font-semibold text-ink-gray-9' }, props.title), h('p', { class: 'mt-1 text-sm text-ink-gray-5' }, props.description)]), h('div', { class: 'overflow-x-auto' }, [h('table', { class: 'min-w-full text-left text-sm' }, [h('thead', { class: 'border-y border-outline-gray-2 bg-surface-gray-1 text-ink-gray-5' }, slots.head?.()), h('tbody', { class: 'text-ink-gray-7' }, slots.default?.())])])]) })
+const MetricCard = defineComponent({ props: { label: String, value: String, note: String, change: String }, setup: (props) => () => h('article', { class: 'rounded-xl border border-outline-gray-2 bg-surface-white p-4' }, [h('p', { class: 'text-sm text-ink-gray-5' }, props.label ? __(props.label) : ''), h('p', { class: 'mt-2 text-2xl font-semibold text-ink-gray-9' }, props.value), props.note ? h('p', { class: 'mt-1 text-xs text-ink-gray-5' }, props.note) : null, props.change ? h('p', { class: 'mt-1 text-xs text-ink-gray-6' }, props.change) : null]) })
+const ReportTable = defineComponent({ props: { title: String, description: String }, setup: (props, { slots }) => () => h('section', { class: 'overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white' }, [h('div', { class: 'p-4 sm:p-5' }, [h('h2', { class: 'font-semibold text-ink-gray-9' }, props.title ? __(props.title) : ''), h('p', { class: 'mt-1 text-sm text-ink-gray-5' }, props.description ? __(props.description) : '')]), h('div', { class: 'overflow-x-auto' }, [h('table', { class: 'min-w-full text-left text-sm' }, [h('thead', { class: 'border-y border-outline-gray-2 bg-surface-gray-1 text-ink-gray-5' }, slots.head?.()), h('tbody', { class: 'text-ink-gray-7' }, slots.default?.())])])]) })
 
 const initialRange = reportDatePreset('30-days')
 const filters = reactive({ ...initialRange, salesperson: '', team: '', region: '', comparePrevious: false })
@@ -138,16 +138,19 @@ const appliedFilters = ref(null)
 const salespeople = computed(() => data.value?.salespeople || [])
 const salespersonSupported = computed(() => data.value?.permissions?.deals !== false)
 const dealMetricsAvailable = computed(() => data.value?.permissions?.deals !== false)
-const teamUnsupportedReason = computed(() => data.value?.capabilities?.team_filter?.reason || 'Team filtering is unavailable because DoubleT Deal has no team field.')
+const teamUnsupportedReason = computed(() => data.value?.capabilities?.team_filter?.reason || __('Team filtering is unavailable because DoubleT Deal has no team field.'))
 const hasResults = computed(() => Boolean(data.value?.order_count || data.value?.closed_count))
 const closedDeals = computed(() => [...(data.value?.won_deals || []).map(row => ({ ...row, outcome: 'Won' })), ...(data.value?.lost_deals || []).map(row => ({ ...row, outcome: 'Lost' }))])
 const maxTrendValue = computed(() => Math.max(...(data.value?.trend || []).map(row => Number(row.booked_sales) || 0), 0))
 const integer = value => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Number(value) || 0)
 const decimal = value => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(value) || 0)
 const percent = value => `${decimal(value)}%`
-const displayDate = value => value ? new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${String(value).slice(0, 10)}T00:00:00Z`)) : ''
-const displayDateTime = value => displayDate(value)
-const shortDate = value => value ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`)) : ''
+const displayDate = value => formatDisplayDate(value)
+const displayDateTime = value => formatDisplayDateTime(value) || formatDisplayDate(value)
+const shortDate = value => {
+  const formatted = formatDisplayDate(value)
+  return formatted ? formatted.slice(0, 5) : ''
+}
 const compactMoney = value => {
   const curr = data.value?.currency || getBaseCurrency()
   const locale = curr === 'VND' ? 'vi-VN' : 'en-US'
@@ -158,8 +161,8 @@ const dealMetric = (value, formatter) => !dealMetricsAvailable.value || value ==
 function comparisonChange(metric, format = 'number') {
   const item = data.value?.comparison?.metrics?.[metric]
   if (!item || item.change == null) return ''
-  const value = format === 'money' ? money(Math.abs(item.change)) : format === 'points' ? `${decimal(Math.abs(item.change))} pp` : format === 'days' ? `${decimal(Math.abs(item.change))} days` : integer(Math.abs(item.change))
-  return `${item.change >= 0 ? '+' : '−'}${value} vs previous period`
+  const value = format === 'money' ? money(Math.abs(item.change)) : format === 'points' ? `${decimal(Math.abs(item.change))} pp` : format === 'days' ? `${decimal(Math.abs(item.change))} ${__('days')}` : integer(Math.abs(item.change))
+  return `${item.change >= 0 ? '+' : '−'}${value} ${__('vs previous period')}`
 }
 async function loadReport() {
   loading.value = true; errorMessage.value = ''; permissionDenied.value = false

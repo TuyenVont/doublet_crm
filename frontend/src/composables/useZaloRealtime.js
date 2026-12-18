@@ -5,7 +5,7 @@ const FALLBACK_INTERVAL = 15000
 const RETRY_DELAYS = [1000, 2000, 4000]
 
 export function useZaloRealtime(refresh) {
-  const socket = getCurrentInstance().appContext.config.globalProperties.$socket
+  const socket = getCurrentInstance()?.appContext?.config?.globalProperties?.$socket
   const connection = ref('offline')
   let timer
   let fallback

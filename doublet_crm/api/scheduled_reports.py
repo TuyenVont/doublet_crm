@@ -3,6 +3,7 @@
 from datetime import date
 from html import escape
 import json
+import re
 
 import frappe
 from frappe import _
@@ -270,6 +271,19 @@ def _resolve_outgoing_sender():
 	return None
 
 
+def _sanitize_error_text(text: str) -> str:
+	"""Redact embedded URLs credentials, bearer tokens, or key=value secrets before storing error logs."""
+	clean = cstr(text or "").strip()
+	clean = re.sub(r"(://[^:/@\s]+:)[^@\s]+(@)", r"\1[REDACTED]\2", clean)
+	clean = re.sub(r"(?i)\b(bearer)\s+[A-Za-z0-9._\-+=]+", r"\1 [REDACTED]", clean)
+	clean = re.sub(
+		r"(?i)\b(password|passwd|pwd|secret|token|api_key|apikey)\s*[:=]\s*[^\s,;\"']+",
+		r"\1=[REDACTED]",
+		clean,
+	)
+	return clean
+
+
 def _deliver_scheduled_report(doc, is_test=False, now=None, period_key=None):
 	current_dt = get_datetime(now or now_datetime())
 	recipients = parse_and_validate_recipients(doc.recipients)
@@ -297,7 +311,7 @@ def _deliver_scheduled_report(doc, is_test=False, now=None, period_key=None):
 			reference_name=doc.name,
 		)
 	except Exception as exc:
-		err_text = cstr(exc).strip() or exc.__class__.__name__
+		err_text = _sanitize_error_text(cstr(exc).strip() or exc.__class__.__name__)
 		doc.db_set("last_run_status", "Failed", update_modified=False)
 		doc.db_set("last_error", err_text[:500], update_modified=False)
 		doc.last_run_status = "Failed"
