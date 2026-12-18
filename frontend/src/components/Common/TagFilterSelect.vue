@@ -13,7 +13,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { call } from 'frappe-ui'
 
 const props = defineProps({
@@ -23,6 +23,30 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'docnames-resolved'])
 const tags = ref([])
+const lastResolvedTag = ref(null)
+
+async function resolveTagDocnames(rawVal) {
+  const val = rawVal || ''
+  if (lastResolvedTag.value === val) return
+  lastResolvedTag.value = val
+  if (!val) {
+    emit('docnames-resolved', null)
+    return
+  }
+  try {
+    const res = await call('doublet_crm.api.tags.get_tagged_docnames', {
+      doctype: props.doctype,
+      tag: val,
+    })
+    if (lastResolvedTag.value === val) {
+      emit('docnames-resolved', res?.docnames || [])
+    }
+  } catch {
+    if (lastResolvedTag.value === val) {
+      emit('docnames-resolved', [])
+    }
+  }
+}
 
 async function loadTags() {
   try {
@@ -38,20 +62,16 @@ async function loadTags() {
 async function onChange(event) {
   const val = event.target.value || ''
   emit('update:modelValue', val)
-  if (!val) {
-    emit('docnames-resolved', null)
-    return
-  }
-  try {
-    const res = await call('doublet_crm.api.tags.get_tagged_docnames', {
-      doctype: props.doctype,
-      tag: val,
-    })
-    emit('docnames-resolved', res?.docnames || [])
-  } catch {
-    emit('docnames-resolved', [])
-  }
+  await resolveTagDocnames(val)
 }
+
+watch(
+  () => props.modelValue,
+  async (val) => {
+    await resolveTagDocnames(val)
+  },
+  { immediate: true },
+)
 
 onMounted(loadTags)
 </script>

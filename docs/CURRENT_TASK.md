@@ -1,3 +1,31 @@
+# CURRENT_TASK — Worktree `cum2a-triage-saved-views-import`
+
+- **Batch / Luồng:** `Cụm 2A · Task Auto-Triage, Saved Views & Row-Validated Import/Export` (`EXT-12`, `EXT-25`, `EXT-26`)
+- **Owner:** Tuyền | **Branch:** `feat/cum2a-triage-saved-views-import`
+- **Baseline:** `origin/main` (`9d91922`, sau PR #81 B15, PR #83 Cụm 1C, PR #84 B10)
+- **Cập nhật gần nhất:** 18/12/2026
+- **Trạng thái:** `FINALIZED` (Đã vá 3 điểm P1/P2 sau review; Frontend **23/23 PASS**, Python `py_compile` **PASS**; Backup/Migrate/Backend tests/`vite build` trên `baseline-qa-v2.localhost` và preview + test tay trên `doublet.localhost` **PASS** theo xác nhận của Tuyền; 390px/role mở rộng: **approved deferral** sang QA1/QA4 trên `main`; đã đồng bộ [FEATURE_STATUS.md](tracking/FEATURE_STATUS.md) & [CUM2A_REVIEW.md](reviews/CUM2A_REVIEW.md))
+
+## Checkpoint Cụm 2A IMPLEMENT → HANDOFF (18/12/2026)
+- **Graphify:** `REUSED` từ `CUM2A_SPEC.md` mục 1.3 (`graphify-out/graph.json` 10,178 nodes / 21,852 links; `frontend/graphify-out/graph.json` 3,298 nodes / 5,872 links) + `FALLBACK` có giới hạn đối chiếu trực tiếp `doublet_task.py`, `contact_center_calls.py`, `duplicate_merge.py`, `tags.py`, `report_tools.py`, `hooks.py`, `Tasks.vue`, `LeadsView.vue`, `DealsView.vue`, `ContactsView.vue`, `CompaniesView.vue`. Không rebuild Graphify.
+- **`EXT-12` (Task Auto-Triage & Deals needing follow-up):**
+  - `doublet_crm/api/task_triage.py` (`get_triage_queue`, `triage_task_action`, `compute_triage_score`): xếp hạng deterministic (`Overdue`/`Due Today`/`Upcoming`/`No Due Date`/`Later` + `Priority` + `Callback`), ẩn `reference_title` ngoài quyền đọc, hỗ trợ `start`/`complete`/`snooze` (kể cả Callback Task với `callback_result`), tab phụ `deals_needing_followup`.
+  - Frontend: `frontend/src/utils/taskTriage.js`, `frontend/src/components/TaskTriageQueue.vue`, tích hợp chế độ `List` / `Triage Queue` vào `Tasks.vue` (gọi `clearTaskSelections()` khi đổi chế độ).
+- **`EXT-25` (Saved Views):**
+  - DocType `DoubleT Saved View` (`doublet_saved_view.json`, `doublet_saved_view.py`): chuẩn hóa `view_key` bằng `slugify_view_name` (chuyển không dấu ASCII an toàn + hash ngắn phân biệt dấu tiếng Việt).
+  - `doublet_crm/api/saved_views.py` + `hooks.py` (`saved_view_permission_query`, `saved_view_has_permission`): `Personal` + `Shared` (chỉ Manager/Admin tạo/sửa `Shared`, `Sales User` `403`), ưu tiên default `Personal` trước default `Shared` (`pick_default_saved_view`).
+  - Frontend: `frontend/src/utils/savedViews.js`, `SavedViewModal.vue`, `SavedViewSelector.vue` gắn vào `Tasks.vue`, `LeadsView.vue`, `DealsView.vue`, `ContactsView.vue`, `CompaniesView.vue`.
+- **`EXT-26` (Row-Validated Import & Filtered List Export):**
+  - `doublet_crm/api/data_transfer.py`: Import `.csv`/`.xlsx` (≤ 5MB, ≤ 500 dòng) cho `DoubleT Lead` & `DoubleT Contact`, quét trùng Email/SĐT (`+84`↔`0`) bỏ qua hồ sơ đã soft-merge (`ifnull(merged_into, '') = ''`), kiểm tra quyền `read` trên `DoubleT Company`, savepoint từng dòng (`Skip` trùng mặc định); Export `.csv` UTF-8 BOM / `.xlsx` (≤ 5,000 dòng) cho 5 DocType qua `_safe_cell` & `DocPerm export`.
+  - Frontend: `frontend/src/utils/dataTransfer.js`, `DataImportModal.vue` (`LeadsView.vue`, `ContactsView.vue`), `ListExportMenu.vue` (5 List Views), `doublet_crm/translations/vi.csv` (+53 keys).
+- **Verification:**
+  - Frontend (`node --test frontend/tests/taskTriage.test.mjs frontend/tests/savedViews.test.mjs frontend/tests/dataTransfer.test.mjs frontend/tests/translation.test.mjs frontend/tests/b15BulkExport.test.mjs frontend/tests/taskFilters.test.mjs`): **23/23 PASS**.
+  - Python `py_compile`: **PASS** (7 files mới).
+  - Backend backup, `bench --site baseline-qa-v2.localhost migrate` & `run-tests` + `vite build`: **PASS** (theo xác nhận từ WSL của Tuyền).
+  - Manual Browser QA (preview & test tay trên `doublet.localhost`): **PASS** (theo xác nhận của Tuyền; `390px`/ma trận role mở rộng: **approved deferral** sang QA1/QA4 trên `main`).
+
+---
+
 # CURRENT_TASK — Branch `feat/b15-bulk-actions-export-pdf-excel`
 
 - **Batch / Luồng:** `B15` · Thao tác hàng loạt Bulk Actions (`X-16`) & Xuất hồ sơ tổng hợp 360° PDF/Excel (`X-17`)

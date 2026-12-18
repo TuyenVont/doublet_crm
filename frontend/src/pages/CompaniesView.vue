@@ -6,12 +6,20 @@
       </template>
 
       <template #right-header>
-        <Button
-          variant="solid"
-          :label="__('Create')"
-          iconLeft="plus"
-          @click="openDeskCreate"
-        />
+        <div class="flex flex-wrap items-center gap-2">
+          <ListExportMenu
+            doctype="DoubleT Company"
+            :filters="{ industry: selectedIndustry }"
+            :search="searchQuery"
+            :tag="selectedTag"
+          />
+          <Button
+            variant="solid"
+            :label="__('Create')"
+            iconLeft="plus"
+            @click="openDeskCreate"
+          />
+        </div>
       </template>
     </LayoutHeader>
 
@@ -50,6 +58,13 @@
           v-model="selectedTag"
           doctype="DoubleT Company"
           @docnames-resolved="taggedDocnames = $event"
+        />
+
+        <SavedViewSelector
+          doctype-name="DoubleT Company"
+          :current-filters="{ search: searchQuery, industry: selectedIndustry, tag: selectedTag }"
+          @apply-view="applySavedView"
+          @clear-view="clearSavedView"
         />
       </div>
 
@@ -117,6 +132,8 @@ import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 
 import { useDoubleTCompanies } from '@/composables/useDoubleTCompanies'
 import TagFilterSelect from '@/components/Common/TagFilterSelect.vue'
+import SavedViewSelector from '@/components/SavedViewSelector.vue'
+import ListExportMenu from '@/components/ListExportMenu.vue'
 
 import {
   Button,
@@ -139,6 +156,19 @@ const {
 
 const selectedTag = ref('')
 const taggedDocnames = ref(null)
+
+function applySavedView(view) {
+  const f = view?.filters || {}
+  searchQuery.value = f.search || ''
+  selectedIndustry.value = f.industry || ''
+  selectedTag.value = f.tag || ''
+}
+
+function clearSavedView() {
+  searchQuery.value = ''
+  selectedIndustry.value = ''
+  selectedTag.value = ''
+}
 
 const filteredRows = computed(() => {
   if (taggedDocnames.value === null) return rows.value
