@@ -356,6 +356,11 @@
 									:reference-doctype="doctype"
 									:reference-name="recordName"
 								/>
+								<AuditLogPanel
+									v-else-if="activeRelatedTab === 'Audit Log'"
+									:doctype="doctype"
+									:docname="recordName"
+								/>
 							</template>
 						</template>
 					</Tabs>
@@ -395,6 +400,7 @@ import ActivityIcon from "@/components/Icons/ActivityIcon.vue";
 import Link from "@/components/Controls/Link.vue";
 import CustomFieldsSection from "@/components/Common/CustomFieldsSection.vue";
 import RecordTagsSection from "@/components/Common/RecordTagsSection.vue";
+import AuditLogPanel from "@/components/AuditLogPanel.vue";
 import { getCreatePermission } from "@/utils/permissions";
 import { SUPPORTED_HISTORY_DOCTYPES } from "@/utils/history";
 
@@ -485,6 +491,7 @@ const activityTabs = computed(() => [
 	{ name: "Tasks", label: __("Tasks"), icon: TaskIcon },
 	{ name: "Notes", label: __("Notes"), icon: NoteIcon },
 	{ name: "Zalo OA", label: __("Zalo OA"), icon: WhatsAppIcon },
+	{ name: "Audit Log", label: __("Audit Log"), icon: ActivityIcon },
 ]);
 const relatedTabIndex = ref(0);
 const relatedTabs = computed(() => [
