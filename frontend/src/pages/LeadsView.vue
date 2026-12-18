@@ -108,6 +108,12 @@
           />
         </div>
 
+        <TagFilterSelect
+          v-model="selectedTag"
+          doctype="DoubleT Lead"
+          @docnames-resolved="taggedDocnames = $event"
+        />
+
       </div>
 
       <!-- Refresh -->
@@ -182,6 +188,7 @@ import RefreshIcon from '@/components/Icons/RefreshIcon.vue'
 import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 
 import { useDoubleTLeads } from '@/composables/useDoubleTLeads'
+import TagFilterSelect from '@/components/Common/TagFilterSelect.vue'
 
 import {
   Button,
@@ -211,6 +218,8 @@ const searchQuery = ref('')
 const utmQuery = ref(String(route.query.utm || ''))
 const selectedStatus = ref('')
 const selectedSource = ref('')
+const selectedTag = ref('')
+const taggedDocnames = ref(null)
 const campaigns = ref([])
 const selectedCampaign = computed(() => route.query.campaign || '')
 const showCreateLead = ref(false)
@@ -329,6 +338,11 @@ const filteredRows = computed(() => {
 
   if (utmQuery.value.trim()) {
     result = result.filter((row) => matchesUtmQuery(row, utmQuery.value))
+  }
+
+  if (taggedDocnames.value !== null) {
+    const allowed = new Set(taggedDocnames.value)
+    result = result.filter((row) => allowed.has(row.name))
   }
 
   if (searchQuery.value.trim()) {

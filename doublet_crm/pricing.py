@@ -6,6 +6,7 @@ import frappe
 from frappe import _
 
 from doublet_crm.currency import convert_amount, get_base_currency, round_money, validate_currency_code
+from doublet_crm.doublet_crm.doctype.doublet_contact.doublet_contact import contact_belongs_to_company
 
 
 PRICE_LIST_DOCTYPE = "DoubleT Price List"
@@ -56,7 +57,7 @@ def resolve_price_list(customer_type, contact=None, company=None, price_list=Non
         frappe.throw(_("A PERSONAL quotation requires a Contact and no Company."))
     if customer_type == "COMPANY" and not company_doc:
         frappe.throw(_("A COMPANY quotation requires a Company."))
-    if customer_type == "COMPANY" and contact_doc and contact_doc.company != company_doc.name:
+    if customer_type == "COMPANY" and contact_doc and not contact_belongs_to_company(contact_doc, company_doc.name):
         frappe.throw(_("Contact must belong to the selected Company."))
 
     if price_list:

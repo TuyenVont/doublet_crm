@@ -152,6 +152,7 @@ permission_query_conditions = {
         "DoubleT Call Event": "doublet_crm.permissions.get_doublet_call_event_permission_query_conditions",
 	"DoubleT Appointment": "doublet_crm.permissions.get_doublet_appointment_permission_query_conditions",
 	"DoubleT Duplicate Merge Request": "doublet_crm.api.duplicate_merge.merge_request_permission_query",
+	"DoubleT Sales Target": "doublet_crm.api.sales_targets.sales_target_permission_query",
 }
 
 has_permission = {
@@ -167,6 +168,7 @@ has_permission = {
         "DoubleT Call Event": "doublet_crm.permissions.has_doublet_call_event_permission",
 	"DoubleT Appointment": "doublet_crm.permissions.has_doublet_appointment_permission",
 	"DoubleT Duplicate Merge Request": "doublet_crm.api.duplicate_merge.merge_request_has_permission",
+	"DoubleT Sales Target": "doublet_crm.api.sales_targets.sales_target_has_permission",
 }
 
 

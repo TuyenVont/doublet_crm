@@ -6,6 +6,7 @@ from frappe.utils import add_days, add_months, cint, cstr, flt, getdate, now_dat
 from doublet_crm.api.stage_rules import validate_deal_stage_required_fields
 from doublet_crm.currency import convert_amount, get_base_currency, round_money, validate_currency_code
 from doublet_crm.deal_probability import set_probability_configuration
+from doublet_crm.doublet_crm.doctype.doublet_contact.doublet_contact import contact_belongs_to_company
 from doublet_crm.pricing import readable_doc, resolve_product_price
 
 CAMPAIGN = "DoubleT Campaign"
@@ -184,7 +185,7 @@ class DoubleTDeal(Document):
 			if not allow_conversion_context and not frappe.has_permission("DoubleT Company", "read", doc=company):
 				frappe.throw(_("You do not have permission to use this Company."), frappe.PermissionError)
 
-		if self.deal_type == "COMPANY" and contact and contact.company != self.company:
+		if self.deal_type == "COMPANY" and contact and not contact_belongs_to_company(contact, self.company):
 			frappe.throw(
 				_("Contact must belong to the selected Company."),
 				frappe.ValidationError,
@@ -209,7 +210,7 @@ class DoubleTDeal(Document):
 			if not allow_conversion_context and not frappe.has_permission("DoubleT Contact", "read", doc=contact_doc):
 				frappe.throw(_("You do not have permission to use this Contact."), frappe.PermissionError)
 
-			if self.deal_type == "COMPANY" and contact_doc.company != self.company:
+			if self.deal_type == "COMPANY" and not contact_belongs_to_company(contact_doc, self.company):
 				frappe.throw(
 					_("Contact must belong to the selected Company."),
 					frappe.ValidationError,

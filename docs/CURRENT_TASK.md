@@ -1,3 +1,33 @@
+# CURRENT_TASK — Worktree `cum1c-target-nn-custom-fields`
+
+- **Batch / Luồng:** `Cụm 1C · Sales Target, Contact–Company N–N & Custom Fields/Tags UI` (`X-02`, `EXT-01`, `EXT-28`)
+- **Owner:** Tuyền | **Branch:** `feat/cum1c-target-nn-custom-fields`
+- **Baseline:** `origin/main` (`d247b84`)
+- **Cập nhật gần nhất:** 18/12/2026
+- **Trạng thái:** `FINALIZED` (Scoped diff `/tmp/cum1c-target-nn-custom-fields-review.diff` **ACCEPTED** + đã vá 1 P1 & 2 P2; Backend **171/171 PASS** gồm re-test sau vá, Frontend **24/24 PASS**, Backup `20261218_100109` + `bench migrate` + `vite build` **PASS** trên `baseline-qa-v2.localhost`; Manual Browser QA `NOT RUN` — **approved deferral** sang QA1/QA4 trên `main`; đã đồng bộ [FEATURE_STATUS.md](tracking/FEATURE_STATUS.md) & [CUM1C_REVIEW.md](reviews/CUM1C_REVIEW.md))
+
+## Checkpoint Cụm 1C IMPLEMENT → HANDOFF (18/12/2026)
+- **Graphify:** `USED` + `FALLBACK` — truy vấn có scope trên `graphify-out/graph.json` (`10,178 nodes`, `21,852 links`: định vị `doublet_contact.py`, `doublet_company.py`, `doublet_deal.py`, `doublet_quotation.py`, `doublet_order.py`, `pricing.py`, `reports.py`) và `frontend/graphify-out/graph.json` (`3,298 nodes`, `5,872 links`: định vị `ContactDetailView.vue`, `CompanyDetailView.vue`, `DealDetailView.vue`, `FrappeLead.vue`, `SalesPerformanceReport.vue`); `FALLBACK` có giới hạn đối chiếu trực tiếp `deal_contacts.py`, `duplicate_merge.py`, `sales_completion.py`, `doublet_lead.py`, `permissions.py`, `DealCreateView.vue`, `DoubleTEntityDetail.vue`. Không rebuild Graphify.
+- **Đặc tả & Review:** [CUM1C_SPEC.md](specs/CUM1C_SPEC.md), [CUM1C_REVIEW.md](reviews/CUM1C_REVIEW.md).
+- **Schema & Backend (`X-02`, `EXT-01`, `EXT-28`):**
+  - `X-02`: Tạo `DoubleT Sales Target` + `hooks.py` permission hooks + `doublet_crm/api/sales_targets.py` (tính tiến độ & drill-down trực tiếp trên `reports.py`, RBAC 4 vai trò + Guest `403`).
+  - `EXT-01`: Tạo Child Table `DoubleT Contact Company` + trường `companies` trên `DoubleT Contact`, đồng bộ 2 chiều qua `get_doc_before_save()` trong `DoubleTContact.validate()`, patch `backfill_contact_companies`, `doublet_crm/api/contact_companies.py`, cập nhật 6 điểm backend (`doublet_deal.py`, `doublet_quotation.py`, `pricing.py`, `sales_completion.py`, `doublet_lead.py`, `duplicate_merge.py`).
+  - `EXT-28`: Tái sử dụng Frappe `Custom Field` (`custom_*`, `frappe.clear_cache(doctype=dt)`) & `Tag`/`Tag Link` qua `doublet_crm/api/custom_fields.py` và `doublet_crm/api/tags.py` (khớp chính xác theo `Tag Link`, không rò rỉ tag ngoài quyền).
+- **Frontend & i18n (`UI_DESIGN_STANDARD.md` v1.0):**
+  - `X-02`: `utils/salesTargets.js`, `SalesTargetsView.vue` (`/sales-targets`), `SalesTargetModal.vue`, `AppSidebar.vue`, `SalesPerformanceReport.vue`.
+  - `EXT-01`: `utils/contactCompanies.js`, `ContactCompaniesSection.vue`, `DoubleTContactInfoPanel.vue`, `DoubleTEntityDetail.vue`, `DealCreateView.vue`.
+  - `EXT-28`: `utils/customFields.js`, `CustomFieldsSettingsView.vue` (`/settings/custom-fields`), `CustomFieldModal.vue`, `CustomFieldsSection.vue`, `RecordTagsSection.vue`, `TagFilterSelect.vue` trên 4 Detail & 4 List Views (`LeadsView.vue`, `ContactsView.vue`, `CompaniesView.vue`, `DealsView.vue`).
+  - `doublet_crm/translations/vi.csv`: bổ sung 86 chuỗi tiếng Việt cho Cụm 1C.
+- **Verification (`baseline-qa-v2.localhost`, `PYTHONPATH=/workspace/worktrees/cum1c-target-nn-custom-fields`):**
+  - Backup (`20261218_100109`) + `bench migrate` (gồm `backfill_contact_companies`): **PASS**.
+  - Backend focused + regression (**170/170 PASS**): `test_sales_targets` **2/2**, `test_contact_companies` **3/3**, `test_custom_fields_tags` **2/2**, `test_reports` **56/56**, `test_doublet_deal` **29/29**, `test_doublet_deal_contacts` **4/4**, `test_doublet_quotation` **27/27**, `test_doublet_order` **21/21**, `test_doublet_lead` **21/21**, `test_duplicate_merge` **5/5**.
+  - Frontend tests (`salesTargets.test.mjs`, `contactCompanies.test.mjs`, `customFieldsTags.test.mjs`, `translation.test.mjs`, `dealContacts.test.mjs`, `salesPerformanceReport.test.mjs`): **PASS 24/24**.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (`2564 modules`, `1m`; đã gỡ symlink `node_modules`).
+  - Manual Browser QA (Chrome `100%` & `390px`): **NOT RUN**.
+- **Scoped diff:** `/tmp/cum1c-target-nn-custom-fields-review.diff`.
+
+---
+
 # CURRENT_TASK — Worktree `b11-unified-needs-review-merge`
 
 - **Batch / Luồng:** `Cụm 1B · Unified Needs Review & Duplicate Merge with Approval` (`CRM-06`, `NEW-03`, `EXT-04`)

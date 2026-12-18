@@ -68,6 +68,12 @@
             </Button>
           </template>
         </Dropdown>
+
+        <TagFilterSelect
+          v-model="selectedTag"
+          doctype="DoubleT Contact"
+          @docnames-resolved="taggedDocnames = $event"
+        />
       </div>
 
       <Button
@@ -98,15 +104,15 @@
       </div>
 
       <DealsListView
-        v-else-if="rows.length"
+        v-else-if="filteredRows.length"
         doctype="DoubleT Contact"
         detailRoute="ContactDetail"
         detailParam="contactId"
         rowClickable
-        :rows="rows"
+        :rows="filteredRows"
         :columns="columns"
-        :rowCount="rows.length"
-        :totalCount="totalCount"
+        :rowCount="filteredRows.length"
+        :totalCount="selectedTag ? filteredRows.length : totalCount"
         :options="{
           selectable: true,
           showTooltip: true,
@@ -149,6 +155,7 @@ import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 
 import { useDoubleTContacts } from '@/composables/useDoubleTContacts'
 import { getCreatePermission } from '@/utils/permissions'
+import TagFilterSelect from '@/components/Common/TagFilterSelect.vue'
 
 import {
   Button,
@@ -161,6 +168,8 @@ import {
 const router = useRouter()
 const canCreate = ref(false)
 const showCreateContact = ref(false)
+const selectedTag = ref('')
+const taggedDocnames = ref(null)
 
 const {
   loading,
@@ -177,6 +186,12 @@ const {
   reload,
   loadMore,
 } = useDoubleTContacts()
+
+const filteredRows = computed(() => {
+  if (taggedDocnames.value === null) return rows.value
+  const allowed = new Set(taggedDocnames.value)
+  return rows.value.filter((row) => allowed.has(row.name))
+})
 
 const sourceDropdownOptions =
   computed(() => [

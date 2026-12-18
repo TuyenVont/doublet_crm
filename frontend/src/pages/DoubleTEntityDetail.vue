@@ -207,6 +207,16 @@
 							</template>
 						</div>
 					</div>
+					<CustomFieldsSection
+						v-if="recordName"
+						:doctype="doctype"
+						:docname="recordName"
+					/>
+					<RecordTagsSection
+						v-if="recordName"
+						:doctype="doctype"
+						:docname="recordName"
+					/>
 				</aside>
 
 				<section
@@ -383,6 +393,8 @@ import EmailIcon from "@/components/Icons/EmailIcon.vue";
 import PhoneIcon from "@/components/Icons/PhoneIcon.vue";
 import ActivityIcon from "@/components/Icons/ActivityIcon.vue";
 import Link from "@/components/Controls/Link.vue";
+import CustomFieldsSection from "@/components/Common/CustomFieldsSection.vue";
+import RecordTagsSection from "@/components/Common/RecordTagsSection.vue";
 import { getCreatePermission } from "@/utils/permissions";
 import { SUPPORTED_HISTORY_DOCTYPES } from "@/utils/history";
 
@@ -597,13 +609,15 @@ const EntityField = defineComponent({
 
 async function getRelated(definition) {
 	try {
-		const result = await call("frappe.client.get_list", {
-			doctype: definition.doctype,
-			filters: definition.filters,
-			fields: definition.fields,
-			order_by: "modified desc",
-			limit_page_length: 100,
-		});
+		const result = definition.fetchRows
+			? await definition.fetchRows()
+			: await call("frappe.client.get_list", {
+					doctype: definition.doctype,
+					filters: definition.filters,
+					fields: definition.fields,
+					order_by: "modified desc",
+					limit_page_length: 100,
+				});
 		return {
 			...definition,
 			rows: (result || []).map(definition.mapRow),
@@ -675,19 +689,25 @@ async function loadRelated() {
 					name: "Contacts",
 					label: "Contacts",
 					doctype: "DoubleT Contact",
-					filters: { company: name },
-					fields: ["name", "first_name", "last_name", "email", "phone"],
+					fetchRows: async () => {
+						const res = await call("doublet_crm.api.contact_companies.get_company_contacts", {
+							company: name,
+							page_length: 100,
+						});
+						return res?.contacts || [];
+					},
 					route: "ContactDetail",
 					param: "contactId",
 					columns: [
 						{ key: "label", label: "Contact" },
+						{ key: "role_title", label: "Role" },
 						{ key: "email", label: "Email" },
 						{ key: "phone", label: "Phone" },
 					],
 					mapRow: (row) => ({
 						...row,
-						label:
-							[row.first_name, row.last_name].filter(Boolean).join(" ") || row.name,
+						label: row.contact_name || [row.first_name, row.last_name].filter(Boolean).join(" ") || row.name,
+						role_title: row.is_primary ? `${row.role_title || __("Contact")} (${__("Primary")})` : (row.role_title || "-"),
 					}),
 				},
 				{

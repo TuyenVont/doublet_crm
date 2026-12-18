@@ -382,6 +382,18 @@
       </div>
     </details>
 
+    <CustomFieldsSection
+      v-if="lead?.name"
+      doctype="DoubleT Lead"
+      :docname="lead.name"
+    />
+
+    <RecordTagsSection
+      v-if="lead?.name"
+      doctype="DoubleT Lead"
+      :docname="lead.name"
+    />
+
   </div>
 </template>
 
@@ -399,6 +411,8 @@ import {
 import {
   useRouter,
 } from 'vue-router'
+import CustomFieldsSection from '@/components/Common/CustomFieldsSection.vue'
+import RecordTagsSection from '@/components/Common/RecordTagsSection.vue'
 
 import {
   call,

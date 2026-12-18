@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 
 from doublet_crm.currency import get_base_currency
+from doublet_crm.doublet_crm.doctype.doublet_contact.doublet_contact import contact_belongs_to_company
 from doublet_crm.doublet_crm.doctype.doublet_deal.doublet_deal import positive_quantity
 from doublet_crm.pricing import readable_doc, resolve_product_price
 
@@ -69,7 +70,7 @@ def _quotation_context(deal, source_lead=None):
 		readable_doc("DoubleT Company", deal.company)
 		if deal.contact:
 			contact = readable_doc("DoubleT Contact", deal.contact)
-			if contact.company != deal.company:
+			if not contact_belongs_to_company(contact, deal.company):
 				frappe.throw(_("The Deal Contact must belong to its Company."))
 	else:
 		frappe.throw(_("The Deal customer type is invalid."))
