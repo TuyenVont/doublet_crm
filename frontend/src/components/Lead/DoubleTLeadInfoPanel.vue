@@ -41,6 +41,20 @@
           :label="__('Lead Owner')"
           :value="lead.lead_owner"
         />
+
+        <div
+          v-if="autoAssignmentLog"
+          class="rounded-lg border border-outline-gray-2 bg-gray-50/70 px-3 py-2 text-xs text-ink-gray-7"
+        >
+          <span class="font-medium text-ink-gray-9">{{ __('Auto-assigned by rule') }}:</span>
+          <span>{{ autoAssignmentLog.rule_name || autoAssignmentLog.rule }}</span>
+          <span
+            v-if="autoAssignmentLog.used_fallback"
+            class="ml-1.5 inline-flex rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800"
+          >
+            {{ __('Fallback') }}
+          </span>
+        </div>
       </div>
 
       <!-- EDIT -->
@@ -404,6 +418,25 @@ const emit = defineEmits([
 ])
 
 const router = useRouter()
+const autoAssignmentLog = ref(null)
+
+async function loadAssignmentLog(leadName) {
+  if (!leadName) {
+    autoAssignmentLog.value = null
+    return
+  }
+  try {
+    const res = await call('doublet_crm.api.lead_routing.get_lead_assignment_logs', {
+      lead: leadName,
+      limit: 5,
+    })
+    const logs = Array.isArray(res?.logs) ? res.logs : []
+    autoAssignmentLog.value =
+      logs.find((l) => l.status === 'Assigned' || l.status === 'Fallback Assigned') || null
+  } catch {
+    autoAssignmentLog.value = null
+  }
+}
 
 const statuses = [
   'NEW',
@@ -917,7 +950,8 @@ async function loadUsers() {
 
 watch(
   () => props.lead,
-  () => {
+  (nextLead) => {
+    loadAssignmentLog(nextLead?.name)
     if (!detailsEditing.value) {
       fillDetailsForm()
     }

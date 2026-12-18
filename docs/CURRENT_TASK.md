@@ -1,3 +1,32 @@
+# CURRENT_TASK — Worktree `ext16-ext23-stage-rules-lead-routing`
+
+- **Batch / Luồng:** `Cụm 1A · Dynamic Stage Required Fields & Lead Assignment Rules` (`EXT-16`, `EXT-23`)
+- **Owner:** Tuyền | **Branch:** `feat/ext16-ext23-stage-rules-lead-routing`
+- **Baseline:** `origin/main` (`5c50fe6`, sau #78, #79, #80)
+- **Cập nhật gần nhất:** 18/12/2026
+- **Trạng thái:** `FINALIZED` (Scoped diff `/tmp/ext16-ext23-stage-rules-lead-routing-review.diff` **ACCEPTED** + vá P2 `lost_reason` cho Stage `LOST`; Backend **77/77 PASS**, Frontend **12/12 PASS**, Backup + `bench migrate` + `vite build` **PASS** trên `baseline-qa-v2.localhost`; Manual Browser QA `NOT RUN` — **approved deferral** sang QA1/QA4 trên `main`; đã đồng bộ [FEATURE_STATUS.md](tracking/FEATURE_STATUS.md) & [EXT16_EXT23_REVIEW.md](reviews/EXT16_EXT23_REVIEW.md))
+
+## Checkpoint Cụm 1A IMPLEMENT → HANDOFF (18/12/2026)
+- **Graphify:** `USED` + `FALLBACK` — truy vấn có scope trên `graphify-out/graph.json` (`10,178 nodes`, `21,852 links`) và `frontend/graphify-out/graph.json` (`3,298 nodes`, `5,872 links`); `FALLBACK` có giới hạn đối chiếu trực tiếp `stage_playbook.py`, `doublet_deal_stage.json`, `doublet_deal.json`, `doublet_lead.json`, `permissions.py`, `hooks.py`, `StagePlaybooksView.vue`. Không rebuild Graphify.
+- **EXT-16 (Dynamic Stage Required Fields):**
+  - Tạo Child Table `DoubleT Deal Stage Required Field` và thêm trường additive `required_fields` vào `DoubleT Deal Stage`.
+  - `doublet_crm/api/stage_rules.py` + `doublet_deal_stage.py` + `doublet_deal.py`: allowlist 13 trường `DoubleT Deal`, tự động bỏ qua `company` với `PERSONAL` Deal, enforce trong `DoubleTDeal.validate()` chỉ khi tạo mới hoặc chuyển Stage (giữ tương thích ngược khi sửa Deal cũ ở nguyên Stage), RBAC 4 vai trò + Guest `403` (`get_stage_required_fields`, `save_stage_required_fields`, `check_deal_stage_requirements`, `update_deal_stage_with_fields`).
+  - Frontend: `frontend/src/utils/stageRules.js`, `StageRequiredFieldsModal.vue`, tích hợp cấu hình vào `StagePlaybooksView.vue` và enforcement modal vào `DealsView.vue` (Kanban) & `DealDetailView.vue`.
+- **EXT-23 (Lead Assignment Rules):**
+  - Tạo mới 3 DocType độc lập: `DoubleT Lead Assignment Rule`, `DoubleT Lead Assignment Member`, `DoubleT Lead Assignment Log` (không sửa schema `DoubleT Lead`).
+  - `doublet_crm/api/lead_routing.py` + `doublet_lead.py` (`before_insert` / `after_insert`): hỗ trợ `Specific User` & `Round Robin` (khóa dòng `FOR UPDATE` chống race condition), `fallback_user`, tôn trọng `lead_owner` chỉ định sẵn, giữ nguyên bảo vệ `validate_crm_protected_fields` với cờ nội bộ `allow_crm_owner_assignment`, gửi `Notification Log` và ghi audit log (khi xóa rule sẽ giữ lại `rule_name` snapshot trên log).
+  - Frontend: `frontend/src/utils/leadRouting.js`, `LeadAssignmentRulesView.vue` (`/settings/lead-assignment-rules` + nút **Assignment Rules** trên `LeadsView.vue` + dry-run preview), `LeadAssignmentRuleModal.vue`, hiển thị rule trên `DoubleTLeadInfoPanel.vue`.
+- **i18n (`doublet_crm/translations/vi.csv`):** bổ sung 75 chuỗi tiếng Việt cho `EXT-16` & `EXT-23` (tổng 2,515 keys, 0 missing keys).
+- **Verification (`baseline-qa-v2.localhost`, `PYTHONPATH=/workspace/worktrees/ext16-ext23-stage-rules-lead-routing`):**
+  - Backup (`20261218_084203`) + `bench --site baseline-qa-v2.localhost migrate`: **PASS**.
+  - Backend focused + regression (**77/77 PASS**): `test_stage_rules` **4/4** (gồm P2 `lost_reason`), `test_lead_routing` **3/3**, `test_stage_playbook` **6/6**, `test_doublet_deal` **29/29**, `test_doublet_deal_kanban` **14/14**, `test_doublet_lead` **21/21**.
+  - Frontend focused + regression (**12/12 PASS**): `stageRules.test.mjs`, `leadRouting.test.mjs`, `stagePlaybook.test.mjs`, `translation.test.mjs`.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (`2549 modules`, `1m 53s`; đã gỡ symlink `node_modules`).
+  - Manual Browser QA (Chrome `100%` & `360px`/`390px`): **NOT RUN** (**approved deferral** sang QA1/QA4 trên `main`).
+- **Scoped diff:** `/tmp/ext16-ext23-stage-rules-lead-routing-review.diff`.
+
+---
+
 # CURRENT_TASK — Branch `feat/b14-reports-mom-qoq-scheduled-email`
 
 - **Batch / Luồng:** `B14` · So sánh kỳ nâng cao MoM/QoQ (`X-08`) & Gửi báo cáo định kỳ qua Email (`X-10`)

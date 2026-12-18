@@ -3,6 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import add_days, add_months, cint, cstr, flt, getdate, now_datetime, nowdate
 
+from doublet_crm.api.stage_rules import validate_deal_stage_required_fields
 from doublet_crm.currency import convert_amount, get_base_currency, round_money, validate_currency_code
 from doublet_crm.deal_probability import set_probability_configuration
 from doublet_crm.pricing import readable_doc, resolve_product_price
@@ -150,6 +151,7 @@ class DoubleTDeal(Document):
 			self.won_on = None
 
 		self.validate_interested_products()
+		validate_deal_stage_required_fields(self, previous=previous)
 		self._validate_renewal_settings(previous, stage_type)
 
 	def after_insert(self):

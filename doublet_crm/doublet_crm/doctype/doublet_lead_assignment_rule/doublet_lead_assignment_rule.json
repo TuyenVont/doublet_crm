@@ -1,0 +1,176 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-18 15:45:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "rule_name",
+  "enabled",
+  "priority",
+  "conditions_section",
+  "source",
+  "campaign",
+  "utm_source",
+  "company_keyword",
+  "assignment_section",
+  "assignment_mode",
+  "assign_to_user",
+  "members",
+  "fallback_user",
+  "last_assigned_user",
+  "last_assigned_at",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "rule_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Rule Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enabled"
+  },
+  {
+   "default": "100",
+   "fieldname": "priority",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Priority"
+  },
+  {
+   "fieldname": "conditions_section",
+   "fieldtype": "Section Break",
+   "label": "Match Conditions"
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Source",
+   "options": "DoubleT Lead Source"
+  },
+  {
+   "fieldname": "campaign",
+   "fieldtype": "Link",
+   "label": "Campaign",
+   "options": "DoubleT Campaign"
+  },
+  {
+   "fieldname": "utm_source",
+   "fieldtype": "Data",
+   "label": "UTM Source",
+   "length": 140
+  },
+  {
+   "fieldname": "company_keyword",
+   "fieldtype": "Data",
+   "label": "Company Keyword",
+   "length": 140
+  },
+  {
+   "fieldname": "assignment_section",
+   "fieldtype": "Section Break",
+   "label": "Assignment Strategy"
+  },
+  {
+   "default": "Specific User",
+   "fieldname": "assignment_mode",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Assignment Mode",
+   "options": "Specific User\nRound Robin",
+   "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.assignment_mode=='Specific User'",
+   "fieldname": "assign_to_user",
+   "fieldtype": "Link",
+   "label": "Assign To User",
+   "options": "User"
+  },
+  {
+   "depends_on": "eval:doc.assignment_mode=='Round Robin'",
+   "fieldname": "members",
+   "fieldtype": "Table",
+   "label": "Round Robin Members",
+   "options": "DoubleT Lead Assignment Member"
+  },
+  {
+   "fieldname": "fallback_user",
+   "fieldtype": "Link",
+   "label": "Fallback User",
+   "options": "User"
+  },
+  {
+   "fieldname": "last_assigned_user",
+   "fieldtype": "Link",
+   "label": "Last Assigned User",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_assigned_at",
+   "fieldtype": "Datetime",
+   "label": "Last Assigned At",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-18 15:45:00.000000",
+ "modified_by": "Administrator",
+ "module": "DoubleT CRM",
+ "name": "DoubleT Lead Assignment Rule",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Sales User"
+  }
+ ],
+ "sort_field": "priority",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "rule_name",
+ "track_changes": 1
+}

@@ -3,6 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, cstr, now_datetime
 
+from doublet_crm.api.lead_routing import apply_lead_assignment_rules, record_lead_assignment_outcome
 from doublet_crm.currency import get_base_currency, validate_currency_code
 
 
@@ -94,6 +95,12 @@ def _validate_contact_company(contact, company):
 
 
 class DoubleTLead(Document):
+	def before_insert(self):
+		apply_lead_assignment_rules(self)
+
+	def after_insert(self):
+		record_lead_assignment_outcome(self)
+
 	def validate(self):
 		for fieldname in UTM_FIELDS:
 			value = cstr(self.get(fieldname)).strip()
