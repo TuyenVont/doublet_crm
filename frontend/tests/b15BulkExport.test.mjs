@@ -200,3 +200,47 @@ test('BulkActionBar.vue and ProfileExportMenu.vue translation keys exist in vi.c
   }
   assert.deepEqual(missing, [], `Missing vi.csv keys:\n${missing.join('\n')}`)
 })
+
+test('all B15 Vue SFCs and composables import every Vue Composition API helper they call', () => {
+  const files = [
+    '../src/pages/DealsView.vue',
+    '../src/pages/LeadsView.vue',
+    '../src/pages/Tasks.vue',
+    '../src/components/ListViews/FrappeLeadsListView.vue',
+    '../src/components/ListViews/FrappeDealsListView.vue',
+    '../src/pages/ContactDetailView.vue',
+    '../src/pages/DoubleTEntityDetail.vue',
+    '../src/components/BulkActionBar.vue',
+    '../src/components/ProfileExportMenu.vue',
+    '../src/composables/useBulkActions.js',
+  ]
+  const vueApis = [
+    'ref',
+    'computed',
+    'watch',
+    'watchEffect',
+    'onMounted',
+    'onBeforeUnmount',
+    'nextTick',
+    'reactive',
+  ]
+
+  for (const rel of files) {
+    const src = readFileSync(new URL(rel, import.meta.url), 'utf8')
+    const script = rel.endsWith('.vue')
+      ? src.match(/<script\b[^>]*>([\s\S]*?)<\/script>/)?.[1] || ''
+      : src
+    const imported = new Set()
+    for (const m of script.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]vue['"]/g)) {
+      for (const part of m[1].split(',')) {
+        const name = part.trim().split(/\s+as\s+/).pop().trim()
+        if (name) imported.add(name)
+      }
+    }
+    const missing = vueApis.filter((api) => {
+      const callRe = new RegExp(`(?<![.\\w])${api}\\s*\\(`)
+      return callRe.test(script) && !imported.has(api)
+    })
+    assert.deepEqual(missing, [], `${rel} is missing Vue imports: ${missing.join(', ')}`)
+  }
+})

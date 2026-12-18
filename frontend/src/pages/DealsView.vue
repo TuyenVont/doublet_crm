@@ -375,6 +375,7 @@
 import {
   ref,
   computed,
+  watch,
   onMounted,
 } from 'vue'
 import { matchesUtmQuery } from '@/utils/campaigns'
