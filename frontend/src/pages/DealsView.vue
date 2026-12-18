@@ -173,6 +173,7 @@
       <!-- List -->
       <DealsListView
         v-else-if="filteredRows.length"
+        ref="dealsListRef"
         :rows="filteredRows"
         :columns="columns"
         :options="{
@@ -180,6 +181,7 @@
           showTooltip: true,
           resizeColumn: true,
         }"
+        @selectionsChanged="setSelections"
       />
 
       <!-- Empty -->
@@ -357,6 +359,23 @@
     
     <DealCreateModal v-model="showCreateDeal" @created="handleDealCreated" />
 
+    <BulkActionBar
+      doctype="DoubleT Deal"
+      :selected-names="selectedNames"
+      :can-delete="bulkOptions.can_delete"
+      :can-assign-owner="bulkOptions.can_assign_owner"
+      :owners="bulkOptions.owners"
+      :statuses="bulkOptions.statuses"
+      :loading-options="loadingOptions"
+      :running="runningBulk"
+      :max-records="bulkOptions.max_records"
+      :result="bulkResult"
+      :error-message="bulkError"
+      @clear="clearDealSelections"
+      @execute="runBulkAction"
+      @dismiss-result="clearResult"
+    />
+
     <StageRequiredFieldsModal
       v-model="showRequiredFieldsModal"
       :deal-name="requiredFieldsContext.dealName"
@@ -375,11 +394,13 @@
 import {
   ref,
   computed,
+  watch,
   onMounted,
 } from 'vue'
 import { matchesUtmQuery } from '@/utils/campaigns'
 import { dealNamesKey, normalizeOverdueCounts } from '@/utils/dealOverdue'
 import DealCreateModal from '@/components/Modals/DealCreateModal.vue'
+import BulkActionBar from '@/components/BulkActionBar.vue'
 import StageRequiredFieldsModal from '@/components/Deal/StageRequiredFieldsModal.vue'
 
 import {
@@ -408,11 +429,35 @@ import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 import {
   useDoubleTDeals,
 } from '@/composables/useDoubleTDeals'
+import { useBulkActions } from '@/composables/useBulkActions'
 import TagFilterSelect from '@/components/Common/TagFilterSelect.vue'
 
 const route = useRoute()
 const router = useRouter()
 const canManagePlaybooks = ref(false)
+const dealsListRef = ref(null)
+
+function clearDealSelections() {
+  dealsListRef.value?.clearSelections?.()
+  setSelections([])
+}
+
+const {
+  selectedNames,
+  bulkOptions,
+  loadingOptions,
+  runningBulk,
+  bulkResult,
+  bulkError,
+  setSelections,
+  clearResult,
+  runBulkAction,
+} = useBulkActions('DoubleT Deal', {
+  onAfterSuccess: async () => {
+    clearDealSelections()
+    await reload()
+  },
+})
 
 const {
   stages,
@@ -463,33 +508,6 @@ const campaigns = ref([])
 const overdueCounts = ref({})
 const selectedStage = computed(() => route.query.stage || '')
 const selectedCampaign = computed(() => route.query.campaign || '')
-
-watch(
-  [() => viewMode.value === 'kanban', () => dealNamesKey(rawDeals.value)],
-  async ([isKanban, namesKey], _, onCleanup) => {
-    let stale = false
-    onCleanup(() => { stale = true })
-
-    if (!isKanban) return
-    const names = JSON.parse(namesKey)
-    if (!names.length) {
-      overdueCounts.value = {}
-      return
-    }
-
-    try {
-      const res = await call('doublet_crm.kanban.get_overdue_task_counts', {
-        deals: names,
-      })
-      if (!stale) {
-        overdueCounts.value = normalizeOverdueCounts(res)
-      }
-    } catch {
-      if (!stale) overdueCounts.value = {}
-    }
-  },
-  { immediate: true },
-)
 
 onMounted(async () => {
   call('doublet_crm.api.stage_playbook.list_stage_playbooks')
@@ -578,6 +596,9 @@ const moveError = ref('')
  */
 function setViewMode(mode) {
   viewMode.value = mode
+  if (mode === 'kanban') {
+    clearDealSelections()
+  }
 
   window.localStorage.setItem(
     VIEW_STORAGE_KEY,
@@ -684,6 +705,33 @@ const rawDeals = computed(() => {
 
   return result
 })
+
+watch(
+  [() => viewMode.value === 'kanban', () => dealNamesKey(rawDeals.value)],
+  async ([isKanban, namesKey], _, onCleanup) => {
+    let stale = false
+    onCleanup(() => { stale = true })
+
+    if (!isKanban) return
+    const names = JSON.parse(namesKey)
+    if (!names.length) {
+      overdueCounts.value = {}
+      return
+    }
+
+    try {
+      const res = await call('doublet_crm.kanban.get_overdue_task_counts', {
+        deals: names,
+      })
+      if (!stale) {
+        overdueCounts.value = normalizeOverdueCounts(res)
+      }
+    } catch {
+      if (!stale) overdueCounts.value = {}
+    }
+  },
+  { immediate: true },
+)
 
 /*
  * List View

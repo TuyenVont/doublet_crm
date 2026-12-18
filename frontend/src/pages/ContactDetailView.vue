@@ -26,6 +26,10 @@
 
       <template #right-header>
         <div v-if="!isNew && contact" class="flex flex-wrap items-center justify-end gap-2">
+          <ProfileExportMenu
+            doctype="DoubleT Contact"
+            :docname="contact.name"
+          />
           <Button
             v-if="canCreateDeal"
             variant="solid"
@@ -224,6 +228,7 @@ import CustomerHistoryOverview from '@/components/History/CustomerHistoryOvervie
 import CustomerTimelinePanel from '@/components/History/CustomerTimelinePanel.vue'
 import RecordEmailInbox from '@/components/History/RecordEmailInbox.vue'
 import DealCreateModal from '@/components/Modals/DealCreateModal.vue'
+import ProfileExportMenu from '@/components/ProfileExportMenu.vue'
 import AuditLogPanel from '@/components/AuditLogPanel.vue'
 
 import ActivityIcon from '@/components/Icons/ActivityIcon.vue'

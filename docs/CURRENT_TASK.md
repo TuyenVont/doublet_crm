@@ -1,3 +1,26 @@
+# CURRENT_TASK — Branch `feat/b15-bulk-actions-export-pdf-excel`
+
+- **Batch / Luồng:** `B15` · Thao tác hàng loạt Bulk Actions (`X-16`) & Xuất hồ sơ tổng hợp 360° PDF/Excel (`X-17`)
+- **Owner:** Thư | **Branch:** `feat/b15-bulk-actions-export-pdf-excel` | **Baseline:** `origin/main` (`86964ff`, đã đồng bộ PR #82, B11, PR #83, PR #84 B10)
+- **Cập nhật gần nhất:** 18/12/2026
+- **Trạng thái:** `HANDOFF / READY FOR PR` (Backend **24/24 PASS**, Frontend **16/16 PASS**, Guest HTTP **403 4/4**, `yarn build` + `clear-cache` + `clear-website-cache` **PASS** trên `doublet.localhost`; Manual Browser QA `NOT RUN`; xem [B15_REVIEW.md](reviews/B15_REVIEW.md))
+
+## Checkpoint B15 IMPLEMENT → HANDOFF (18/12/2026)
+- **Spec:** [B15_X16_X17_SPEC.md](specs/B15_X16_X17_SPEC.md) (gỡ `BLOCKED_SPEC` cho `X-16`, `X-17`).
+- **Graphify:** `USED` + `FALLBACK` — truy vấn có scope trên `graphify-out/graph.json` (`10,178 nodes`, `21,852 links`) và `frontend/graphify-out/graph.json` (`3,298 nodes`, `5,872 links`); `FALLBACK` có giới hạn cho các file mới hơn snapshot (`history.py`, `scheduled_reports.py`, `vi.csv`). Không rebuild Graphify.
+- **X-16 (Bulk Actions):**
+  - `doublet_crm/api/bulk_actions.py` (`get_bulk_action_options`, `execute_bulk_action`): whitelist `DoubleT Lead`, `DoubleT Deal`, `DoubleT Task`; tối đa `100` bản ghi/lượt; 3 hành động `assign_owner` (kiểm tra user active CRM role, loại `Guest` & tài khoản integration), `update_status` (trạng thái/giai đoạn hợp lệ theo schema, `LOST` Deal yêu cầu `lost_reason`), `bulk_delete` (chỉ Admin/Sales Manager, chặn `Sales User` & `Guest` `HTTP 403`). Savepoint từng bản ghi trả về `{doctype, action, total, succeeded, failed, succeeded_names, errors}`.
+  - Frontend: `utils/bulkActions.js`, `composables/useBulkActions.js`, `BulkActionBar.vue` (nền trắng đặc `bg-white` `#ffffff` `z-50`, ẩn Delete với `Sales User`, tóm tắt kết quả + danh sách lỗi), gắn vào `LeadsView.vue`, `DealsView.vue`, `Tasks.vue` (checkbox từng dòng + chọn tất cả trên Desktop & Mobile).
+- **X-17 (360° Profile PDF / Excel Export):**
+  - `doublet_crm/api/profile_export.py` (`export_profile_xlsx`, `export_profile_pdf`): tái sử dụng `history.py` cho `DoubleT Contact` và `DoubleT Company`; Excel `.xlsx` 5 sheet (`Overview`, `Deals`, `Quotations`, `Orders`, `Activities`) đi qua `_safe_cell` chống formula injection, ngày `dd/mm/yyyy`; PDF UTF-8 tiếng Việt qua `frappe.utils.pdf.get_pdf` kèm `dd/mm/yyyy HH:mm` & tên người xuất; RBAC chặt lọc giao dịch con & `Guest 403`.
+  - Frontend: `utils/profileExport.js`, `ProfileExportMenu.vue` (dropdown nền trắng đặc `#ffffff` `z-50`, tải trực tiếp `.xlsx`/`.pdf`), gắn vào `ContactDetailView.vue` & `DoubleTEntityDetail.vue` (`CompanyDetailView`); `doublet_crm/translations/vi.csv` (+25 chuỗi).
+- **Verification (`doublet.localhost`, `crm-frappe-1`):**
+  - Backend focused + regression (**24/24 PASS**): `test_b15_bulk_export` **5/5**, `test_history` **12/12**, `test_users_assignments` **4/4**, `test_ui_boot` **3/3**.
+  - Frontend focused + i18n + regression (**16/16 PASS**): `b15BulkExport.test.mjs` **4/4**, `translation.test.mjs` **4/4**, `taskFilters.test.mjs` **3/3**, `returningCustomer.test.mjs` **2/2**, `permissions.test.mjs` **3/3**.
+  - Production `yarn build` (2549 modules) + `clear-cache` + `clear-website-cache` + Guest HTTP `403` (4/4): **PASS**.
+
+---
+
 # CURRENT_TASK — Branch `feat/b10-audit-log`
 
 - **Batch / Luồng:** `B10` · Field Audit Log (`X-03` — Lịch sử thay đổi trường dữ liệu)

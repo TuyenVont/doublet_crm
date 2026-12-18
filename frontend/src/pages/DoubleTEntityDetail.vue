@@ -25,20 +25,26 @@
 			</template>
 
 			<template #right-header>
-				<Button
-					v-if="!isNew && !isContact && canCreateDeal"
-					variant="solid"
-					icon-left="plus"
-					:label="__('Create Deal')"
-					@click="createDeal"
-				/>
-				<Button
-					v-if="!isNew"
-					:tooltip="__('Refresh')"
-					icon="refresh-cw"
-					:loading="loading"
-					@click="load"
-				/>
+				<div v-if="!isNew && doc" class="flex flex-wrap items-center justify-end gap-2">
+					<ProfileExportMenu
+						v-if="supportsCustomerHistory"
+						:doctype="doctype"
+						:docname="recordName"
+					/>
+					<Button
+						v-if="!isContact && canCreateDeal"
+						variant="solid"
+						icon-left="plus"
+						:label="__('Create Deal')"
+						@click="createDeal"
+					/>
+					<Button
+						:tooltip="__('Refresh')"
+						icon="refresh-cw"
+						:loading="loading"
+						@click="load"
+					/>
+				</div>
 			</template>
 		</LayoutHeader>
 
@@ -381,6 +387,7 @@ import { computed, defineComponent, h, reactive, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { call, Button, FeatherIcon, Tabs } from "frappe-ui";
 import DealCreateModal from "@/components/Modals/DealCreateModal.vue";
+import ProfileExportMenu from "@/components/ProfileExportMenu.vue";
 
 import LayoutHeader from "@/components/LayoutHeader.vue";
 import Activities from "@/components/Activities/Activities.vue";
