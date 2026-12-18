@@ -4,6 +4,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import DealsView from '@/pages/DealsView.vue'
 const DealDetailView = () => import('@/pages/DealDetailView.vue')
 const StagePlaybooksView = () => import('@/pages/StagePlaybooksView.vue')
+const LeadAssignmentRulesView = () => import('@/pages/LeadAssignmentRulesView.vue')
 const DealCreateView = () => import('@/pages/DealCreateView.vue')
 import LeadsView from '@/pages/LeadsView.vue'
 const FrappeLead = () => import('@/pages/FrappeLead.vue')
@@ -254,6 +255,11 @@ const routes = [
     path: '/settings/stage-playbooks',
     name: 'StagePlaybooks',
     component: StagePlaybooksView,
+  },
+  {
+    path: '/settings/lead-assignment-rules',
+    name: 'LeadAssignmentRules',
+    component: LeadAssignmentRulesView,
   },
 ]
 

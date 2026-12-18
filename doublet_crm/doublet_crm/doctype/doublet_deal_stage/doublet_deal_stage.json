@@ -14,7 +14,9 @@
   "enabled",
   "playbook_section",
   "playbook_summary",
-  "playbook_steps"
+  "playbook_steps",
+  "required_fields_section",
+  "required_fields"
  ],
  "fields": [
   {
@@ -83,6 +85,17 @@
    "fieldtype": "Table",
    "label": "Playbook Steps",
    "options": "DoubleT Deal Stage Step"
+  },
+  {
+   "fieldname": "required_fields_section",
+   "fieldtype": "Section Break",
+   "label": "Required Fields to Enter Stage"
+  },
+  {
+   "fieldname": "required_fields",
+   "fieldtype": "Table",
+   "label": "Required Fields",
+   "options": "DoubleT Deal Stage Required Field"
   }
  ],
  "permissions": [

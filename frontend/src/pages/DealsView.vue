@@ -350,6 +350,18 @@
  
     
     <DealCreateModal v-model="showCreateDeal" @created="handleDealCreated" />
+
+    <StageRequiredFieldsModal
+      v-model="showRequiredFieldsModal"
+      :deal-name="requiredFieldsContext.dealName"
+      :target-stage="requiredFieldsContext.targetStage"
+      :target-stage-name="requiredFieldsContext.targetStageName"
+      :missing-fields="requiredFieldsContext.missingFields"
+      :show-open-deal-button="true"
+      @saved="onRequiredFieldsSaved"
+      @cancel="cancelRequiredFieldsMove"
+      @open-deal="openDealFromRequiredModal"
+    />
   </div>
 </template>
 
@@ -362,6 +374,7 @@ import {
 import { matchesUtmQuery } from '@/utils/campaigns'
 import { dealNamesKey, normalizeOverdueCounts } from '@/utils/dealOverdue'
 import DealCreateModal from '@/components/Modals/DealCreateModal.vue'
+import StageRequiredFieldsModal from '@/components/Deal/StageRequiredFieldsModal.vue'
 
 import {
   Button,
@@ -539,6 +552,13 @@ const pendingMove = ref(null)
 const showCreateDeal = ref(false)
 const showLostModal = ref(false)
 const showWonModal = ref(false)
+const showRequiredFieldsModal = ref(false)
+const requiredFieldsContext = ref({
+  dealName: '',
+  targetStage: '',
+  targetStageName: '',
+  missingFields: [],
+})
 
 const lostReason = ref('')
 const savingMove = ref(false)
@@ -686,6 +706,28 @@ async function handleDealMove(move) {
   pendingMove.value = move
   moveError.value = ''
   lostReason.value = ''
+
+  try {
+    const reqCheck = await call('doublet_crm.api.stage_rules.check_deal_stage_requirements', {
+      deal: move.item,
+      target_stage: move.to,
+    })
+    if (reqCheck && !reqCheck.eligible) {
+      requiredFieldsContext.value = {
+        dealName: move.item,
+        targetStage: move.to,
+        targetStageName: reqCheck.target_stage_name || targetStage.stage_name || move.to,
+        missingFields: reqCheck.missing_fields || [],
+      }
+      showRequiredFieldsModal.value = true
+      return
+    }
+  } catch (err) {
+    moveError.value = err?.message || __('Could not verify stage requirements.')
+    finishDealMove(false)
+    return
+  }
+
   const stageType = String(targetStage.stage_type || '').toUpperCase()
 
   if (stageType === 'LOST') {
@@ -737,6 +779,29 @@ async function confirmWon() {
 
 function cancelPendingMove() {
   if (!savingMove.value) finishDealMove(false)
+}
+
+function onRequiredFieldsSaved(result) {
+  const move = pendingMove.value
+  const deal = dealsResource.data?.find((item) => item.name === move?.item)
+  if (deal && move) {
+    Object.assign(deal, { stage: move.to }, result || {})
+  }
+  showRequiredFieldsModal.value = false
+  finishDealMove(true)
+}
+
+function cancelRequiredFieldsMove() {
+  showRequiredFieldsModal.value = false
+  finishDealMove(false)
+}
+
+function openDealFromRequiredModal(dealName) {
+  showRequiredFieldsModal.value = false
+  finishDealMove(false)
+  if (dealName) {
+    router.push({ name: 'DealDetail', params: { dealId: dealName } })
+  }
 }
 
 function finishDealMove(confirmed) {

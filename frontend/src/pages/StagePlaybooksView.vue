@@ -144,6 +144,105 @@
                   </Button>
                 </div>
 
+                <!-- REQUIRED FIELDS TO ENTER STAGE (EXT-16) -->
+                <div class="space-y-3 rounded-xl border border-outline-gray-2 bg-gray-50/70 p-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 class="text-sm font-semibold text-ink-gray-9">
+                        {{ __('Required Fields to Enter Stage') }}
+                      </h3>
+                      <p class="text-xs text-ink-gray-5">
+                        {{ __('Deals must satisfy these enabled fields before entering this stage.') }}
+                      </p>
+                    </div>
+                    <div v-if="canManage" class="flex items-center gap-2">
+                      <Button variant="subtle" size="sm" iconLeft="plus" @click="addRequiredField">
+                        {{ __('Add Field') }}
+                      </Button>
+                      <Button
+                        variant="solid"
+                        size="sm"
+                        :loading="savingRules"
+                        :disabled="savingRules"
+                        @click="saveSelectedRequiredFields"
+                      >
+                        {{ __('Save Rules') }}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <p
+                    v-if="rulesError"
+                    role="alert"
+                    class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+                  >
+                    {{ rulesError }}
+                  </p>
+
+                  <div
+                    v-if="!draftRequiredFields.length"
+                    class="rounded-lg border border-dashed border-outline-gray-2 bg-white p-4 text-center text-xs text-ink-gray-5"
+                  >
+                    {{ __('No dynamic required fields configured for this stage.') }}
+                  </div>
+
+                  <div v-else class="space-y-2.5">
+                    <div
+                      v-for="(reqRow, rIdx) in draftRequiredFields"
+                      :key="reqRow._key"
+                      class="grid grid-cols-1 gap-2 rounded-lg border border-outline-gray-2 bg-white p-3 sm:grid-cols-12 sm:items-center"
+                    >
+                      <div class="sm:col-span-4">
+                        <select
+                          v-model="reqRow.fieldname"
+                          :disabled="!canManage"
+                          class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-2.5 text-xs disabled:bg-surface-gray-1"
+                        >
+                          <option value="">{{ __('Select Deal Field') }}</option>
+                          <option
+                            v-for="opt in allowedDealFields"
+                            :key="opt.fieldname"
+                            :value="opt.fieldname"
+                          >
+                            {{ __(opt.label) }}
+                          </option>
+                        </select>
+                      </div>
+
+                      <div class="sm:col-span-5">
+                        <input
+                          v-model="reqRow.error_message"
+                          type="text"
+                          :disabled="!canManage"
+                          :placeholder="__('Optional guidance message')"
+                          class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-2.5 text-xs disabled:bg-surface-gray-1"
+                        />
+                      </div>
+
+                      <div class="flex items-center justify-between gap-2 sm:col-span-3 sm:justify-end">
+                        <label class="inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-gray-7">
+                          <input
+                            type="checkbox"
+                            :checked="Boolean(reqRow.enabled)"
+                            :disabled="!canManage"
+                            class="rounded border-outline-gray-3"
+                            @change="reqRow.enabled = $event.target.checked ? 1 : 0"
+                          />
+                          <span>{{ __('Enabled') }}</span>
+                        </label>
+                        <Button
+                          v-if="canManage"
+                          variant="ghost"
+                          size="sm"
+                          icon="trash-2"
+                          :aria-label="__('Remove required field')"
+                          @click="removeRequiredField(rIdx)"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 <!-- SUMMARY -->
                 <label class="block space-y-1.5">
                   <span class="text-xs font-medium text-ink-gray-7">
@@ -439,6 +538,10 @@ import {
   normalizePlaybookStepsForEdit,
   validatePlaybookSteps,
 } from '@/utils/stagePlaybook'
+import {
+  normalizeRequiredFieldsForEdit,
+  validateRequiredFieldsConfig,
+} from '@/utils/stageRules'
 
 const route = useRoute()
 const router = useRouter()
@@ -454,6 +557,11 @@ const logs = ref([])
 const selectedStageName = ref('')
 const draftSummary = ref('')
 const draftSteps = ref([])
+const allowedDealFields = ref([])
+const stageRulesMap = ref({})
+const draftRequiredFields = ref([])
+const savingRules = ref(false)
+const rulesError = ref('')
 
 const selectedStage = computed(() =>
   stages.value.find((s) => s.name === selectedStageName.value) || null
@@ -461,13 +569,34 @@ const selectedStage = computed(() =>
 
 function syncDraftFromSelected() {
   formError.value = ''
+  rulesError.value = ''
   if (!selectedStage.value) {
     draftSummary.value = ''
     draftSteps.value = []
+    draftRequiredFields.value = []
     return
   }
   draftSummary.value = selectedStage.value.playbook_summary || ''
   draftSteps.value = normalizePlaybookStepsForEdit(selectedStage.value.steps)
+  draftRequiredFields.value = normalizeRequiredFieldsForEdit(
+    stageRulesMap.value[selectedStage.value.name] || [],
+  )
+}
+
+function addRequiredField() {
+  draftRequiredFields.value.push({
+    _key: `req-${Date.now()}-${draftRequiredFields.value.length}`,
+    fieldname: '',
+    label: '',
+    fieldtype: 'Data',
+    options: null,
+    error_message: '',
+    enabled: 1,
+  })
+}
+
+function removeRequiredField(index) {
+  draftRequiredFields.value.splice(index, 1)
 }
 
 function selectStage(stageName) {
@@ -497,10 +626,19 @@ async function loadPlaybooks() {
   loadError.value = ''
   isPermissionError.value = false
   try {
-    const res = await call('doublet_crm.api.stage_playbook.list_stage_playbooks')
+    const [res, rulesRes] = await Promise.all([
+      call('doublet_crm.api.stage_playbook.list_stage_playbooks'),
+      call('doublet_crm.api.stage_rules.get_stage_required_fields'),
+    ])
     canManage.value = Boolean(res?.can_manage)
     stages.value = Array.isArray(res?.stages) ? res.stages : []
     logs.value = Array.isArray(res?.logs) ? res.logs : []
+    allowedDealFields.value = Array.isArray(rulesRes?.allowed_fields) ? rulesRes.allowed_fields : []
+    const nextMap = {}
+    for (const st of rulesRes?.stages || []) {
+      nextMap[st.name] = st.required_fields || []
+    }
+    stageRulesMap.value = nextMap
 
     const requestedStage = String(route.query.stage || '').trim()
     if (requestedStage && stages.value.some((s) => s.name === requestedStage)) {
@@ -514,6 +652,37 @@ async function loadPlaybooks() {
     loadError.value = recordErrorText(e) || __('Unable to load Stage Playbooks.')
   } finally {
     loading.value = false
+  }
+}
+
+async function saveSelectedRequiredFields() {
+  if (!selectedStage.value || savingRules.value) return
+  const check = validateRequiredFieldsConfig(draftRequiredFields.value, allowedDealFields.value, __)
+  if (!check.valid) {
+    rulesError.value = check.error
+    return
+  }
+
+  rulesError.value = ''
+  savingRules.value = true
+  try {
+    const rulesRes = await call('doublet_crm.api.stage_rules.save_stage_required_fields', {
+      stage: selectedStage.value.name,
+      required_fields: check.requiredFields,
+    })
+    allowedDealFields.value = Array.isArray(rulesRes?.allowed_fields) ? rulesRes.allowed_fields : []
+    const nextMap = {}
+    for (const st of rulesRes?.stages || []) {
+      nextMap[st.name] = st.required_fields || []
+    }
+    stageRulesMap.value = nextMap
+    syncDraftFromSelected()
+    toast.success(__('Stage required fields saved'))
+  } catch (e) {
+    rulesError.value = recordErrorText(e) || __('Unable to save Stage required fields.')
+    toast.error(rulesError.value)
+  } finally {
+    savingRules.value = false
   }
 }
 

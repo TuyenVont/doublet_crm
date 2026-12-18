@@ -7,12 +7,20 @@
       </template>
 
       <template #right-header>
-        <Button
-          variant="solid"
-          :label="__('Create')"
-          iconLeft="plus"
-          @click="showCreateLead = true"
-        />
+        <div class="flex items-center gap-2">
+          <Button
+            variant="subtle"
+            :label="__('Assignment Rules')"
+            iconLeft="git-branch"
+            @click="router.push({ name: 'LeadAssignmentRules' })"
+          />
+          <Button
+            variant="solid"
+            :label="__('Create')"
+            iconLeft="plus"
+            @click="showCreateLead = true"
+          />
+        </div>
       </template>
     </LayoutHeader>
 
