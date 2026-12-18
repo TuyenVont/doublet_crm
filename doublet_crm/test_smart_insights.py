@@ -400,3 +400,31 @@ class TestReportExportSafety(FrappeTestCase):
 		payload = get_doc.call_args.args[0]
 		self.assertEqual(payload["assigned_to"], "Administrator")
 		self.assertIn("Next step:", payload["description"])
+
+	@patch("doublet_crm.smart_insights.stage_aging_for_deals", return_value={"rows": [], "history_available": False})
+	@patch("doublet_crm.smart_insights._stage_map", return_value={})
+	@patch("doublet_crm.smart_insights.frappe.get_list")
+	@patch("doublet_crm.smart_insights.frappe.has_permission", return_value=True)
+	def test_smart_insights_returns_vietnamese_when_lang_is_vi(self, _permission, get_list, _stages, _aging):
+		open_deal = row(name="D-VI", deal_title="Cơ hội VI", deal_owner="owner@example.com", amount=100, stage="Open", modified="2026-09-04", expected_close_date="2026-12-30", won_on=None, lost_on=None)
+		quotation = row(name="Q-VI", deal="D-VI", status="Sent", valid_until="2026-11-27", grand_total=100, modified="2026-11-20")
+		task = row(name="T-VI", title="Việc quá hạn", status="Todo", priority="High", due_date="2026-11-08", assigned_to="owner@example.com", reference_doctype="DoubleT Deal", reference_docname="D-VI")
+		get_list.side_effect = [[open_deal], [quotation], [task], [task], [], []]
+
+		prev_lang = getattr(frappe.local, "lang", "en")
+		frappe.local.lang = "vi"
+		frappe.translate.clear_cache()
+		try:
+			with patch("doublet_crm.smart_insights.readable_stage_evidence_fields", return_value=[]):
+				result = build_smart_insights("2026-11-25")
+		finally:
+			frappe.local.lang = prev_lang
+
+		self.assertIn("Đánh giá các hồ sơ hiện có", result["semantics"])
+		stale = next(item for item in result["alerts"] if item["type"] == "stale_deal")
+		overdue = next(item for item in result["alerts"] if item["type"] == "overdue_task")
+		expiry = next(item for item in result["alerts"] if item["type"] == "quotation_expiry")
+		self.assertEqual(stale["reason"], "Cơ hội đang mở chưa được cập nhật trong 82 ngày.")
+		self.assertEqual(overdue["reason"], "Công việc chưa hoàn thành đã quá hạn 17 ngày.")
+		self.assertEqual(expiry["reason"], "Báo giá đã gửi sẽ hết hạn sau 2 ngày.")
+		self.assertIn("Liên hệ khách hàng", stale["next_step"])
