@@ -10,6 +10,17 @@ import {
   resolveBlinkTarget,
   triggerTechBlink,
 } from '../src/utils/techBlink.js'
+import {
+  AUTO_COLLAPSE_THRESHOLD,
+  DEFAULT_SIDEBAR_WIDTH,
+  MAX_SIDEBAR_WIDTH,
+  MIN_SIDEBAR_WIDTH,
+  SIDEBAR_WIDTH_STORAGE_KEY,
+  clampSidebarWidth,
+  loadSidebarWidth,
+  saveSidebarWidth,
+  shouldAutoCollapseSidebar,
+} from '../src/utils/sidebarWidth.js'
 
 const themeCss = readFileSync(
   new URL('../src/styles/doublet-theme.css', import.meta.url),
@@ -17,6 +28,18 @@ const themeCss = readFileSync(
 )
 const mainJs = readFileSync(
   new URL('../src/main.js', import.meta.url),
+  'utf8',
+)
+const brandLogoVue = readFileSync(
+  new URL('../src/components/BrandLogo.vue', import.meta.url),
+  'utf8',
+)
+const crmLogoVue = readFileSync(
+  new URL('../src/components/Icons/CRMLogo.vue', import.meta.url),
+  'utf8',
+)
+const scheduledReportsVue = readFileSync(
+  new URL('../src/components/Reports/ScheduledReportsPanel.vue', import.meta.url),
   'utf8',
 )
 
@@ -122,7 +145,10 @@ test('doublet-theme.css defines all 5 brand colors, Periwinkle canvas, gradient 
   assert.match(themeCss, /@media\s*\(\s*prefers-reduced-motion:\s*reduce\s*\)/)
 
   // Keyframes must never animate layout-shifting geometry properties
-  const keyframeBlocks = themeCss.slice(themeCss.indexOf('@keyframes dt-tech-blink-select'))
+  const keyframeBlocks = themeCss.slice(
+    themeCss.indexOf('@keyframes dt-tech-blink-select'),
+    themeCss.indexOf('.dt-blink-active'),
+  )
   assert.doesNotMatch(
     keyframeBlocks,
     /\b(?:width|height|margin|padding|border-width)\s*:/,
@@ -223,4 +249,63 @@ test('triggerTechBlink and initTechBlink attach/remove classes cleanly, reset re
 
   dispose()
   assert.equal(listeners.size, 0)
+})
+
+test('doublet-theme.css provides Dark Mode ([data-theme="dark"] & .dark) with high-contrast text, dark surfaces, and solid overlays', () => {
+  assert.match(themeCss, /\[data-theme='dark'\],\s*\.dark\s*\{/)
+  assert.match(themeCss, /:is\(\[data-theme='dark'\],\s*\.dark\)\s*body\s*\{[^}]*background-color:\s*#0B0F14/s)
+  assert.match(themeCss, /#121A2B\s*!important/)
+  assert.match(themeCss, /#151F33\s*!important/)
+  assert.match(themeCss, /--ink-gray-9:\s*#F8FAFC/i)
+  assert.match(themeCss, /:is\(\[data-theme='dark'\],\s*\.dark\)\s*#notifications-btn[^}]*background-color:\s*#D4F53C\s*!important;[^}]*color:\s*#0B0F14\s*!important;/s)
+})
+
+test('BrandLogo & CRMLogo use white background + interlocking TT SVG and techBlink ignores data-no-blink', () => {
+  assert.match(brandLogoVue, /bg-white/)
+  assert.match(brandLogoVue, /#ffffff/i)
+  assert.match(brandLogoVue, /data-no-blink="true"/)
+  assert.match(crmLogoVue, /aria-label="DoubleT CRM"/)
+  assert.match(crmLogoVue, /id="dt-t-left"/)
+  assert.match(crmLogoVue, /id="dt-t-right"/)
+
+  const logoButton = createMockElement({
+    attrs: { 'data-no-blink': 'true' },
+    matchesMap: { 'data-no-blink': 'self', '[aria-pressed]': 'self' },
+  })
+  assert.equal(resolveBlinkTarget(logoButton, 'click'), null)
+  assert.match(themeCss, /\[data-no-blink='true'\][^}]*animation:\s*none\s*!important;/s)
+})
+
+test('sidebarWidth helpers clamp [180, 360], persist cleanly, and detect auto-collapse < 120', () => {
+  assert.equal(DEFAULT_SIDEBAR_WIDTH, 224)
+  assert.equal(MIN_SIDEBAR_WIDTH, 180)
+  assert.equal(MAX_SIDEBAR_WIDTH, 360)
+  assert.equal(AUTO_COLLAPSE_THRESHOLD, 120)
+
+  assert.equal(clampSidebarWidth(100), 180)
+  assert.equal(clampSidebarWidth(500), 360)
+  assert.equal(clampSidebarWidth('264.6'), 265)
+  assert.equal(clampSidebarWidth('invalid'), 224)
+
+  assert.equal(shouldAutoCollapseSidebar(119), true)
+  assert.equal(shouldAutoCollapseSidebar(120), false)
+
+  const mem = new Map()
+  const mockStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+  }
+  assert.equal(loadSidebarWidth(mockStorage), 224)
+  assert.equal(saveSidebarWidth(420, mockStorage), 360)
+  assert.equal(mem.get(SIDEBAR_WIDTH_STORAGE_KEY), '360')
+  assert.equal(loadSidebarWidth(mockStorage), 360)
+})
+
+test('ScheduledReportsPanel keeps all 4 action buttons in a single-row desktop toolbar', () => {
+  assert.match(scheduledReportsVue, /flex-nowrap items-center justify-end gap-2 shrink-0/)
+  assert.match(scheduledReportsVue, /Send Test Now/)
+  assert.match(scheduledReportsVue, /'Edit'/)
+  assert.match(scheduledReportsVue, /'Disable'/)
+  assert.match(scheduledReportsVue, /'Enable'/)
+  assert.match(scheduledReportsVue, /'Delete'/)
 })

@@ -91,21 +91,40 @@
             <p v-if="item.last_error" class="break-words text-xs text-red-700">
               {{ item.last_error }}
             </p>
-            <div class="flex flex-wrap gap-2 pt-1">
+            <div class="grid grid-cols-2 gap-2 pt-1 sm:flex sm:flex-nowrap sm:items-center sm:justify-end">
               <Button
                 size="sm"
+                variant="solid"
+                class="h-8 justify-center whitespace-nowrap rounded-lg px-3 text-xs font-medium"
                 :label="__('Send Test Now')"
                 :loading="busyName === `test:${item.name}`"
                 @click="sendTestNow(item)"
               />
-              <Button size="sm" :label="__('Edit')" @click="openEdit(item)" />
               <Button
                 size="sm"
+                variant="outline"
+                class="h-8 justify-center whitespace-nowrap rounded-lg px-3 text-xs font-medium"
+                :label="__('Edit')"
+                @click="openEdit(item)"
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                class="h-8 justify-center whitespace-nowrap rounded-lg px-3 text-xs font-medium"
                 :label="item.enabled ? __('Disable') : __('Enable')"
                 :loading="busyName === `toggle:${item.name}`"
                 @click="toggleSchedule(item)"
               />
-              <Button size="sm" theme="red" :label="__('Delete')" @click="confirmDelete(item)" />
+              <div class="flex sm:ml-1 sm:border-l sm:border-outline-gray-2 sm:pl-2">
+                <Button
+                  size="sm"
+                  variant="subtle"
+                  theme="red"
+                  class="h-8 w-full justify-center whitespace-nowrap rounded-lg px-3 text-xs font-medium sm:w-auto"
+                  :label="__('Delete')"
+                  @click="confirmDelete(item)"
+                />
+              </div>
             </div>
           </article>
         </div>
@@ -154,21 +173,40 @@
                   </div>
                 </td>
                 <td class="whitespace-nowrap px-3.5 py-3 text-right">
-                  <div class="flex flex-wrap justify-end gap-1.5">
+                  <div class="flex flex-nowrap items-center justify-end gap-2 shrink-0">
                     <Button
                       size="sm"
+                      variant="solid"
+                      class="h-8 whitespace-nowrap rounded-lg px-3 text-xs font-medium"
                       :label="__('Send Test Now')"
                       :loading="busyName === `test:${item.name}`"
                       @click="sendTestNow(item)"
                     />
-                    <Button size="sm" :label="__('Edit')" @click="openEdit(item)" />
                     <Button
                       size="sm"
+                      variant="outline"
+                      class="h-8 whitespace-nowrap rounded-lg px-3 text-xs font-medium"
+                      :label="__('Edit')"
+                      @click="openEdit(item)"
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      class="h-8 whitespace-nowrap rounded-lg px-3 text-xs font-medium"
                       :label="item.enabled ? __('Disable') : __('Enable')"
                       :loading="busyName === `toggle:${item.name}`"
                       @click="toggleSchedule(item)"
                     />
-                    <Button size="sm" theme="red" :label="__('Delete')" @click="confirmDelete(item)" />
+                    <div class="ml-1 border-l border-outline-gray-2 pl-2">
+                      <Button
+                        size="sm"
+                        variant="subtle"
+                        theme="red"
+                        class="h-8 whitespace-nowrap rounded-lg px-3 text-xs font-medium"
+                        :label="__('Delete')"
+                        @click="confirmDelete(item)"
+                      />
+                    </div>
                   </div>
                 </td>
               </tr>

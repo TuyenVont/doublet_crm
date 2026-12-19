@@ -2,7 +2,8 @@
   <Dropdown :options="dropdownItems" v-bind="$attrs">
     <template #default="{ open }">
       <button
-        class="flex h-12 items-center rounded-md py-2 duration-300 ease-in-out"
+        class="dt-no-blink flex h-12 items-center rounded-md py-2 duration-300 ease-in-out"
+        data-no-blink="true"
         :class="
           isCollapsed
             ? 'w-auto px-0'

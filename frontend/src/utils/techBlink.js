@@ -53,6 +53,13 @@ function prefersReducedMotion(doc) {
  */
 export function resolveBlinkTarget(rawTarget, eventType = 'click') {
   if (!rawTarget || typeof rawTarget.closest !== 'function') return null
+  if (
+    rawTarget.closest(
+      '[data-no-blink="true"], .dt-no-blink, .brand-logo, [data-brand-logo]',
+    )
+  ) {
+    return null
+  }
 
   if (eventType === 'change') {
     const input = rawTarget.closest('input[type="checkbox"], input[type="radio"]')

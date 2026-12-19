@@ -1,7 +1,12 @@
 <template>
   <div
-    class="relative flex h-full shrink-0 flex-col justify-between transition-all duration-300 ease-in-out bg-surface-gray-1"
-    :class="isSidebarCollapsed ? 'w-12' : 'w-[220px]'"
+    ref="sidebarRef"
+    class="relative flex h-full shrink-0 flex-col justify-between bg-surface-gray-1"
+    :class="[
+      isResizing ? 'transition-none' : 'transition-all duration-300 ease-in-out',
+      isSidebarCollapsed ? 'w-12' : '',
+    ]"
+    :style="{ width: isSidebarCollapsed ? `${COLLAPSED_SIDEBAR_WIDTH}px` : `${sidebarWidth}px` }"
   >
     <div class="p-2">
       <UserDropdown :isCollapsed="isSidebarCollapsed" />
@@ -98,6 +103,21 @@
         @click="toggleCollapse"
       />
     </div>
+
+    <div
+      v-if="!forceCompactRail"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize sidebar"
+      class="dt-sidebar-resizer group absolute inset-y-0 right-0 z-30 hidden w-[6px] translate-x-1/2 cursor-col-resize items-center justify-center lg:flex"
+      @pointerdown="startResize"
+      @dblclick="resetSidebarWidth"
+    >
+      <div
+        class="h-8 w-[3px] rounded-full bg-transparent transition-colors group-hover:bg-[#2F5BFF]"
+        :class="isResizing ? '!bg-[#D4F53C]' : ''"
+      />
+    </div>
   </div>
 </template>
 
@@ -125,6 +145,14 @@ import PhoneIcon from '@/components/Icons/PhoneIcon.vue'
 import CollapseSidebar from '@/components/Icons/CollapseSidebar.vue'
 import NotificationsIcon from '@/components/Icons/NotificationsIcon.vue'
 import { REPORTS_HOME_ROUTE } from '@/utils/reports'
+import {
+  COLLAPSED_SIDEBAR_WIDTH,
+  DEFAULT_SIDEBAR_WIDTH,
+  clampSidebarWidth,
+  loadSidebarWidth,
+  saveSidebarWidth,
+  shouldAutoCollapseSidebar,
+} from '@/utils/sidebarWidth'
 
 const route = useRoute()
 const narrow = useMediaQuery('(max-width: 1023px)')
@@ -132,12 +160,78 @@ const compactRoutes = new Set(['Inbox', 'Calls', 'Call Logs', 'LeadDetail'])
 const forceCompactRail = computed(() => narrow.value && route.matched.some((record) => compactRoutes.has(record.name)))
 const collapsedPreference = ref(localStorage.getItem('isSidebarCollapsed') === 'true')
 const isSidebarCollapsed = computed(() => collapsedPreference.value || forceCompactRail.value)
+const sidebarRef = ref(null)
+const sidebarWidth = ref(loadSidebarWidth())
+const isResizing = ref(false)
+let activeResizeCleanup = null
 const notifications = notificationsStore()
 const socket = getCurrentInstance()?.appContext?.config?.globalProperties?.$socket
 
 function toggleCollapse() {
   collapsedPreference.value = !collapsedPreference.value
   localStorage.setItem('isSidebarCollapsed', String(collapsedPreference.value))
+}
+
+function stopResize() {
+  if (activeResizeCleanup) {
+    activeResizeCleanup()
+    activeResizeCleanup = null
+  }
+}
+
+function startResize(event) {
+  if (forceCompactRail.value || event.button !== 0) return
+  event.preventDefault()
+  stopResize()
+
+  isResizing.value = true
+  const prevUserSelect = document.body.style.userSelect
+  const prevCursor = document.body.style.cursor
+  document.body.style.userSelect = 'none'
+  document.body.style.cursor = 'col-resize'
+
+  const sidebarLeft = sidebarRef.value?.getBoundingClientRect?.().left ?? 0
+
+  const onPointerMove = (moveEvent) => {
+    const nextX = moveEvent.clientX - sidebarLeft
+    if (shouldAutoCollapseSidebar(nextX)) {
+      if (!collapsedPreference.value) {
+        collapsedPreference.value = true
+        localStorage.setItem('isSidebarCollapsed', 'true')
+      }
+      return
+    }
+    if (collapsedPreference.value) {
+      collapsedPreference.value = false
+      localStorage.setItem('isSidebarCollapsed', 'false')
+    }
+    sidebarWidth.value = clampSidebarWidth(nextX)
+  }
+
+  const onPointerUp = () => {
+    stopResize()
+    if (!collapsedPreference.value) {
+      sidebarWidth.value = saveSidebarWidth(sidebarWidth.value)
+    }
+  }
+
+  window.addEventListener('pointermove', onPointerMove)
+  window.addEventListener('pointerup', onPointerUp)
+
+  activeResizeCleanup = () => {
+    window.removeEventListener('pointermove', onPointerMove)
+    window.removeEventListener('pointerup', onPointerUp)
+    isResizing.value = false
+    document.body.style.userSelect = prevUserSelect
+    document.body.style.cursor = prevCursor
+  }
+}
+
+function resetSidebarWidth() {
+  stopResize()
+  collapsedPreference.value = false
+  localStorage.setItem('isSidebarCollapsed', 'false')
+  sidebarWidth.value = saveSidebarWidth(DEFAULT_SIDEBAR_WIDTH)
 }
 
 const canReadOrders = ref(true)
@@ -170,6 +264,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  stopResize()
   notifications.unbindSocket()
 })
 
