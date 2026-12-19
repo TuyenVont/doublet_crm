@@ -301,8 +301,13 @@ test('sidebarWidth helpers clamp [180, 360], persist cleanly, and detect auto-co
   assert.equal(loadSidebarWidth(mockStorage), 360)
 })
 
-test('ScheduledReportsPanel keeps all 4 action buttons in a single-row desktop toolbar', () => {
-  assert.match(scheduledReportsVue, /flex-nowrap items-center justify-end gap-2 shrink-0/)
+test('ScheduledReportsPanel fits desktop width without horizontal scroll and keeps compact 4-button toolbar', () => {
+  assert.match(scheduledReportsVue, /lg:overflow-x-visible/)
+  assert.match(scheduledReportsVue, /w-full lg:table-fixed/)
+  assert.doesNotMatch(scheduledReportsVue, /<table[^>]*min-w-/)
+  assert.match(scheduledReportsVue, /class="truncate text-xs" :title="item\.recipients"/)
+  assert.match(scheduledReportsVue, /flex-nowrap items-center justify-end gap-1 shrink-0/)
+  assert.match(scheduledReportsVue, /h-7 gap-1 whitespace-nowrap rounded-md px-2 text-\[11px\] font-medium/)
   assert.match(scheduledReportsVue, /Send Test Now/)
   assert.match(scheduledReportsVue, /'Edit'/)
   assert.match(scheduledReportsVue, /'Disable'/)
