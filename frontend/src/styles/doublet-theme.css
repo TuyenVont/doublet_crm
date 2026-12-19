@@ -1,0 +1,1205 @@
+/* ==========================================================================
+ * DoubleT CRM — Enterprise Tech SaaS Brand Theme & Tech Signal Micro-Pulse
+ * Pure global theme layer (0 business logic / DOM mutation impact)
+ * Palette: Ink #0B0F14 | Navy #0B1A5C | Royal #2F5BFF | Lime #D4F53C | White #FFFFFF | Periwinkle #EEF2FF
+ * ========================================================================== */
+
+:root {
+  /* Core Brand Palette */
+  --dt-ink: #0B0F14;
+  --dt-navy: #0B1A5C;
+  --dt-royal: #2F5BFF;
+  --dt-royal-hover: #1F49E6;
+  --dt-royal-active: #193EC7;
+  --dt-lime: #D4F53C;
+  --dt-white: #FFFFFF;
+  --dt-periwinkle: #EEF2FF;
+  --dt-gradient-bar: linear-gradient(90deg, #0B1A5C 0%, #2F5BFF 62%, #D4F53C 100%);
+
+  /* Supporting Enterprise Tech Surface & Typography Tokens */
+  --dt-canvas-gradient: linear-gradient(180deg, #F3F6FF 0%, #EEF2FF 55%, #E9EEFC 100%);
+  --dt-surface-border: #DCE3F7;
+  --dt-border-soft: #D8E0F8;
+  --dt-border-strong: #CBD5F5;
+  --dt-hover-tint: #E5ECFF;
+  --dt-active-pill-bg: #E6ECFF;
+  --dt-row-hover: #F4F7FF;
+  --dt-table-header-bg: #F5F7FF;
+  --dt-text-secondary: #4B5675;
+  --dt-text-muted: #647091;
+  --dt-sidebar-text: #C8D4F8;
+  --dt-sidebar-icon: #9EB3F0;
+  --dt-card-shadow: 0 1px 3px rgba(11, 26, 92, 0.06);
+  --dt-elevated-shadow: 0 14px 32px -6px rgba(11, 26, 92, 0.16), 0 4px 12px -2px rgba(11, 26, 92, 0.08);
+  --dt-focus-ring: 0 0 0 3px rgba(47, 91, 255, 0.24);
+}
+
+/* --------------------------------------------------------------------------
+ * 1. Frappe-UI Semantic Token Bridge (Light Mode) & Legacy Token Polyfills
+ * -------------------------------------------------------------------------- */
+:root:not([data-theme='dark']):not(.dark) {
+  --surface-base: #FFFFFF;
+  --surface-elevation-1: #FFFFFF;
+  --surface-elevation-2: #FFFFFF;
+  --surface-elevation-3: #FFFFFF;
+  --surface-sidebar: #F4F7FF;
+  --surface-gray-1: #F4F7FF;
+  --surface-gray-2: #EEF2FF;
+  --surface-gray-3: #E5ECFF;
+  --surface-gray-4: #CBD5F5;
+  --surface-gray-7: #2F5BFF;
+  --surface-gray-9: #0B1A5C;
+  --surface-gray-10: #0B1A5C;
+
+  --ink-base: #FFFFFF;
+  --ink-gray-9: #0B0F14;
+  --ink-gray-8: #0B0F14;
+  --ink-gray-7: #1D263B;
+  --ink-gray-6: #4B5675;
+  --ink-gray-5: #4B5675;
+  --ink-gray-4: #647091;
+  --ink-blue-6: #2F5BFF;
+  --ink-blue-link: #2F5BFF;
+  --ink-red-3: #DC2626;
+
+  --outline-gray-1: #E5EBF9;
+  --outline-gray-2: #DCE3F7;
+  --outline-gray-3: #CBD5F5;
+  --outline-gray-4: #9CB0F0;
+  --outline-elevation-1: #DCE3F7;
+  --outline-elevation-2: #D8E0F8;
+
+  --elevation-sm: 0 1px 3px rgba(11, 26, 92, 0.06);
+  --elevation-base: 0 1px 3px rgba(11, 26, 92, 0.07), 0 1px 2px rgba(11, 26, 92, 0.04);
+  --focus-default: 0 0 0 3px rgba(47, 91, 255, 0.24);
+  --focus-outline-default: 2px solid rgba(47, 91, 255, 0.52);
+}
+
+/* Polyfill legacy Frappe-UI v0 surface/outline classes still present in SFCs */
+:root:not([data-theme='dark']):not(.dark) .bg-surface-white,
+:root:not([data-theme='dark']):not(.dark) .hover\:bg-surface-white:hover,
+:root:not([data-theme='dark']):not(.dark) .focus\:bg-surface-white:focus {
+  background-color: var(--dt-white);
+}
+
+:root:not([data-theme='dark']):not(.dark) .bg-surface-modal,
+:root:not([data-theme='dark']):not(.dark) .bg-surface-modals {
+  background-color: var(--dt-white) !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .border-outline-gray-modals,
+:root:not([data-theme='dark']):not(.dark) .divide-outline-gray-modals > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--dt-border-soft);
+}
+
+:root:not([data-theme='dark']):not(.dark) .text-ink-red-3 {
+  color: #DC2626;
+}
+
+/* Base Typography & Vietnamese Diacritic Safety */
+:root:not([data-theme='dark']):not(.dark) body {
+  background-color: var(--dt-periwinkle);
+  color: var(--dt-ink);
+}
+
+:root:not([data-theme='dark']):not(.dark) h1,
+:root:not([data-theme='dark']):not(.dark) h2,
+:root:not([data-theme='dark']):not(.dark) h3,
+:root:not([data-theme='dark']):not(.dark) h4 {
+  color: var(--dt-ink);
+}
+
+/* --------------------------------------------------------------------------
+ * 2. App Shell, Topbar Brand Gradient Bar & Soft Periwinkle Canvas (60%)
+ * -------------------------------------------------------------------------- */
+:root:not([data-theme='dark']):not(.dark) #app > div.flex.h-screen {
+  background-color: var(--dt-periwinkle);
+}
+
+/* Right workspace column */
+:root:not([data-theme='dark']):not(.dark) #app > div.flex.h-screen > div.flex-1 {
+  background-color: var(--dt-periwinkle);
+}
+
+/* Topbar with 2px Brand Tech Gradient Strip at top edge (0px layout shift) */
+:root:not([data-theme='dark']):not(.dark) #app > div.flex.h-screen > div.flex-1 > div:first-child {
+  position: relative;
+  background-color: var(--dt-white) !important;
+  border-bottom-color: var(--dt-surface-border) !important;
+  box-shadow: 0 1px 2px rgba(11, 26, 92, 0.04);
+}
+
+:root:not([data-theme='dark']):not(.dark) #app > div.flex.h-screen > div.flex-1 > div:first-child::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--dt-gradient-bar);
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* Main scrolling workspace canvas: Soft Periwinkle */
+:root:not([data-theme='dark']):not(.dark) #app > div.flex.h-screen > div.flex-1 > main {
+  background-color: var(--dt-periwinkle);
+  background-image: var(--dt-canvas-gradient);
+}
+
+/* Let outermost page wrappers reveal the Periwinkle canvas while inner panels stay crisp white */
+:root:not([data-theme='dark']):not(.dark) #app > div.flex.h-screen > div.flex-1 > main > div.bg-surface-white,
+:root:not([data-theme='dark']):not(.dark) #app > div.flex.h-screen > div.flex-1 > main > div.bg-surface-gray-1,
+:root:not([data-theme='dark']):not(.dark) #app > div.flex.h-screen > div.flex-1 > main > div[class*='bg-gray-50'],
+:root:not([data-theme='dark']):not(.dark) #app > div.flex.h-screen > div.flex-1 > main > div > div.bg-surface-white {
+  background-color: transparent;
+}
+
+/* Page sub-toolbars, filter strips, and action bars directly under page root stay crisp White */
+:root:not([data-theme='dark']):not(.dark) #app main > div > div.border-b:not([class*='bg-red-']):not([class*='bg-amber-']):not([class*='bg-yellow-']):not([class*='bg-green-']),
+:root:not([data-theme='dark']):not(.dark) #app main > div > nav.border-b,
+:root:not([data-theme='dark']):not(.dark) #app main > div > header.border-b,
+:root:not([data-theme='dark']):not(.dark) #app main > div > div.border-t,
+:root:not([data-theme='dark']):not(.dark) #app main div.space-y-2.border-b.border-outline-gray-2 {
+  background-color: var(--dt-white);
+  border-color: var(--dt-surface-border);
+}
+
+/* Cards, Report Sections, KPI Articles & Detail Panels: Pure White + #DCE3F7 border + Navy micro-shadow */
+:root:not([data-theme='dark']):not(.dark) #app main section[class*='border'],
+:root:not([data-theme='dark']):not(.dark) #app main article[class*='border'],
+:root:not([data-theme='dark']):not(.dark) #app main [role='tablist'],
+:root:not([data-theme='dark']):not(.dark) #app main [role='tabpanel'],
+:root:not([data-theme='dark']):not(.dark) #app main aside[class*='border'],
+:root:not([data-theme='dark']):not(.dark) #app main .border-l {
+  background-color: var(--dt-white);
+  border-color: var(--dt-surface-border);
+}
+
+:root:not([data-theme='dark']):not(.dark) #app main section[class*='rounded'][class*='border'],
+:root:not([data-theme='dark']):not(.dark) #app main article[class*='rounded'][class*='border'] {
+  box-shadow: var(--dt-card-shadow);
+}
+
+/* Dashboard & Report KPI Cards: White surface + subtle 2px top Brand Gradient Bar */
+:root:not([data-theme='dark']):not(.dark) #app main .grid > button.rounded-lg.border,
+:root:not([data-theme='dark']):not(.dark) #app main section[aria-label*='summary'] > article,
+:root:not([data-theme='dark']):not(.dark) #app main section[aria-label*='KPI'] > article {
+  background-color: var(--dt-white);
+  background-image: var(--dt-gradient-bar);
+  background-size: 100% 2px;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  border-color: var(--dt-surface-border);
+  box-shadow: var(--dt-card-shadow);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+:root:not([data-theme='dark']):not(.dark) #app main .grid > button.rounded-lg.border:hover:not(:disabled) {
+  border-color: var(--dt-royal);
+  box-shadow: 0 4px 12px rgba(11, 26, 92, 0.09);
+}
+
+/* Contact Center Inbox & Record Chat framing */
+:root:not([data-theme='dark']):not(.dark) #app main section.flex.flex-col.bg-surface-white,
+:root:not([data-theme='dark']):not(.dark) #app main header.border-b,
+:root:not([data-theme='dark']):not(.dark) #app main form.border-t.bg-surface-white {
+  background-color: var(--dt-white);
+  border-color: var(--dt-surface-border);
+}
+
+/* --------------------------------------------------------------------------
+ * 3. Left Brand Navigation Sidebar (25% — Deep Tech Navy #0B1A5C)
+ * -------------------------------------------------------------------------- */
+#app > div.flex.h-screen > div.shrink-0:first-child {
+  background-color: var(--dt-navy) !important;
+  border-right: 1px solid rgba(47, 91, 255, 0.28);
+  color: var(--dt-sidebar-text);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(158, 179, 240, 0.28) transparent;
+}
+
+/* Brand Logo square inside Sidebar: align magenta SVG square to Electric Royal Blue */
+#app > div.flex.h-screen > div.shrink-0:first-child svg path[fill='#EF0BF5'] {
+  fill: var(--dt-royal);
+}
+
+/* UserDropdown header button inside Sidebar */
+#app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button {
+  color: var(--dt-white) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button .text-ink-gray-9 {
+  color: var(--dt-white) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button .text-ink-gray-6 {
+  color: var(--dt-sidebar-text) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button .text-ink-gray-5,
+#app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button svg {
+  color: var(--dt-sidebar-icon) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button:hover {
+  background-color: rgba(47, 91, 255, 0.22) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button.bg-surface-base {
+  background-color: rgba(47, 91, 255, 0.30) !important;
+  box-shadow: inset 0 0 0 1px rgba(47, 91, 255, 0.45) !important;
+}
+
+/* Sidebar Collapsible Section Headers ("All Views", "Contact Center") */
+#app > div.flex.h-screen > div.shrink-0:first-child .section-header div,
+#app > div.flex.h-screen > div.shrink-0:first-child .section-header span,
+#app > div.flex.h-screen > div.shrink-0:first-child .cursor-pointer.text-ink-gray-5,
+#app > div.flex.h-screen > div.shrink-0:first-child .cursor-pointer.text-ink-gray-5 span,
+#app > div.flex.h-screen > div.shrink-0:first-child .\!text-ink-gray-5 {
+  color: var(--dt-sidebar-icon) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child .section-header div:hover,
+#app > div.flex.h-screen > div.shrink-0:first-child .cursor-pointer.text-ink-gray-5:hover,
+#app > div.flex.h-screen > div.shrink-0:first-child .cursor-pointer.text-ink-gray-5:hover span {
+  color: var(--dt-white) !important;
+}
+
+/* Sidebar Navigation Items (Inactive default) */
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn,
+#app > div.flex.h-screen > div.shrink-0:first-child > div:last-child > button {
+  position: relative;
+  background-color: transparent;
+  color: var(--dt-sidebar-text) !important;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button span,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn span,
+#app > div.flex.h-screen > div.shrink-0:first-child > div:last-child > button span {
+  color: inherit;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button svg,
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button .text-ink-gray-8,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn svg,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn .text-ink-gray-8,
+#app > div.flex.h-screen > div.shrink-0:first-child > div:last-child > button svg,
+#app > div.flex.h-screen > div.shrink-0:first-child > div:last-child > button .text-ink-gray-8 {
+  color: var(--dt-sidebar-icon) !important;
+  transition: color 150ms ease;
+}
+
+/* Sidebar Navigation Items (Hover) */
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button:not(.bg-surface-elevation-3):hover,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn:not([aria-expanded='true']):hover,
+#app > div.flex.h-screen > div.shrink-0:first-child > div:last-child > button:hover {
+  background-color: rgba(47, 91, 255, 0.22) !important;
+  color: var(--dt-white) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button:hover svg,
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button:hover .text-ink-gray-8,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn:hover svg,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn:hover .text-ink-gray-8,
+#app > div.flex.h-screen > div.shrink-0:first-child > div:last-child > button:hover svg,
+#app > div.flex.h-screen > div.shrink-0:first-child > div:last-child > button:hover .text-ink-gray-8 {
+  color: var(--dt-white) !important;
+}
+
+/* Sidebar Navigation Items (Active + 3px Signal Lime Left Indicator) */
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button.bg-surface-elevation-3,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn[aria-expanded='true'] {
+  background-color: rgba(47, 91, 255, 0.34) !important;
+  color: var(--dt-white) !important;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(47, 91, 255, 0.38) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button.bg-surface-elevation-3 span,
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button.bg-surface-elevation-3 svg,
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button.bg-surface-elevation-3 .text-ink-gray-8,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn[aria-expanded='true'] span,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn[aria-expanded='true'] svg,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn[aria-expanded='true'] .text-ink-gray-8 {
+  color: var(--dt-white) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button.bg-surface-elevation-3::before,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn[aria-expanded='true']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background-color: var(--dt-lime);
+  box-shadow: 0 0 8px rgba(212, 245, 60, 0.55);
+}
+
+/* Sidebar Unread Notification Badge & Collapsed Live Dot (Hard Contrast: Ink #0B0F14 on Lime #D4F53C) */
+#notifications-btn [class*='rounded-full']:not(.w-\[5px\]),
+.dt-badge-lime {
+  background-color: var(--dt-lime) !important;
+  color: var(--dt-ink) !important;
+  font-weight: 700;
+}
+
+#notifications-btn .rounded-full.w-\[5px\] {
+  background-color: var(--dt-lime) !important;
+  --tw-ring-color: var(--dt-navy) !important;
+  animation: dt-live-dot-pulse 2.2s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+ * 4. Data Tables & Frappe-UI ListView (White Surface + #F5F7FF Navy Header)
+ * -------------------------------------------------------------------------- */
+:root:not([data-theme='dark']):not(.dark) #app main .relative.flex.w-full.flex-1.flex-col.overflow-x-auto {
+  background-color: var(--dt-white);
+}
+
+:root:not([data-theme='dark']):not(.dark) table {
+  background-color: var(--dt-white);
+}
+
+:root:not([data-theme='dark']):not(.dark) table thead,
+:root:not([data-theme='dark']):not(.dark) table thead tr {
+  background-color: var(--dt-table-header-bg) !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) table thead th {
+  background-color: var(--dt-table-header-bg) !important;
+  color: var(--dt-navy) !important;
+  font-weight: 600;
+  border-color: var(--dt-surface-border);
+}
+
+:root:not([data-theme='dark']):not(.dark) table tbody tr {
+  border-color: var(--dt-surface-border);
+}
+
+:root:not([data-theme='dark']):not(.dark) table tbody tr:hover {
+  background-color: var(--dt-row-hover);
+}
+
+/* Frappe-UI ListHeader row */
+:root:not([data-theme='dark']):not(.dark) #app main .grid.items-center.gap-4.rounded.bg-surface-gray-2.p-2 {
+  background-color: var(--dt-table-header-bg) !important;
+  color: var(--dt-navy) !important;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--dt-surface-border);
+}
+
+:root:not([data-theme='dark']):not(.dark) #app main .grid.items-center.gap-4.rounded.bg-surface-gray-2.p-2 * {
+  color: var(--dt-navy);
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+ * 5. Buttons, Tabs, Filter Pills, Inputs & Signal Lime Contrast (15%)
+ * -------------------------------------------------------------------------- */
+
+/* Primary CTA Buttons -> Electric Royal Blue #2F5BFF + Pure White #FFFFFF */
+:root:not([data-theme='dark']):not(.dark) button.bg-surface-gray-10,
+:root:not([data-theme='dark']):not(.dark) a.bg-surface-gray-10,
+:root:not([data-theme='dark']):not(.dark) button.bg-blue-500,
+:root:not([data-theme='dark']):not(.dark) a.bg-blue-500,
+:root:not([data-theme='dark']):not(.dark) button.bg-blue-600,
+:root:not([data-theme='dark']):not(.dark) button.bg-gray-900 {
+  background-color: var(--dt-royal) !important;
+  border-color: var(--dt-royal) !important;
+  color: var(--dt-white) !important;
+  box-shadow: 0 1px 2px rgba(11, 26, 92, 0.14);
+}
+
+:root:not([data-theme='dark']):not(.dark) button.bg-surface-gray-10:hover:not(:disabled),
+:root:not([data-theme='dark']):not(.dark) a.bg-surface-gray-10:hover:not([aria-disabled='true']),
+:root:not([data-theme='dark']):not(.dark) button.bg-blue-500:hover:not(:disabled),
+:root:not([data-theme='dark']):not(.dark) a.bg-blue-500:hover:not([aria-disabled='true']),
+:root:not([data-theme='dark']):not(.dark) button.bg-blue-600:hover:not(:disabled),
+:root:not([data-theme='dark']):not(.dark) button.bg-gray-900:hover:not(:disabled) {
+  background-color: var(--dt-royal-hover) !important;
+  border-color: var(--dt-royal-hover) !important;
+  color: var(--dt-white) !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) button.bg-surface-gray-10:active:not(:disabled),
+:root:not([data-theme='dark']):not(.dark) button.bg-blue-500:active:not(:disabled),
+:root:not([data-theme='dark']):not(.dark) button.bg-blue-600:active:not(:disabled),
+:root:not([data-theme='dark']):not(.dark) button.bg-gray-900:active:not(:disabled) {
+  background-color: var(--dt-royal-active) !important;
+  border-color: var(--dt-royal-active) !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) button.bg-surface-gray-10:focus-visible,
+:root:not([data-theme='dark']):not(.dark) a.bg-surface-gray-10:focus-visible,
+:root:not([data-theme='dark']):not(.dark) button.bg-blue-500:focus-visible,
+:root:not([data-theme='dark']):not(.dark) button.bg-blue-600:focus-visible,
+:root:not([data-theme='dark']):not(.dark) button.bg-gray-900:focus-visible {
+  outline: none !important;
+  box-shadow: var(--dt-focus-ring) !important;
+}
+
+/* Fix Frappe-UI green solid button contrast if rendered */
+:root:not([data-theme='dark']):not(.dark) button.bg-surface-green-3.text-ink-base {
+  background-color: #16A34A !important;
+  color: var(--dt-white) !important;
+}
+
+/* Secondary / Outline / Subtle Action Buttons (outside Navy Sidebar) */
+:root:not([data-theme='dark']):not(.dark) :where(#app main, #app-header, [role='dialog'], .dialog-content, [data-testid='bulk-action-bar'], [data-testid='export-profile-trigger']) button.border-outline-gray-2:not([aria-pressed='true']),
+:root:not([data-theme='dark']):not(.dark) button.border-gray-300:not([aria-pressed='true']),
+:root:not([data-theme='dark']):not(.dark) [data-testid='export-profile-trigger'] {
+  background-color: var(--dt-white) !important;
+  border-color: var(--dt-border-strong) !important;
+  color: var(--dt-navy) !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) :where(#app main, #app-header, [role='dialog'], .dialog-content, [data-testid='bulk-action-bar']) button.border-outline-gray-2:hover:not(:disabled):not([aria-pressed='true']),
+:root:not([data-theme='dark']):not(.dark) button.border-gray-300:hover:not(:disabled):not([aria-pressed='true']),
+:root:not([data-theme='dark']):not(.dark) [data-testid='export-profile-trigger']:hover:not(:disabled) {
+  background-color: var(--dt-periwinkle) !important;
+  border-color: var(--dt-royal) !important;
+  color: var(--dt-navy) !important;
+}
+
+/* Frappe-UI default subtle buttons in workspace/topbar/dialogs (0px inset-ring border) */
+:root:not([data-theme='dark']):not(.dark) :where(#app main, #app-header, [role='dialog'], .dialog-content, [data-panel], [data-slot='content-body']) button.bg-surface-gray-2.text-ink-gray-8:not([aria-pressed='true']):not([role='combobox']):not([aria-haspopup='listbox']):not(.w-full) {
+  background-color: var(--dt-white);
+  color: var(--dt-navy);
+  box-shadow: inset 0 0 0 1px var(--dt-border-strong);
+}
+
+:root:not([data-theme='dark']):not(.dark) :where(#app main, #app-header, [role='dialog'], .dialog-content, [data-panel], [data-slot='content-body']) button.bg-surface-gray-2.text-ink-gray-8:hover:not(:disabled):not([aria-pressed='true']):not([role='combobox']):not([aria-haspopup='listbox']):not(.w-full) {
+  background-color: var(--dt-periwinkle);
+  color: var(--dt-navy);
+  box-shadow: inset 0 0 0 1px var(--dt-royal);
+}
+
+/* Legacy Autocomplete / Link full-width trigger button */
+:root:not([data-theme='dark']):not(.dark) button.w-full.justify-between.bg-surface-gray-2 {
+  background-color: var(--dt-white);
+  border-color: var(--dt-surface-border);
+  color: var(--dt-ink);
+}
+
+/* Bulk Action Bar selected counter badge -> Signal Lime #D4F53C + Mandatory Ink Black #0B0F14 */
+:root:not([data-theme='dark']):not(.dark) [data-testid='bulk-action-bar'] span.bg-gray-900 {
+  background-color: var(--dt-lime) !important;
+  color: var(--dt-ink) !important;
+  font-weight: 700;
+}
+
+/* Playbook progress bar fill */
+:root:not([data-theme='dark']):not(.dark) #app main div.rounded-full.bg-gray-900 {
+  background-color: var(--dt-royal) !important;
+}
+
+/* Active Tabs (Frappe-UI Tabs & TabButtons & Report Section Nav) */
+:root:not([data-theme='dark']):not(.dark) [role='tablist'] [role='tab'] {
+  color: var(--dt-text-secondary);
+}
+
+:root:not([data-theme='dark']):not(.dark) [role='tablist'] [role='tab']:hover {
+  color: var(--dt-navy);
+}
+
+:root:not([data-theme='dark']):not(.dark) [role='tablist'] [role='tab'][data-state='active'],
+:root:not([data-theme='dark']):not(.dark) [role='tablist'] [role='tab'][aria-selected='true'] {
+  color: var(--dt-navy) !important;
+  font-weight: 600;
+}
+
+:root:not([data-theme='dark']):not(.dark) [role='tablist'] .bg-surface-gray-10 {
+  background-color: var(--dt-royal) !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) [data-slot='tab-button'][data-state='checked'] > span,
+:root:not([data-theme='dark']):not(.dark) nav a[aria-current='page'],
+:root:not([data-theme='dark']):not(.dark) #app main button.bg-surface-gray-9.text-white {
+  background-color: var(--dt-active-pill-bg) !important;
+  color: var(--dt-navy) !important;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--dt-royal) !important;
+}
+
+/* Segmented Controls & Filter Pills (MoM / QoQ / Previous Period, Channel Tabs, Filter Chips) */
+:root:not([data-theme='dark']):not(.dark) button[aria-pressed='true']:not(.bg-gray-900):not(.bg-surface-gray-10):not(.absolute):not(.w-full):not([class*='bg-red-']):not([class*='bg-amber-']):not([class*='border-amber-']):not([class*='bg-green-']):not([class*='bg-emerald-']):not([class*='bg-orange-']) {
+  background-color: var(--dt-active-pill-bg) !important;
+  border-color: var(--dt-royal) !important;
+  color: var(--dt-navy) !important;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--dt-royal);
+}
+
+/* Active Conversation / Thread List Row in Contact Center */
+:root:not([data-theme='dark']):not(.dark) button.w-full.border-b[aria-pressed='true'] {
+  background-color: var(--dt-active-pill-bg) !important;
+  box-shadow: inset 3px 0 0 var(--dt-royal);
+}
+
+/* Switch, Checkbox & Radio Controls -> Electric Royal Blue #2F5BFF */
+:root:not([data-theme='dark']):not(.dark) [role='switch'][data-state='checked'],
+:root:not([data-theme='dark']):not(.dark) [role='switch'][aria-checked='true'] {
+  background-color: var(--dt-royal) !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) [role='switch'][data-state='checked']:hover:not(:disabled),
+:root:not([data-theme='dark']):not(.dark) [role='switch'][aria-checked='true']:hover:not(:disabled) {
+  background-color: var(--dt-royal-hover) !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) input[type='checkbox']:checked,
+:root:not([data-theme='dark']):not(.dark) input[type='radio']:checked {
+  background-color: var(--dt-royal);
+  border-color: var(--dt-royal);
+  color: var(--dt-royal);
+}
+
+:root:not([data-theme='dark']):not(.dark) input[type='checkbox']:focus-visible,
+:root:not([data-theme='dark']):not(.dark) input[type='radio']:focus-visible,
+:root:not([data-theme='dark']):not(.dark) [role='switch']:focus-visible {
+  outline: none !important;
+  box-shadow: var(--dt-focus-ring) !important;
+}
+
+/* Form Inputs, Selects, Textareas & Combobox Triggers: Crisp White #FFFFFF + #DCE3F7 Border */
+:root:not([data-theme='dark']):not(.dark) .form-input,
+:root:not([data-theme='dark']):not(.dark) .form-textarea,
+:root:not([data-theme='dark']):not(.dark) .form-select,
+:root:not([data-theme='dark']):not(.dark) select,
+:root:not([data-theme='dark']):not(.dark) textarea:not([data-slot='input']):not(.bg-transparent),
+:root:not([data-theme='dark']):not(.dark) input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([data-slot='input']):not(.bg-transparent),
+:root:not([data-theme='dark']):not(.dark) [data-slot='trigger']:not(button.bg-surface-gray-10) {
+  background-color: var(--dt-white);
+  border-color: var(--dt-surface-border);
+  color: var(--dt-ink);
+}
+
+:root:not([data-theme='dark']):not(.dark) .form-input:hover:not(:disabled),
+:root:not([data-theme='dark']):not(.dark) .form-textarea:hover:not(:disabled),
+:root:not([data-theme='dark']):not(.dark) .form-select:hover:not(:disabled),
+:root:not([data-theme='dark']):not(.dark) select:hover:not(:disabled),
+:root:not([data-theme='dark']):not(.dark) textarea:not([data-slot='input']):not(.bg-transparent):hover:not(:disabled),
+:root:not([data-theme='dark']):not(.dark) input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([data-slot='input']):not(.bg-transparent):hover:not(:disabled),
+:root:not([data-theme='dark']):not(.dark) [data-slot='trigger']:hover:not([data-disabled]):not(:disabled) {
+  border-color: var(--dt-border-strong);
+}
+
+:root:not([data-theme='dark']):not(.dark) .form-input:focus,
+:root:not([data-theme='dark']):not(.dark) .form-textarea:focus,
+:root:not([data-theme='dark']):not(.dark) .form-select:focus,
+:root:not([data-theme='dark']):not(.dark) select:focus,
+:root:not([data-theme='dark']):not(.dark) textarea:not([data-slot='input']):focus,
+:root:not([data-theme='dark']):not(.dark) input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([data-slot='input']):focus,
+:root:not([data-theme='dark']):not(.dark) [data-slot='trigger']:focus-within,
+:root:not([data-theme='dark']):not(.dark) [data-slot='trigger'][data-state='open'] {
+  background-color: var(--dt-white) !important;
+  border-color: var(--dt-royal) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(47, 91, 255, 0.18) !important;
+}
+
+/* --------------------------------------------------------------------------
+ * 6. Solid White Overlay Guarantee (Modals, Dialogs, Dropdowns, Popovers, @mention)
+ * -------------------------------------------------------------------------- */
+:root:not([data-theme='dark']):not(.dark) .dialog-content,
+:root:not([data-theme='dark']):not(.dark) .dialog-content > .bg-surface-elevation-1,
+:root:not([data-theme='dark']):not(.dark) [role='dialog'] > div:not(.fixed):not([aria-hidden='true']),
+:root:not([data-theme='dark']):not(.dark) [role='dialog'] > aside,
+:root:not([data-theme='dark']):not(.dark) [data-panel],
+:root:not([data-theme='dark']):not(.dark) [data-slot='content-body'],
+:root:not([data-theme='dark']):not(.dark) .menu-content,
+:root:not([data-theme='dark']):not(.dark) [role='menu'],
+:root:not([data-theme='dark']):not(.dark) [role='listbox'],
+:root:not([data-theme='dark']):not(.dark) [data-testid='export-profile-menu'],
+:root:not([data-theme='dark']):not(.dark) .bg-surface-elevation-2 {
+  background-color: #FFFFFF !important;
+  color: var(--dt-ink);
+  border-color: var(--dt-border-soft);
+}
+
+:root:not([data-theme='dark']):not(.dark) .menu-content,
+:root:not([data-theme='dark']):not(.dark) [data-panel],
+:root:not([data-theme='dark']):not(.dark) [data-slot='content-body'],
+:root:not([data-theme='dark']):not(.dark) [role='menu'],
+:root:not([data-theme='dark']):not(.dark) [role='listbox'],
+:root:not([data-theme='dark']):not(.dark) [data-testid='export-profile-menu'] {
+  box-shadow: var(--dt-elevated-shadow) !important;
+}
+
+[data-reka-popper-content-wrapper] {
+  z-index: 110 !important;
+}
+
+.dialog-overlay {
+  z-index: 90;
+}
+
+/* Highlighted / Selected option inside Dropdowns, Comboboxes & @mention Listbox */
+:root:not([data-theme='dark']):not(.dark) [role='listbox'] [role='option'][aria-selected='true'],
+:root:not([data-theme='dark']):not(.dark) [role='listbox'] [role='option'][data-highlighted],
+:root:not([data-theme='dark']):not(.dark) .menu-content [role='menuitem'][data-highlighted],
+:root:not([data-theme='dark']):not(.dark) [role='menu'] [role='menuitem']:hover:not(:disabled) {
+  background-color: var(--dt-active-pill-bg) !important;
+  color: var(--dt-navy) !important;
+}
+
+/* Live / Unread Signal Dot subtle pulse */
+:root:not([data-theme='dark']):not(.dark) [aria-label='Notifications'] ul button span.rounded-full.bg-blue-600,
+.dt-live-dot {
+  background-color: var(--dt-royal);
+  animation: dt-live-dot-pulse 2.2s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+ * 7. Tech Signal Blink-Blink Micro-Interactions (0 Layout Shift)
+ * -------------------------------------------------------------------------- */
+@keyframes dt-tech-blink-select {
+  0% {
+    box-shadow: 0 0 0 0 rgba(47, 91, 255, 0);
+    outline-color: transparent;
+  }
+  28% {
+    box-shadow:
+      0 0 0 2px #2F5BFF,
+      0 0 10px 1px rgba(47, 91, 255, 0.35);
+    outline-color: #2F5BFF;
+  }
+  52% {
+    box-shadow: 0 0 0 1px rgba(47, 91, 255, 0.2);
+    outline-color: rgba(47, 91, 255, 0.24);
+  }
+  74% {
+    box-shadow:
+      0 0 0 2px #D4F53C,
+      0 0 11px 1px rgba(212, 245, 60, 0.45),
+      0 0 0 3.5px rgba(47, 91, 255, 0.22);
+    outline-color: #D4F53C;
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(47, 91, 255, 0);
+    outline-color: transparent;
+  }
+}
+
+@keyframes dt-tech-blink-toggle {
+  0% {
+    box-shadow: 0 0 0 0 rgba(47, 91, 255, 0);
+    filter: brightness(1);
+  }
+  28% {
+    box-shadow:
+      0 0 0 2.5px rgba(47, 91, 255, 0.52),
+      0 0 10px rgba(47, 91, 255, 0.35);
+    filter: brightness(1.08);
+  }
+  64% {
+    box-shadow:
+      0 0 0 2px #D4F53C,
+      0 0 12px rgba(212, 245, 60, 0.55),
+      0 0 0 4px rgba(47, 91, 255, 0.22);
+    filter: brightness(1.04);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(212, 245, 60, 0);
+    filter: brightness(1);
+  }
+}
+
+@keyframes dt-live-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(212, 245, 60, 0.52);
+  }
+  50% {
+    opacity: 0.78;
+    box-shadow: 0 0 0 4px rgba(212, 245, 60, 0);
+  }
+}
+
+.dt-blink-active {
+  outline: 1.5px solid transparent;
+  outline-offset: 0px;
+  animation: dt-tech-blink-select 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dt-blink-toggle {
+  animation: dt-tech-blink-toggle 420ms ease-out;
+}
+
+/* Lock off all blink-blink animations on DoubleT Logo & Brand Header Button */
+[data-no-blink='true'],
+.dt-no-blink,
+.brand-logo,
+[data-brand-logo],
+.brand-logo *,
+[data-brand-logo] * {
+  animation: none !important;
+}
+
+/* Light Mode Destructive Subtle Button Polish (Scheduled Reports Delete) */
+:root:not([data-theme='dark']):not(.dark) button.bg-surface-red-2.text-red-700 {
+  background-color: #FEF2F2 !important;
+  border: 1px solid #FECACA !important;
+  color: #B91C1C !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) button.bg-surface-red-2.text-red-700:hover:not(:disabled) {
+  background-color: #FEE2E2 !important;
+  border-color: #FCA5A5 !important;
+}
+
+/* --------------------------------------------------------------------------
+ * 8. Enterprise Tech SaaS Dark Mode ([data-theme="dark"] & .dark)
+ * -------------------------------------------------------------------------- */
+[data-theme='dark'],
+.dark {
+  --dt-ink: #F8FAFC;
+  --dt-text-secondary: #94A3B8;
+  --dt-text-muted: #CBD5E1;
+  --dt-surface-border: #243352;
+  --dt-border-soft: #2C3E66;
+  --dt-border-strong: #2E416B;
+  --dt-hover-tint: #18233A;
+  --dt-active-pill-bg: rgba(47, 91, 255, 0.24);
+  --dt-row-hover: #18233A;
+  --dt-table-header-bg: #162038;
+  --dt-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.36);
+  --dt-elevated-shadow: 0 18px 40px -8px rgba(0, 0, 0, 0.65), 0 4px 14px -2px rgba(0, 0, 0, 0.45);
+  --dt-focus-ring: 0 0 0 3px rgba(47, 91, 255, 0.38);
+
+  --surface-base: #121A2B;
+  --surface-elevation-1: #151F33;
+  --surface-elevation-2: #151F33;
+  --surface-elevation-3: #1B2947;
+  --surface-sidebar: #08133D;
+  --surface-gray-1: #162038;
+  --surface-gray-2: #1B2947;
+  --surface-gray-3: #223254;
+  --surface-gray-4: #2E416B;
+  --surface-gray-7: #2F5BFF;
+  --surface-gray-9: #2F5BFF;
+  --surface-gray-10: #2F5BFF;
+
+  --ink-base: #FFFFFF;
+  --ink-gray-9: #F8FAFC;
+  --ink-gray-8: #F1F5F9;
+  --ink-gray-7: #CBD5E1;
+  --ink-gray-6: #94A3B8;
+  --ink-gray-5: #94A3B8;
+  --ink-gray-4: #64748B;
+  --ink-blue-6: #93B4FF;
+  --ink-blue-link: #93B4FF;
+  --ink-red-3: #FCA5A5;
+
+  --outline-gray-1: #1E2C4A;
+  --outline-gray-2: #243352;
+  --outline-gray-3: #2E416B;
+  --outline-gray-4: #47639E;
+  --outline-elevation-1: #243352;
+  --outline-elevation-2: #2C3E66;
+
+  --elevation-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --elevation-base: 0 2px 6px rgba(0, 0, 0, 0.42);
+  --focus-default: 0 0 0 3px rgba(47, 91, 255, 0.38);
+  --focus-outline-default: 2px solid rgba(96, 133, 255, 0.72);
+}
+
+:is([data-theme='dark'], .dark) body {
+  background-color: #0B0F14;
+  color: #F8FAFC;
+}
+
+:is([data-theme='dark'], .dark) h1,
+:is([data-theme='dark'], .dark) h2,
+:is([data-theme='dark'], .dark) h3,
+:is([data-theme='dark'], .dark) h4 {
+  color: #F8FAFC;
+}
+
+:is([data-theme='dark'], .dark) #app > div.flex.h-screen,
+:is([data-theme='dark'], .dark) #app > div.flex.h-screen > div.flex-1,
+:is([data-theme='dark'], .dark) #app > div.flex.h-screen > div.flex-1 > main {
+  background-color: #0B0F14;
+  background-image: none;
+  color: #F8FAFC;
+}
+
+/* Dark Topbar + 2px Brand Gradient Strip */
+:is([data-theme='dark'], .dark) #app > div.flex.h-screen > div.flex-1 > div:first-child {
+  position: relative;
+  background-color: #0E1524 !important;
+  border-bottom-color: #243352 !important;
+  color: #F8FAFC;
+}
+
+:is([data-theme='dark'], .dark) #app > div.flex.h-screen > div.flex-1 > div:first-child::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--dt-gradient-bar);
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* Dark Sidebar */
+:is([data-theme='dark'], .dark) #app > div.flex.h-screen > div.shrink-0:first-child {
+  background-color: #08133D !important;
+  border-right: 1px solid #1D2E66;
+}
+
+/* Keep outermost page shells transparent over #0B0F14 canvas */
+:is([data-theme='dark'], .dark) #app > div.flex.h-screen > div.flex-1 > main > div.bg-surface-white,
+:is([data-theme='dark'], .dark) #app > div.flex.h-screen > div.flex-1 > main > div.bg-surface-gray-1,
+:is([data-theme='dark'], .dark) #app > div.flex.h-screen > div.flex-1 > main > div[class*='bg-gray-50'],
+:is([data-theme='dark'], .dark) #app > div.flex.h-screen > div.flex-1 > main > div > div.bg-surface-white {
+  background-color: transparent;
+}
+
+/* Dark Sub-toolbars, Cards, Sections, Articles & Panels */
+:is([data-theme='dark'], .dark) #app main > div > div.border-b:not([class*='bg-red-']):not([class*='bg-amber-']):not([class*='bg-yellow-']):not([class*='bg-green-']),
+:is([data-theme='dark'], .dark) #app main > div > nav.border-b,
+:is([data-theme='dark'], .dark) #app main > div > header.border-b,
+:is([data-theme='dark'], .dark) #app main > div > div.border-t,
+:is([data-theme='dark'], .dark) #app main section[class*='border'],
+:is([data-theme='dark'], .dark) #app main article[class*='border'],
+:is([data-theme='dark'], .dark) #app main [role='tablist'],
+:is([data-theme='dark'], .dark) #app main [role='tabpanel'],
+:is([data-theme='dark'], .dark) #app main aside[class*='border'],
+:is([data-theme='dark'], .dark) #app main .border-l,
+:is([data-theme='dark'], .dark) #app main .bg-surface-white,
+:is([data-theme='dark'], .dark) #app main .bg-white {
+  background-color: #121A2B !important;
+  border-color: #243352 !important;
+  color: #F8FAFC;
+}
+
+:is([data-theme='dark'], .dark) #app main section[class*='rounded'][class*='border'],
+:is([data-theme='dark'], .dark) #app main article[class*='rounded'][class*='border'] {
+  box-shadow: var(--dt-card-shadow);
+}
+
+/* Reports Hub Cards & Icon Boxes in Dark Mode */
+:is([data-theme='dark'], .dark) #app main a.rounded-xl.border.bg-surface-white {
+  background-color: #121A2B !important;
+  border-color: #243352 !important;
+}
+
+:is([data-theme='dark'], .dark) #app main a.rounded-xl.border.bg-surface-white:hover {
+  background-color: #18233A !important;
+  border-color: #2F5BFF !important;
+}
+
+:is([data-theme='dark'], .dark) #app main a.rounded-xl.border .bg-surface-gray-2 {
+  background-color: #1B2947 !important;
+  color: #93B4FF !important;
+}
+
+/* Dark KPI Cards */
+:is([data-theme='dark'], .dark) #app main .grid > button.rounded-lg.border,
+:is([data-theme='dark'], .dark) #app main section[aria-label*='summary'] > article,
+:is([data-theme='dark'], .dark) #app main section[aria-label*='KPI'] > article {
+  background-color: #121A2B !important;
+  background-image: var(--dt-gradient-bar);
+  background-size: 100% 2px;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  border-color: #243352 !important;
+  color: #F8FAFC;
+}
+
+:is([data-theme='dark'], .dark) #app main .grid > button.rounded-lg.border:hover:not(:disabled) {
+  background-color: #18233A !important;
+  border-color: #2F5BFF !important;
+}
+
+/* Dark Tables & Frappe-UI ListHeader */
+:is([data-theme='dark'], .dark) table {
+  background-color: #121A2B;
+  color: #CBD5E1;
+}
+
+:is([data-theme='dark'], .dark) table thead,
+:is([data-theme='dark'], .dark) table thead tr,
+:is([data-theme='dark'], .dark) table thead th {
+  background-color: #162038 !important;
+  color: #E2E8F0 !important;
+  border-color: #243352 !important;
+}
+
+:is([data-theme='dark'], .dark) table tbody tr {
+  border-color: #1E2C4A !important;
+}
+
+:is([data-theme='dark'], .dark) table tbody tr:hover {
+  background-color: #18233A !important;
+}
+
+:is([data-theme='dark'], .dark) #app main .grid.items-center.gap-4.rounded.bg-surface-gray-2.p-2 {
+  background-color: #162038 !important;
+  color: #E2E8F0 !important;
+  box-shadow: inset 0 0 0 1px #243352;
+}
+
+:is([data-theme='dark'], .dark) #app main .grid.items-center.gap-4.rounded.bg-surface-gray-2.p-2 * {
+  color: #E2E8F0;
+}
+
+/* Dark Buttons & Pills */
+:is([data-theme='dark'], .dark) button.bg-surface-gray-10,
+:is([data-theme='dark'], .dark) a.bg-surface-gray-10,
+:is([data-theme='dark'], .dark) button.bg-blue-500,
+:is([data-theme='dark'], .dark) a.bg-blue-500,
+:is([data-theme='dark'], .dark) button.bg-blue-600,
+:is([data-theme='dark'], .dark) button.bg-gray-900 {
+  background-color: #2F5BFF !important;
+  border-color: #2F5BFF !important;
+  color: #FFFFFF !important;
+}
+
+:is([data-theme='dark'], .dark) button.bg-surface-gray-10:hover:not(:disabled),
+:is([data-theme='dark'], .dark) a.bg-surface-gray-10:hover:not([aria-disabled='true']),
+:is([data-theme='dark'], .dark) button.bg-blue-500:hover:not(:disabled),
+:is([data-theme='dark'], .dark) button.bg-blue-600:hover:not(:disabled),
+:is([data-theme='dark'], .dark) button.bg-gray-900:hover:not(:disabled) {
+  background-color: #3E68FF !important;
+  border-color: #3E68FF !important;
+  color: #FFFFFF !important;
+}
+
+:is([data-theme='dark'], .dark) :where(#app main, #app-header, [role='dialog'], .dialog-content, [data-testid='bulk-action-bar'], [data-testid='export-profile-trigger']) button.border-outline-gray-2:not([aria-pressed='true']),
+:is([data-theme='dark'], .dark) button.border-gray-300:not([aria-pressed='true']),
+:is([data-theme='dark'], .dark) [data-testid='export-profile-trigger'],
+:is([data-theme='dark'], .dark) :where(#app main, #app-header, [role='dialog'], .dialog-content, [data-panel], [data-slot='content-body']) button.bg-surface-gray-2.text-ink-gray-8:not([aria-pressed='true']):not([role='combobox']):not([aria-haspopup='listbox']):not(.w-full) {
+  background-color: #18233A !important;
+  border-color: #2E416B !important;
+  color: #F1F5F9 !important;
+  box-shadow: inset 0 0 0 1px #2E416B;
+}
+
+:is([data-theme='dark'], .dark) :where(#app main, #app-header, [role='dialog'], .dialog-content, [data-testid='bulk-action-bar']) button.border-outline-gray-2:hover:not(:disabled):not([aria-pressed='true']),
+:is([data-theme='dark'], .dark) button.border-gray-300:hover:not(:disabled):not([aria-pressed='true']),
+:is([data-theme='dark'], .dark) [data-testid='export-profile-trigger']:hover:not(:disabled),
+:is([data-theme='dark'], .dark) :where(#app main, #app-header, [role='dialog'], .dialog-content, [data-panel], [data-slot='content-body']) button.bg-surface-gray-2.text-ink-gray-8:hover:not(:disabled):not([aria-pressed='true']):not([role='combobox']):not([aria-haspopup='listbox']):not(.w-full) {
+  background-color: #20304F !important;
+  border-color: #2F5BFF !important;
+  color: #FFFFFF !important;
+  box-shadow: inset 0 0 0 1px #2F5BFF;
+}
+
+/* Dark Mode Destructive Red Button */
+:is([data-theme='dark'], .dark) button.bg-surface-red-2.text-red-700,
+:is([data-theme='dark'], .dark) button.text-red-700.border-red-300 {
+  background-color: rgba(239, 68, 68, 0.16) !important;
+  border: 1px solid rgba(248, 113, 113, 0.35) !important;
+  color: #FCA5A5 !important;
+}
+
+:is([data-theme='dark'], .dark) button.bg-surface-red-2.text-red-700:hover:not(:disabled),
+:is([data-theme='dark'], .dark) button.text-red-700.border-red-300:hover:not(:disabled) {
+  background-color: rgba(239, 68, 68, 0.26) !important;
+  border-color: rgba(248, 113, 113, 0.55) !important;
+}
+
+/* Dark Mode Active Pills / Tabs / Segmented Controls */
+:is([data-theme='dark'], .dark) [role='tablist'] [role='tab'] {
+  color: #94A3B8;
+}
+
+:is([data-theme='dark'], .dark) [role='tablist'] [role='tab'][data-state='active'],
+:is([data-theme='dark'], .dark) [role='tablist'] [role='tab'][aria-selected='true'] {
+  color: #FFFFFF !important;
+}
+
+:is([data-theme='dark'], .dark) [role='tablist'] .bg-surface-gray-10 {
+  background-color: #2F5BFF !important;
+}
+
+:is([data-theme='dark'], .dark) button[aria-pressed='true']:not(.bg-gray-900):not(.bg-surface-gray-10):not(.absolute):not(.w-full):not([class*='bg-red-']):not([class*='bg-amber-']):not([class*='border-amber-']):not([class*='bg-green-']):not([class*='bg-emerald-']):not([class*='bg-orange-']),
+:is([data-theme='dark'], .dark) [data-slot='tab-button'][data-state='checked'] > span,
+:is([data-theme='dark'], .dark) nav a[aria-current='page'],
+:is([data-theme='dark'], .dark) #app main button.bg-surface-gray-9.text-white {
+  background-color: rgba(47, 91, 255, 0.24) !important;
+  border-color: #2F5BFF !important;
+  color: #FFFFFF !important;
+  box-shadow: inset 0 0 0 1px #2F5BFF !important;
+}
+
+/* Signal Lime Badges ALWAYS keep Ink Black #0B0F14 text in both Light & Dark Mode */
+:is([data-theme='dark'], .dark) #notifications-btn [class*='rounded-full']:not(.w-\[5px\]),
+:is([data-theme='dark'], .dark) [data-testid='bulk-action-bar'] span.bg-gray-900,
+.dt-badge-lime {
+  background-color: #D4F53C !important;
+  color: #0B0F14 !important;
+  font-weight: 700;
+}
+
+/* Dark Inputs, Selects & Textareas */
+:is([data-theme='dark'], .dark) .form-input,
+:is([data-theme='dark'], .dark) .form-textarea,
+:is([data-theme='dark'], .dark) .form-select,
+:is([data-theme='dark'], .dark) select,
+:is([data-theme='dark'], .dark) textarea:not([data-slot='input']):not(.bg-transparent),
+:is([data-theme='dark'], .dark) input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([data-slot='input']):not(.bg-transparent),
+:is([data-theme='dark'], .dark) [data-slot='trigger']:not(button.bg-surface-gray-10) {
+  background-color: #0E1524 !important;
+  border-color: #243352 !important;
+  color: #F8FAFC !important;
+}
+
+:is([data-theme='dark'], .dark) select option {
+  background-color: #151F33;
+  color: #F8FAFC;
+}
+
+/* Dark Solid Overlays (Modals, Dialogs, Dropdowns, Popovers, @mention, NotificationsPanel) */
+:is([data-theme='dark'], .dark) .dialog-content,
+:is([data-theme='dark'], .dark) .dialog-content > .bg-surface-elevation-1,
+:is([data-theme='dark'], .dark) [role='dialog'] > div:not(.fixed):not([aria-hidden='true']),
+:is([data-theme='dark'], .dark) [role='dialog'] > aside,
+:is([data-theme='dark'], .dark) [role='dialog'] header,
+:is([data-theme='dark'], .dark) [role='dialog'] > aside > div,
+:is([data-theme='dark'], .dark) [role='dialog'] ul,
+:is([data-theme='dark'], .dark) [data-panel],
+:is([data-theme='dark'], .dark) [data-slot='content-body'],
+:is([data-theme='dark'], .dark) .menu-content,
+:is([data-theme='dark'], .dark) [role='menu'],
+:is([data-theme='dark'], .dark) [role='listbox'],
+:is([data-theme='dark'], .dark) [data-testid='export-profile-menu'],
+:is([data-theme='dark'], .dark) .bg-surface-elevation-2,
+:is([data-theme='dark'], .dark) .bg-surface-modal,
+:is([data-theme='dark'], .dark) .bg-surface-modals {
+  background-color: #151F33 !important;
+  border-color: #2C3E66 !important;
+  color: #F1F5F9 !important;
+}
+
+:is([data-theme='dark'], .dark) [role='dialog'] [class*='text-gray-'],
+:is([data-theme='dark'], .dark) [role='menu'] [class*='text-gray-'] {
+  color: #E2E8F0;
+}
+
+:is([data-theme='dark'], .dark) [role='listbox'] [role='option'][aria-selected='true'],
+:is([data-theme='dark'], .dark) [role='listbox'] [role='option'][data-highlighted],
+:is([data-theme='dark'], .dark) .menu-content [role='menuitem'][data-highlighted],
+:is([data-theme='dark'], .dark) [role='menu'] [role='menuitem']:hover:not(:disabled) {
+  background-color: rgba(47, 91, 255, 0.24) !important;
+  color: #FFFFFF !important;
+}
+
+/* --------------------------------------------------------------------------
+ * 9. Scheduled Reports Equal-Sized 2x2 Action Grid (Light & Dark Mode)
+ * -------------------------------------------------------------------------- */
+#scheduled-reports .dt-sr-btn {
+  width: 100%;
+  min-width: 0;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border-width: 1px;
+  border-style: solid;
+  box-shadow: none;
+}
+
+#scheduled-reports .dt-sr-btn.dt-sr-btn-primary {
+  background-color: #2F5BFF !important;
+  border-color: #2F5BFF !important;
+  color: #FFFFFF !important;
+}
+
+#scheduled-reports .dt-sr-btn.dt-sr-btn-primary:hover:not(:disabled) {
+  background-color: #1F49E6 !important;
+  border-color: #1F49E6 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-edit {
+  background-color: #EEF2FF !important;
+  border-color: #C7D4FA !important;
+  color: #0B1A5C !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-edit:hover:not(:disabled) {
+  background-color: #E0E8FF !important;
+  border-color: #9EB5F7 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-disable {
+  background-color: #FFFFFF !important;
+  border-color: #CBD5F5 !important;
+  color: #334155 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-disable:hover:not(:disabled) {
+  background-color: #F8FAFC !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-enable {
+  background-color: #ECFDF5 !important;
+  border-color: #A7F3D0 !important;
+  color: #047857 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-enable:hover:not(:disabled) {
+  background-color: #D1FAE5 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-delete {
+  background-color: #FEF2F2 !important;
+  border-color: #FECACA !important;
+  color: #DC2626 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-delete:hover:not(:disabled) {
+  background-color: #FEE2E2 !important;
+}
+
+:is([data-theme='dark'], .dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-edit {
+  background-color: #1B2947 !important;
+  border-color: #324A7E !important;
+  color: #E2E8F0 !important;
+}
+
+:is([data-theme='dark'], .dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-edit:hover:not(:disabled) {
+  background-color: #23355C !important;
+}
+
+:is([data-theme='dark'], .dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-disable {
+  background-color: #151F33 !important;
+  border-color: #2E416B !important;
+  color: #CBD5E1 !important;
+}
+
+:is([data-theme='dark'], .dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-disable:hover:not(:disabled) {
+  background-color: #1E2B45 !important;
+}
+
+:is([data-theme='dark'], .dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-enable {
+  background-color: rgba(16, 185, 129, 0.15) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  color: #6EE7B7 !important;
+}
+
+:is([data-theme='dark'], .dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-delete {
+  background-color: rgba(239, 68, 68, 0.16) !important;
+  border-color: rgba(248, 113, 113, 0.35) !important;
+  color: #FCA5A5 !important;
+}
+
+/* Accessibility: Honor OS / Browser Reduced Motion Preference */
+@media (prefers-reduced-motion: reduce) {
+  .dt-blink-active,
+  .dt-blink-toggle,
+  .dt-live-dot,
+  #notifications-btn .rounded-full.w-\[5px\],
+  [aria-label='Notifications'] ul button span.rounded-full.bg-blue-600 {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}

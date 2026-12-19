@@ -1,8 +1,13 @@
 <template>
-  <div v-if="brand?.logo">
-    <img :src="brand.logo" class="h-full w-full object-cover" />
+  <div
+    class="brand-logo dt-no-blink flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-[3px] shadow-sm"
+    style="background-color: #ffffff;"
+    data-no-blink="true"
+    data-brand-logo="true"
+  >
+    <img v-if="brand?.logo" :src="brand.logo" class="h-full w-full object-contain" alt="DoubleT CRM" />
+    <CRMLogo v-else class="h-full w-full" />
   </div>
-  <CRMLogo v-else class="size-8 shrink-0 rounded" />
 </template>
 
 <script setup>
