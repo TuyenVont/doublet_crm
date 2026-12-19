@@ -1,3 +1,19 @@
+# CURRENT_TASK — Branch `fix/qa01-final-regression-green`
+
+- **Batch / Luồng:** `QA-01` · Chốt xanh 100% hồi quy BE/FE & Migrate Team (#87)
+- **Owner:** Thư | **Branch:** `fix/qa01-final-regression-green` | **Baseline (`origin/main` sau PR #89):** `72c035fab87630149585c7c360b39778ccc3ee06`
+- **Cập nhật gần nhất:** 19/12/2026
+- **Trạng thái:** `HANDOFF / READY FOR PR` (xem chi tiết tại [QA1_QA4_THU_HANDOFF.md](reviews/QA1_QA4_THU_HANDOFF.md))
+- **Graphify:** `USED` (`graphify-out/graph.json`: truy vấn `convert_lead` & `DoubleTContact` xác nhận callers `test_doublet_lead.py`, `test_dashboard.py`) + `REUSED` định vị `test_reports.py`, `reports.py` và 4 file test FE từ `QA1_QA4_THU_HANDOFF.md`. Không rebuild Graphify.
+- **Migrate DB `doublet.localhost`:** `bench --site doublet.localhost migrate` **PASS** (`tabDoubleT Region`, `tabDoubleT Team`, `tabDoubleT Team Member` + Single DocType `DoubleT Team Scope Settings` trong `tabSingles`). *(Ghi nhận ngoài phạm vi PR cho Tuyền: `test_team_scope` fail 3/6 vì `permissions.py:62` gọi `frappe.db.table_exists("DoubleT Team Scope Settings")` trên Single DocType.)*
+- **Backend Regression (`doublet.localhost`):**
+  - `doublet_crm.test_reports` **56/56 PASS** (`0.366s`); `test_zalo_inbox` **15/15 PASS** (`6.642s`, với `enable_auto_reply=0`, `enable_auto_assignment=0`, đã khôi phục `=1` và xác nhận lại bằng `get_singles_dict`); `test_b15_bulk_export` **5/5**; `test_b10_audit_log` **6/6**; `test_reports_b14` **3/3**; `test_contact_center_b17` **6/6**; `test_contact_center_b18b` **4/4**; `test_ui_boot` **3/3**; `test_doublet_lead` **21/21**; `test_contact_companies` **4/4**.
+- **Frontend Regression (`verify.sh frontend-all`):** **247/247 PASS (54/54 files, 0 fail, `8.171s`)**; `dealsResource.test.mjs` **1/1 PASS** (đã mock `list_pipelines`).
+- **Build & Site:** `yarn build` (`2,586` modules, `1m 17s`) + `clear-cache` + `clear-website-cache` **PASS**; SHA-256 `4167909d...0ad6ae`; `HTTP 301 → 200` trên `/doublet-crm`.
+- **Manual Browser QA (Desktop `100%` + Mobile `360×800`):** `NOT RUN`.
+
+---
+
 # CURRENT_TASK — Branch `docs/qa1-qa4-thu-handover`
 
 - **Batch / Luồng:** `Chốt bàn giao Bước 2` (`QA-01` Hồi quy E2E & Ma trận phân quyền 4 mức + `QA-04` Bảng 32 FR & Đo chỉ số `SM-01`, `SM-02`, `SM-03`, `SM-05`)

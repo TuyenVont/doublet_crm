@@ -102,6 +102,7 @@ def _validate_contact_company(contact, company):
 					"is_active": 1,
 				},
 			)
+		contact.flags.allow_conversion_customer_context = True
 		contact.save()
 	elif contact.company or any(cint(row.get("is_active", 1)) for row in (contact.get("companies") or [])):
 		frappe.throw(
@@ -478,7 +479,7 @@ def convert_lead(
 					if company
 					else None
 				),
-			}, conversion_owner)
+			}, conversion_owner, allow_conversion_customer_context=True)
 
 			contact_created = True
 

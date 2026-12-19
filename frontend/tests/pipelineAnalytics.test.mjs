@@ -42,7 +42,7 @@ test('Pipeline Analytics replaces only its Reports placeholder', () => {
   assert.match(reportsPageSource, /<component :is="activeReportComponent"/)
   assert.match(reportsPageSource, /<KeepAlive>/)
   assert.match(reportsPageSource, /v-else-if="report"/)
-  assert.match(reportsPageSource, /'sales-performance', 'pipeline-analytics'/)
+  assert.match(reportsPageSource, /liveReportKeys = new Set\(\[[^\]]*'sales-performance'[^\]]*'pipeline-analytics'/)
 })
 
 test('Pipeline Analytics reuses common filters and the focused API', () => {

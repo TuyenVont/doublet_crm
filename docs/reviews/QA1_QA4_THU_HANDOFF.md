@@ -2,11 +2,11 @@
 
 - **Đợt bàn giao:** Chốt bàn giao Bước 2 — `QA-01` (Hồi quy E2E & Ma trận phân quyền 4 mức) + `QA-04` (Bảng 32 FR & Đo chỉ số `SM-01`, `SM-02`, `SM-03`, `SM-05`)
 - **Owner:** Thư | **Phối hợp tổng hợp cuối:** Tuyền
-- **Branch:** `docs/qa1-qa4-thu-handover`
-- **BASE_SHA (`origin/main` sau PR #88):** `50d85f66ac14b0d6de2beaa49eb674073d4ec53b`
+- **Branch:** `docs/qa1-qa4-thu-handover` → cập nhật chốt xanh trên `fix/qa01-final-regression-green`
+- **BASE_SHA (`origin/main` sau PR #89):** `72c035fab87630149585c7c360b39778ccc3ee06` (nền đo `SM-01..05` & RBAC ban đầu trên `50d85f66`)
 - **Môi trường kiểm chứng:** Container `crm-frappe-1`, site `doublet.localhost` (`http://doublet.localhost:8000/doublet-crm`, timezone `Asia/Ho_Chi_Minh`)
-- **Ngày thực hiện:** 18/12/2026 (giờ hệ thống site `2026-12-19 00:00 +0700`)
-- **Graphify:** `NOT REQUIRED` (nhiệm vụ `VERIFY + MEASURE + DOCS-ONLY` không sửa code tính năng; toàn bộ đường dẫn test/API đã xác minh trực tiếp trên `BASE_SHA` và tái sử dụng bản đồ định vị từ `CURRENT_TASK.md` / `R2_06_ZALO_EMAIL_LOG_RETRY.md`). Không rebuild Graphify.
+- **Ngày thực hiện:** 18–19/12/2026 (giờ hệ thống site `2026-12-19 +0700`)
+- **Graphify:** `USED` (`graphify-out/graph.json`: truy vấn `convert_lead` & `DoubleTContact` xác nhận callers `test_doublet_lead.py`, `test_dashboard.py`) + `REUSED` (định vị `test_reports.py`, `reports.py`, `CURRENT_TASK.md` và 4 file test FE). Không rebuild Graphify.
 - **Tài khoản kiểm chứng RBAC:**
   1. `Administrator` (System Manager / Admin)
   2. `calls-demo-manager@example.com` (Sales Manager)
@@ -20,13 +20,13 @@
 
 | Hạng mục | Phạm vi kiểm chứng trên `50d85f66` | Kết quả | Phân loại |
 |---|---|---|---|
-| **Backend Suite (Automated)** | 23 test modules (`test_contact_center_b17`, `test_contact_center_b18b`, `test_zalo_realtime`, `test_message_templates`, `test_notifications`, `test_dashboard`, `test_activity_reports`, `test_smart_insights`, `test_reports_b14`, `test_b15_bulk_export`, `test_b10_audit_log`, `test_history`, `test_ui_boot`, `test_users_assignments`, `test_n8n`, 4 suites Calls/Callback, `test_email_inbox`, `test_quotation_email`, `test_zalo_inbox`, `test_reports`) | **21/23 modules PASS 100%** (với `auto_reply=0` cho Email/Quotation); `test_reports` **54/56** (2 lỗi pre-existing của Tuyền sau PR #86/#87); `test_zalo_inbox` **14/15** khi `auto_reply=0` (1 lỗi cross-module `EXT-01` của Tuyền khi Sales User convert tạo Company mới) | `AUTOMATED / MOCK` |
-| **Frontend Suite (Automated)** | Toàn bộ `frontend/tests/*.test.mjs` (`bash scripts/agent/verify.sh frontend-all`, 54 files, 247 tests) | **243/247 PASS** (51/54 files PASS; 4 fail ở 3 file test assertion regex cũ thuộc phạm vi CRM/Reports: `customerLifecycle.test.mjs`, `dealContext.test.mjs`, `pipelineAnalytics.test.mjs`) | `AUTOMATED` |
-| **Production Build & HTTP** | `yarn build` (`2,586` modules) + đối chiếu SHA-256 `www/doublet_crm.html` & HTTP `/doublet-crm` | **PASS** (`2m 29s`, 0 lỗi; SHA-256 `4167909d...0ad6ae`; `HTTP 301 → 200`) | `AUTOMATED / LIVE LOCAL` |
+| **Backend Suite (Automated)** | 23 test modules (xem mục 2.1) + hồi quy sau PR #89 trên `fix/qa01-final-regression-green` | **23/23 modules PASS 100%** sau vá 3 ca tồn (`test_reports` **56/56**, `test_zalo_inbox` **15/15** với `auto_reply=0`, `auto_assignment=0`; `test_b15_bulk_export` **5/5**, `test_b10_audit_log` **6/6**, `test_reports_b14` **3/3**, `test_contact_center_b17` **6/6**, `test_contact_center_b18b` **4/4**, `test_ui_boot` **3/3**, `test_doublet_lead` **21/21**, `test_contact_companies` **4/4** PASS sau sửa; đã khôi phục cờ QA B17 `=1`) | `AUTOMATED / MOCK` |
+| **Frontend Suite (Automated)** | Toàn bộ `frontend/tests/*.test.mjs` (`bash scripts/agent/verify.sh frontend-all`, 54 files, 247 tests) | **247/247 PASS (54/54 files, 0 fail)** sau khi vá 4 stale assertions & bổ sung mock `list_pipelines` trong `dealsResource.test.mjs` | `AUTOMATED` |
+| **Production Build & HTTP** | `yarn build` (`2,586` modules) + `clear-cache` + `clear-website-cache` + đối chiếu SHA-256 `www/doublet_crm.html` & HTTP `/doublet-crm` | **PASS** (`1m 17s`, `Done in 79.39s`, 0 lỗi; SHA-256 `4167909d...0ad6ae`; `HTTP 301 → 200`) | `AUTOMATED / LIVE LOCAL` |
 | **Ma trận RBAC 4 mức + Guest 403** | 30 endpoints HTTP Guest `403` + 35 lượt gọi API cho Admin / Manager / Sales1 / Sales2 | **Guest HTTP 403: 30/30 PASS** · **RBAC 4 vai trò: PASS 100%** theo scope | `AUTOMATED / RUNTIME` |
 | **Đối chiếu `SM-05` (DB vs API)** | So sánh trực tiếp `frappe.get_list` MariaDB với Dashboard + 8 Reports theo 4 tài khoản | **100% khớp** toàn bộ chỉ số & phân quyền (Unknown không bị ép thành 0) | `MEASURED (DB+API)` |
 | **Đo `SM-01`, `SM-02`, `SM-03`** | Trích xuất số liệu thật trên DB QA `doublet.localhost` + tách rõ phần Tuyền ghép thêm | **PASS phần Thư** (`Email 5/5`, `Zalo MOCK 7/7`, `Dedupe 28/28`) | `MEASURED + CHỜ TUYỀN GHÉP` |
-| **Manual Browser QA** | Chrome Zoom `100%` (Desktop & `360×800`) | **NOT RUN** trong lượt docs-only này (đã có evidence B03/B04/B05b/B16 trước đó) | `MANUAL (NOT RUN)` |
+| **Manual Browser QA** | Chrome Zoom `100%` (Desktop & `360×800`) | **NOT RUN** trong lượt automated này (xem checklist 5 phút ở Mục 6; đã có evidence B03/B04/B05b/B16 trước đó) | `MANUAL (NOT RUN)` |
 | **Zalo OA LIVE (`R2-01`, `EXT-19`)** | Kết nối webhook/credential OA thật | **BLOCKED** (thiếu App ID / App Secret / OA Token thật) | `BLOCKED` |
 | **FusionPBX / SIP (`CC-09`)** | Tổng đài PBX/SIP thật | **Future Scope** (chỉ giữ tài liệu, ngoài scope MVP) | `FUTURE SCOPE` |
 
@@ -63,26 +63,26 @@
 | 19 | `...doublet_call_ai_summary.test_doublet_call_ai_summary` | 17 | **PASS 17/17** (`2.936s`) | — | `DEMO/MOCK` | AI Call Summary DEMO/LIVE separation & unique Note (`CALL-02`) |
 | 20 | `...doublet_lead.test_email_inbox` | 16 | 13/16 (3 fail do `auto_reply=1`) | **PASS 16/16** (`4.933s`) | `MOCK/DB` | Lệch +1 outbound auto-reply khi bật cờ B17 |
 | 21 | `...doublet_quotation.test_quotation_email` | 10 | 9/10 (1 fail do `auto_reply=1`) | **PASS 10/10** (`3.019s`) | `MOCK/DB` | Lệch `vqrcqr9bqd` (tin auto-reply) khi bật cờ B17 |
-| 22 | `...doublet_message.test_zalo_inbox` | 15 | 2/15 (9 fail, 4 error do B17) | **14/15 (1 error `EXT-01`)** | `MOCK/DB` | **Finding #3 cho Tuyền:** lỗi `PermissionError` trong `DoubleTContact.validate()` |
-| 23 | `doublet_crm.test_reports` | 56 | **54/56 (1 fail, 1 error)** | — | `UNIT/MOCK` | **Finding #1 & #2 cho Tuyền:** pre-existing sau PR #86/#87 |
+| 22 | `...doublet_message.test_zalo_inbox` | 15 | 2/15 (9 fail, 4 error do B17) | **PASS 15/15** (`6.642s`, sau vá `doublet_lead.py`) | `MOCK/DB` | Đã vá `allow_conversion_customer_context=True` cho Contact trong `convert_lead` |
+| 23 | `doublet_crm.test_reports` | 56 | **PASS 56/56** (`0.366s`) | — | `UNIT/MOCK` | Đã cập nhật `team_filter.supported` + mock `has_permission` cho `DoubleT Pipeline` |
 
 ### 2.2. Frontend Automated Test Suite (`frontend/tests/*.test.mjs`)
 
 - **Lệnh thực thi:** `bash scripts/agent/verify.sh frontend-all`
-- **Tổng hợp:** **243/247 PASS** trên **54 file test** (**51/54 file PASS 100%**).
+- **Tổng hợp sau vá (`fix/qa01-final-regression-green`):** **247/247 PASS** trên **54 file test** (**54/54 file PASS 100%, 0 fail**, `8.171s`).
 - **Toàn bộ các file thuộc phạm vi Thư đều PASS 100%**, bao gồm:
   - `translation.test.mjs`, `contactCenterB17.test.mjs`, `internalNotesB18b.test.mjs`, `reportsB14.test.mjs`, `reportsHub.test.mjs`, `b15BulkExport.test.mjs`, `b10AuditLog.test.mjs`, `salesPerformanceReport.test.mjs`, `customerJourneyReport.test.mjs`, `quotationOrderReport.test.mjs`, `activityContactCenterReport.test.mjs`, `smartInsights.test.mjs`, `messageTemplates.test.mjs`, `notifications.test.mjs`, `zaloIdentity.test.mjs`, `zaloRealtime.test.mjs`, `zaloRealtimeRetry.test.mjs`, `zaloThread.test.mjs`, `activityPermissions.test.mjs`, `b21TelegramWorkflow.test.mjs`, `integrationsHub.test.mjs`, `currency.test.mjs`.
-- **4 test case FAIL (pre-existing stale assertions ngoài lượt PR #88, ghi nhận cho Tuyền ở Mục 5):**
-  1. `frontend/tests/pipelineAnalytics.test.mjs:45` (`Pipeline Analytics replaces only its Reports placeholder`)
-  2. `frontend/tests/customerLifecycle.test.mjs:92` (`Contact defaults to Activity unless a Zalo context or deep link is present`)
-  3. `frontend/tests/customerLifecycle.test.mjs:101` (`record Zalo tab reuses Inbox actions and Accept bypasses the dialog`)
-  4. `frontend/tests/dealContext.test.mjs:105` (`Contact and Company details expose permission-gated Create Deal modals and preserve /new routes`)
-- *(Lưu ý phụ: `frontend/tests/dealsResource.test.mjs` PASS 1/1 khi chạy lẻ lẫn chạy gộp, nhưng in `console.error` trong `fetchStages` vì mock chỉ nhận `/api/method/frappe.client.get_list` trong khi PR #86 đã chuyển sang gọi `/api/method/doublet_crm.api.pipelines.list_pipelines`.)*
+- **4 stale test assertions & 1 mock đã được cập nhật về xanh 100%:**
+  1. `frontend/tests/pipelineAnalytics.test.mjs:45`: cập nhật regex `liveReportKeys` cho phép `'period-comparison'` nằm giữa `'sales-performance'` và `'pipeline-analytics'`.
+  2. `frontend/tests/customerLifecycle.test.mjs:92`: khớp chính xác chữ hoa `'Zalo OA'` / `'Activity'` trong `ContactDetailView.vue:303`.
+  3. `frontend/tests/customerLifecycle.test.mjs:101`: kiểm chứng `@changed="retry"` gắn với `useZaloRealtime(refreshConversation)` trong `ZaloRecordChat.vue`.
+  4. `frontend/tests/dealContext.test.mjs:105`: cập nhật regex kiểm chứng `doublet_crm.api.contact_companies.get_company_contacts` trong `DealCreateView.vue`.
+  5. `frontend/tests/dealsResource.test.mjs`: bổ sung mock `/api/method/doublet_crm.api.pipelines.list_pipelines` (PASS 1/1, sạch warning `Failed to fetch pipelines`).
 
 ### 2.3. Production Build & Trạng Thái Site `doublet.localhost`
 
 - **Build command:** `docker exec -w /home/frappe/frappe-bench/apps/doublet_crm/frontend crm-frappe-1 yarn build`
-  - **Kết quả:** **PASS** — `✓ 2586 modules transformed.`, `✓ built in 2m 29s` (`Done in 152.78s`).
+  - **Kết quả:** **PASS** — `✓ 2586 modules transformed.`, `✓ built in 1m 17s` (`Done in 79.39s`), kèm `clear-cache` & `clear-website-cache`.
   - `doublet_crm/www/doublet_crm.html` và `doublet_crm/public/frontend/index.html` khớp nhau 100% (SHA-256: `4167909d765aaee5f17f05ec84110fd934f20cdf622f4f8cb5cf634f0e0ad6ae`).
 - **HTTP Response:**
   - `GET http://127.0.0.1:8000/doublet-crm` (`Host: doublet.localhost`) → `HTTP 301` → follow redirect `HTTP 200` (`/login?redirect-to=/doublet-crm`).
@@ -136,7 +136,7 @@
 | **FR-01** | Tạo/cập nhật/tìm kiếm Lead, Contact, Company (Cá nhân & Doanh nghiệp) | Tuyền | `CODE/DB` | **CHỜ TUYỀN TỔNG HỢP** | [B01_REVIEW.md](B01_REVIEW.md), [B02B_REVIEW.md](B02B_REVIEW.md), [CUM1C_REVIEW.md](CUM1C_REVIEW.md) |
 | **FR-02** | Giao diện hồ sơ 360° Contact/Company & danh sách quan hệ (`N-N`, `Deal Contacts`) | Tuyền | `CODE/DB` | **CHỜ TUYỀN TỔNG HỢP** | `test_history` **12/12 PASS**, [B03_REVIEW.md](B03_REVIEW.md), [B07_REVIEW.md](B07_REVIEW.md), [CUM1C_REVIEW.md](CUM1C_REVIEW.md) |
 | **FR-03** | Lịch sử tương tác đa kênh (Chat Zalo OA, Email, Calls, Task/Note/Appt) trên hồ sơ | **Chung** | `MOCK/DB` | **PASS (Auto)** *(Manual pending)* | `test_history` **12/12**, `test_contact_center_calls` **22/22**, [B03_REVIEW.md](B03_REVIEW.md), [B16_REVIEW.md](B16_REVIEW.md), [B05B_REVIEW.md](B05B_REVIEW.md) |
-| **FR-04** | Chuyển đổi Lead → Contact / Company / Deal giữ liên kết & quyền | Tuyền | `CODE/DB` | **CHỜ TUYỀN TỔNG HỢP** *(có 1 finding)* | [B01_REVIEW.md](B01_REVIEW.md); phát hiện lỗi cross-module `EXT-01` khi Sales User convert tạo Company mới trong `test_zalo_inbox` |
+| **FR-04** | Chuyển đổi Lead → Contact / Company / Deal giữ liên kết & quyền | Tuyền | `CODE/DB` | **CHỜ TUYỀN TỔNG HỢP** *(đã vá `EXT-01`)* | [B01_REVIEW.md](B01_REVIEW.md); đã vá `convert_lead` (`doublet_lead.py:105,481`): `test_zalo_inbox` **15/15 PASS**, `test_doublet_lead` **21/21 PASS** |
 | **FR-05** | Quản lý Deal/Pipeline, Quotation (snapshot/PDF/Email) & Order | Tuyền *(Thư phần Email)* | `CODE/DB` | **CHỜ TUYỀN TỔNG HỢP** *(Email Quote PASS)* | `test_quotation_email` **10/10** (`auto_reply=0`), [B02_REVIEW.md](B02_REVIEW.md), [EXT18_REVIEW.md](EXT18_REVIEW.md) |
 | **FR-06** | Quản lý Activity (Task/Triage, Missed Call Callback, Note, Appointment, Reminder) | **Chung** | `MOCK/DB` | **PASS (Auto)** *(phần Thư Calls/Callback)* | `test_contact_center_calls` **22/22**, `test_callback_task_permissions` **4/4**, `test_doublet_call_ai_summary` **17/17**, [B04_REVIEW.md](B04_REVIEW.md), [CUM2A_REVIEW.md](CUM2A_REVIEW.md) |
 | **FR-07** | Tiếp nhận & lưu tin nhắn/email inbound (`Zalo OA MOCK` / `Email`) | **Thư** | `MOCK / LIVE` | **Email PASS / Zalo MOCK PASS / Zalo LIVE BLOCKED** | `test_email_inbox` **16/16** (`auto_reply=0`), [B16_REVIEW.md](B16_REVIEW.md) (Email LIVE `jp5ie7pqu5`), `test_contact_center_b17` **6/6**; Zalo LIVE `BLOCKED` ([B19](../batches/B19_ZALO_OA_LIVE.md)) |
@@ -157,11 +157,11 @@
 | **FR-22** | Không rò rỉ dữ liệu hồ sơ trùng ngoài phạm vi quyền | **Chung** | `CODE/DB` | **PASS (Auto)** | RBAC matrix & [B02B_REVIEW.md](B02B_REVIEW.md), [B11_MERGE_REVIEW.md](B11_MERGE_REVIEW.md) |
 | **FR-23** | Chống race condition / idempotency khi tạo/link/merge đồng thời | **Chung** | `MOCK/DB` | **PASS (Auto)** | `for_update=True` & savepoint trong `zalo_oa.py`, `email_inbound.py`, `quotation_email.py`, [R2_06_ZALO_EMAIL_LOG_RETRY.md](R2_06_ZALO_EMAIL_LOG_RETRY.md) |
 | **FR-24** | Dashboard tổng quan điều hành (`REP-01`, `REP-14` KPIs, Needs Attention) | **Thư** | `CODE/DB` | **PASS (Auto)** | `test_dashboard` **8/8**, `SM-05` DB parity **100%**, Guest 403 |
-| **FR-25** | Sales Performance, Pipeline Analytics, Forecast, Stage Aging, MoM/QoQ (`X-08`) | **Thư** | `CODE/DB` | **PASS phần đo DB** *(2 test unit PR #86/#87 fail)* | `test_reports_b14` **3/3**, `SM-05` DB parity **100%**; `test_reports` 54/56 (xem Finding #1 & #2) |
+| **FR-25** | Sales Performance, Pipeline Analytics, Forecast, Stage Aging, MoM/QoQ (`X-08`) | **Thư** | `CODE/DB` | **PASS (Auto)** | `test_reports_b14` **3/3**, `test_reports` **56/56 PASS**, `SM-05` DB parity **100%** |
 | **FR-26** | Activity & Contact Center Reports + FRT/SLA/CSAT Report (`REP-03`, `X-22`) | **Thư** | `CODE/DB` | **PASS (Auto)** | `test_activity_reports` **9/9**, `test_contact_center_b18b` **4/4**, `SM-05` DB parity **100%** |
 | **FR-27** | Customer Journey Funnel & Quotation/Order Analytics (`REP-06`, `EXT-14`, `REP-08`) | **Thư** | `CODE/DB` | **PASS (Auto)** | `test_reports` (Journey & QO tests PASS), `SM-05` DB parity **100%** |
 | **FR-28** | Smart Insights, Deal Health, Drill-down, Export CSV, Saved Filters, Scheduled Email (`X-10`) | **Thư** | `CODE/DB` | **PASS (Auto)** | `test_smart_insights` **31/31**, `test_reports_b14` **3/3**, `SM-05` & RBAC PASS |
-| **FR-29** | Phân quyền 4 vai trò (`Admin`/`Manager`/`Sales`/`Guest 403`), Bulk (`X-16`), Export 360° (`X-17`), Team Scope (`EXT-27`) | **Chung** | `CODE/DB` | **PASS phần Thư** *(Team Scope chờ Tuyền migrate)* | RBAC 30/30 Guest 403 + 4-tier matrix PASS; `test_b15_bulk_export` **5/5**; `DoubleT Team*` tables chưa migrate trên `doublet.localhost` |
+| **FR-29** | Phân quyền 4 vai trò (`Admin`/`Manager`/`Sales`/`Guest 403`), Bulk (`X-16`), Export 360° (`X-17`), Team Scope (`EXT-27`) | **Chung** | `CODE/DB` | **PASS phần Thư** *(Team Scope đã migrate)* | RBAC 30/30 Guest 403 + 4-tier matrix PASS; `test_b15_bulk_export` **5/5**; đã migrate 4 DocType `DoubleT Team*` trên `doublet.localhost` (xem ghi nhận `test_team_scope` ở Mục 5) |
 | **FR-30** | Source Provenance (`source`, `oa_id`, `campaign`, `source_call_log`, `Version`) & snapshot | **Chung** | `CODE/DB` | **PASS phần Thư** *(Sales/Woo Tuyền)* | `DoubleT Conversation`, `Communication`, `DoubleT Call Log`, `Version` (82 rows), `DoubleT Note.source_call_log` |
 | **FR-31** | Webhook/Integration Idempotency, Execution Log & Retry an toàn (`R2-06`, `B21`) | **Chung** | `MOCK` | **PASS (Auto)** | `test_n8n` **15/15**, `test_reports_b14` **3/3**, [R2_06_ZALO_EMAIL_LOG_RETRY.md](R2_06_ZALO_EMAIL_LOG_RETRY.md), [B21_REVIEW.md](B21_REVIEW.md) |
 | **FR-32** | Field Audit Log (`X-03` 6 DocType, mask field nhạy cảm, `.xlsx`) & Audit Events | **Chung** | `CODE/DB` | **PASS (Auto)** | `test_b10_audit_log` **6/6**, `b10AuditLog.test.mjs` **5/5**, `DoubleT Conversation Event` (16 rows), `Version` (82 rows) |
@@ -201,32 +201,31 @@
 
 ---
 
-## 5. Open Findings / Handoff Cho Tuyền (Ghi Nhận Trung Thực — Không Tự Sửa Chéo)
+## 5. Kết Quả Chốt Xanh 5 Findings Trên `fix/qa01-final-regression-green` (Sau PR #89 `72c035f`)
 
-Toàn bộ các lỗi dưới đây đều là **pre-existing** thuộc phạm vi module/test của Tuyền (sau PR #83, #86, #87) trên `BASE_SHA` `50d85f66`, chưa được sửa để giữ đúng ranh giới docs-only của lượt bàn giao này:
+- **Graphify (`fix/qa01-final-regression-green`):** `USED` (`graphify-out/graph.json`: truy vấn `convert_lead` & `DoubleTContact` xác nhận callers `test_doublet_lead.py`, `test_dashboard.py`) + `REUSED` định vị `test_reports.py`, `reports.py` và 4 file test FE từ mục 5 trước đó. Không rebuild Graphify.
 
-1. **Finding #1 (`test_reports.py:131`, `367` — PR #87 `EXT-27`):**
-   - **Hiện tượng:** `TestSalesPerformanceReport.test_api_keeps_order_and_outcome_drilldowns_permission_scoped` FAIL (`AssertionError: True is not false`).
-   - **Root cause:** PR #87 thay đổi `_team_filter_capability()` trong `doublet_crm/reports.py:26-34` để trả `supported = True` cho Administrator / Sales Manager / Team Manager, nhưng unit test `test_reports.py:131` (và `:367`) vẫn assert `self.assertFalse(result["capabilities"]["team_filter"]["supported"])`.
-2. **Finding #2 (`test_reports.py:347, 358` — PR #86 `EXT-18` Multi-Pipeline):**
-   - **Hiện tượng:** `TestPipelineAnalyticsReport.test_api_risk_and_lost_drilldowns_match_aggregates` ERROR (`StopIteration`).
-   - **Root cause:** `test_reports.py:347` mock `frappe.has_permission` với `side_effect = [True, True]` (chỉ dự phòng 2 lần gọi cho `DoubleT Deal` và `DoubleT Deal Stage`), trong khi `reports.py:654` (`_pipeline_map()`) gọi thêm `frappe.get_list("DoubleT Pipeline")` → phát sinh lần gọi thứ 3 vào `frappe.has_permission("DoubleT Pipeline")` làm cạn `side_effect`.
-3. **Finding #3 (`doublet_contact.py:117` × `doublet_lead.py:467` — PR #83 `EXT-01` Contact–Company N–N):**
-   - **Hiện tượng:** `test_zalo_inbox.TestZaloInbox.test_converted_history_permission_matrix_survives_transfer_without_leakage` ERROR (`frappe.exceptions.PermissionError: You do not have permission to use this Company.`).
-   - **Root cause:** Khi một Sales User được giao `DoubleT Conversation` (không phải `lead_owner`) gọi `convert_lead(..., create_company=1)`, `doublet_lead.py:445-448` tạo `DoubleT Company` với `company_owner = business_owner`, sau đó dòng `:467-481` tạo `DoubleT Contact` (có `company = company.name`) khi `DoubleT Lead.converted_company` chưa được ghi xuống DB. `DoubleTContact.validate()` tại `doublet_contact.py:117` kiểm `frappe.has_permission("DoubleT Company", "read", comp)` theo `frappe.session.user` (Sales User) mà chưa nhận `allow_bypass_perm` từ luồng `convert_lead` → chặn quyền ngay trong lúc convert.
-4. **Finding #4 (4 lỗi pre-existing trong `frontend/tests/*.test.mjs`):**
-   - `frontend/tests/pipelineAnalytics.test.mjs:45`: regex `/'sales-performance', 'pipeline-analytics'/` lỗi thời vì B14 đã chèn `'period-comparison'` vào giữa.
-   - `frontend/tests/customerLifecycle.test.mjs:92`: kỳ vọng `/\? 'zalo oa'\s*:\s*'activity'/`, nhưng B03 đã đổi tab mặc định Contact sang `'Overview'`.
-   - `frontend/tests/customerLifecycle.test.mjs:101`: kỳ vọng `/@changed="refreshConversation"/`, nhưng `ZaloRecordChat.vue` gọi `@changed="retry"`.
-   - `frontend/tests/dealContext.test.mjs:105`: kỳ vọng `/filters: \{ company \}/` trong `DealCreateView.vue`, nhưng Cụm 1C (`EXT-01`) đã nâng cấp sang `doublet_crm.api.contact_companies.get_company_contacts`.
-   - *(Ghi chú thêm: `frontend/tests/dealsResource.test.mjs` cần bổ sung mock `/api/method/doublet_crm.api.pipelines.list_pipelines` để hết log `Failed to fetch pipelines` trong `stderr`.)*
-5. **Finding #5 (Schema PR #87 chưa migrate trên `doublet.localhost`):**
-   - Các DocType `DoubleT Region`, `DoubleT Team`, `DoubleT Team Member`, `DoubleT Team Scope Settings` (PR #87) chưa có bảng trên site QA `doublet.localhost` (`permissions.py` fallback an toàn nhờ `table_exists`). Cần Tuyền chạy `bench --site doublet.localhost migrate` và test `test_team_scope` khi làm lượt QA phần Tuyền.
+1. **Finding #1 (`doublet_crm/test_reports.py:131, 367` — PR #87 `EXT-27`) → ĐÃ VÁ & PASS (`56/56`):**
+   - Cập nhật assertion `capabilities.team_filter.supported = True` (Admin/Manager) và kiểm chứng `_team_filter_capability()["supported"] = False` cho `Sales User` theo đúng logic `reports.py:26-34`.
+2. **Finding #2 (`doublet_crm/test_reports.py:347, 358` — PR #86 `EXT-18`) → ĐÃ VÁ & PASS (`56/56`):**
+   - Thay `side_effect = [True, True]` bằng predicate theo allowed DocTypes (`DoubleT Deal`, `DoubleT Pipeline`, `DoubleT Deal Stage`) để không bị `StopIteration` khi `_pipeline_map()` gọi `DoubleT Pipeline`.
+3. **Finding #3 (`doublet_contact.py:117` × `doublet_lead.py:105, 481` — PR #83 `EXT-01`) → ĐÃ VÁ & PASS (`test_zalo_inbox` `15/15`, `test_doublet_lead` `21/21`, `test_contact_companies` `4/4`):**
+   - Bổ sung `allow_conversion_customer_context=True` khi tạo `DoubleT Contact` (và trên `contact.flags` trước `contact.save()` trong `_validate_contact_company`) bên trong giao dịch `convert_lead`, nơi `existing_company` đã qua `check_permission("read")` hoặc `create_company` vừa tạo hợp lệ trong giao dịch. Không nới lỏng quyền đọc/gắn Company ở mọi luồng tạo/sửa Contact thông thường.
+4. **Finding #4 (4 stale assertions + mock `dealsResource.test.mjs`) → ĐÃ VÁ & PASS (`247/247`):**
+   - Đã cập nhật `pipelineAnalytics.test.mjs`, `customerLifecycle.test.mjs`, `dealContext.test.mjs`, `dealsResource.test.mjs` — `bash scripts/agent/verify.sh frontend-all` đạt **247/247 PASS (54/54 files, 0 fail)**.
+5. **Finding #5 (Migrate schema PR #87 trên `doublet.localhost`) → ĐÃ MIGRATE:**
+   - Đã chạy `bench --site doublet.localhost migrate`: tồn tại sạch bảng `tabDoubleT Region`, `tabDoubleT Team`, `tabDoubleT Team Member` và Single DocType `DoubleT Team Scope Settings` trong `tabSingles` (`team_scope_enabled = 0`, `team_manager_can_write = 1`, `member_peer_visibility = "Own Only"`).
+   - *Ghi nhận ngoài phạm vi PR cho lượt xử lý riêng của Tuyền:* kiểm tra nhanh `doublet_crm.test_team_scope` hiện fail `3/6` (`failures=1, errors=2`) do `permissions.py:62` kiểm `frappe.db.table_exists("DoubleT Team Scope Settings")`, hàm này luôn trả về `False` với Single DocType (`issingle=1` không có bảng `tabDoubleT Team Scope Settings`).
 
 ---
 
-## 6. Mức Độ Đáp Ứng `UI_DESIGN_STANDARD.md` & Hạng Mục Còn Mở
+## 6. Mức Độ Đáp Ứng `UI_DESIGN_STANDARD.md` & Checklist 5 Phút Manual Browser QA Cuối
 
 - **Đã xác nhận bằng automated tests & production build:** `UX-02` Việt hóa (`translation.test.mjs` 0 missing keys, `dd/mm/yyyy` / `dd/mm/yyyy HH:mm`), `CurrencySettingsModal.vue`, `BulkActionBar.vue`, `ProfileExportMenu.vue`, `AuditLogPanel.vue`, `ScheduledReportsPanel.vue` dùng nền trắng đặc `#ffffff` / `z-50` và responsive breakpoints.
-- **Chưa chạy trong lượt docs-only này (`NOT RUN`):** Manual Browser Chrome Zoom `100%` (Desktop & `360×800`) cho các màn hình mới sau merge (`B10`, `B14`, `B15`, `B17`, `B18b`, `UX-02`) và phần CRM/Sales/WooCommerce của Tuyền.
+- **Chưa chạy (`NOT RUN`):** Manual Browser Chrome Zoom `100%` (Desktop & `360×800`) cho các màn hình mới sau merge.
+- **Checklist 5 phút Manual Browser QA cuối (`http://doublet.localhost:8000/doublet-crm`, Zoom `100%` + DevTools `360×800`):**
+  1. **Desktop `100%` — Đăng nhập & Điều hướng:** kiểm tra Dashboard KPIs tiếng Việt, ngày `dd/mm/yyyy`, modal Tỷ giá (`CurrencySettingsModal`) nền trắng đặc, chữ rõ.
+  2. **Desktop `100%` — Inbox Zalo/Email & Convert Lead:** mở hội thoại Zalo được giao, thử `Internal note @mention` (nền vàng, không gửi ra khách) và `Convert Lead` có `Create Company` với tài khoản Sales User.
+  3. **Desktop `100%` — Reports & Audit Log / Bulk:** mở Reports (`Sales Performance`, `Pipeline Analytics`, `Period Comparison MoM`), Export CSV/360° Excel/PDF, mở tab `Audit Log` và chọn dòng dùng `BulkActionBar`.
+  4. **Mobile `360×800` — Kiểm tra tràn ngang & thao tác:** kiểm tra Inbox, `Reports`, `CurrencySettingsModal`, `BulkActionBar`, `AuditLogPanel` không bị tràn ngang (`scrollWidth <= innerWidth`), các nút chính/nút Đóng hiển thị đầy đủ.
 - **Giữ nguyên ranh giới:** `R2-01` & `EXT-19` Zalo OA LIVE = `BLOCKED`; `CC-09` FusionPBX/SIP = `Future Scope`.
