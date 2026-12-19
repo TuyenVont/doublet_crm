@@ -301,13 +301,20 @@ test('sidebarWidth helpers clamp [180, 360], persist cleanly, and detect auto-co
   assert.equal(loadSidebarWidth(mockStorage), 360)
 })
 
-test('ScheduledReportsPanel fits desktop width without horizontal scroll and keeps compact 4-button toolbar', () => {
+test('ScheduledReportsPanel fits desktop width without horizontal scroll and uses equal-sized 2x2 action grid', () => {
   assert.match(scheduledReportsVue, /lg:overflow-x-visible/)
   assert.match(scheduledReportsVue, /w-full lg:table-fixed/)
   assert.doesNotMatch(scheduledReportsVue, /<table[^>]*min-w-/)
+  assert.match(scheduledReportsVue, /overflow-hidden py-2\.5 pr-3 align-middle/)
   assert.match(scheduledReportsVue, /class="truncate text-xs" :title="item\.recipients"/)
-  assert.match(scheduledReportsVue, /flex-nowrap items-center justify-end gap-1 shrink-0/)
-  assert.match(scheduledReportsVue, /h-7 gap-1 whitespace-nowrap rounded-md px-2 text-\[11px\] font-medium/)
+  assert.match(scheduledReportsVue, /grid w-full max-w-\[224px\] grid-cols-2 gap-1\.5/)
+  assert.match(scheduledReportsVue, /dt-sr-btn dt-sr-btn-primary inline-flex h-7 w-full/)
+  assert.match(scheduledReportsVue, /dt-sr-btn dt-sr-btn-edit inline-flex h-7 w-full/)
+  assert.match(scheduledReportsVue, /dt-sr-btn-disable/)
+  assert.match(scheduledReportsVue, /dt-sr-btn-enable/)
+  assert.match(scheduledReportsVue, /dt-sr-btn dt-sr-btn-delete inline-flex h-7 w-full/)
+  assert.match(themeCss, /#scheduled-reports \.dt-sr-btn\.dt-sr-btn-primary/)
+  assert.match(themeCss, /#scheduled-reports \.dt-sr-btn\.dt-sr-btn-delete/)
   assert.match(scheduledReportsVue, /Send Test Now/)
   assert.match(scheduledReportsVue, /'Edit'/)
   assert.match(scheduledReportsVue, /'Disable'/)

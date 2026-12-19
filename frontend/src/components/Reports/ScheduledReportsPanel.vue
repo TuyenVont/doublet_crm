@@ -91,11 +91,11 @@
             <p v-if="item.last_error" class="break-words text-xs text-red-700">
               {{ item.last_error }}
             </p>
-            <div class="grid grid-cols-2 gap-2 pt-1 sm:flex sm:flex-nowrap sm:items-center sm:justify-end">
+            <div class="grid grid-cols-2 gap-1.5 pt-1">
               <Button
                 size="sm"
                 variant="solid"
-                class="h-8 justify-center whitespace-nowrap rounded-lg px-3 text-xs font-medium"
+                class="dt-sr-btn dt-sr-btn-primary inline-flex h-7 w-full items-center justify-center whitespace-nowrap rounded-md px-2 text-[11px] font-medium transition-colors"
                 :label="__('Send Test Now')"
                 :loading="busyName === `test:${item.name}`"
                 @click="sendTestNow(item)"
@@ -103,28 +103,27 @@
               <Button
                 size="sm"
                 variant="outline"
-                class="h-8 justify-center whitespace-nowrap rounded-lg px-3 text-xs font-medium"
+                class="dt-sr-btn dt-sr-btn-edit inline-flex h-7 w-full items-center justify-center whitespace-nowrap rounded-md px-2 text-[11px] font-medium transition-colors"
                 :label="__('Edit')"
                 @click="openEdit(item)"
               />
               <Button
                 size="sm"
                 variant="outline"
-                class="h-8 justify-center whitespace-nowrap rounded-lg px-3 text-xs font-medium"
+                class="dt-sr-btn inline-flex h-7 w-full items-center justify-center whitespace-nowrap rounded-md px-2 text-[11px] font-medium transition-colors"
+                :class="item.enabled ? 'dt-sr-btn-disable' : 'dt-sr-btn-enable'"
                 :label="item.enabled ? __('Disable') : __('Enable')"
                 :loading="busyName === `toggle:${item.name}`"
                 @click="toggleSchedule(item)"
               />
-              <div class="flex sm:ml-1 sm:border-l sm:border-outline-gray-2 sm:pl-2">
-                <Button
-                  size="sm"
-                  variant="subtle"
-                  theme="red"
-                  class="h-8 w-full justify-center whitespace-nowrap rounded-lg px-3 text-xs font-medium sm:w-auto"
-                  :label="__('Delete')"
-                  @click="confirmDelete(item)"
-                />
-              </div>
+              <Button
+                size="sm"
+                variant="subtle"
+                theme="red"
+                class="dt-sr-btn dt-sr-btn-delete inline-flex h-7 w-full items-center justify-center whitespace-nowrap rounded-md px-2 text-[11px] font-medium transition-colors"
+                :label="__('Delete')"
+                @click="confirmDelete(item)"
+              />
             </div>
           </article>
         </div>
@@ -134,18 +133,18 @@
           <table class="w-full lg:table-fixed text-left text-xs text-ink-gray-7">
             <thead class="bg-surface-gray-1 text-[11px] font-semibold text-ink-gray-5">
               <tr>
-                <th class="w-[14%] px-2 py-2.5">{{ __('Title') }}</th>
-                <th class="w-[13%] px-2 py-2.5">{{ __('Report') }}</th>
-                <th class="w-[15%] px-2 py-2.5">{{ __('Schedule') }}</th>
-                <th class="w-[6%] px-2 py-2.5">{{ __('Format') }}</th>
-                <th class="w-[16%] px-2 py-2.5">{{ __('Recipients') }}</th>
-                <th class="w-[11%] px-2 py-2.5">{{ __('Last run / Last sent') }}</th>
-                <th class="w-[25%] px-2 py-2.5 text-right">{{ __('Actions') }}</th>
+                <th class="w-[15%] py-2.5 pl-3 pr-2">{{ __('Title') }}</th>
+                <th class="w-[12%] py-2.5 pr-2">{{ __('Report') }}</th>
+                <th class="w-[15%] py-2.5 pr-2">{{ __('Schedule') }}</th>
+                <th class="w-[6%] py-2.5 pr-2">{{ __('Format') }}</th>
+                <th class="w-[16%] py-2.5 pr-2">{{ __('Recipients') }}</th>
+                <th class="w-[14%] py-2.5 pr-3">{{ __('Last run / Last sent') }}</th>
+                <th class="w-[22%] py-2.5 pl-2 pr-3 text-right">{{ __('Actions') }}</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="item in items" :key="item.name" class="border-t border-outline-gray-1 align-top">
-                <td class="min-w-0 px-2 py-2.5">
+              <tr v-for="item in items" :key="item.name" class="border-t border-outline-gray-1 align-middle">
+                <td class="min-w-0 py-2.5 pl-3 pr-2 align-middle">
                   <div class="line-clamp-2 break-words font-medium text-ink-gray-9" :title="item.report_title">{{ item.report_title }}</div>
                   <span
                     class="mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium"
@@ -154,32 +153,32 @@
                     {{ item.enabled ? __('Enabled') : __('Disabled') }}
                   </span>
                 </td>
-                <td class="min-w-0 break-words px-2 py-2.5 leading-snug">{{ __(item.report_type) }}</td>
-                <td class="min-w-0 break-words px-2 py-2.5 leading-snug">{{ cadenceSummary(item) }}</td>
-                <td class="whitespace-nowrap px-2 py-2.5 font-medium">{{ item.attachment_format }}</td>
-                <td class="min-w-0 px-2 py-2.5">
+                <td class="min-w-0 break-words py-2.5 pr-2 align-middle leading-snug">{{ __(item.report_type) }}</td>
+                <td class="min-w-0 break-words py-2.5 pr-2 align-middle leading-snug">{{ cadenceSummary(item) }}</td>
+                <td class="whitespace-nowrap py-2.5 pr-2 align-middle font-medium">{{ item.attachment_format }}</td>
+                <td class="min-w-0 py-2.5 pr-2 align-middle">
                   <div class="truncate text-xs" :title="item.recipients">{{ item.recipients }}</div>
                 </td>
-                <td class="min-w-0 px-2 py-2.5">
+                <td class="min-w-0 overflow-hidden py-2.5 pr-3 align-middle">
                   <span
                     class="inline-block rounded-full border px-2 py-0.5 text-[11px] font-medium"
                     :class="statusBadgeClass(item.last_run_status)"
                   >
                     {{ __(item.last_run_status) }}
                   </span>
-                  <div class="mt-1 truncate text-[11px] tabular-nums text-ink-gray-5" :title="formatLastSentAt(item.last_sent_at)">
+                  <div class="mt-1 truncate whitespace-nowrap text-[11px] tabular-nums text-ink-gray-5" :title="formatLastSentAt(item.last_sent_at)">
                     {{ formatLastSentAt(item.last_sent_at) }}
                   </div>
                   <div v-if="item.last_error" class="mt-1 whitespace-normal break-words text-[11px] text-red-700">
                     {{ item.last_error }}
                   </div>
                 </td>
-                <td class="px-2 py-2.5 text-right">
-                  <div class="flex flex-nowrap items-center justify-end gap-1 shrink-0">
+                <td class="py-2.5 pl-2 pr-3 text-right align-middle">
+                  <div class="ml-auto grid w-full max-w-[224px] grid-cols-2 gap-1.5">
                     <Button
                       size="sm"
                       variant="solid"
-                      class="h-7 gap-1 whitespace-nowrap rounded-md px-2 text-[11px] font-medium"
+                      class="dt-sr-btn dt-sr-btn-primary inline-flex h-7 w-full items-center justify-center whitespace-nowrap rounded-md px-2 text-[11px] font-medium transition-colors"
                       :label="__('Send Test Now')"
                       :loading="busyName === `test:${item.name}`"
                       @click="sendTestNow(item)"
@@ -187,28 +186,27 @@
                     <Button
                       size="sm"
                       variant="outline"
-                      class="h-7 gap-1 whitespace-nowrap rounded-md px-2 text-[11px] font-medium"
+                      class="dt-sr-btn dt-sr-btn-edit inline-flex h-7 w-full items-center justify-center whitespace-nowrap rounded-md px-2 text-[11px] font-medium transition-colors"
                       :label="__('Edit')"
                       @click="openEdit(item)"
                     />
                     <Button
                       size="sm"
                       variant="outline"
-                      class="h-7 gap-1 whitespace-nowrap rounded-md px-2 text-[11px] font-medium"
+                      class="dt-sr-btn inline-flex h-7 w-full items-center justify-center whitespace-nowrap rounded-md px-2 text-[11px] font-medium transition-colors"
+                      :class="item.enabled ? 'dt-sr-btn-disable' : 'dt-sr-btn-enable'"
                       :label="item.enabled ? __('Disable') : __('Enable')"
                       :loading="busyName === `toggle:${item.name}`"
                       @click="toggleSchedule(item)"
                     />
-                    <div class="ml-0.5 border-l border-outline-gray-2 pl-1.5">
-                      <Button
-                        size="sm"
-                        variant="subtle"
-                        theme="red"
-                        class="h-7 gap-1 whitespace-nowrap rounded-md px-2 text-[11px] font-medium"
-                        :label="__('Delete')"
-                        @click="confirmDelete(item)"
-                      />
-                    </div>
+                    <Button
+                      size="sm"
+                      variant="subtle"
+                      theme="red"
+                      class="dt-sr-btn dt-sr-btn-delete inline-flex h-7 w-full items-center justify-center whitespace-nowrap rounded-md px-2 text-[11px] font-medium transition-colors"
+                      :label="__('Delete')"
+                      @click="confirmDelete(item)"
+                    />
                   </div>
                 </td>
               </tr>

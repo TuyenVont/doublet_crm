@@ -1095,6 +1095,103 @@
   color: #FFFFFF !important;
 }
 
+/* --------------------------------------------------------------------------
+ * 9. Scheduled Reports Equal-Sized 2x2 Action Grid (Light & Dark Mode)
+ * -------------------------------------------------------------------------- */
+#scheduled-reports .dt-sr-btn {
+  width: 100%;
+  min-width: 0;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border-width: 1px;
+  border-style: solid;
+  box-shadow: none;
+}
+
+#scheduled-reports .dt-sr-btn.dt-sr-btn-primary {
+  background-color: #2F5BFF !important;
+  border-color: #2F5BFF !important;
+  color: #FFFFFF !important;
+}
+
+#scheduled-reports .dt-sr-btn.dt-sr-btn-primary:hover:not(:disabled) {
+  background-color: #1F49E6 !important;
+  border-color: #1F49E6 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-edit {
+  background-color: #EEF2FF !important;
+  border-color: #C7D4FA !important;
+  color: #0B1A5C !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-edit:hover:not(:disabled) {
+  background-color: #E0E8FF !important;
+  border-color: #9EB5F7 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-disable {
+  background-color: #FFFFFF !important;
+  border-color: #CBD5F5 !important;
+  color: #334155 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-disable:hover:not(:disabled) {
+  background-color: #F8FAFC !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-enable {
+  background-color: #ECFDF5 !important;
+  border-color: #A7F3D0 !important;
+  color: #047857 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-enable:hover:not(:disabled) {
+  background-color: #D1FAE5 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-delete {
+  background-color: #FEF2F2 !important;
+  border-color: #FECACA !important;
+  color: #DC2626 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-delete:hover:not(:disabled) {
+  background-color: #FEE2E2 !important;
+}
+
+:is([data-theme='dark'], .dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-edit {
+  background-color: #1B2947 !important;
+  border-color: #324A7E !important;
+  color: #E2E8F0 !important;
+}
+
+:is([data-theme='dark'], .dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-edit:hover:not(:disabled) {
+  background-color: #23355C !important;
+}
+
+:is([data-theme='dark'], .dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-disable {
+  background-color: #151F33 !important;
+  border-color: #2E416B !important;
+  color: #CBD5E1 !important;
+}
+
+:is([data-theme='dark'], .dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-disable:hover:not(:disabled) {
+  background-color: #1E2B45 !important;
+}
+
+:is([data-theme='dark'], .dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-enable {
+  background-color: rgba(16, 185, 129, 0.15) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  color: #6EE7B7 !important;
+}
+
+:is([data-theme='dark'], .dark) #scheduled-reports .dt-sr-btn.dt-sr-btn-delete {
+  background-color: rgba(239, 68, 68, 0.16) !important;
+  border-color: rgba(248, 113, 113, 0.35) !important;
+  color: #FCA5A5 !important;
+}
+
 /* Accessibility: Honor OS / Browser Reduced Motion Preference */
 @media (prefers-reduced-motion: reduce) {
   .dt-blink-active,
