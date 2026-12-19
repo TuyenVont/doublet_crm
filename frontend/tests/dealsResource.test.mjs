@@ -61,6 +61,9 @@ test('Deals sends filters through the frappe-ui list resource and preserves them
   let failNextRequest = false
   const waitForList = () => new Promise((resolve) => { nextRequest = resolve })
   t.mock.method(globalThis, 'fetch', async (url, { body }) => {
+    if (url === '/api/method/doublet_crm.api.pipelines.list_pipelines') {
+      return Response.json({ message: { pipelines: [], default_pipeline: '' } })
+    }
     assert.equal(url, '/api/method/frappe.client.get_list')
     assert.equal(JSON.parse(body).doctype, 'DoubleT Deal Stage')
     return Response.json({ message: stages })

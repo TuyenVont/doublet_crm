@@ -17,6 +17,7 @@ from doublet_crm.reports import (
 	_summarize_outcomes,
 	_summarize_pipeline,
 	_summarize_forecast,
+	_team_filter_capability,
 	get_pipeline_analytics,
 	get_sales_performance,
 )
@@ -128,7 +129,12 @@ class TestSalesPerformanceReport(FrappeTestCase):
 		self.assertEqual(result["recent_orders"][0]["deal"], "DEAL-1")
 		self.assertEqual(result["won_deals"][0]["name"], "WON-1")
 		self.assertEqual(result["employee_breakdown"][0]["won_count"], 1)
-		self.assertFalse(result["capabilities"]["team_filter"]["supported"])
+		self.assertTrue(result["capabilities"]["team_filter"]["supported"])
+		self.assertEqual(result["capabilities"]["team_filter"]["reason"], "")
+		with patch("doublet_crm.reports.frappe.session", frappe._dict(user="sales@example.com")), patch(
+			"doublet_crm.reports.frappe.get_roles", return_value=["Sales User"]
+		), patch("doublet_crm.reports.is_team_scope_enabled", return_value=False):
+			self.assertFalse(_team_filter_capability()["supported"])
 		self.assertIn("not paid revenue", result["business_definition"])
 
 	@patch("doublet_crm.reports._sales_period")
@@ -344,7 +350,11 @@ class TestPipelineAnalyticsReport(FrappeTestCase):
 	@patch("doublet_crm.reports._pipeline_period")
 	@patch("doublet_crm.reports.frappe.has_permission")
 	def test_api_risk_and_lost_drilldowns_match_aggregates(self, has_permission, pipeline_period, _forecast, _aging):
-		has_permission.side_effect = [True, True]
+		has_permission.side_effect = lambda doctype, *args, **kwargs: doctype in {
+			"DoubleT Deal",
+			"DoubleT Pipeline",
+			"DoubleT Deal Stage",
+		}
 		created = [deal("OPEN", 100)]
 		lost = [deal("LOST", 75, lost_on="2026-11-10", lost_reason=None)]
 		overdue = [deal("OVERDUE", 80, expected_close_date="2026-11-05")]
@@ -364,7 +374,8 @@ class TestPipelineAnalyticsReport(FrappeTestCase):
 		self.assertEqual(result["overdue_deals"][0]["name"], "OVERDUE")
 		self.assertIn("on or before the 30-day cutoff date", result["business_definition"])
 		self.assertIn("not historical stage snapshots", result["comparison"]["definition"])
-		self.assertFalse(result["capabilities"]["team_filter"]["supported"])
+		self.assertTrue(result["capabilities"]["team_filter"]["supported"])
+		self.assertEqual(result["capabilities"]["team_filter"]["reason"], "")
 
 	@patch("doublet_crm.reports._get_deals")
 	@patch("doublet_crm.reports.nowdate", return_value="2026-11-24")

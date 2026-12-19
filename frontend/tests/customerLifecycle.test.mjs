@@ -89,7 +89,7 @@ test('Contact defaults to Activity unless a Zalo context or deep link is present
   const page = await source('pages/ContactDetailView.vue')
 
   assert.match(page, /fromZalo/)
-  assert.match(page, /\? 'zalo oa'\s*:\s*'activity'/)
+  assert.match(page, /\? 'Zalo OA'\s*:\s*'Activity'/)
   assert.match(page, /decodeURIComponent\(route\.hash/)
 })
 
@@ -98,7 +98,8 @@ test('record Zalo tab reuses Inbox actions and Accept bypasses the dialog', asyn
   const actions = await source('components/Zalo/ZaloConversationActions.vue')
 
   assert.match(recordChat, /<ZaloConversationActions/)
-  assert.match(recordChat, /@changed="refreshConversation"/)
+  assert.match(recordChat, /@changed="retry"/)
+  assert.match(recordChat, /useZaloRealtime\(refreshConversation\)/)
   assert.match(actions, /if \(value === 'Accept'\)[\s\S]*await save\(\)/)
   assert.match(actions, /!\['Create Lead', 'Accept'\]\.includes\(action\)/)
 })

@@ -102,7 +102,7 @@ test('Contact and Company details expose permission-gated Create Deal modals and
   assert.match(companyModal, /size="2xl"[\s\S]*frappe\.client\.insert/)
   assert.match(timelinePanel, /flex-wrap/)
   assert.match(create, /frappe\.client\.insert/)
-  assert.match(create, /filters: \{ company \}/)
+  assert.match(create, /call\('doublet_crm\.api\.contact_companies\.get_company_contacts',\s*\{\s*company,/)
   assert.match(create, /contactRequests\.isCurrent/)
   assert.match(create, /contactsError[\s\S]*Retry/)
   assert.match(create, /Object\.assign\(form, emptyDealForm\(\)\)/)
