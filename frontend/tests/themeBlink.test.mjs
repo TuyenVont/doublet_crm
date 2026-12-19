@@ -307,7 +307,7 @@ test('ScheduledReportsPanel fits desktop width without horizontal scroll and use
   assert.doesNotMatch(scheduledReportsVue, /<table[^>]*min-w-/)
   assert.match(scheduledReportsVue, /overflow-hidden py-2\.5 pr-3 align-middle/)
   assert.match(scheduledReportsVue, /class="truncate text-xs" :title="item\.recipients"/)
-  assert.match(scheduledReportsVue, /grid w-full max-w-\[224px\] grid-cols-2 gap-1\.5/)
+  assert.match(scheduledReportsVue, /mx-auto grid w-full max-w-\[224px\] grid-cols-2 gap-1\.5/)
   assert.match(scheduledReportsVue, /dt-sr-btn dt-sr-btn-primary inline-flex h-7 w-full/)
   assert.match(scheduledReportsVue, /dt-sr-btn dt-sr-btn-edit inline-flex h-7 w-full/)
   assert.match(scheduledReportsVue, /dt-sr-btn-disable/)
@@ -315,7 +315,15 @@ test('ScheduledReportsPanel fits desktop width without horizontal scroll and use
   assert.match(scheduledReportsVue, /dt-sr-btn dt-sr-btn-delete inline-flex h-7 w-full/)
   assert.match(themeCss, /#scheduled-reports \.dt-sr-btn\.dt-sr-btn-primary/)
   assert.match(themeCss, /#scheduled-reports \.dt-sr-btn\.dt-sr-btn-delete/)
-  assert.match(scheduledReportsVue, /Send Test Now/)
+  const sendButtons = [...scheduledReportsVue.matchAll(/<Button\b[^>]*@click="sendTestNow\(item\)"[^>]*>\s*{{ __\('Send'\) }}\s*<\/Button>/g)]
+  assert.equal(sendButtons.length, 2)
+  for (const [button] of sendButtons) {
+    assert.match(button, /:label="__\('Send Test Now'\)"/)
+    assert.match(button, /:title="__\('Send Test Now'\)"/)
+    assert.match(button, /:aria-label="__\('Send Test Now'\)"/)
+  }
+  assert.match(scheduledReportsVue, /<th[^>]*\btext-center">{{ __\('Actions'\) }}<\/th>/)
+  assert.match(scheduledReportsVue, /<td class="[^"]*\btext-center\b[^"]*">\s*<div class="mx-auto grid /)
   assert.match(scheduledReportsVue, /'Edit'/)
   assert.match(scheduledReportsVue, /'Disable'/)
   assert.match(scheduledReportsVue, /'Enable'/)

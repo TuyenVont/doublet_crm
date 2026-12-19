@@ -97,9 +97,13 @@
                 variant="solid"
                 class="dt-sr-btn dt-sr-btn-primary inline-flex h-7 w-full items-center justify-center whitespace-nowrap rounded-md px-2 text-[11px] font-medium transition-colors"
                 :label="__('Send Test Now')"
+                :title="__('Send Test Now')"
+                :aria-label="__('Send Test Now')"
                 :loading="busyName === `test:${item.name}`"
                 @click="sendTestNow(item)"
-              />
+              >
+                {{ __('Send') }}
+              </Button>
               <Button
                 size="sm"
                 variant="outline"
@@ -139,7 +143,7 @@
                 <th class="w-[6%] py-2.5 pr-2">{{ __('Format') }}</th>
                 <th class="w-[16%] py-2.5 pr-2">{{ __('Recipients') }}</th>
                 <th class="w-[14%] py-2.5 pr-3">{{ __('Last run / Last sent') }}</th>
-                <th class="w-[22%] py-2.5 pl-2 pr-3 text-right">{{ __('Actions') }}</th>
+                <th class="w-[22%] py-2.5 pl-2 pr-3 text-center">{{ __('Actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -173,16 +177,20 @@
                     {{ item.last_error }}
                   </div>
                 </td>
-                <td class="py-2.5 pl-2 pr-3 text-right align-middle">
-                  <div class="ml-auto grid w-full max-w-[224px] grid-cols-2 gap-1.5">
+                <td class="py-2.5 pl-2 pr-3 text-center align-middle">
+                  <div class="mx-auto grid w-full max-w-[224px] grid-cols-2 gap-1.5">
                     <Button
                       size="sm"
                       variant="solid"
                       class="dt-sr-btn dt-sr-btn-primary inline-flex h-7 w-full items-center justify-center whitespace-nowrap rounded-md px-2 text-[11px] font-medium transition-colors"
                       :label="__('Send Test Now')"
+                      :title="__('Send Test Now')"
+                      :aria-label="__('Send Test Now')"
                       :loading="busyName === `test:${item.name}`"
                       @click="sendTestNow(item)"
-                    />
+                    >
+                      {{ __('Send') }}
+                    </Button>
                     <Button
                       size="sm"
                       variant="outline"
