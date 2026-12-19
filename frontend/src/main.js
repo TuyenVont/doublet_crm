@@ -1,10 +1,12 @@
 import './index.css'
+import './styles/doublet-theme.css'
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
 import router from './router'
 import translationPlugin from './translation'
+import { initTechBlink } from './utils/techBlink'
 
 import {
   FrappeUI,
@@ -59,4 +61,5 @@ for (const key in globalComponents) {
   app.component(key, globalComponents[key])
 }
 
+initTechBlink()
 app.mount('#app')

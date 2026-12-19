@@ -1,0 +1,745 @@
+/* ==========================================================================
+ * DoubleT CRM — Enterprise Tech SaaS Brand Theme & Tech Signal Micro-Pulse
+ * Pure global theme layer (0 business logic / DOM mutation impact)
+ * Palette: Ink #0B0F14 | Navy #0B1A5C | Royal #2F5BFF | Lime #D4F53C | White #FFFFFF | Periwinkle #EEF2FF
+ * ========================================================================== */
+
+:root {
+  /* Core Brand Palette */
+  --dt-ink: #0B0F14;
+  --dt-navy: #0B1A5C;
+  --dt-royal: #2F5BFF;
+  --dt-royal-hover: #1F49E6;
+  --dt-royal-active: #193EC7;
+  --dt-lime: #D4F53C;
+  --dt-white: #FFFFFF;
+  --dt-periwinkle: #EEF2FF;
+  --dt-gradient-bar: linear-gradient(90deg, #0B1A5C 0%, #2F5BFF 62%, #D4F53C 100%);
+
+  /* Supporting Enterprise Tech Surface & Typography Tokens */
+  --dt-canvas-gradient: linear-gradient(180deg, #F3F6FF 0%, #EEF2FF 55%, #E9EEFC 100%);
+  --dt-surface-border: #DCE3F7;
+  --dt-border-soft: #D8E0F8;
+  --dt-border-strong: #CBD5F5;
+  --dt-hover-tint: #E5ECFF;
+  --dt-active-pill-bg: #E6ECFF;
+  --dt-row-hover: #F4F7FF;
+  --dt-table-header-bg: #F5F7FF;
+  --dt-text-secondary: #4B5675;
+  --dt-text-muted: #647091;
+  --dt-sidebar-text: #C8D4F8;
+  --dt-sidebar-icon: #9EB3F0;
+  --dt-card-shadow: 0 1px 3px rgba(11, 26, 92, 0.06);
+  --dt-elevated-shadow: 0 14px 32px -6px rgba(11, 26, 92, 0.16), 0 4px 12px -2px rgba(11, 26, 92, 0.08);
+  --dt-focus-ring: 0 0 0 3px rgba(47, 91, 255, 0.24);
+}
+
+/* --------------------------------------------------------------------------
+ * 1. Frappe-UI Semantic Token Bridge (Light Mode) & Legacy Token Polyfills
+ * -------------------------------------------------------------------------- */
+:root:not([data-theme='dark']) {
+  --surface-base: #FFFFFF;
+  --surface-elevation-1: #FFFFFF;
+  --surface-elevation-2: #FFFFFF;
+  --surface-elevation-3: #FFFFFF;
+  --surface-sidebar: #F4F7FF;
+  --surface-gray-1: #F4F7FF;
+  --surface-gray-2: #EEF2FF;
+  --surface-gray-3: #E5ECFF;
+  --surface-gray-4: #CBD5F5;
+  --surface-gray-7: #2F5BFF;
+  --surface-gray-9: #0B1A5C;
+  --surface-gray-10: #0B1A5C;
+
+  --ink-base: #FFFFFF;
+  --ink-gray-9: #0B0F14;
+  --ink-gray-8: #0B0F14;
+  --ink-gray-7: #1D263B;
+  --ink-gray-6: #4B5675;
+  --ink-gray-5: #4B5675;
+  --ink-gray-4: #647091;
+  --ink-blue-6: #2F5BFF;
+  --ink-blue-link: #2F5BFF;
+  --ink-red-3: #DC2626;
+
+  --outline-gray-1: #E5EBF9;
+  --outline-gray-2: #DCE3F7;
+  --outline-gray-3: #CBD5F5;
+  --outline-gray-4: #9CB0F0;
+  --outline-elevation-1: #DCE3F7;
+  --outline-elevation-2: #D8E0F8;
+
+  --elevation-sm: 0 1px 3px rgba(11, 26, 92, 0.06);
+  --elevation-base: 0 1px 3px rgba(11, 26, 92, 0.07), 0 1px 2px rgba(11, 26, 92, 0.04);
+  --focus-default: 0 0 0 3px rgba(47, 91, 255, 0.24);
+  --focus-outline-default: 2px solid rgba(47, 91, 255, 0.52);
+}
+
+/* Polyfill legacy Frappe-UI v0 surface/outline classes still present in SFCs */
+:root:not([data-theme='dark']) .bg-surface-white,
+:root:not([data-theme='dark']) .hover\:bg-surface-white:hover,
+:root:not([data-theme='dark']) .focus\:bg-surface-white:focus {
+  background-color: var(--dt-white);
+}
+
+:root:not([data-theme='dark']) .bg-surface-modal,
+:root:not([data-theme='dark']) .bg-surface-modals {
+  background-color: var(--dt-white) !important;
+}
+
+:root:not([data-theme='dark']) .border-outline-gray-modals,
+:root:not([data-theme='dark']) .divide-outline-gray-modals > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--dt-border-soft);
+}
+
+:root:not([data-theme='dark']) .text-ink-red-3 {
+  color: #DC2626;
+}
+
+/* Base Typography & Vietnamese Diacritic Safety */
+:root:not([data-theme='dark']) body {
+  background-color: var(--dt-periwinkle);
+  color: var(--dt-ink);
+}
+
+:root:not([data-theme='dark']) h1,
+:root:not([data-theme='dark']) h2,
+:root:not([data-theme='dark']) h3,
+:root:not([data-theme='dark']) h4 {
+  color: var(--dt-ink);
+}
+
+/* --------------------------------------------------------------------------
+ * 2. App Shell, Topbar Brand Gradient Bar & Soft Periwinkle Canvas (60%)
+ * -------------------------------------------------------------------------- */
+:root:not([data-theme='dark']) #app > div.flex.h-screen {
+  background-color: var(--dt-periwinkle);
+}
+
+/* Right workspace column */
+:root:not([data-theme='dark']) #app > div.flex.h-screen > div.flex-1 {
+  background-color: var(--dt-periwinkle);
+}
+
+/* Topbar with 2px Brand Tech Gradient Strip at top edge (0px layout shift) */
+:root:not([data-theme='dark']) #app > div.flex.h-screen > div.flex-1 > div:first-child {
+  position: relative;
+  background-color: var(--dt-white) !important;
+  border-bottom-color: var(--dt-surface-border) !important;
+  box-shadow: 0 1px 2px rgba(11, 26, 92, 0.04);
+}
+
+:root:not([data-theme='dark']) #app > div.flex.h-screen > div.flex-1 > div:first-child::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--dt-gradient-bar);
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* Main scrolling workspace canvas: Soft Periwinkle */
+:root:not([data-theme='dark']) #app > div.flex.h-screen > div.flex-1 > main {
+  background-color: var(--dt-periwinkle);
+  background-image: var(--dt-canvas-gradient);
+}
+
+/* Let outermost page wrappers reveal the Periwinkle canvas while inner panels stay crisp white */
+:root:not([data-theme='dark']) #app > div.flex.h-screen > div.flex-1 > main > div.bg-surface-white,
+:root:not([data-theme='dark']) #app > div.flex.h-screen > div.flex-1 > main > div.bg-surface-gray-1,
+:root:not([data-theme='dark']) #app > div.flex.h-screen > div.flex-1 > main > div[class*='bg-gray-50'],
+:root:not([data-theme='dark']) #app > div.flex.h-screen > div.flex-1 > main > div > div.bg-surface-white {
+  background-color: transparent;
+}
+
+/* Page sub-toolbars, filter strips, and action bars directly under page root stay crisp White */
+:root:not([data-theme='dark']) #app main > div > div.border-b:not([class*='bg-red-']):not([class*='bg-amber-']):not([class*='bg-yellow-']):not([class*='bg-green-']),
+:root:not([data-theme='dark']) #app main > div > nav.border-b,
+:root:not([data-theme='dark']) #app main > div > header.border-b,
+:root:not([data-theme='dark']) #app main > div > div.border-t,
+:root:not([data-theme='dark']) #app main div.space-y-2.border-b.border-outline-gray-2 {
+  background-color: var(--dt-white);
+  border-color: var(--dt-surface-border);
+}
+
+/* Cards, Report Sections, KPI Articles & Detail Panels: Pure White + #DCE3F7 border + Navy micro-shadow */
+:root:not([data-theme='dark']) #app main section[class*='border'],
+:root:not([data-theme='dark']) #app main article[class*='border'],
+:root:not([data-theme='dark']) #app main [role='tablist'],
+:root:not([data-theme='dark']) #app main [role='tabpanel'],
+:root:not([data-theme='dark']) #app main aside[class*='border'],
+:root:not([data-theme='dark']) #app main .border-l {
+  background-color: var(--dt-white);
+  border-color: var(--dt-surface-border);
+}
+
+:root:not([data-theme='dark']) #app main section[class*='rounded'][class*='border'],
+:root:not([data-theme='dark']) #app main article[class*='rounded'][class*='border'] {
+  box-shadow: var(--dt-card-shadow);
+}
+
+/* Dashboard & Report KPI Cards: White surface + subtle 2px top Brand Gradient Bar */
+:root:not([data-theme='dark']) #app main .grid > button.rounded-lg.border,
+:root:not([data-theme='dark']) #app main section[aria-label*='summary'] > article,
+:root:not([data-theme='dark']) #app main section[aria-label*='KPI'] > article {
+  background-color: var(--dt-white);
+  background-image: var(--dt-gradient-bar);
+  background-size: 100% 2px;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  border-color: var(--dt-surface-border);
+  box-shadow: var(--dt-card-shadow);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+:root:not([data-theme='dark']) #app main .grid > button.rounded-lg.border:hover:not(:disabled) {
+  border-color: var(--dt-royal);
+  box-shadow: 0 4px 12px rgba(11, 26, 92, 0.09);
+}
+
+/* Contact Center Inbox & Record Chat framing */
+:root:not([data-theme='dark']) #app main section.flex.flex-col.bg-surface-white,
+:root:not([data-theme='dark']) #app main header.border-b,
+:root:not([data-theme='dark']) #app main form.border-t.bg-surface-white {
+  background-color: var(--dt-white);
+  border-color: var(--dt-surface-border);
+}
+
+/* --------------------------------------------------------------------------
+ * 3. Left Brand Navigation Sidebar (25% — Deep Tech Navy #0B1A5C)
+ * -------------------------------------------------------------------------- */
+#app > div.flex.h-screen > div.shrink-0:first-child {
+  background-color: var(--dt-navy) !important;
+  border-right: 1px solid rgba(47, 91, 255, 0.28);
+  color: var(--dt-sidebar-text);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(158, 179, 240, 0.28) transparent;
+}
+
+/* Brand Logo square inside Sidebar: align magenta SVG square to Electric Royal Blue */
+#app > div.flex.h-screen > div.shrink-0:first-child svg path[fill='#EF0BF5'] {
+  fill: var(--dt-royal);
+}
+
+/* UserDropdown header button inside Sidebar */
+#app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button {
+  color: var(--dt-white) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button .text-ink-gray-9 {
+  color: var(--dt-white) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button .text-ink-gray-6 {
+  color: var(--dt-sidebar-text) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button .text-ink-gray-5,
+#app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button svg {
+  color: var(--dt-sidebar-icon) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button:hover {
+  background-color: rgba(47, 91, 255, 0.22) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button.bg-surface-base {
+  background-color: rgba(47, 91, 255, 0.30) !important;
+  box-shadow: inset 0 0 0 1px rgba(47, 91, 255, 0.45) !important;
+}
+
+/* Sidebar Collapsible Section Headers ("All Views", "Contact Center") */
+#app > div.flex.h-screen > div.shrink-0:first-child .section-header div,
+#app > div.flex.h-screen > div.shrink-0:first-child .section-header span,
+#app > div.flex.h-screen > div.shrink-0:first-child .cursor-pointer.text-ink-gray-5,
+#app > div.flex.h-screen > div.shrink-0:first-child .cursor-pointer.text-ink-gray-5 span,
+#app > div.flex.h-screen > div.shrink-0:first-child .\!text-ink-gray-5 {
+  color: var(--dt-sidebar-icon) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child .section-header div:hover,
+#app > div.flex.h-screen > div.shrink-0:first-child .cursor-pointer.text-ink-gray-5:hover,
+#app > div.flex.h-screen > div.shrink-0:first-child .cursor-pointer.text-ink-gray-5:hover span {
+  color: var(--dt-white) !important;
+}
+
+/* Sidebar Navigation Items (Inactive default) */
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn,
+#app > div.flex.h-screen > div.shrink-0:first-child > div:last-child > button {
+  position: relative;
+  background-color: transparent;
+  color: var(--dt-sidebar-text) !important;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button span,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn span,
+#app > div.flex.h-screen > div.shrink-0:first-child > div:last-child > button span {
+  color: inherit;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button svg,
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button .text-ink-gray-8,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn svg,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn .text-ink-gray-8,
+#app > div.flex.h-screen > div.shrink-0:first-child > div:last-child > button svg,
+#app > div.flex.h-screen > div.shrink-0:first-child > div:last-child > button .text-ink-gray-8 {
+  color: var(--dt-sidebar-icon) !important;
+  transition: color 150ms ease;
+}
+
+/* Sidebar Navigation Items (Hover) */
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button:not(.bg-surface-elevation-3):hover,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn:not([aria-expanded='true']):hover,
+#app > div.flex.h-screen > div.shrink-0:first-child > div:last-child > button:hover {
+  background-color: rgba(47, 91, 255, 0.22) !important;
+  color: var(--dt-white) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button:hover svg,
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button:hover .text-ink-gray-8,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn:hover svg,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn:hover .text-ink-gray-8,
+#app > div.flex.h-screen > div.shrink-0:first-child > div:last-child > button:hover svg,
+#app > div.flex.h-screen > div.shrink-0:first-child > div:last-child > button:hover .text-ink-gray-8 {
+  color: var(--dt-white) !important;
+}
+
+/* Sidebar Navigation Items (Active + 3px Signal Lime Left Indicator) */
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button.bg-surface-elevation-3,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn[aria-expanded='true'] {
+  background-color: rgba(47, 91, 255, 0.34) !important;
+  color: var(--dt-white) !important;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(47, 91, 255, 0.38) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button.bg-surface-elevation-3 span,
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button.bg-surface-elevation-3 svg,
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button.bg-surface-elevation-3 .text-ink-gray-8,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn[aria-expanded='true'] span,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn[aria-expanded='true'] svg,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn[aria-expanded='true'] .text-ink-gray-8 {
+  color: var(--dt-white) !important;
+}
+
+#app > div.flex.h-screen > div.shrink-0:first-child nav > button.bg-surface-elevation-3::before,
+#app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn[aria-expanded='true']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background-color: var(--dt-lime);
+  box-shadow: 0 0 8px rgba(212, 245, 60, 0.55);
+}
+
+/* Sidebar Unread Notification Badge & Collapsed Live Dot (Hard Contrast: Ink #0B0F14 on Lime #D4F53C) */
+#notifications-btn [class*='rounded-full']:not(.w-\[5px\]),
+.dt-badge-lime {
+  background-color: var(--dt-lime) !important;
+  color: var(--dt-ink) !important;
+  font-weight: 700;
+}
+
+#notifications-btn .rounded-full.w-\[5px\] {
+  background-color: var(--dt-lime) !important;
+  --tw-ring-color: var(--dt-navy) !important;
+  animation: dt-live-dot-pulse 2.2s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+ * 4. Data Tables & Frappe-UI ListView (White Surface + #F5F7FF Navy Header)
+ * -------------------------------------------------------------------------- */
+:root:not([data-theme='dark']) #app main .relative.flex.w-full.flex-1.flex-col.overflow-x-auto {
+  background-color: var(--dt-white);
+}
+
+:root:not([data-theme='dark']) table {
+  background-color: var(--dt-white);
+}
+
+:root:not([data-theme='dark']) table thead,
+:root:not([data-theme='dark']) table thead tr {
+  background-color: var(--dt-table-header-bg) !important;
+}
+
+:root:not([data-theme='dark']) table thead th {
+  background-color: var(--dt-table-header-bg) !important;
+  color: var(--dt-navy) !important;
+  font-weight: 600;
+  border-color: var(--dt-surface-border);
+}
+
+:root:not([data-theme='dark']) table tbody tr {
+  border-color: var(--dt-surface-border);
+}
+
+:root:not([data-theme='dark']) table tbody tr:hover {
+  background-color: var(--dt-row-hover);
+}
+
+/* Frappe-UI ListHeader row */
+:root:not([data-theme='dark']) #app main .grid.items-center.gap-4.rounded.bg-surface-gray-2.p-2 {
+  background-color: var(--dt-table-header-bg) !important;
+  color: var(--dt-navy) !important;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--dt-surface-border);
+}
+
+:root:not([data-theme='dark']) #app main .grid.items-center.gap-4.rounded.bg-surface-gray-2.p-2 * {
+  color: var(--dt-navy);
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+ * 5. Buttons, Tabs, Filter Pills, Inputs & Signal Lime Contrast (15%)
+ * -------------------------------------------------------------------------- */
+
+/* Primary CTA Buttons -> Electric Royal Blue #2F5BFF + Pure White #FFFFFF */
+:root:not([data-theme='dark']) button.bg-surface-gray-10,
+:root:not([data-theme='dark']) a.bg-surface-gray-10,
+:root:not([data-theme='dark']) button.bg-blue-500,
+:root:not([data-theme='dark']) a.bg-blue-500,
+:root:not([data-theme='dark']) button.bg-blue-600,
+:root:not([data-theme='dark']) button.bg-gray-900 {
+  background-color: var(--dt-royal) !important;
+  border-color: var(--dt-royal) !important;
+  color: var(--dt-white) !important;
+  box-shadow: 0 1px 2px rgba(11, 26, 92, 0.14);
+}
+
+:root:not([data-theme='dark']) button.bg-surface-gray-10:hover:not(:disabled),
+:root:not([data-theme='dark']) a.bg-surface-gray-10:hover:not([aria-disabled='true']),
+:root:not([data-theme='dark']) button.bg-blue-500:hover:not(:disabled),
+:root:not([data-theme='dark']) a.bg-blue-500:hover:not([aria-disabled='true']),
+:root:not([data-theme='dark']) button.bg-blue-600:hover:not(:disabled),
+:root:not([data-theme='dark']) button.bg-gray-900:hover:not(:disabled) {
+  background-color: var(--dt-royal-hover) !important;
+  border-color: var(--dt-royal-hover) !important;
+  color: var(--dt-white) !important;
+}
+
+:root:not([data-theme='dark']) button.bg-surface-gray-10:active:not(:disabled),
+:root:not([data-theme='dark']) button.bg-blue-500:active:not(:disabled),
+:root:not([data-theme='dark']) button.bg-blue-600:active:not(:disabled),
+:root:not([data-theme='dark']) button.bg-gray-900:active:not(:disabled) {
+  background-color: var(--dt-royal-active) !important;
+  border-color: var(--dt-royal-active) !important;
+}
+
+:root:not([data-theme='dark']) button.bg-surface-gray-10:focus-visible,
+:root:not([data-theme='dark']) a.bg-surface-gray-10:focus-visible,
+:root:not([data-theme='dark']) button.bg-blue-500:focus-visible,
+:root:not([data-theme='dark']) button.bg-blue-600:focus-visible,
+:root:not([data-theme='dark']) button.bg-gray-900:focus-visible {
+  outline: none !important;
+  box-shadow: var(--dt-focus-ring) !important;
+}
+
+/* Fix Frappe-UI green solid button contrast if rendered */
+:root:not([data-theme='dark']) button.bg-surface-green-3.text-ink-base {
+  background-color: #16A34A !important;
+  color: var(--dt-white) !important;
+}
+
+/* Secondary / Outline / Subtle Action Buttons (outside Navy Sidebar) */
+:root:not([data-theme='dark']) :where(#app main, #app-header, [role='dialog'], .dialog-content, [data-testid='bulk-action-bar'], [data-testid='export-profile-trigger']) button.border-outline-gray-2:not([aria-pressed='true']),
+:root:not([data-theme='dark']) button.border-gray-300:not([aria-pressed='true']),
+:root:not([data-theme='dark']) [data-testid='export-profile-trigger'] {
+  background-color: var(--dt-white) !important;
+  border-color: var(--dt-border-strong) !important;
+  color: var(--dt-navy) !important;
+}
+
+:root:not([data-theme='dark']) :where(#app main, #app-header, [role='dialog'], .dialog-content, [data-testid='bulk-action-bar']) button.border-outline-gray-2:hover:not(:disabled):not([aria-pressed='true']),
+:root:not([data-theme='dark']) button.border-gray-300:hover:not(:disabled):not([aria-pressed='true']),
+:root:not([data-theme='dark']) [data-testid='export-profile-trigger']:hover:not(:disabled) {
+  background-color: var(--dt-periwinkle) !important;
+  border-color: var(--dt-royal) !important;
+  color: var(--dt-navy) !important;
+}
+
+/* Frappe-UI default subtle buttons in workspace/topbar/dialogs (0px inset-ring border) */
+:root:not([data-theme='dark']) :where(#app main, #app-header, [role='dialog'], .dialog-content, [data-panel], [data-slot='content-body']) button.bg-surface-gray-2.text-ink-gray-8:not([aria-pressed='true']):not([role='combobox']):not([aria-haspopup='listbox']):not(.w-full) {
+  background-color: var(--dt-white);
+  color: var(--dt-navy);
+  box-shadow: inset 0 0 0 1px var(--dt-border-strong);
+}
+
+:root:not([data-theme='dark']) :where(#app main, #app-header, [role='dialog'], .dialog-content, [data-panel], [data-slot='content-body']) button.bg-surface-gray-2.text-ink-gray-8:hover:not(:disabled):not([aria-pressed='true']):not([role='combobox']):not([aria-haspopup='listbox']):not(.w-full) {
+  background-color: var(--dt-periwinkle);
+  color: var(--dt-navy);
+  box-shadow: inset 0 0 0 1px var(--dt-royal);
+}
+
+/* Legacy Autocomplete / Link full-width trigger button */
+:root:not([data-theme='dark']) button.w-full.justify-between.bg-surface-gray-2 {
+  background-color: var(--dt-white);
+  border-color: var(--dt-surface-border);
+  color: var(--dt-ink);
+}
+
+/* Bulk Action Bar selected counter badge -> Signal Lime #D4F53C + Mandatory Ink Black #0B0F14 */
+:root:not([data-theme='dark']) [data-testid='bulk-action-bar'] span.bg-gray-900 {
+  background-color: var(--dt-lime) !important;
+  color: var(--dt-ink) !important;
+  font-weight: 700;
+}
+
+/* Playbook progress bar fill */
+:root:not([data-theme='dark']) #app main div.rounded-full.bg-gray-900 {
+  background-color: var(--dt-royal) !important;
+}
+
+/* Active Tabs (Frappe-UI Tabs & TabButtons & Report Section Nav) */
+:root:not([data-theme='dark']) [role='tablist'] [role='tab'] {
+  color: var(--dt-text-secondary);
+}
+
+:root:not([data-theme='dark']) [role='tablist'] [role='tab']:hover {
+  color: var(--dt-navy);
+}
+
+:root:not([data-theme='dark']) [role='tablist'] [role='tab'][data-state='active'],
+:root:not([data-theme='dark']) [role='tablist'] [role='tab'][aria-selected='true'] {
+  color: var(--dt-navy) !important;
+  font-weight: 600;
+}
+
+:root:not([data-theme='dark']) [role='tablist'] .bg-surface-gray-10 {
+  background-color: var(--dt-royal) !important;
+}
+
+:root:not([data-theme='dark']) [data-slot='tab-button'][data-state='checked'] > span,
+:root:not([data-theme='dark']) nav a[aria-current='page'],
+:root:not([data-theme='dark']) #app main button.bg-surface-gray-9.text-white {
+  background-color: var(--dt-active-pill-bg) !important;
+  color: var(--dt-navy) !important;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--dt-royal) !important;
+}
+
+/* Segmented Controls & Filter Pills (MoM / QoQ / Previous Period, Channel Tabs, Filter Chips) */
+:root:not([data-theme='dark']) button[aria-pressed='true']:not(.bg-gray-900):not(.bg-surface-gray-10):not(.absolute):not(.w-full):not([class*='bg-red-']):not([class*='bg-amber-']):not([class*='border-amber-']):not([class*='bg-green-']):not([class*='bg-emerald-']):not([class*='bg-orange-']) {
+  background-color: var(--dt-active-pill-bg) !important;
+  border-color: var(--dt-royal) !important;
+  color: var(--dt-navy) !important;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--dt-royal);
+}
+
+/* Active Conversation / Thread List Row in Contact Center */
+:root:not([data-theme='dark']) button.w-full.border-b[aria-pressed='true'] {
+  background-color: var(--dt-active-pill-bg) !important;
+  box-shadow: inset 3px 0 0 var(--dt-royal);
+}
+
+/* Switch, Checkbox & Radio Controls -> Electric Royal Blue #2F5BFF */
+:root:not([data-theme='dark']) [role='switch'][data-state='checked'],
+:root:not([data-theme='dark']) [role='switch'][aria-checked='true'] {
+  background-color: var(--dt-royal) !important;
+}
+
+:root:not([data-theme='dark']) [role='switch'][data-state='checked']:hover:not(:disabled),
+:root:not([data-theme='dark']) [role='switch'][aria-checked='true']:hover:not(:disabled) {
+  background-color: var(--dt-royal-hover) !important;
+}
+
+:root:not([data-theme='dark']) input[type='checkbox']:checked,
+:root:not([data-theme='dark']) input[type='radio']:checked {
+  background-color: var(--dt-royal);
+  border-color: var(--dt-royal);
+  color: var(--dt-royal);
+}
+
+:root:not([data-theme='dark']) input[type='checkbox']:focus-visible,
+:root:not([data-theme='dark']) input[type='radio']:focus-visible,
+:root:not([data-theme='dark']) [role='switch']:focus-visible {
+  outline: none !important;
+  box-shadow: var(--dt-focus-ring) !important;
+}
+
+/* Form Inputs, Selects, Textareas & Combobox Triggers: Crisp White #FFFFFF + #DCE3F7 Border */
+:root:not([data-theme='dark']) .form-input,
+:root:not([data-theme='dark']) .form-textarea,
+:root:not([data-theme='dark']) .form-select,
+:root:not([data-theme='dark']) select,
+:root:not([data-theme='dark']) textarea:not([data-slot='input']):not(.bg-transparent),
+:root:not([data-theme='dark']) input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([data-slot='input']):not(.bg-transparent),
+:root:not([data-theme='dark']) [data-slot='trigger']:not(button.bg-surface-gray-10) {
+  background-color: var(--dt-white);
+  border-color: var(--dt-surface-border);
+  color: var(--dt-ink);
+}
+
+:root:not([data-theme='dark']) .form-input:hover:not(:disabled),
+:root:not([data-theme='dark']) .form-textarea:hover:not(:disabled),
+:root:not([data-theme='dark']) .form-select:hover:not(:disabled),
+:root:not([data-theme='dark']) select:hover:not(:disabled),
+:root:not([data-theme='dark']) textarea:not([data-slot='input']):not(.bg-transparent):hover:not(:disabled),
+:root:not([data-theme='dark']) input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([data-slot='input']):not(.bg-transparent):hover:not(:disabled),
+:root:not([data-theme='dark']) [data-slot='trigger']:hover:not([data-disabled]):not(:disabled) {
+  border-color: var(--dt-border-strong);
+}
+
+:root:not([data-theme='dark']) .form-input:focus,
+:root:not([data-theme='dark']) .form-textarea:focus,
+:root:not([data-theme='dark']) .form-select:focus,
+:root:not([data-theme='dark']) select:focus,
+:root:not([data-theme='dark']) textarea:not([data-slot='input']):focus,
+:root:not([data-theme='dark']) input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([data-slot='input']):focus,
+:root:not([data-theme='dark']) [data-slot='trigger']:focus-within,
+:root:not([data-theme='dark']) [data-slot='trigger'][data-state='open'] {
+  background-color: var(--dt-white) !important;
+  border-color: var(--dt-royal) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(47, 91, 255, 0.18) !important;
+}
+
+/* --------------------------------------------------------------------------
+ * 6. Solid White Overlay Guarantee (Modals, Dialogs, Dropdowns, Popovers, @mention)
+ * -------------------------------------------------------------------------- */
+:root:not([data-theme='dark']) .dialog-content,
+:root:not([data-theme='dark']) .dialog-content > .bg-surface-elevation-1,
+:root:not([data-theme='dark']) [role='dialog'] > div:not(.fixed):not([aria-hidden='true']),
+:root:not([data-theme='dark']) [role='dialog'] > aside,
+:root:not([data-theme='dark']) [data-panel],
+:root:not([data-theme='dark']) [data-slot='content-body'],
+:root:not([data-theme='dark']) .menu-content,
+:root:not([data-theme='dark']) [role='menu'],
+:root:not([data-theme='dark']) [role='listbox'],
+:root:not([data-theme='dark']) [data-testid='export-profile-menu'],
+:root:not([data-theme='dark']) .bg-surface-elevation-2 {
+  background-color: #FFFFFF !important;
+  color: var(--dt-ink);
+  border-color: var(--dt-border-soft);
+}
+
+:root:not([data-theme='dark']) .menu-content,
+:root:not([data-theme='dark']) [data-panel],
+:root:not([data-theme='dark']) [data-slot='content-body'],
+:root:not([data-theme='dark']) [role='menu'],
+:root:not([data-theme='dark']) [role='listbox'],
+:root:not([data-theme='dark']) [data-testid='export-profile-menu'] {
+  box-shadow: var(--dt-elevated-shadow) !important;
+}
+
+[data-reka-popper-content-wrapper] {
+  z-index: 110 !important;
+}
+
+.dialog-overlay {
+  z-index: 90;
+}
+
+/* Highlighted / Selected option inside Dropdowns, Comboboxes & @mention Listbox */
+:root:not([data-theme='dark']) [role='listbox'] [role='option'][aria-selected='true'],
+:root:not([data-theme='dark']) [role='listbox'] [role='option'][data-highlighted],
+:root:not([data-theme='dark']) .menu-content [role='menuitem'][data-highlighted],
+:root:not([data-theme='dark']) [role='menu'] [role='menuitem']:hover:not(:disabled) {
+  background-color: var(--dt-active-pill-bg) !important;
+  color: var(--dt-navy) !important;
+}
+
+/* Live / Unread Signal Dot subtle pulse */
+:root:not([data-theme='dark']) [aria-label='Notifications'] ul button span.rounded-full.bg-blue-600,
+.dt-live-dot {
+  background-color: var(--dt-royal);
+  animation: dt-live-dot-pulse 2.2s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+ * 7. Tech Signal Blink-Blink Micro-Interactions (0 Layout Shift)
+ * -------------------------------------------------------------------------- */
+@keyframes dt-tech-blink-select {
+  0% {
+    box-shadow: 0 0 0 0 rgba(47, 91, 255, 0);
+    outline-color: transparent;
+  }
+  28% {
+    box-shadow:
+      0 0 0 2px #2F5BFF,
+      0 0 10px 1px rgba(47, 91, 255, 0.35);
+    outline-color: #2F5BFF;
+  }
+  52% {
+    box-shadow: 0 0 0 1px rgba(47, 91, 255, 0.2);
+    outline-color: rgba(47, 91, 255, 0.24);
+  }
+  74% {
+    box-shadow:
+      0 0 0 2px #D4F53C,
+      0 0 11px 1px rgba(212, 245, 60, 0.45),
+      0 0 0 3.5px rgba(47, 91, 255, 0.22);
+    outline-color: #D4F53C;
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(47, 91, 255, 0);
+    outline-color: transparent;
+  }
+}
+
+@keyframes dt-tech-blink-toggle {
+  0% {
+    box-shadow: 0 0 0 0 rgba(47, 91, 255, 0);
+    filter: brightness(1);
+  }
+  28% {
+    box-shadow:
+      0 0 0 2.5px rgba(47, 91, 255, 0.52),
+      0 0 10px rgba(47, 91, 255, 0.35);
+    filter: brightness(1.08);
+  }
+  64% {
+    box-shadow:
+      0 0 0 2px #D4F53C,
+      0 0 12px rgba(212, 245, 60, 0.55),
+      0 0 0 4px rgba(47, 91, 255, 0.22);
+    filter: brightness(1.04);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(212, 245, 60, 0);
+    filter: brightness(1);
+  }
+}
+
+@keyframes dt-live-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(212, 245, 60, 0.52);
+  }
+  50% {
+    opacity: 0.78;
+    box-shadow: 0 0 0 4px rgba(212, 245, 60, 0);
+  }
+}
+
+.dt-blink-active {
+  outline: 1.5px solid transparent;
+  outline-offset: 0px;
+  animation: dt-tech-blink-select 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dt-blink-toggle {
+  animation: dt-tech-blink-toggle 420ms ease-out;
+}
+
+/* Accessibility: Honor OS / Browser Reduced Motion Preference */
+@media (prefers-reduced-motion: reduce) {
+  .dt-blink-active,
+  .dt-blink-toggle,
+  .dt-live-dot,
+  #notifications-btn .rounded-full.w-\[5px\],
+  [aria-label='Notifications'] ul button span.rounded-full.bg-blue-600 {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
