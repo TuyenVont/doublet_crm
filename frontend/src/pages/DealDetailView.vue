@@ -92,6 +92,15 @@
           </select>
 
           <Button
+            v-if="canCreateOrder && currentStageType !== 'LOST'"
+            variant="solid"
+            size="sm"
+            iconLeft="shopping-cart"
+            :label="__('Create Order')"
+            @click="createDirectOrder"
+          />
+
+          <Button
             variant="subtle"
             icon="refresh-cw"
             :loading="loading"
@@ -456,6 +465,7 @@ const dealId = computed(() => {
 
 const deal = ref(null)
 const canCreateQuotation = ref(false)
+const canCreateOrder = ref(false)
 
 const loading = ref(false)
 const error = ref('')
@@ -761,9 +771,10 @@ async function loadDeal() {
   error.value = ''
   loadError.value = null
   canCreateQuotation.value = false
+  canCreateOrder.value = false
 
   try {
-    const [result, quotationPerm] = await Promise.all([
+    const [result, quotationPerm, orderPerm] = await Promise.all([
       call(
         'frappe.client.get',
         {
@@ -775,10 +786,12 @@ async function loadDeal() {
         }
       ),
       getCreatePermission(call, 'DoubleT Quotation'),
+      getCreatePermission(call, 'DoubleT Order'),
     ])
 
     deal.value = result
     canCreateQuotation.value = quotationPerm.allowed
+    canCreateOrder.value = orderPerm.allowed
     assignees.value = parseAssigneesFromJson(
       result?._assign
     )
@@ -1187,6 +1200,11 @@ function onPlaybookTaskUpdated() {
 /* =====================================================
  * RELOAD
  * ===================================================== */
+
+function createDirectOrder() {
+  if (!dealId.value || !canCreateOrder.value || currentStageType.value === 'LOST') return
+  router.push({ name: 'OrderCreate', query: { deal: dealId.value } })
+}
 
 async function reloadDeal() {
   const result =

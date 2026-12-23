@@ -104,6 +104,39 @@
                   </div>
                 </label>
               </template>
+              <div class="space-y-1">
+                <span class="block text-sm font-medium text-ink-gray-8">{{ __('Source') }}</span>
+                <Link
+                  size="control"
+                  :value="form.source"
+                  doctype="DoubleT Lead Source"
+                  :placeholder="__('Select Source')"
+                  @change="value => (form.source = value || '')"
+                />
+              </div>
+
+              <div class="space-y-1">
+                <span class="block text-sm font-medium text-ink-gray-8">{{ __('Campaign') }}</span>
+                <Link
+                  paged
+                  size="control"
+                  :value="form.campaign"
+                  doctype="DoubleT Campaign"
+                  :placeholder="__('Select Campaign')"
+                  @change="value => (form.campaign = value || '')"
+                />
+              </div>
+
+              <div class="sm:col-span-2">
+                <UtmFieldsGroup
+                  :source="form.source"
+                  v-model:utm-source="form.utm_source"
+                  v-model:utm-medium="form.utm_medium"
+                  v-model:utm-campaign="form.utm_campaign"
+                  v-model:utm-content="form.utm_content"
+                  v-model:utm-term="form.utm_term"
+                />
+              </div>
             </div>
 
             <div class="flex justify-end gap-2 border-t border-outline-gray-2 pt-5">
@@ -131,7 +164,9 @@ import { Button, call, toast } from 'frappe-ui'
 
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import Link from '@/components/Controls/Link.vue'
+import UtmFieldsGroup from '@/components/Marketing/UtmFieldsGroup.vue'
 import RecordLoadError from '@/components/RecordLoadError.vue'
+import { normalizeUtmValue, validateRequiredUtm } from '@/utils/marketingAttribution'
 import { getCreatePermission } from '@/utils/permissions'
 import { getBaseCurrency, getCurrencyStep, getSupportedCurrencies } from '@/utils/currency'
 import {
@@ -164,7 +199,18 @@ const linkedCompany = ref(null)
 const companyContacts = ref([])
 
 const supportedCurrencies = getSupportedCurrencies()
-const form = reactive({ ...emptyDealForm(), pipeline: '', currency: getBaseCurrency() })
+const form = reactive({
+  ...emptyDealForm(),
+  pipeline: '',
+  currency: getBaseCurrency(),
+  source: '',
+  campaign: '',
+  utm_source: '',
+  utm_medium: '',
+  utm_campaign: '',
+  utm_content: '',
+  utm_term: '',
+})
 const filteredStages = computed(() => filterStagesByPipeline(stages.value, form.pipeline))
 const amountStep = computed(() => getCurrencyStep(form.currency))
 const contextRequests = createLatestRequestGate()
@@ -326,6 +372,8 @@ function validate() {
   if (form.deal_type === 'COMPANY' && !form.company) return __('Company is required for a Company Deal.')
   // The server validates Contact–Company membership; lookup results are paged.
   if (form.amount !== '' && (!Number.isFinite(Number(form.amount)) || Number(form.amount) < 0)) return __('Amount must be a non-negative number.')
+  const utmError = validateRequiredUtm(form)
+  if (utmError) return __(utmError)
   return ''
 }
 
@@ -347,6 +395,13 @@ async function save() {
         contact: form.contact || null,
         company: form.company || null,
         expected_close_date: form.expected_close_date || null,
+        source: form.source || null,
+        campaign: form.campaign || null,
+        utm_source: normalizeUtmValue(form.utm_source) || null,
+        utm_medium: normalizeUtmValue(form.utm_medium) || null,
+        utm_campaign: normalizeUtmValue(form.utm_campaign) || null,
+        utm_content: normalizeUtmValue(form.utm_content) || null,
+        utm_term: normalizeUtmValue(form.utm_term) || null,
       },
     })
     toast.success(__('Deal created'))

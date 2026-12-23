@@ -157,7 +157,18 @@
           </div>
         </template>
 
-        <div class="space-y-1 md:col-span-2">
+        <div class="space-y-1">
+          <span class="block text-sm font-medium text-ink-gray-8">{{ __('Source') }}</span>
+          <Link
+            size="control"
+            :value="form.source"
+            doctype="DoubleT Lead Source"
+            :placeholder="__('Select Source')"
+            @change="value => (form.source = value || '')"
+          />
+        </div>
+
+        <div class="space-y-1">
           <span class="block text-sm font-medium text-ink-gray-8">{{ __('Campaign') }}</span>
           <Link
             paged
@@ -169,33 +180,16 @@
           />
         </div>
 
-        <details class="md:col-span-2 rounded-lg border border-outline-gray-2 bg-surface-gray-1/40 px-3.5 py-2.5">
-          <summary class="cursor-pointer text-sm font-medium text-ink-gray-7">
-            {{ __('UTM Tracking (Optional)') }}
-          </summary>
-          <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-            <label class="space-y-1">
-              <span class="block text-xs font-medium text-ink-gray-7">{{ __('UTM Source') }}</span>
-              <input v-model="form.utm_source" type="text" maxlength="140" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none" />
-            </label>
-            <label class="space-y-1">
-              <span class="block text-xs font-medium text-ink-gray-7">{{ __('UTM Medium') }}</span>
-              <input v-model="form.utm_medium" type="text" maxlength="140" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none" />
-            </label>
-            <label class="space-y-1">
-              <span class="block text-xs font-medium text-ink-gray-7">{{ __('UTM Campaign') }}</span>
-              <input v-model="form.utm_campaign" type="text" maxlength="140" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none" />
-            </label>
-            <label class="space-y-1">
-              <span class="block text-xs font-medium text-ink-gray-7">{{ __('UTM Content') }}</span>
-              <input v-model="form.utm_content" type="text" maxlength="140" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none" />
-            </label>
-            <label class="space-y-1 md:col-span-2">
-              <span class="block text-xs font-medium text-ink-gray-7">{{ __('UTM Term') }}</span>
-              <input v-model="form.utm_term" type="text" maxlength="140" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none" />
-            </label>
-          </div>
-        </details>
+        <div class="md:col-span-2">
+          <UtmFieldsGroup
+            :source="form.source"
+            v-model:utm-source="form.utm_source"
+            v-model:utm-medium="form.utm_medium"
+            v-model:utm-campaign="form.utm_campaign"
+            v-model:utm-content="form.utm_content"
+            v-model:utm-term="form.utm_term"
+          />
+        </div>
       </form>
     </template>
 
@@ -225,7 +219,9 @@ import { computed, reactive, ref, watch } from 'vue'
 import { Button, Dialog, call, toast } from 'frappe-ui'
 
 import Link from '@/components/Controls/Link.vue'
+import UtmFieldsGroup from '@/components/Marketing/UtmFieldsGroup.vue'
 import RecordLoadError from '@/components/RecordLoadError.vue'
+import { normalizeUtmValue, validateRequiredUtm } from '@/utils/marketingAttribution'
 import { getCreatePermission } from '@/utils/permissions'
 import { getBaseCurrency, getCurrencyPrecision, getCurrencyStep, getSupportedCurrencies } from '@/utils/currency'
 import {
@@ -269,6 +265,7 @@ function emptyModalDealForm() {
     ...emptyDealForm(),
     pipeline: '',
     currency: getBaseCurrency(),
+    source: '',
     campaign: '',
     utm_source: '',
     utm_medium: '',
@@ -446,6 +443,8 @@ function validate() {
   if (form.deal_type === 'PERSONAL' && !form.contact) return __('Contact is required for a Personal Deal.')
   if (form.deal_type === 'COMPANY' && !form.company) return __('Company is required for a Company Deal.')
   if (form.amount !== '' && (!Number.isFinite(Number(form.amount)) || Number(form.amount) < 0)) return __('Amount must be zero or positive.')
+  const utmError = validateRequiredUtm(form)
+  if (utmError) return __(utmError)
   return ''
 }
 
@@ -468,9 +467,10 @@ async function save() {
         amount: form.amount === '' ? 0 : Number(form.amount),
         currency: form.currency || getBaseCurrency(),
         expected_close_date: form.expected_close_date || null,
+        source: form.source || null,
         campaign: form.campaign || null,
-        utm_source: form.utm_source?.trim() || null,
-        utm_medium: form.utm_medium?.trim() || null,
+        utm_source: normalizeUtmValue(form.utm_source) || null,
+        utm_medium: normalizeUtmValue(form.utm_medium) || null,
         utm_campaign: form.utm_campaign?.trim() || null,
         utm_content: form.utm_content?.trim() || null,
         utm_term: form.utm_term?.trim() || null,

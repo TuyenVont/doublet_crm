@@ -36,6 +36,9 @@ def _snapshot_rows(rows):
 
 class DoubleTContact(Document):
 	def validate(self):
+		from doublet_crm.marketing_attribution import normalize_customer_segment
+
+		self.customer_segment = normalize_customer_segment(self.get("customer_segment"))
 		previous = self.get_doc_before_save()
 		prev_company = cstr(previous.get("company")).strip() if previous else ""
 		curr_company = cstr(self.get("company")).strip()

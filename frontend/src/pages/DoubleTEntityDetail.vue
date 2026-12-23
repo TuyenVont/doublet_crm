@@ -433,6 +433,8 @@ const contactFields = [
 	{ key: "contact_owner", label: "Contact Owner", link: "User" },
 	{ key: "company", label: "Company", link: "DoubleT Company" },
 	{ key: "price_list", label: "Price List", link: "DoubleT Price List" },
+	{ key: "customer_segment", label: "Customer Segment", options: ["Retail", "Wholesale"] },
+	{ key: "lifecycle_stage", label: "Lifecycle Stage", readonly: true },
 	{ key: "job_title", label: "Job Title" },
 	{ key: "notes", label: "Notes", multiline: true },
 ];
@@ -445,6 +447,8 @@ const companyFields = [
 	{ key: "size", label: "Size" },
 	{ key: "company_owner", label: "Company Owner", link: "User" },
 	{ key: "price_list", label: "Price List", link: "DoubleT Price List" },
+	{ key: "customer_segment", label: "Customer Segment", options: ["Retail", "Wholesale"] },
+	{ key: "lifecycle_stage", label: "Lifecycle Stage", readonly: true },
 	{ key: "email", label: "Email", type: "email", fullWidth: true },
 	{ key: "website", label: "Website", type: "url", fullWidth: true },
 	{ key: "address", label: "Address", multiline: true, fullWidth: true },
@@ -551,7 +555,7 @@ const EntityField = defineComponent({
 				field.required ? h("span", { class: "ml-0.5 text-red-500" }, "*") : null,
 			]);
 
-			if (fieldProps.editing) {
+			if (fieldProps.editing && !field.readonly) {
 				let control;
 				if (field.multiline) {
 					control = h("textarea", {
@@ -562,6 +566,20 @@ const EntityField = defineComponent({
 							fieldProps.form[field.key] = event.target.value;
 						},
 					});
+				} else if (field.options) {
+					control = h(
+						"select",
+						{
+							value: fieldProps.form[field.key] || field.options[0],
+							class: "h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal",
+							onChange: (event) => {
+								fieldProps.form[field.key] = event.target.value;
+							},
+						},
+						field.options.map((opt) =>
+							h("option", { value: opt }, __(opt)),
+						),
+					);
 				} else if (field.link) {
 					control = h(Link, {
 						paged: true,

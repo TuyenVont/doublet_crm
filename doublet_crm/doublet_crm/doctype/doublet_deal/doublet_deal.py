@@ -7,6 +7,7 @@ from doublet_crm.api.stage_rules import validate_deal_stage_required_fields
 from doublet_crm.currency import convert_amount, get_base_currency, round_money, validate_currency_code
 from doublet_crm.deal_probability import set_probability_configuration
 from doublet_crm.doublet_crm.doctype.doublet_contact.doublet_contact import contact_belongs_to_company
+from doublet_crm.marketing_attribution import apply_and_validate_utm
 from doublet_crm.pricing import readable_doc, resolve_product_price
 
 CAMPAIGN = "DoubleT Campaign"
@@ -242,10 +243,9 @@ class DoubleTDeal(Document):
 			frappe.throw(_("Only one Contact can be marked as Primary in a Deal."), frappe.ValidationError)
 
 	def _validate_attribution(self):
-		"""Normalize UTM fields and keep Campaign link permission-scoped."""
-		for fieldname in UTM_FIELDS:
-			value = cstr(self.get(fieldname)).strip()
-			self.set(fieldname, value or None)
+		"""Normalize UTM fields, enforce UI requirements, and keep Campaign link permission-scoped."""
+		previous = self.get_doc_before_save()
+		apply_and_validate_utm(self, previous=previous)
 		if self.get("campaign"):
 			campaign_doc = frappe.get_doc(CAMPAIGN, self.campaign)
 			allow_conversion_context = self.flags.get("allow_conversion_customer_context")

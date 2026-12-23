@@ -113,6 +113,20 @@
           />
         </label>
 
+        <label class="space-y-1">
+          <span class="block text-sm font-medium text-ink-gray-8">
+            {{ __('Actual Cost') }} ({{ form.currency }})
+          </span>
+          <input
+            v-model="form.actual_cost"
+            type="number"
+            min="0"
+            :step="budgetStep"
+            :placeholder="budgetPlaceholder"
+            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm tabular-nums leading-normal focus:border-outline-gray-4 focus:outline-none"
+          />
+        </label>
+
         <label class="space-y-1 md:col-span-2">
           <span class="block text-sm font-medium text-ink-gray-8">
             {{ __('Description') }}
@@ -188,6 +202,7 @@ const form = reactive({
   end_date: '',
   currency: getBaseCurrency(),
   budget: 0,
+  actual_cost: 0,
   description: '',
 })
 const supportedCurrencies = getSupportedCurrencies()
@@ -207,6 +222,7 @@ function resetForm() {
     form.end_date = props.campaign.end_date || ''
     form.currency = props.campaign.currency || getBaseCurrency()
     form.budget = props.campaign.budget ?? 0
+    form.actual_cost = props.campaign.actual_cost ?? 0
     form.description = props.campaign.description || ''
   } else {
     form.name = ''
@@ -217,6 +233,7 @@ function resetForm() {
     form.end_date = ''
     form.currency = getBaseCurrency()
     form.budget = 0
+    form.actual_cost = 0
     form.description = ''
   }
 }
@@ -264,6 +281,7 @@ async function save() {
       end_date: form.end_date || undefined,
       currency: form.currency || getBaseCurrency(),
       budget: form.budget === '' || form.budget === null ? 0 : Number(form.budget),
+      actual_cost: form.actual_cost === '' || form.actual_cost === null ? 0 : Number(form.actual_cost),
       description: form.description || '',
     })
     toast.success(isEdit.value ? __('Campaign updated') : __('Campaign created'))

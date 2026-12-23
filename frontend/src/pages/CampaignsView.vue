@@ -284,9 +284,11 @@
                   <th class="px-4 py-3">{{ __('Status') }}</th>
                   <th class="hidden md:table-cell px-4 py-3">{{ __('Period') }}</th>
                   <th class="hidden lg:table-cell px-4 py-3 text-right">{{ __('Budget') }}</th>
+                  <th class="hidden lg:table-cell px-4 py-3 text-right">{{ __('Actual Cost') }}</th>
                   <th class="px-4 py-3 text-right">{{ __('Leads') }}</th>
                   <th class="px-4 py-3 text-right">{{ __('Deals') }}</th>
-                  <th class="px-4 py-3 text-right">{{ __('Deal Value') }}</th>
+                  <th class="px-4 py-3 text-right">{{ __('Order Revenue') }}</th>
+                  <th class="px-4 py-3 text-right">{{ __('ROAS') }} / {{ __('ROI') }}</th>
                   <th
                     v-if="permissions.write || permissions.delete"
                     class="px-4 py-3 text-right"
@@ -329,6 +331,9 @@
                   <td class="hidden lg:table-cell px-4 py-3 whitespace-nowrap text-right tabular-nums text-ink-gray-7">
                     {{ formatMoney(row.budget, row.currency) }}
                   </td>
+                  <td class="hidden lg:table-cell px-4 py-3 whitespace-nowrap text-right tabular-nums text-ink-gray-7">
+                    {{ formatMoney(row.actual_cost || 0, row.currency) }}
+                  </td>
                   <td class="px-4 py-3 whitespace-nowrap text-right tabular-nums">
                     <button
                       type="button"
@@ -348,13 +353,14 @@
                     </button>
                   </td>
                   <td class="px-4 py-3 whitespace-nowrap text-right font-medium tabular-nums text-ink-gray-9">
-                    <div>{{ formatMoney(row.total_deal_value) }}</div>
-                    <div
-                      v-if="rowRoiLabel(row)"
-                      class="text-[11px] font-normal tabular-nums text-emerald-700"
-                    >
-                      {{ rowRoiLabel(row) }}
+                    <div>{{ formatMoney(row.order_revenue || 0) }}</div>
+                    <div class="text-[11px] font-normal tabular-nums text-ink-gray-5">
+                      {{ row.order_count || 0 }} {{ __('Orders') }}
                     </div>
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap text-right tabular-nums">
+                    <div class="font-medium text-ink-gray-9">{{ row.roas !== null && row.roas !== undefined ? `${Number(row.roas).toFixed(2)}x` : '—' }}</div>
+                    <div class="text-[11px] text-emerald-700">{{ row.roi_percent !== null && row.roi_percent !== undefined ? `${Number(row.roi_percent) > 0 ? '+' : ''}${Number(row.roi_percent).toFixed(1)}%` : '—' }}</div>
                   </td>
                   <td
                     v-if="permissions.write || permissions.delete"

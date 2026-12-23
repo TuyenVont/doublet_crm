@@ -3184,3 +3184,41 @@ Order sections,Các mục của đơn hàng
 "You can only view your own period comparison metrics.","Bạn chỉ có thể xem số liệu so sánh kỳ của riêng mình."
 "Month over Month (MoM)","Theo tháng (MoM)"
 "Quarter over Quarter (QoQ)","Theo quý (QoQ)"
+Actual Cost,Chi phí thực tế
+Base Actual Cost,Chi phí thực tế (Tiền tệ gốc)
+Effective Cost,Chi phí hiệu lực
+ROI,ROI
+ROAS,ROAS
+Order Revenue,Doanh thu đơn hàng
+UTM Tracking,Theo dõi UTM
+"UTM Campaign, Content & Term (Optional)","UTM Campaign, Content & Term (Tùy chọn)"
+UTM Source and UTM Medium are required.,Bắt buộc nhập UTM Source và UTM Medium.
+Auto-suggested from Source,Tự gợi ý theo Nguồn
+Marketing & Journey,Marketing & Hành trình
+Journey Stage,Giai đoạn hành trình
+Lifecycle Stage,Vòng đời khách hàng
+Acquisition,Khách hàng mới (Acquisition)
+Retention,Duy trì (Retention)
+Development,Phát triển (Development)
+Customer Segment,Phân khúc khách hàng
+Retail,Khách lẻ (Retail)
+Wholesale,Khách sỉ (Wholesale)
+Default Retail Price List,Bảng giá mặc định Khách lẻ
+Default Wholesale Price List,Bảng giá mặc định Khách sỉ
+Auto-resolved from Company,Tự động theo Công ty
+Auto-resolved from Contact,Tự động theo Liên hệ
+Auto-resolved from Segment,Tự động theo Phân khúc
+Auto-resolved from Default Settings,Tự động theo Cấu hình mặc định
+Manual override,Chọn thủ công
+Cannot create an Order from a Lost Deal.,Không thể tạo Đơn hàng từ Cơ hội đã thất bại.
+Attribution snapshot cannot be changed after Order creation.,Không thể thay đổi thông tin nguồn/UTM sau khi Đơn hàng đã tạo.
+Marketing Attribution,Quy kết Marketing
+Campaign ROI,Hiệu quả chiến dịch (ROI/ROAS)
+Segment Price Lists,Bảng giá theo phân khúc
+Segment Price Lists updated,Đã cập nhật bảng giá theo phân khúc
+Configure default active Price Lists applied automatically to Retail and Wholesale customers when no Company or Contact Price List is assigned.,Cấu hình bảng giá mặc định áp dụng tự động cho khách lẻ (Retail) và khách sỉ (Wholesale) khi Công ty hoặc Liên hệ chưa gán bảng giá riêng.
+Loading settings...,Đang tải cấu hình...
+Unable to load segment Price List settings.,Không thể tải cấu hình bảng giá theo phân khúc.
+Unable to save segment Price List settings.,Không thể lưu cấu hình bảng giá theo phân khúc.
+Only System Manager or Sales Manager can update segment Price Lists.,Chỉ System Manager hoặc Sales Manager mới được cập nhật bảng giá theo phân khúc.
+Restricted campaign,Chiến dịch bị hạn chế quyền
