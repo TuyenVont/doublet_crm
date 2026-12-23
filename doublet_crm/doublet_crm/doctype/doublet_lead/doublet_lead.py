@@ -6,6 +6,7 @@ from frappe.utils import cint, cstr, now_datetime
 from doublet_crm.api.lead_routing import apply_lead_assignment_rules, record_lead_assignment_outcome
 from doublet_crm.doublet_crm.doctype.doublet_contact.doublet_contact import contact_belongs_to_company
 from doublet_crm.currency import get_base_currency, validate_currency_code
+from doublet_crm.marketing_attribution import apply_and_validate_utm
 
 
 LEAD = "DoubleT Lead"
@@ -122,15 +123,12 @@ class DoubleTLead(Document):
 		record_lead_assignment_outcome(self)
 
 	def validate(self):
-		for fieldname in UTM_FIELDS:
-			value = cstr(self.get(fieldname)).strip()
-			self.set(fieldname, value or None)
+		previous = self.get_doc_before_save()
+		apply_and_validate_utm(self, previous=previous)
 		if self.get("campaign"):
 			campaign_doc = frappe.get_doc(CAMPAIGN, self.campaign)
 			if not frappe.has_permission(CAMPAIGN, "read", doc=campaign_doc):
 				frappe.throw(_("You do not have permission to use this Campaign."), frappe.PermissionError)
-
-		previous = self.get_doc_before_save()
 		if not self.flags.get("allow_conversion_fields"):
 			changed = any(
 				self.get(field)

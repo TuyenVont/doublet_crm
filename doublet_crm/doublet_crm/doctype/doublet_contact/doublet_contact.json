@@ -17,6 +17,8 @@
   "company",
   "companies",
   "price_list",
+  "customer_segment",
+  "lifecycle_stage",
   "job_title",
   "notes",
   "merged_into",
@@ -88,6 +90,24 @@
    "fieldtype": "Link",
    "label": "Price List",
    "options": "DoubleT Price List"
+  },
+  {
+   "default": "Retail",
+   "fieldname": "customer_segment",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Customer Segment",
+   "options": "Retail\nWholesale",
+   "search_index": 1
+  },
+  {
+   "fieldname": "lifecycle_stage",
+   "fieldtype": "Select",
+   "label": "Lifecycle Stage",
+   "no_copy": 1,
+   "options": "\nAcquisition\nRetention\nDevelopment",
+   "read_only": 1,
+   "search_index": 1
   },
   {
    "fieldname": "job_title",

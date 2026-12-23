@@ -3,17 +3,25 @@ from frappe import _
 from frappe.utils import cstr, flt
 
 from doublet_crm.currency import get_base_currency, get_currency_precision
+from doublet_crm.marketing_attribution import BOOKED_ORDER_STATUSES
 
 
 CAMPAIGN = "DoubleT Campaign"
 LEAD = "DoubleT Lead"
 DEAL = "DoubleT Deal"
 DEAL_STAGE = "DoubleT Deal Stage"
+ORDER = "DoubleT Order"
 
 
 def _serialize_campaign(doc, stats=None, base_currency=None):
 	stats = stats or {}
 	base_curr = base_currency or get_base_currency()
+	base_budget = flt(doc.get("base_budget") if doc.get("base_budget") is not None else doc.get("budget"))
+	base_actual = flt(doc.get("base_actual_cost") if doc.get("base_actual_cost") is not None else doc.get("actual_cost"))
+	effective_cost = base_actual if base_actual > 0 else base_budget
+	order_revenue = flt(stats.get("order_revenue", 0))
+	roas = round(order_revenue / effective_cost, 2) if effective_cost > 0 else None
+	roi_percent = round(((order_revenue - effective_cost) / effective_cost) * 100.0, 2) if effective_cost > 0 else None
 	return {
 		"name": doc.get("name"),
 		"campaign_name": doc.get("campaign_name"),
@@ -23,8 +31,11 @@ def _serialize_campaign(doc, stats=None, base_currency=None):
 		"end_date": cstr(doc.get("end_date") or ""),
 		"currency": doc.get("currency") or base_curr,
 		"budget": flt(doc.get("budget")),
+		"actual_cost": flt(doc.get("actual_cost")),
 		"exchange_rate": flt(doc.get("exchange_rate") or 1),
-		"base_budget": flt(doc.get("base_budget") if doc.get("base_budget") is not None else doc.get("budget")),
+		"base_budget": base_budget,
+		"base_actual_cost": base_actual,
+		"effective_cost": effective_cost,
 		"base_currency": base_curr,
 		"description": doc.get("description") or "",
 		"modified": cstr(doc.get("modified") or ""),
@@ -33,6 +44,10 @@ def _serialize_campaign(doc, stats=None, base_currency=None):
 		"won_deal_count": stats.get("won_deal_count", 0),
 		"total_deal_value": flt(stats.get("total_deal_value", 0)),
 		"won_deal_value": flt(stats.get("won_deal_value", 0)),
+		"order_count": stats.get("order_count", 0),
+		"order_revenue": order_revenue,
+		"roas": roas,
+		"roi_percent": roi_percent,
 	}
 
 
@@ -68,8 +83,10 @@ def get_campaign_stats(search=None, status=None):
 			"end_date",
 			"currency",
 			"budget",
+			"actual_cost",
 			"exchange_rate",
 			"base_budget",
+			"base_actual_cost",
 			"description",
 			"modified",
 		],
@@ -85,6 +102,8 @@ def get_campaign_stats(search=None, status=None):
 			"won_deal_count": 0,
 			"total_deal_value": 0.0,
 			"won_deal_value": 0.0,
+			"order_count": 0,
+			"order_revenue": 0.0,
 		}
 		for name in campaign_names
 	}
@@ -128,9 +147,30 @@ def get_campaign_stats(search=None, status=None):
 					bucket["won_deal_count"] += 1
 					bucket["won_deal_value"] += amount
 
+		if frappe.has_permission(ORDER, "read"):
+			orders = frappe.get_list(
+				ORDER,
+				filters={
+					"campaign": ["in", campaign_names],
+					"status": ["in", list(BOOKED_ORDER_STATUSES)],
+				},
+				fields=["name", "campaign", "base_total", "total"],
+				page_length=0,
+			)
+			for order in orders:
+				cid = order.get("campaign")
+				if cid not in stats_by_campaign:
+					continue
+				amount = flt(order.get("base_total") if order.get("base_total") is not None else order.get("total"))
+				bucket = stats_by_campaign[cid]
+				bucket["order_count"] += 1
+				bucket["order_revenue"] += amount
+
 	base_curr = get_base_currency()
 	precision = get_currency_precision(base_curr)
 	rows = [_serialize_campaign(row, stats_by_campaign.get(row["name"]), base_currency=base_curr) for row in campaigns]
+	total_effective_cost = flt(sum(r["effective_cost"] for r in rows), precision)
+	total_order_revenue = flt(sum(r["order_revenue"] for r in rows), precision)
 	summary = {
 		"total_campaigns": len(rows),
 		"active_campaigns": sum(1 for r in rows if r["status"] == "Active"),
@@ -139,6 +179,12 @@ def get_campaign_stats(search=None, status=None):
 		"won_deals": sum(r["won_deal_count"] for r in rows),
 		"total_deal_value": flt(sum(r["total_deal_value"] for r in rows), precision),
 		"won_deal_value": flt(sum(r["won_deal_value"] for r in rows), precision),
+		"total_actual_cost": flt(sum(r["base_actual_cost"] for r in rows), precision),
+		"total_effective_cost": total_effective_cost,
+		"total_orders": sum(r["order_count"] for r in rows),
+		"total_order_revenue": total_order_revenue,
+		"overall_roas": round(total_order_revenue / total_effective_cost, 2) if total_effective_cost > 0 else None,
+		"overall_roi_percent": round(((total_order_revenue - total_effective_cost) / total_effective_cost) * 100.0, 2) if total_effective_cost > 0 else None,
 		"currency": base_curr,
 	}
 
@@ -164,6 +210,7 @@ def save_campaign(
 	end_date=None,
 	currency=None,
 	budget=0,
+	actual_cost=0,
 	description=None,
 ):
 	"""Create or update a DoubleT Campaign with explicit backend permission checks."""
@@ -185,6 +232,7 @@ def save_campaign(
 	elif not doc.get("currency"):
 		doc.currency = get_base_currency()
 	doc.budget = 0 if budget is None or budget == "" else flt(budget)
+	doc.actual_cost = 0 if actual_cost is None or actual_cost == "" else flt(actual_cost)
 	doc.description = cstr(description).strip() if description is not None else ""
 
 	if name:

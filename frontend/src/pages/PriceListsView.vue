@@ -4,6 +4,7 @@
       <template #left-header><ViewBreadcrumbs routeName="PriceLists" /></template>
       <template #right-header>
         <div class="flex flex-wrap items-center gap-2">
+          <Button v-if="canManageSegmentPriceLists" variant="subtle" :label="__('Segment Price Lists')" iconLeft="layers" @click="showSegmentModal = true" />
           <Button variant="subtle" :label="__('Currency & Exchange Rates')" iconLeft="dollar-sign" @click="showCurrencyModal = true" />
           <Button variant="solid" :label="__('Create Price List')" iconLeft="plus" @click="openCreate" />
         </div>
@@ -65,11 +66,12 @@
 
     <PriceListModal v-model="showModal" :price-list="selectedPriceList" @saved="handleSaved" />
     <CurrencySettingsModal v-model="showCurrencyModal" @saved="reload" />
+    <SegmentPriceListsModal v-model="showSegmentModal" @saved="reload" />
   </div>
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Button, Dropdown, FeatherIcon, TextInput, call } from 'frappe-ui'
 
 import LayoutHeader from '@/components/LayoutHeader.vue'
@@ -77,12 +79,24 @@ import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
 import PriceListModal from '@/components/Modals/PriceListModal.vue'
 import CurrencySettingsModal from '@/components/Modals/CurrencySettingsModal.vue'
+import SegmentPriceListsModal from '@/components/Modals/SegmentPriceListsModal.vue'
 import { useDoubleTPriceLists } from '@/composables/useDoubleTPriceLists'
 import { getBaseCurrency } from '@/utils/currency'
 
 const { priceListsResource, setFilters, reload, loadMore } = useDoubleTPriceLists()
 const baseCurrency = getBaseCurrency()
 const showCurrencyModal = ref(false)
+const showSegmentModal = ref(false)
+const canManageSegmentPriceLists = ref(false)
+
+onMounted(async () => {
+  try {
+    const res = await call('doublet_crm.pricing.get_segment_price_list_settings')
+    canManageSegmentPriceLists.value = Boolean(res?.can_write)
+  } catch {
+    canManageSegmentPriceLists.value = false
+  }
+})
 const searchQuery = ref('')
 const selectedStatus = ref('')
 const selectedPriceList = ref(null)

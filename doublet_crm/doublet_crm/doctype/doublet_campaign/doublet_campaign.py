@@ -60,17 +60,31 @@ class DoubleTCampaign(Document):
 		if flt(self.budget) < 0:
 			frappe.throw(_("Budget cannot be negative."), frappe.ValidationError)
 
+		if self.actual_cost is None or self.actual_cost == "":
+			self.actual_cost = 0
+		if flt(self.actual_cost) < 0:
+			frappe.throw(_("Actual Cost cannot be negative."), frappe.ValidationError)
+
 		base_currency = get_base_currency()
 		self.currency = validate_currency_code(self.get("currency") or base_currency)
 		self.budget = float(round_money(self.budget or 0, self.currency))
+		self.actual_cost = float(round_money(self.actual_cost or 0, self.currency))
 		base_budget, rate = convert_amount(
 			self.budget,
 			self.currency,
 			base_currency,
 			as_of_date=self.start_date or None,
 		)
+		base_actual_cost, _rate2 = convert_amount(
+			self.actual_cost,
+			self.currency,
+			base_currency,
+			rate=rate,
+			as_of_date=self.start_date or None,
+		)
 		self.exchange_rate = float(rate)
 		self.base_budget = float(base_budget)
+		self.base_actual_cost = float(base_actual_cost)
 
 		if self.start_date and self.end_date:
 			if getdate(self.end_date) < getdate(self.start_date):

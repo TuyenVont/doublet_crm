@@ -7,6 +7,7 @@
       </template>
       <template #right-header>
         <Button v-if="doc?.quotation && !isNew && canReadQuotation" variant="subtle" :label="__('Back to Quotation')" @click="router.push({ name: 'QuotationDetail', params: { quotationId: doc.quotation } })" />
+        <Button v-if="doc?.deal && !isNew && dealLabel" variant="subtle" :label="__('Back to Deal')" @click="router.push({ name: 'DealDetail', params: { dealId: doc.deal } })" />
         <Button v-if="doc && !isNew && !editing && canWrite && doc.status === 'Draft'" :label="__('Edit')" :disabled="saving" @click="startEditing" />
         <Button v-if="doc && !isNew && !editing && canDelete && doc.status === 'Draft'" variant="subtle" theme="red" :label="__('Delete')" :loading="saving" @click="pendingConfirmation = 'delete'" />
         <Button v-if="editable" variant="solid" :label="isNew ? __('Create') : __('Save')" :loading="saving" :disabled="dealLoading || pricingPending" @click="save" />
@@ -40,8 +41,23 @@
           <template v-if="isNew || activeTab === 'details'">
           <div class="flex flex-wrap items-center gap-3">
             <span class="rounded bg-surface-gray-2 px-3 py-1 text-sm">{{ __(doc.status) }}</span>
+            <span
+              v-if="!isNew && doc.journey_stage"
+              class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold"
+              :class="journeyStageBadgeClass(doc.journey_stage)"
+            >
+              {{ __(doc.journey_stage) }}
+            </span>
             <span class="text-sm text-ink-gray-6">{{ doc.currency }}</span>
             <Button v-for="action in statusActions" :key="action.status" :label="__(action.label)" :variant="action.status === 'Confirmed' ? 'solid' : 'subtle'" :theme="action.status === 'Cancelled' ? 'red' : 'gray'" :loading="saving" @click="action.status === 'Cancelled' ? pendingConfirmation = 'cancel' : changeStatus(action.status)" />
+          </div>
+          <div v-if="!isNew && (doc.source || doc.campaign || doc.utm_source || doc.utm_medium || doc.journey_stage)" class="flex flex-wrap items-center gap-2 rounded-lg border border-outline-gray-2 bg-surface-gray-1/50 px-3.5 py-2.5 text-xs text-ink-gray-7">
+            <span class="font-semibold text-ink-gray-8">{{ __('Marketing & Journey') }}:</span>
+            <span v-if="doc.source" class="rounded bg-white px-2 py-0.5 border border-outline-gray-2">{{ __('Source') }}: {{ doc.source }}</span>
+            <span v-if="doc.campaign" class="rounded bg-white px-2 py-0.5 border border-outline-gray-2">{{ __('Campaign') }}: {{ campaignLabel || __('Restricted campaign') }}</span>
+            <span v-if="doc.utm_source" class="rounded bg-white px-2 py-0.5 border border-outline-gray-2 font-mono">utm_source: {{ doc.utm_source }}</span>
+            <span v-if="doc.utm_medium" class="rounded bg-white px-2 py-0.5 border border-outline-gray-2 font-mono">utm_medium: {{ doc.utm_medium }}</span>
+            <span v-if="doc.customer_segment_snapshot" class="inline-flex items-center rounded-full border px-2 py-0.5 font-medium" :class="customerSegmentBadgeClass(doc.customer_segment_snapshot)">{{ __(doc.customer_segment_snapshot) }}</span>
           </div>
           <div v-if="doc.quotation" class="text-sm">
             {{ __('Source Quotation') }}:
@@ -99,6 +115,10 @@
             <section class="space-y-2 rounded-xl border border-outline-gray-2 p-4">
               <h2 class="text-sm font-semibold">4. {{ __('Order Details') }}</h2>
               <label class="field">{{ __('Order Date') }} *<TextInput v-model="doc.order_date" type="date" /></label>
+              <label class="field">{{ __('Price List') }}
+                <Link paged size="control" :value="doc.price_list" doctype="DoubleT Price List" :filters="{ is_active: 1 }" :disabled="!editable || customerLocked" :placeholder="__('Automatic')" @change="value => { doc.price_list = value || ''; priceListManual = Boolean(value); priceListSource = value ? 'manual' : ''; if (!value) void refreshResolvedPriceList(); pricingContextChanged() }" />
+                <span v-if="priceListSourceHint" class="text-xs text-ink-gray-5">{{ priceListSourceHint }}</span>
+              </label>
               <label class="field">{{ __('Currency') }}
                 <select v-model="doc.currency" :disabled="!editable || customerLocked" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal" @change="pricingContextChanged()">
                   <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
@@ -173,6 +193,11 @@ import Link from '@/components/Controls/Link.vue'
 import AuditLogPanel from '@/components/AuditLogPanel.vue'
 import { contactsForCustomer, dealsForCustomer, lineAmounts, message, money } from '@/utils/quotation'
 import { convertPreview, getBaseCurrency, getBootExchangeRate, getCurrencyStep, getSupportedCurrencies } from '@/utils/currency'
+import {
+  customerSegmentBadgeClass,
+  journeyStageBadgeClass,
+  priceListSourceLabel,
+} from '@/utils/marketingAttribution'
 
 const baseCurrency = getBaseCurrency()
 const supportedCurrencies = getSupportedCurrencies()
@@ -187,6 +212,12 @@ const canWrite = ref(false), canDelete = ref(false), error = ref(''), conflict =
 const canReadQuotation = ref(false)
 const contacts = ref([]), companies = ref([]), deals = ref([]), optionsError = ref('')
 const dealLoading = ref(false), dealError = ref(''), dealLabel = ref('')
+const campaignLabel = ref('')
+const priceListManual = ref(false), priceListSource = ref('')
+const priceListSourceHint = computed(() => {
+  const key = priceListSourceLabel(priceListSource.value)
+  return key ? __(key) : ''
+})
 const pricingStates = new WeakMap()
 let loadVersion = 0, dealVersion = 0, optionsVersion = 0
 const editable = computed(() => canWrite.value && !!doc.value && (isNew.value || (editing.value && doc.value.status === 'Draft')))
@@ -221,13 +252,15 @@ const statusActions = computed(() => !isNew.value && canWrite.value && !editing.
 async function loadOptions() {
   if (!doc.value) return
   const current = doc.value, version = loadVersion, optionsRequest = ++optionsVersion
+  campaignLabel.value = ''
   const results = await Promise.allSettled([
-    ['DoubleT Contact', current.contact], ['DoubleT Company', current.company], ['DoubleT Deal', current.deal], ['DoubleT Quotation', current.quotation],
+    ['DoubleT Contact', current.contact], ['DoubleT Company', current.company], ['DoubleT Deal', current.deal], ['DoubleT Quotation', current.quotation], ['DoubleT Campaign', current.campaign],
   ].map(([doctype, name]) => name ? call('frappe.client.get', { doctype, name }) : Promise.resolve(null)))
   if (version !== loadVersion || optionsRequest !== optionsVersion || doc.value !== current) return
   ;[contacts, companies, deals].forEach((target, index) => { target.value = results[index].status === 'fulfilled' && results[index].value ? [results[index].value] : [] })
   canReadQuotation.value = Boolean(results[3].status === 'fulfilled' && results[3].value)
-  optionsError.value = results.some(result => result.status === 'rejected') ? __('Some linked records could not be loaded. Check your access and refresh.') : ''
+  campaignLabel.value = results[4].status === 'fulfilled' && results[4].value ? (results[4].value.campaign_name || '') : ''
+  optionsError.value = results.slice(0, 4).some(result => result.status === 'rejected') ? __('Some linked records could not be loaded. Check your access and refresh.') : ''
 }
 async function loadDocument() {
   activeTab.value = 'details'
@@ -245,7 +278,46 @@ async function loadDocument() {
       if (!permission?.has_permission) throw new Error(__('You do not have permission to create Orders.'))
       canWrite.value = true
       const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-      doc.value = { doctype: 'DoubleT Order', status: 'Draft', order_date: today, currency: baseCurrency, customer_type: '', contact: '', company: '', deal: '', quotation: '', notes: '', items: [] }
+      priceListManual.value = false
+      priceListSource.value = ''
+      const queryDeal = Array.isArray(route.query.deal) ? '' : String(route.query.deal || '').trim()
+      if (queryDeal) {
+        const prefill = await call('doublet_crm.doublet_crm.doctype.doublet_order.doublet_order.get_deal_order_prefill', { deal: queryDeal })
+        if (version !== loadVersion) return
+        doc.value = {
+          doctype: 'DoubleT Order',
+          status: 'Draft',
+          order_date: today,
+          currency: prefill.currency || baseCurrency,
+          exchange_rate: prefill.exchange_rate || 1,
+          customer_type: prefill.customer_type || '',
+          contact: prefill.contact || '',
+          company: prefill.company || '',
+          deal: prefill.deal || '',
+          quotation: '',
+          price_list: prefill.price_list || '',
+          source: prefill.source || null,
+          campaign: prefill.campaign || null,
+          utm_source: prefill.utm_source || null,
+          utm_medium: prefill.utm_medium || null,
+          notes: '',
+          items: (prefill.items || []).map(row => ({
+            product: row.product,
+            product_name: row.product_name,
+            sku: row.sku,
+            quantity: row.quantity,
+            unit_price: row.unit_price,
+            discount_type: row.discount_type || 'Percentage',
+            discount_percent: row.discount_percent || 0,
+            discount_amount: row.discount_amount || 0,
+          })),
+        }
+        dealLabel.value = prefill.deal_title || ''
+        priceListSource.value = prefill.price_list_source || ''
+        void loadOptions()
+      } else {
+        doc.value = { doctype: 'DoubleT Order', status: 'Draft', order_date: today, currency: baseCurrency, customer_type: '', contact: '', company: '', deal: '', quotation: '', price_list: '', notes: '', items: [] }
+      }
     } else {
       const [data, access] = await Promise.all([
         call('frappe.client.get', { doctype: 'DoubleT Order', name: route.params.orderId }),
@@ -280,21 +352,41 @@ function clearIneligibleDeal() {
     dealLabel.value = ''
   }
 }
+async function refreshResolvedPriceList() {
+  if (!doc.value || !dealContextReady.value || customerLocked.value || priceListManual.value) return
+  try {
+    const res = await call('doublet_crm.pricing.get_resolved_price_list', {
+      customer_type: doc.value.customer_type,
+      contact: doc.value.contact || null,
+      company: doc.value.company || null,
+    })
+    if (res && !priceListManual.value) {
+      doc.value.price_list = res.price_list || ''
+      priceListSource.value = res.resolution_source || ''
+    }
+  } catch { /* Non-blocking hint; server re-validates on save. */ }
+}
 function customerTypeChanged() {
   optionsVersion += 1
   doc.value.contact = ''; doc.value.company = ''
+  priceListManual.value = false
   clearIneligibleDeal()
+  void refreshResolvedPriceList()
   pricingContextChanged()
 }
 function companyChanged() {
   optionsVersion += 1
   if (!availableContacts.value.some(c => c.name === doc.value.contact)) doc.value.contact = ''
+  priceListManual.value = false
   clearIneligibleDeal()
+  void refreshResolvedPriceList()
   pricingContextChanged()
 }
 function contactChanged() {
   optionsVersion += 1
+  priceListManual.value = false
   clearIneligibleDeal()
+  void refreshResolvedPriceList()
   pricingContextChanged()
 }
 async function selectDeal() {
@@ -355,7 +447,7 @@ async function resolveItemPrice(item) {
   const product = item.product
   state.loading = true; state.error = ''; item.unit_price = ''
   try {
-    const result = await call('doublet_crm.pricing.get_product_price', { product, customer_type: doc.value.customer_type, contact: doc.value.contact || null, company: doc.value.company || null, target_currency: doc.value.currency || baseCurrency, as_of_date: doc.value.order_date || null })
+    const result = await call('doublet_crm.pricing.get_product_price', { product, customer_type: doc.value.customer_type, contact: doc.value.contact || null, company: doc.value.company || null, price_list: doc.value.price_list || null, target_currency: doc.value.currency || baseCurrency, as_of_date: doc.value.order_date || null })
     if (requestId !== state.requestId || product !== item.product || state.manual) return
     if (result?.price === undefined || result?.price === null || result?.price === '') throw new Error(__('The pricing service did not return a price.'))
     item.unit_price = result.price

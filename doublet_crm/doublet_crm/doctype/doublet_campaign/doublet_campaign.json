@@ -11,8 +11,10 @@
    "end_date",
    "currency",
    "budget",
+   "actual_cost",
    "exchange_rate",
    "base_budget",
+   "base_actual_cost",
    "description"
   ],
  "fields": [
@@ -68,6 +70,13 @@
    "precision": "2"
   },
   {
+   "default": "0",
+   "fieldname": "actual_cost",
+   "fieldtype": "Currency",
+   "label": "Actual Cost",
+   "precision": "2"
+  },
+  {
    "default": "1",
    "fieldname": "exchange_rate",
    "fieldtype": "Float",
@@ -80,6 +89,14 @@
    "fieldname": "base_budget",
    "fieldtype": "Currency",
    "label": "Base Budget",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "base_actual_cost",
+   "fieldtype": "Currency",
+   "label": "Base Actual Cost",
    "precision": "2",
    "read_only": 1
   },

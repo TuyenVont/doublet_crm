@@ -45,8 +45,16 @@ def usable_price_list(price_list_name):
     return price_list
 
 
-def resolve_price_list(customer_type, contact=None, company=None, price_list=None):
-    """Resolve the authorized active Price List for a customer context."""
+def resolve_price_list(customer_type, contact=None, company=None, price_list=None, return_source=False):
+    """Resolve the authorized active Price List for a customer context.
+
+    Priority:
+    1. explicit price_list (manual override)
+    2. Company.price_list (COMPANY context)
+    3. Contact.price_list
+    4. DoubleT Pricing Settings segment price list (Retail / Wholesale)
+    5. DoubleT Pricing Settings.default_price_list
+    """
     if customer_type not in {"PERSONAL", "COMPANY"}:
         frappe.throw(_("Select PERSONAL or COMPANY."))
 
@@ -60,18 +68,32 @@ def resolve_price_list(customer_type, contact=None, company=None, price_list=Non
     if customer_type == "COMPANY" and contact_doc and not contact_belongs_to_company(contact_doc, company_doc.name):
         frappe.throw(_("Contact must belong to the selected Company."))
 
+    def _result(doc, source):
+        return (doc, source) if return_source else doc
+
     if price_list:
-        return usable_price_list(price_list)
+        return _result(usable_price_list(price_list), "manual")
     if customer_type == "COMPANY" and company_doc.price_list:
-        return usable_price_list(company_doc.price_list)
+        return _result(usable_price_list(company_doc.price_list), "company")
     if contact_doc and contact_doc.price_list:
-        return usable_price_list(contact_doc.price_list)
+        return _result(usable_price_list(contact_doc.price_list), "contact")
 
     settings = frappe.get_doc(PRICING_SETTINGS_DOCTYPE)
     settings.check_permission("read")
+    segment = (
+        (company_doc.get("customer_segment") if customer_type == "COMPANY" and company_doc else None)
+        or (contact_doc.get("customer_segment") if contact_doc else None)
+        or "Retail"
+    )
+    segment_norm = str(segment).strip().title()
+    if segment_norm == "Wholesale" and settings.get("wholesale_price_list"):
+        return _result(usable_price_list(settings.get("wholesale_price_list")), "segment")
+    if segment_norm == "Retail" and settings.get("retail_price_list"):
+        return _result(usable_price_list(settings.get("retail_price_list")), "segment")
+
     if settings.default_price_list:
-        return usable_price_list(settings.default_price_list)
-    return None
+        return _result(usable_price_list(settings.default_price_list), "default")
+    return _result(None, "none")
 
 
 def resolve_product_price(
@@ -171,4 +193,88 @@ def get_product_price(
         **result,
         "price": str(result["price"]),
         "source_price": str(result["source_price"]),
+    }
+
+
+@frappe.whitelist(methods=["GET", "POST"])
+def get_resolved_price_list(customer_type, contact=None, company=None, price_list=None):
+    """Return the auto-resolved Price List metadata and customer segment for UI forms."""
+    if frappe.session.user == "Guest":
+        frappe.throw(_("Authentication required."), frappe.PermissionError)
+    resolved_doc, resolution_source = resolve_price_list(
+        customer_type,
+        contact=contact or None,
+        company=company or None,
+        price_list=price_list or None,
+        return_source=True,
+    )
+    segment = "Retail"
+    if customer_type == "COMPANY" and company:
+        segment = frappe.db.get_value("DoubleT Company", company, "customer_segment") or "Retail"
+    elif contact:
+        segment = frappe.db.get_value("DoubleT Contact", contact, "customer_segment") or "Retail"
+    return {
+        "price_list": resolved_doc.name if resolved_doc else None,
+        "price_list_name": (
+            resolved_doc.get("price_list_name") or resolved_doc.name
+            if resolved_doc
+            else None
+        ),
+        "currency": resolved_doc.get("currency") if resolved_doc else None,
+        "resolution_source": resolution_source,
+        "customer_segment": segment,
+    }
+
+
+def _can_manage_segment_price_lists() -> bool:
+    user = frappe.session.user
+    if user == "Guest":
+        return False
+    if user == "Administrator":
+        return True
+    roles = set(frappe.get_roles(user))
+    return bool(roles & {"System Manager", "Sales Manager"})
+
+
+@frappe.whitelist(methods=["GET"])
+def get_segment_price_list_settings():
+    """Return Default Retail / Wholesale Price List settings and caller write capability."""
+    if frappe.session.user == "Guest":
+        frappe.throw(_("Authentication required."), frappe.PermissionError)
+    settings = frappe.get_doc(PRICING_SETTINGS_DOCTYPE)
+    settings.check_permission("read")
+    return {
+        "retail_price_list": settings.get("retail_price_list") or "",
+        "wholesale_price_list": settings.get("wholesale_price_list") or "",
+        "default_price_list": settings.get("default_price_list") or "",
+        "can_write": _can_manage_segment_price_lists(),
+    }
+
+
+@frappe.whitelist(methods=["POST"])
+def update_segment_price_list_settings(retail_price_list=None, wholesale_price_list=None):
+    """Update Default Retail / Wholesale Price Lists (Admin / System Manager / Sales Manager only)."""
+    if frappe.session.user == "Guest":
+        frappe.throw(_("Authentication required."), frappe.PermissionError)
+    if not _can_manage_segment_price_lists():
+        frappe.throw(
+            _("Only System Manager or Sales Manager can update segment Price Lists."),
+            frappe.PermissionError,
+        )
+    retail_val = (retail_price_list or "").strip() or None
+    wholesale_val = (wholesale_price_list or "").strip() or None
+    if retail_val:
+        usable_price_list(retail_val)
+    if wholesale_val:
+        usable_price_list(wholesale_val)
+
+    settings = frappe.get_doc(PRICING_SETTINGS_DOCTYPE)
+    settings.retail_price_list = retail_val
+    settings.wholesale_price_list = wholesale_val
+    settings.save(ignore_permissions=True)
+    return {
+        "retail_price_list": settings.get("retail_price_list") or "",
+        "wholesale_price_list": settings.get("wholesale_price_list") or "",
+        "default_price_list": settings.get("default_price_list") or "",
+        "can_write": True,
     }

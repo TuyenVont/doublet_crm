@@ -66,62 +66,14 @@
         />
       </div>
 
-      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <label class="block space-y-1">
-          <span class="text-xs text-ink-gray-5">{{ __('UTM Source') }}</span>
-          <input
-            v-model="form.utm_source"
-            type="text"
-            maxlength="140"
-            :placeholder="__('facebook')"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm focus:border-outline-gray-4 focus:outline-none"
-          />
-        </label>
-
-        <label class="block space-y-1">
-          <span class="text-xs text-ink-gray-5">{{ __('UTM Medium') }}</span>
-          <input
-            v-model="form.utm_medium"
-            type="text"
-            maxlength="140"
-            :placeholder="__('cpc')"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm focus:border-outline-gray-4 focus:outline-none"
-          />
-        </label>
-
-        <label class="block space-y-1">
-          <span class="text-xs text-ink-gray-5">{{ __('UTM Campaign') }}</span>
-          <input
-            v-model="form.utm_campaign"
-            type="text"
-            maxlength="140"
-            :placeholder="__('summer-2026')"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm focus:border-outline-gray-4 focus:outline-none"
-          />
-        </label>
-
-        <label class="block space-y-1">
-          <span class="text-xs text-ink-gray-5">{{ __('UTM Content') }}</span>
-          <input
-            v-model="form.utm_content"
-            type="text"
-            maxlength="140"
-            :placeholder="__('banner-a')"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm focus:border-outline-gray-4 focus:outline-none"
-          />
-        </label>
-
-        <label class="block space-y-1 sm:col-span-2">
-          <span class="text-xs text-ink-gray-5">{{ __('UTM Term') }}</span>
-          <input
-            v-model="form.utm_term"
-            type="text"
-            maxlength="140"
-            :placeholder="__('crm software')"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm focus:border-outline-gray-4 focus:outline-none"
-          />
-        </label>
-      </div>
+      <UtmFieldsGroup
+        :source="record?.source || ''"
+        v-model:utm-source="form.utm_source"
+        v-model:utm-medium="form.utm_medium"
+        v-model:utm-campaign="form.utm_campaign"
+        v-model:utm-content="form.utm_content"
+        v-model:utm-term="form.utm_term"
+      />
 
       <p
         v-if="error"
@@ -159,6 +111,8 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { FeatherIcon, call, toast } from 'frappe-ui'
 import Link from '@/components/Controls/Link.vue'
+import UtmFieldsGroup from '@/components/Marketing/UtmFieldsGroup.vue'
+import { normalizeUtmValue, validateRequiredUtm } from '@/utils/marketingAttribution'
 
 const props = defineProps({
   doctype: {
@@ -269,15 +223,20 @@ function cancelEdit() {
 async function save() {
   if (!props.record?.name || saving.value) return
   error.value = ''
+  const utmError = validateRequiredUtm(form)
+  if (utmError) {
+    error.value = __(utmError)
+    return
+  }
   saving.value = true
   try {
     const values = {
       campaign: form.campaign || null,
-      utm_source: form.utm_source?.trim() || null,
-      utm_medium: form.utm_medium?.trim() || null,
-      utm_campaign: form.utm_campaign?.trim() || null,
-      utm_content: form.utm_content?.trim() || null,
-      utm_term: form.utm_term?.trim() || null,
+      utm_source: normalizeUtmValue(form.utm_source) || null,
+      utm_medium: normalizeUtmValue(form.utm_medium) || null,
+      utm_campaign: normalizeUtmValue(form.utm_campaign) || null,
+      utm_content: normalizeUtmValue(form.utm_content) || null,
+      utm_term: normalizeUtmValue(form.utm_term) || null,
     }
     const result = await call('frappe.client.set_value', {
       doctype: props.doctype,

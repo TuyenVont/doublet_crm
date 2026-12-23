@@ -165,7 +165,8 @@
                 <p v-if="!dealContextReady" class="setup-placeholder">{{ __('Select a customer first.') }}</p>
                 <label v-else class="field">
                   <span class="sr-only">{{ __('Price List') }}</span>
-                  <Link paged size="control" :value="doc.price_list" doctype="DoubleT Price List" :filters="{ is_active: 1 }" :placeholder="__('Automatic')" @change="value => { doc.price_list = value || ''; pricingContextChanged() }" />
+                  <Link paged size="control" :value="doc.price_list" doctype="DoubleT Price List" :filters="{ is_active: 1 }" :placeholder="__('Automatic')" @change="value => { doc.price_list = value || ''; priceListManual = Boolean(value); priceListSource = value ? 'manual' : ''; if (!value) void refreshResolvedPriceList(); pricingContextChanged() }" />
+                  <span v-if="priceListSourceHint" class="text-xs text-ink-gray-6">{{ priceListSourceHint }}</span>
                   <span class="setup-guidance">{{ pricingExplanation }}</span>
                   <span class="setup-guidance">{{ __('Saved or manually entered unit prices are never changed automatically.') }}</span>
                 </label>
@@ -430,6 +431,7 @@ import EmailTemplatePicker from '@/components/Templates/EmailTemplatePicker.vue'
 import AuditLogPanel from '@/components/AuditLogPanel.vue'
 import { appendCatalogSelections, approvalBadgeClass, buildQuotationItemsFromTemplate, canCreateRevision, contactsForCustomer, createQuotationItem, customerFromDeal, dealsForCustomer, isApprovalBlockingSend, isQuotationExpired, lineAmounts, message, money, productOptionsForItem, quotationDraftFromContext, shouldRepriceItem } from '@/utils/quotation'
 import { convertPreview, getBaseCurrency, getBootExchangeRate, getCurrencyStep, getSupportedCurrencies } from '@/utils/currency'
+import { priceListSourceLabel } from '@/utils/marketingAttribution'
 import { useSellableProducts } from '@/composables/useSellableProducts'
 
 const baseCurrency = getBaseCurrency()
@@ -475,6 +477,12 @@ const {
 } = useSellableProducts()
 const dealLoading = ref(false)
 const dealLabel = ref('')
+const priceListManual = ref(false)
+const priceListSource = ref('')
+const priceListSourceHint = computed(() => {
+  const key = priceListSourceLabel(priceListSource.value)
+  return key ? __(key) : ''
+})
 let dealRequestId = 0
 let emailContactSearchTimer = null
 let emailContextRequest = 0
@@ -529,6 +537,7 @@ async function loadDocument() {
   showMarkSentDialog.value = false; showDeleteDialog.value = false; showTemplateReplaceDialog.value = false; showRejectDialog.value = false; showRevisionDialog.value = false
   rejectionReason.value = ''; email.expiredConfirmed = false
   loading.value = true; error.value = ''; dealError.value = ''; customerNotice.value = ''; dealNotice.value = ''; conflict.value = false
+  priceListManual.value = false; priceListSource.value = ''
   existingOrder.value = ''; childRevisions.value = []
   try {
     if (isNew.value) {
@@ -559,10 +568,26 @@ async function loadDocument() {
     editing.value = false
   } catch (e) { if (version === documentVersion) { error.value = message(e); doc.value = null } } finally { if (version === documentVersion) loading.value = false }
 }
+async function refreshResolvedPriceList() {
+  if (!doc.value || !dealContextReady.value || doc.value.status !== 'Draft' || priceListManual.value) return
+  try {
+    const res = await call('doublet_crm.pricing.get_resolved_price_list', {
+      customer_type: doc.value.customer_type,
+      contact: doc.value.contact || null,
+      company: doc.value.company || null,
+    })
+    if (res && !priceListManual.value) {
+      doc.value.price_list = res.price_list || ''
+      priceListSource.value = res.resolution_source || ''
+    }
+  } catch { /* Non-blocking hint; server re-validates on save. */ }
+}
 function customerChanged() {
   const clearedCustomer = Boolean(doc.value.contact || doc.value.company)
   doc.value.contact = ''
   doc.value.company = ''
+  priceListManual.value = false
+  priceListSource.value = ''
   customerNotice.value = clearedCustomer ? __('Customer Type changed. The previous Contact and Company selections were cleared.') : ''
   customerContextChanged(__('The linked Deal was removed because Customer Type changed.'))
 }
@@ -572,10 +597,14 @@ function companyChanged() {
     doc.value.contact = ''
     customerNotice.value = __('The previous Contact was cleared because it does not belong to the selected Company.')
   } else customerNotice.value = ''
+  priceListManual.value = false
+  void refreshResolvedPriceList()
   customerContextChanged(__('The linked Deal was removed because it does not match the selected Company.'))
 }
 function contactChanged() {
   customerNotice.value = ''
+  priceListManual.value = false
+  void refreshResolvedPriceList()
   customerContextChanged(__('The linked Deal was removed because it does not match the selected Contact.'))
 }
 function clearDeal(notice = '') {
