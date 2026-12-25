@@ -10,45 +10,38 @@
     </div>
 
     <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-      <label class="block space-y-1">
+      <div class="block space-y-1">
         <span class="block text-xs font-medium text-ink-gray-7">
           {{ __('UTM Source') }} <span class="text-red-600">*</span>
         </span>
-        <input
-          :value="utmSource"
-          type="text"
-          maxlength="140"
-          :list="sourceListId"
+        <UtmCombobox
+          :model-value="utmSource"
+          :other-options="UTM_SOURCE_SUGGESTIONS"
           :placeholder="__('e.g. facebook, google')"
           :disabled="disabled"
-          class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm lowercase leading-normal focus:border-outline-gray-4 focus:outline-none disabled:bg-surface-gray-1"
-          @input="onSourceInput"
+          @update:model-value="onSourceInput"
+          @select="onSourceSelect"
+          @clear="onSourceClear"
           @blur="onSourceBlur"
         />
-        <datalist :id="sourceListId">
-          <option v-for="opt in UTM_SOURCE_SUGGESTIONS" :key="opt" :value="opt" />
-        </datalist>
-      </label>
+      </div>
 
-      <label class="block space-y-1">
+      <div class="block space-y-1">
         <span class="block text-xs font-medium text-ink-gray-7">
           {{ __('UTM Medium') }} <span class="text-red-600">*</span>
         </span>
-        <input
-          :value="utmMedium"
-          type="text"
-          maxlength="140"
-          :list="mediumListId"
+        <UtmCombobox
+          :model-value="utmMedium"
+          :suggested-options="mediumOptionGroups.suggested"
+          :other-options="mediumOptionGroups.other"
           :placeholder="__('e.g. cpc, social')"
           :disabled="disabled"
-          class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm lowercase leading-normal focus:border-outline-gray-4 focus:outline-none disabled:bg-surface-gray-1"
-          @input="onMediumInput"
+          @update:model-value="onMediumInput"
+          @select="onMediumSelect"
+          @clear="onMediumClear"
           @blur="onMediumBlur"
         />
-        <datalist :id="mediumListId">
-          <option v-for="opt in UTM_MEDIUM_SUGGESTIONS" :key="opt" :value="opt" />
-        </datalist>
-      </label>
+      </div>
     </div>
 
     <details v-if="showExtended" class="pt-1">
@@ -100,12 +93,15 @@
 </template>
 
 <script setup>
-import { ref, useId, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import UtmCombobox from '@/components/Marketing/UtmCombobox.vue'
 import {
   UTM_MEDIUM_SUGGESTIONS,
   UTM_SOURCE_SUGGESTIONS,
+  getMediumOptionsForSource,
   inferUtmFromSource,
   normalizeUtmValue,
+  pickDefaultMediumForSource,
 } from '@/utils/marketingAttribution'
 
 const props = defineProps({
@@ -127,32 +123,74 @@ const emit = defineEmits([
   'update:utmTerm',
 ])
 
-const uid = useId ? useId() : Math.random().toString(36).slice(2, 8)
-const sourceListId = `utm-source-list-${uid}`
-const mediumListId = `utm-medium-list-${uid}`
-
 const userEditedSource = ref(false)
 const userEditedMedium = ref(false)
 const autoSuggested = ref(false)
 
-function onSourceInput(event) {
+const mediumOptionGroups = computed(() => {
+  const groups = getMediumOptionsForSource(props.utmSource)
+  if (!groups.suggested.length && !groups.other.length) {
+    return { suggested: [], other: UTM_MEDIUM_SUGGESTIONS }
+  }
+  return groups
+})
+
+function applySuggestedMediumForSource(newSource, prevSource) {
+  const nextMedium = pickDefaultMediumForSource(newSource, props.utmMedium, prevSource)
+  if (nextMedium && nextMedium !== normalizeUtmValue(props.utmMedium)) {
+    emit('update:utmMedium', nextMedium)
+    autoSuggested.value = true
+  }
+}
+
+function onSourceInput(val) {
   userEditedSource.value = true
   autoSuggested.value = false
-  emit('update:utmSource', event.target.value)
+  emit('update:utmSource', val)
 }
 
-function onSourceBlur(event) {
-  emit('update:utmSource', normalizeUtmValue(event.target.value))
+function onSourceSelect(val) {
+  const prev = props.utmSource
+  userEditedSource.value = true
+  emit('update:utmSource', val)
+  applySuggestedMediumForSource(val, prev)
 }
 
-function onMediumInput(event) {
+function onSourceClear() {
+  userEditedSource.value = true
+  autoSuggested.value = false
+  emit('update:utmSource', '')
+}
+
+function onSourceBlur(val) {
+  const normalized = normalizeUtmValue(val)
+  const prev = props.utmSource
+  emit('update:utmSource', normalized)
+  if (normalized) {
+    applySuggestedMediumForSource(normalized, prev)
+  }
+}
+
+function onMediumInput(val) {
   userEditedMedium.value = true
   autoSuggested.value = false
-  emit('update:utmMedium', event.target.value)
+  emit('update:utmMedium', val)
 }
 
-function onMediumBlur(event) {
-  emit('update:utmMedium', normalizeUtmValue(event.target.value))
+function onMediumSelect(val) {
+  userEditedMedium.value = true
+  autoSuggested.value = false
+  emit('update:utmMedium', val)
+}
+
+function onMediumClear() {
+  userEditedMedium.value = true
+  autoSuggested.value = false
+  emit('update:utmMedium', '')
+}
+
+function onMediumBlur(val) {
+  emit('update:utmMedium', normalizeUtmValue(val))
 }
 
 watch(

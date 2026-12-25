@@ -28,6 +28,51 @@ export const UTM_MEDIUM_SUGGESTIONS = [
   'affiliate',
 ]
 
+export const UTM_MEDIUM_SUGGESTIONS_BY_SOURCE = {
+  facebook: ['cpc', 'social', 'organic', 'chat', 'banner'],
+  tiktok: ['cpc', 'social', 'organic', 'chat', 'banner'],
+  google: ['cpc', 'organic', 'banner'],
+  zalo: ['chat', 'social', 'organic'],
+  website: ['organic', 'referral', 'banner', 'direct'],
+  woocommerce: ['ecommerce', 'organic'],
+  email: ['email'],
+  ai_chat: ['chat'],
+  referral: ['referral'],
+  direct: ['direct'],
+  offline: ['offline'],
+  event: ['offline', 'referral'],
+  partner: ['affiliate', 'referral'],
+}
+
+export function getMediumOptionsForSource(utmSource) {
+  const src = normalizeUtmValue(utmSource)
+  const suggested = src && UTM_MEDIUM_SUGGESTIONS_BY_SOURCE[src]
+    ? [...UTM_MEDIUM_SUGGESTIONS_BY_SOURCE[src]]
+    : []
+  const suggestedSet = new Set(suggested)
+  const other = UTM_MEDIUM_SUGGESTIONS.filter((m) => !suggestedSet.has(m))
+  return { suggested, other }
+}
+
+export function pickDefaultMediumForSource(newSource, currentMedium, previousSource = '') {
+  const src = normalizeUtmValue(newSource)
+  const med = normalizeUtmValue(currentMedium)
+  const prevSrc = normalizeUtmValue(previousSource)
+  const suggested = src && UTM_MEDIUM_SUGGESTIONS_BY_SOURCE[src]
+    ? UTM_MEDIUM_SUGGESTIONS_BY_SOURCE[src]
+    : []
+  if (!suggested.length) return med
+  if (!med) return suggested[0]
+  if (suggested.includes(med)) return med
+  const prevSuggested = prevSrc && UTM_MEDIUM_SUGGESTIONS_BY_SOURCE[prevSrc]
+    ? UTM_MEDIUM_SUGGESTIONS_BY_SOURCE[prevSrc]
+    : []
+  if (UTM_MEDIUM_SUGGESTIONS.includes(med) || prevSuggested.includes(med)) {
+    return suggested[0]
+  }
+  return med
+}
+
 export const SOURCE_UTM_RULES = [
   { keywords: ['facebook ads', 'fb ads'], utm_source: 'facebook', utm_medium: 'cpc' },
   { keywords: ['facebook', 'fb'], utm_source: 'facebook', utm_medium: 'social' },

@@ -3222,3 +3222,98 @@ Unable to load segment Price List settings.,Không thể tải cấu hình bản
 Unable to save segment Price List settings.,Không thể lưu cấu hình bảng giá theo phân khúc.
 Only System Manager or Sales Manager can update segment Price Lists.,Chỉ System Manager hoặc Sales Manager mới được cập nhật bảng giá theo phân khúc.
 Restricted campaign,Chiến dịch bị hạn chế quyền
+Webhooks,Webhooks
+Configure outgoing Frappe Webhooks for CRM DocType events and inspect delivery logs.,Cấu hình Frappe Webhook gửi đi cho các sự kiện DocType CRM và xem lịch sử gửi.
+Ready,Sẵn sàng
+Ready ({0} active),Sẵn sàng ({0} đang bật)
+Create Webhook,Tạo Webhook
+Edit Webhook,Sửa Webhook
+Webhooks sections,Các mục Webhooks
+Request Logs,Nhật ký gửi
+Loading webhooks…,Đang tải danh sách webhook…
+No webhooks configured,Chưa có webhook nào
+Create your first Frappe Webhook to notify external endpoints when CRM records change.,Tạo Frappe Webhook đầu tiên để thông báo tới hệ thống ngoài khi dữ liệu CRM thay đổi.
+Endpoint,Đường dẫn nhận
+Disable webhook,Tắt webhook
+Enable webhook,Bật webhook
+Open in Desk,Mở trên Desk
+Filter by Webhook,Lọc theo Webhook
+All Webhooks,Tất cả Webhook
+Refresh Logs,Tải lại nhật ký
+Loading request logs…,Đang tải nhật ký gửi…
+No webhook request logs found,Chưa có nhật ký gửi webhook
+Delivery attempts recorded by Frappe Webhook Request Log will appear here.,Lịch sử gửi từ Frappe Webhook Request Log sẽ hiển thị tại đây.
+Webhook,Webhook
+URL,URL
+Response / Error,Phản hồi / Lỗi
+OK,Thành công
+Document Event,Sự kiện tài liệu
+Request URL,URL đích
+Request Method,Phương thức
+Request Structure,Cấu trúc dữ liệu
+JSON Template,Mẫu JSON
+Enable Webhook,Bật Webhook
+Enable Security,Bật bảo mật chữ ký
+Replace Webhook Secret (optional),Thay đổi Webhook Secret (tùy chọn)
+Webhook Secret,Webhook Secret
+Unable to load webhook request logs.,Không thể tải nhật ký gửi webhook.
+Unable to load webhooks.,Không thể tải danh sách webhook.
+Webhook updated.,Đã cập nhật webhook.
+Webhook created.,Đã tạo webhook.
+Unable to save webhook.,Không thể lưu webhook.
+Webhook enabled.,Đã bật webhook.
+Webhook disabled.,Đã tắt webhook.
+Unable to toggle webhook.,Không thể thay đổi trạng thái webhook.
+DocType is required.,Vui lòng chọn DocType.
+Document event is required.,Vui lòng chọn sự kiện tài liệu.
+Request URL is required.,Vui lòng nhập URL đích.
+Enter a valid HTTP or HTTPS Request URL without inline credentials.,Vui lòng nhập URL HTTP hoặc HTTPS hợp lệ (không chứa thông tin đăng nhập).
+Invalid HTTP method.,Phương thức HTTP không hợp lệ.
+JSON template is required when Request Structure is JSON.,Vui lòng nhập mẫu JSON khi chọn cấu trúc JSON.
+Only a System Manager can manage Webhooks.,Chỉ System Manager mới có thể quản lý Webhooks.
+DoubleT CRM,DoubleT CRM
+Other DocTypes,DocType khác
+Condition,Điều kiện kích hoạt
+Webhook Headers,Header tùy chỉnh
+Add Header,Thêm Header
+Header Key,Tên Header
+Header Value,Giá trị Header
+Remove Header,Xóa Header
+No custom headers configured.,Chưa cấu hình header tùy chỉnh.
+Header key is required when value is provided.,Vui lòng nhập tên Header khi đã nhập giá trị.
+Webhook headers must be a list of key/value pairs.,Danh sách Webhook Headers phải là mảng các cặp key/value.
+Each webhook header must be an object with key and value.,Mỗi dòng Webhook Header phải có key và value.
+Webhook header contains invalid control characters.,Webhook Header chứa ký tự điều khiển không hợp lệ.
+"URL, webhook, document, response…","URL, webhook, chứng từ, phản hồi…"
+Time range,Khoảng thời gian
+No logs match your current filters.,Không có nhật ký nào khớp bộ lọc hiện tại.
+View,Xem
+Request Log Details,Chi tiết Request Log
+Loading request log details…,Đang tải chi tiết request log…
+Reference Document,Chứng từ tham chiếu
+User,Người thực hiện
+Request Headers,Request Headers
+Copy,Sao chép
+Headers copied.,Đã sao chép Headers.
+Request Payload,Request Payload
+Payload copied.,Đã sao chép Payload.
+Response copied.,Đã sao chép Response.
+Unable to load request log details.,Không thể tải chi tiết request log.
+Unable to copy to clipboard.,Không thể sao chép vào bộ nhớ tạm.
+Close options,Đóng danh sách
+Show options,Mở danh sách
+Suggested,Gợi ý
+Type a custom value,Nhập giá trị tùy chỉnh
+Invalid log status filter.,Bộ lọc trạng thái log không hợp lệ.
+Invalid date range filter.,Bộ lọc khoảng thời gian không hợp lệ.
+Webhook Details,Chi tiết Webhook
+Security,Bảo mật
+Enabled (Secret saved),Đang bật (Đã lưu Secret)
+Enabled (No secret set),Đang bật (Chưa đặt Secret)
+URL copied.,Đã sao chép URL.
+Template copied.,Đã sao chép mẫu JSON.
+View Logs,Xem nhật ký
+Delete Webhook,Xóa Webhook
+Are you sure you want to delete webhook {0}? This action cannot be undone.,Bạn có chắc chắn muốn xóa webhook {0}? Thao tác này không thể hoàn tác.
+Webhook deleted.,Đã xóa webhook.
+Unable to delete webhook.,Không thể xóa webhook.

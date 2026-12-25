@@ -14,6 +14,13 @@ export const INTEGRATION_PROVIDERS = [
     available: true,
   },
   {
+    key: 'webhooks',
+    name: 'Webhooks',
+    description: 'Configure outgoing Frappe Webhooks for CRM DocType events and inspect delivery logs.',
+    route: { name: 'WebhooksSettings' },
+    available: true,
+  },
+  {
     key: 'telephony',
     name: 'Telephony',
     description: 'Live calling provider integration.',
@@ -43,4 +50,13 @@ export function n8nProviderStatus(settings) {
     return { label: 'Configured', theme: 'green' }
   }
   return { label: 'Not configured', theme: 'gray' }
+}
+
+export function webhooksProviderStatus(webhooks = []) {
+  const list = Array.isArray(webhooks) ? webhooks : []
+  const enabledCount = list.filter((item) => Boolean(item?.enabled)).length
+  if (enabledCount > 0) {
+    return { label: 'Ready ({0} active)', args: [enabledCount], theme: 'green' }
+  }
+  return { label: 'Ready', theme: 'blue' }
 }

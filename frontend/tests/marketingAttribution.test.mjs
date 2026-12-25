@@ -4,10 +4,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import {
+  UTM_MEDIUM_SUGGESTIONS_BY_SOURCE,
   formatRoas,
   formatRoiPercent,
+  getMediumOptionsForSource,
   inferUtmFromSource,
   normalizeUtmValue,
+  pickDefaultMediumForSource,
   priceListSourceLabel,
   validateRequiredUtm,
 } from '../src/utils/marketingAttribution.js'
@@ -53,6 +56,26 @@ test('UtmFieldsGroup is reused across Lead, Deal, and Attribution edit UI', () =
       assert.match(content, /UTM_MEDIUM_SUGGESTIONS/)
     }
   }
+})
+
+test('smart UTM medium suggestions group related channels first and update defaults cleanly', () => {
+  assert.deepEqual(UTM_MEDIUM_SUGGESTIONS_BY_SOURCE.facebook, ['cpc', 'social', 'organic', 'chat', 'banner'])
+  const fbGroups = getMediumOptionsForSource('facebook')
+  assert.deepEqual(fbGroups.suggested, ['cpc', 'social', 'organic', 'chat', 'banner'])
+  assert.ok(fbGroups.other.includes('ecommerce'))
+  assert.ok(!fbGroups.other.includes('cpc'))
+
+  assert.equal(pickDefaultMediumForSource('zalo', '', ''), 'chat')
+  assert.equal(pickDefaultMediumForSource('woocommerce', 'cpc', 'facebook'), 'ecommerce')
+  assert.equal(pickDefaultMediumForSource('facebook', 'social', 'facebook'), 'social')
+  assert.equal(pickDefaultMediumForSource('facebook', 'my_custom_medium', 'google'), 'my_custom_medium')
+
+  const utmFields = fs.readFileSync(path.join(srcDir, 'components/Marketing/UtmFieldsGroup.vue'), 'utf8')
+  const combobox = fs.readFileSync(path.join(srcDir, 'components/Marketing/UtmCombobox.vue'), 'utf8')
+  assert.match(utmFields, /UtmCombobox/)
+  assert.doesNotMatch(utmFields, /<datalist/)
+  assert.match(combobox, /Suggested/)
+  assert.match(combobox, /clearValue/)
 })
 
 test('Campaign modal and view expose actual_cost, order_revenue, ROAS and ROI', () => {
