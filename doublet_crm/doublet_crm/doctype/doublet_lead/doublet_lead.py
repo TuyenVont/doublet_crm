@@ -423,7 +423,11 @@ def convert_lead(
 
 		contact_created = False
 		company_created = False
-		conversion_owner = lead.lead_owner or lead.owner
+		conversion_owner = (
+			lead.lead_owner
+			if lead.lead_owner and lead.lead_owner != "Guest"
+			else (lead.owner if lead.owner and lead.owner != "Guest" else frappe.session.user)
+		)
 
 		# --------------------------------
 		# COMPANY
