@@ -49,6 +49,17 @@ REPORTS = {
 		"label": "Period Comparison (MoM / QoQ)", "sources": ("DoubleT Order", "DoubleT Deal", "DoubleT Lead"), "method": reports.get_period_comparison,
 		"filters": {"mode", "start_date", "end_date", "salesperson", "owner"},
 	},
+	"marketing-roi": {
+		"label": "Marketing & ROI",
+		"sources": ("DoubleT Campaign", "DoubleT Lead", "DoubleT Deal", "DoubleT Order"),
+		"method": reports.get_marketing_roi_journey,
+		"filters": {
+			"start_date", "end_date", "from_date", "to_date",
+			"owner", "salesperson", "campaign", "status",
+			"source", "utm_source", "utm_medium", "group_by",
+			"journey_stage", "customer_segment",
+		},
+	},
 }
 USER_SETTINGS_DOCTYPE = "DoubleT CRM Reports"
 MAX_SAVED_FILTERS = 25
@@ -499,6 +510,83 @@ def _export_rows(report, data, allowed):
 				"delta": item.get("delta"),
 				"pct_change": item.get("pct_change"),
 				"trend_label": item.get("trend_label") or "",
+			})
+	elif report == "marketing-roi":
+		roi_block = data.get("campaign_roi") or {}
+		roi_summary = roi_block.get("summary") or {}
+		if roi_summary:
+			rows.append({
+				"section": "campaign_roi_summary",
+				"campaign_count": roi_summary.get("campaign_count"),
+				"total_budget": roi_summary.get("total_budget"),
+				"total_actual_cost": roi_summary.get("total_actual_cost"),
+				"total_effective_cost": roi_summary.get("total_effective_cost"),
+				"total_leads": roi_summary.get("total_leads"),
+				"total_deals": roi_summary.get("total_deals"),
+				"total_orders": roi_summary.get("total_orders"),
+				"total_revenue": roi_summary.get("total_revenue"),
+				"overall_roas": "N/A" if roi_summary.get("overall_roas") is None else roi_summary.get("overall_roas"),
+				"overall_roi_percent": "N/A" if roi_summary.get("overall_roi_percent") is None else roi_summary.get("overall_roi_percent"),
+				"overall_cpl": "N/A" if roi_summary.get("overall_cpl") is None else roi_summary.get("overall_cpl"),
+				"overall_cac": "N/A" if roi_summary.get("overall_cac") is None else roi_summary.get("overall_cac"),
+			})
+		for item in roi_block.get("rows") or []:
+			rows.append({
+				"section": "campaign_roi",
+				"campaign": item.get("campaign") or "",
+				"campaign_name": item.get("campaign_name") or "",
+				"campaign_code": item.get("campaign_code") or "",
+				"status": item.get("status") or "",
+				"cost_source": item.get("cost_source") or "",
+				"budget": item.get("budget"),
+				"actual_cost": item.get("actual_cost"),
+				"effective_cost": item.get("effective_cost"),
+				"lead_count": item.get("lead_count"),
+				"deal_count": item.get("deal_count"),
+				"won_deal_count": item.get("won_deal_count"),
+				"order_count": item.get("order_count"),
+				"revenue": item.get("revenue"),
+				"roas": "N/A" if item.get("roas") is None else item.get("roas"),
+				"roi_percent": "N/A" if item.get("roi_percent") is None else item.get("roi_percent"),
+				"cpl": "N/A" if item.get("cpl") is None else item.get("cpl"),
+				"cac": "N/A" if item.get("cac") is None else item.get("cac"),
+			})
+		for item in (data.get("utm_attribution") or {}).get("rows") or []:
+			rows.append({
+				"section": "utm_attribution",
+				"key": item.get("key") or "",
+				"utm_source": item.get("utm_source") or "",
+				"utm_medium": item.get("utm_medium") or "",
+				"lead_count": item.get("lead_count"),
+				"deal_count": item.get("deal_count"),
+				"order_count": item.get("order_count"),
+				"revenue": item.get("revenue"),
+				"revenue_share_percent": item.get("revenue_share_percent"),
+				"lead_to_deal_rate": item.get("lead_to_deal_rate"),
+				"deal_to_order_rate": item.get("deal_to_order_rate"),
+				"avg_order_value": item.get("avg_order_value"),
+			})
+		journey_block = data.get("customer_journey") or {}
+		for stage in journey_block.get("stages") or []:
+			rows.append({
+				"section": "customer_journey_stage",
+				"journey_stage": stage.get("journey_stage") or "",
+				"order_count": stage.get("order_count"),
+				"unique_customers": stage.get("unique_customers"),
+				"revenue": stage.get("revenue"),
+				"order_share_percent": stage.get("order_share_percent"),
+				"revenue_share_percent": stage.get("revenue_share_percent"),
+				"avg_order_value": stage.get("avg_order_value"),
+			})
+		for seg in journey_block.get("by_segment") or []:
+			rows.append({
+				"section": "customer_journey_segment",
+				"customer_segment": seg.get("customer_segment") or "",
+				"order_count": seg.get("order_count"),
+				"revenue": seg.get("revenue"),
+				"acquisition_orders": seg.get("acquisition_orders"),
+				"retention_orders": seg.get("retention_orders"),
+				"development_orders": seg.get("development_orders"),
 			})
 	else:
 		for alert in data.get("alerts") or []:

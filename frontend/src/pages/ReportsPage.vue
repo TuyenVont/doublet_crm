@@ -113,6 +113,7 @@ import QuotationOrderReport from '@/components/Reports/QuotationOrderReport.vue'
 import ActivityContactCenterReport from '@/components/Reports/ActivityContactCenterReport.vue'
 import ContactCenterFrtCsatReport from '@/components/Reports/ContactCenterFrtCsatReport.vue'
 import SmartInsightsReport from '@/components/Reports/SmartInsightsReport.vue'
+import MarketingRoiReport from '@/components/Reports/MarketingRoiReport.vue'
 import ScheduledReportsPanel from '@/components/Reports/ScheduledReportsPanel.vue'
 import { getReportSection, REPORT_SECTIONS, REPORTS_HOME_ROUTE } from '@/utils/reports'
 
@@ -130,9 +131,10 @@ const reportComponents = {
   'activity-contact-center': ActivityContactCenterReport,
   'contact-center-frt-csat': ContactCenterFrtCsatReport,
   'smart-insights': SmartInsightsReport,
+  'marketing-roi': MarketingRoiReport,
 }
 const activeReportComponent = computed(() => reportComponents[report.value?.key] || null)
-const liveReportKeys = new Set(['sales-performance', 'period-comparison', 'pipeline-analytics', 'customer-journey', 'quotation-order', 'activity-contact-center', 'contact-center-frt-csat', 'smart-insights'])
+const liveReportKeys = new Set(['sales-performance', 'period-comparison', 'pipeline-analytics', 'customer-journey', 'quotation-order', 'activity-contact-center', 'contact-center-frt-csat', 'smart-insights', 'marketing-roi'])
 
 function isLiveReport(key) {
   return liveReportKeys.has(key)

@@ -2027,3 +2027,645 @@ def get_period_comparison(
 		"metrics": metrics,
 		"rows": rows,
 	}
+
+
+def _marketing_filter_orders_by_owner(orders, effective_owner, can_read_deals):
+	"""Strictly scope DoubleT Order rows to orders owned by or linked to deals owned by effective_owner."""
+	if not effective_owner:
+		return orders
+	deal_names = sorted({o.get("deal") for o in orders if o.get("deal")})
+	deal_owners = {}
+	if deal_names and can_read_deals:
+		for row in frappe.get_list(
+			"DoubleT Deal",
+			filters={"name": ["in", deal_names]},
+			fields=["name", "deal_owner"],
+			page_length=0,
+		):
+			deal_owners[row.name] = row.deal_owner
+	return [
+		o
+		for o in orders
+		if (o.get("deal") and deal_owners.get(o.get("deal")) == effective_owner)
+		or (not o.get("deal") and o.get("owner") == effective_owner)
+	]
+
+
+def _marketing_safe_labels(orders):
+	"""Resolve permission-scoped Company/Contact display labels for recent orders."""
+	company_names = sorted({o.company for o in orders if o.company})
+	contact_names = sorted({o.contact for o in orders if o.contact})
+	company_labels = {}
+	contact_labels = {}
+	if company_names and frappe.has_permission("DoubleT Company", "read"):
+		for c in frappe.get_list(
+			"DoubleT Company",
+			filters={"name": ["in", company_names]},
+			fields=["name", "company_name"],
+			page_length=0,
+		):
+			company_labels[c.name] = c.company_name or c.name
+	if contact_names and frappe.has_permission("DoubleT Contact", "read"):
+		for c in frappe.get_list(
+			"DoubleT Contact",
+			filters={"name": ["in", contact_names]},
+			fields=["name", "first_name", "last_name"],
+			page_length=0,
+		):
+			contact_labels[c.name] = " ".join(filter(None, [c.first_name, c.last_name])) or c.name
+	return company_labels, contact_labels
+
+
+def _marketing_source_distribution(leads, deals, orders, field_key, normalize_fn, base_amount_fn, safe_pct_fn, precision):
+	buckets = defaultdict(lambda: {"lead_count": 0, "deal_count": 0, "order_count": 0, "revenue": 0.0})
+	for row in leads:
+		val = normalize_fn(row.get(field_key)) if normalize_fn else (row.get(field_key) or "").strip()
+		buckets[val or "unknown"]["lead_count"] += 1
+	for row in deals:
+		val = normalize_fn(row.get(field_key)) if normalize_fn else (row.get(field_key) or "").strip()
+		buckets[val or "unknown"]["deal_count"] += 1
+	for row in orders:
+		val = normalize_fn(row.get(field_key)) if normalize_fn else (row.get(field_key) or "").strip()
+		buckets[val or "unknown"]["order_count"] += 1
+		buckets[val or "unknown"]["revenue"] += base_amount_fn(row, "base_total", "total")
+
+	total_leads = sum(b["lead_count"] for b in buckets.values())
+	total_revenue = flt(sum(b["revenue"] for b in buckets.values()), precision)
+	rows = []
+	for key, b in sorted(buckets.items(), key=lambda kv: (-kv[1]["revenue"], -kv[1]["lead_count"], kv[0])):
+		rev = flt(b["revenue"], precision)
+		rows.append({
+			"key": key,
+			"lead_count": b["lead_count"],
+			"deal_count": b["deal_count"],
+			"order_count": b["order_count"],
+			"revenue": rev,
+			"lead_share_percent": safe_pct_fn(b["lead_count"], total_leads),
+			"revenue_share_percent": safe_pct_fn(rev, total_revenue),
+		})
+	return rows
+
+
+@frappe.whitelist(methods=["GET", "POST"])
+def get_marketing_roi_journey(
+	start_date=None,
+	end_date=None,
+	from_date=None,
+	to_date=None,
+	owner=None,
+	salesperson=None,
+	campaign=None,
+	status=None,
+	source=None,
+	utm_source=None,
+	utm_medium=None,
+	group_by="source_medium",
+	journey_stage=None,
+	customer_segment=None,
+):
+	"""Combined permission-scoped Marketing ROI, UTM Attribution, and Customer Journey report.
+
+	Reuses doublet_crm.api.marketing directly for company-wide manager views when no
+	owner/source override is applied, and strictly enforces owner RBAC on Leads, Deals,
+	and Orders for Sales User / owner-filtered queries.
+	"""
+	from doublet_crm.api import marketing as mkt
+
+	user = frappe.session.user
+	if not user or user == "Guest":
+		frappe.throw(_("Authentication required."), frappe.PermissionError)
+
+	permissions = {
+		"campaigns": bool(frappe.has_permission("DoubleT Campaign", "read")),
+		"leads": bool(frappe.has_permission("DoubleT Lead", "read")),
+		"deals": bool(frappe.has_permission("DoubleT Deal", "read")),
+		"orders": bool(frappe.has_permission("DoubleT Order", "read")),
+	}
+	if not any(permissions.values()):
+		frappe.throw(_("You do not have permission to view marketing reports."), frappe.PermissionError)
+
+	start, end = _validated_range(start_date or from_date, end_date or to_date)
+	roles = set(frappe.get_roles(user))
+	is_manager = user == "Administrator" or bool(roles & CRM_MANAGER_ROLES)
+
+	requested_owner = (owner or salesperson or "").strip() or None
+	if requested_owner and len(requested_owner) > 140:
+		frappe.throw(_("Owner filter is invalid."), frappe.ValidationError)
+	if not is_manager:
+		if requested_owner and requested_owner != user:
+			frappe.throw(_("You can only view your own marketing report data."), frappe.PermissionError)
+		effective_owner = user
+	else:
+		effective_owner = requested_owner
+
+	mode = (group_by or "source_medium").strip() or "source_medium"
+	if mode not in {"source_medium", "utm_source", "utm_medium", "source"}:
+		frappe.throw(_("Invalid group_by option."), frappe.ValidationError)
+
+	campaign_filter = (campaign or "").strip() or None
+	status_filter = (status or "").strip() or None
+	source_filter = (source or "").strip() or None
+	utm_src = mkt.normalize_utm_value(utm_source) or None
+	utm_med = mkt.normalize_utm_value(utm_medium) or None
+	stage_filter = (journey_stage or "").strip() or None
+	segment_filter = (customer_segment or "").strip() or None
+
+	base_curr = get_base_currency()
+	precision = get_currency_precision(base_curr)
+	dt_range = [f"{start} 00:00:00", f"{end} 23:59:59"]
+	date_range = [str(start), str(end)]
+
+	# Collect scoped Leads / Deals / Orders once for source distribution, owner options, and owner-scoped aggregations
+	lead_filters_base = {"creation": ["between", dt_range]}
+	if effective_owner:
+		lead_filters_base["lead_owner"] = effective_owner
+	if campaign_filter:
+		lead_filters_base["campaign"] = campaign_filter
+	if source_filter:
+		lead_filters_base["source"] = source_filter
+	if utm_src:
+		lead_filters_base["utm_source"] = utm_src
+	if utm_med:
+		lead_filters_base["utm_medium"] = utm_med
+
+	scoped_leads = (
+		frappe.get_list(
+			"DoubleT Lead",
+			filters=lead_filters_base,
+			fields=["name", "lead_owner", "campaign", "source", "utm_source", "utm_medium"],
+			page_length=0,
+		)
+		if permissions["leads"]
+		else []
+	)
+
+	won_stages = (
+		set(frappe.db.get_all("DoubleT Deal Stage", filters={"stage_type": "WON"}, pluck="name"))
+		if permissions["deals"]
+		else set()
+	)
+	deal_filters_base = {"creation": ["between", dt_range]}
+	if effective_owner:
+		deal_filters_base["deal_owner"] = effective_owner
+	if campaign_filter:
+		deal_filters_base["campaign"] = campaign_filter
+	if source_filter:
+		deal_filters_base["source"] = source_filter
+	if utm_src:
+		deal_filters_base["utm_source"] = utm_src
+	if utm_med:
+		deal_filters_base["utm_medium"] = utm_med
+
+	scoped_deals = (
+		frappe.get_list(
+			"DoubleT Deal",
+			filters=deal_filters_base,
+			fields=["name", "deal_owner", "stage", "campaign", "source", "utm_source", "utm_medium"],
+			page_length=0,
+		)
+		if permissions["deals"]
+		else []
+	)
+
+	order_filters_base = {
+		"status": ["in", list(mkt.BOOKED_ORDER_STATUSES)],
+		"order_date": ["between", date_range],
+	}
+	if campaign_filter:
+		order_filters_base["campaign"] = campaign_filter
+	if source_filter:
+		order_filters_base["source"] = source_filter
+	if utm_src:
+		order_filters_base["utm_source"] = utm_src
+	if utm_med:
+		order_filters_base["utm_medium"] = utm_med
+
+	scoped_orders = (
+		frappe.get_list(
+			"DoubleT Order",
+			filters=order_filters_base,
+			fields=[
+				"name",
+				"order_date",
+				"customer_type",
+				"company",
+				"contact",
+				"deal",
+				"owner",
+				"source",
+				"utm_source",
+				"utm_medium",
+				"campaign",
+				"customer_segment_snapshot",
+				"journey_stage",
+				"base_total",
+				"total",
+			],
+			order_by="order_date desc, creation desc, name desc",
+			page_length=0,
+		)
+		if permissions["orders"]
+		else []
+	)
+	scoped_orders = _marketing_filter_orders_by_owner(scoped_orders, effective_owner, permissions["deals"])
+
+	# Filter options (owners, sources, campaigns)
+	owner_set = set()
+	if is_manager:
+		if permissions["leads"]:
+			owner_set.update(
+				x for x in frappe.get_list("DoubleT Lead", filters={"creation": ["between", dt_range]}, pluck="lead_owner", page_length=0) if x
+			)
+		if permissions["deals"]:
+			owner_set.update(
+				x for x in frappe.get_list("DoubleT Deal", filters={"creation": ["between", dt_range]}, pluck="deal_owner", page_length=0) if x
+			)
+		if effective_owner:
+			owner_set.add(effective_owner)
+		salespeople = [{"value": item, "label": item} for item in sorted(owner_set)]
+	else:
+		salespeople = [{"value": user, "label": user}]
+
+	all_campaign_rows = (
+		frappe.get_list(
+			"DoubleT Campaign",
+			fields=["name", "campaign_name", "status"],
+			order_by="modified desc, name desc",
+			page_length=0,
+		)
+		if permissions["campaigns"]
+		else []
+	)
+	campaign_options = [
+		{"value": c.name, "label": c.campaign_name or c.name, "status": c.status or ""}
+		for c in all_campaign_rows
+	]
+	source_set = {
+		(row.get("source") or "").strip()
+		for row in (scoped_leads + scoped_deals + scoped_orders)
+		if (row.get("source") or "").strip()
+	}
+	if source_filter:
+		source_set.add(source_filter)
+	available_sources = [{"value": s, "label": s} for s in sorted(source_set)]
+
+	# Use Tuyền's canonical marketing endpoints directly for global manager views without extra owner/source filters
+	use_canonical_api = is_manager and not effective_owner and not source_filter
+
+	if use_canonical_api:
+		campaign_roi = (
+			mkt.get_campaign_roi_report(
+				start_date=str(start),
+				end_date=str(end),
+				campaign=campaign_filter,
+				status=status_filter,
+				utm_source=utm_src,
+				utm_medium=utm_med,
+			)
+			if permissions["campaigns"]
+			else {"currency": base_curr, "summary": {}, "rows": []}
+		)
+		utm_attribution = mkt.get_utm_attribution_report(
+			start_date=str(start),
+			end_date=str(end),
+			group_by=mode,
+			campaign=campaign_filter,
+		)
+		customer_journey = (
+			mkt.get_customer_journey_report(
+				start_date=str(start),
+				end_date=str(end),
+				journey_stage=stage_filter,
+				customer_segment=segment_filter,
+				utm_source=utm_src,
+				campaign=campaign_filter,
+			)
+			if permissions["orders"]
+			else {"currency": base_curr, "summary": {}, "stages": [], "by_segment": [], "recent_orders": []}
+		)
+	else:
+		# 1. Campaign ROI (owner/source-scoped)
+		camp_filters = {}
+		if campaign_filter:
+			camp_filters["name"] = campaign_filter
+		if status_filter:
+			camp_filters["status"] = status_filter
+		campaigns = (
+			frappe.get_list(
+				"DoubleT Campaign",
+				filters=camp_filters,
+				fields=[
+					"name",
+					"campaign_name",
+					"campaign_code",
+					"status",
+					"start_date",
+					"end_date",
+					"budget",
+					"base_budget",
+					"actual_cost",
+					"base_actual_cost",
+				],
+				order_by="modified desc, name desc",
+				page_length=0,
+			)
+			if permissions["campaigns"]
+			else []
+		)
+		camp_buckets = {
+			c["name"]: {"lead_count": 0, "deal_count": 0, "won_deal_count": 0, "order_count": 0, "revenue": 0.0}
+			for c in campaigns
+		}
+		for row in scoped_leads:
+			if row.campaign in camp_buckets:
+				camp_buckets[row.campaign]["lead_count"] += 1
+		for row in scoped_deals:
+			if row.campaign in camp_buckets:
+				camp_buckets[row.campaign]["deal_count"] += 1
+				if row.stage in won_stages:
+					camp_buckets[row.campaign]["won_deal_count"] += 1
+		for row in scoped_orders:
+			if row.campaign in camp_buckets:
+				camp_buckets[row.campaign]["order_count"] += 1
+				camp_buckets[row.campaign]["revenue"] += mkt._base_amount(row, "base_total", "total")
+
+		camp_rows = []
+		tot_budget = tot_actual = tot_effective = tot_rev = 0.0
+		tot_leads = tot_deals = tot_orders = 0
+		for c in campaigns:
+			b = camp_buckets[c["name"]]
+			budget = mkt._base_amount(c, "base_budget", "budget")
+			actual = mkt._base_amount(c, "base_actual_cost", "actual_cost")
+			if actual > 0:
+				effective, cost_source = actual, "actual_cost"
+			elif budget > 0:
+				effective, cost_source = budget, "budget"
+			else:
+				effective, cost_source = 0.0, "none"
+			rev = flt(b["revenue"], precision)
+			tot_budget += budget
+			tot_actual += actual
+			tot_effective += effective
+			tot_rev += rev
+			tot_leads += b["lead_count"]
+			tot_deals += b["deal_count"]
+			tot_orders += b["order_count"]
+			camp_rows.append({
+				"campaign": c["name"],
+				"campaign_name": c.get("campaign_name") or c["name"],
+				"campaign_code": c.get("campaign_code") or "",
+				"status": c.get("status") or "",
+				"start_date": str(c.get("start_date") or ""),
+				"end_date": str(c.get("end_date") or ""),
+				"budget": budget,
+				"actual_cost": actual,
+				"effective_cost": effective,
+				"cost_source": cost_source,
+				"lead_count": b["lead_count"],
+				"deal_count": b["deal_count"],
+				"won_deal_count": b["won_deal_count"],
+				"order_count": b["order_count"],
+				"revenue": rev,
+				"roas": mkt._safe_div(rev, effective),
+				"roi_percent": mkt._safe_pct(rev - effective, effective),
+				"cpl": mkt._safe_div(effective, b["lead_count"]) if effective > 0 else None,
+				"cac": mkt._safe_div(effective, b["order_count"]) if effective > 0 else None,
+			})
+		campaign_roi = {
+			"currency": base_curr,
+			"summary": {
+				"campaign_count": len(camp_rows),
+				"total_budget": flt(tot_budget, precision),
+				"total_actual_cost": flt(tot_actual, precision),
+				"total_effective_cost": flt(tot_effective, precision),
+				"total_leads": tot_leads,
+				"total_deals": tot_deals,
+				"total_orders": tot_orders,
+				"total_revenue": flt(tot_rev, precision),
+				"overall_roas": mkt._safe_div(tot_rev, tot_effective),
+				"overall_roi_percent": mkt._safe_pct(tot_rev - tot_effective, tot_effective),
+				"overall_cpl": mkt._safe_div(tot_effective, tot_leads) if tot_effective > 0 else None,
+				"overall_cac": mkt._safe_div(tot_effective, tot_orders) if tot_effective > 0 else None,
+			},
+			"rows": camp_rows,
+		}
+
+		# 2. UTM Attribution (owner/source-scoped)
+		def _utm_key(row):
+			u_src = mkt.normalize_utm_value(row.get("utm_source")) or "unknown"
+			u_med = mkt.normalize_utm_value(row.get("utm_medium")) or "unknown"
+			if mode == "utm_source":
+				return u_src, u_src, None
+			if mode == "utm_medium":
+				return u_med, None, u_med
+			if mode == "source":
+				return (row.get("source") or "").strip() or "unknown", None, None
+			return f"{u_src} / {u_med}", u_src, u_med
+
+		utm_buckets = defaultdict(lambda: {
+			"utm_source": None,
+			"utm_medium": None,
+			"lead_count": 0,
+			"deal_count": 0,
+			"order_count": 0,
+			"revenue": 0.0,
+		})
+		for row in scoped_leads:
+			k, u_src_k, u_med_k = _utm_key(row)
+			utm_buckets[k]["utm_source"] = u_src_k
+			utm_buckets[k]["utm_medium"] = u_med_k
+			utm_buckets[k]["lead_count"] += 1
+		for row in scoped_deals:
+			k, u_src_k, u_med_k = _utm_key(row)
+			utm_buckets[k]["utm_source"] = u_src_k
+			utm_buckets[k]["utm_medium"] = u_med_k
+			utm_buckets[k]["deal_count"] += 1
+		for row in scoped_orders:
+			k, u_src_k, u_med_k = _utm_key(row)
+			utm_buckets[k]["utm_source"] = u_src_k
+			utm_buckets[k]["utm_medium"] = u_med_k
+			utm_buckets[k]["order_count"] += 1
+			utm_buckets[k]["revenue"] += mkt._base_amount(row, "base_total", "total")
+
+		u_tot_leads = sum(b["lead_count"] for b in utm_buckets.values())
+		u_tot_deals = sum(b["deal_count"] for b in utm_buckets.values())
+		u_tot_orders = sum(b["order_count"] for b in utm_buckets.values())
+		u_tot_rev = flt(sum(b["revenue"] for b in utm_buckets.values()), precision)
+		utm_rows = []
+		for k, b in sorted(utm_buckets.items(), key=lambda kv: (-kv[1]["revenue"], -kv[1]["order_count"], kv[0])):
+			rev = flt(b["revenue"], precision)
+			utm_rows.append({
+				"key": k,
+				"utm_source": b["utm_source"],
+				"utm_medium": b["utm_medium"],
+				"lead_count": b["lead_count"],
+				"deal_count": b["deal_count"],
+				"order_count": b["order_count"],
+				"revenue": rev,
+				"revenue_share_percent": mkt._safe_pct(rev, u_tot_rev),
+				"lead_to_deal_rate": mkt._safe_pct(b["deal_count"], b["lead_count"]),
+				"deal_to_order_rate": mkt._safe_pct(b["order_count"], b["deal_count"]),
+				"avg_order_value": mkt._safe_div(rev, b["order_count"]),
+			})
+		utm_attribution = {
+			"currency": base_curr,
+			"summary": {
+				"total_leads": u_tot_leads,
+				"total_deals": u_tot_deals,
+				"total_orders": u_tot_orders,
+				"total_revenue": u_tot_rev,
+				"lead_to_order_rate": mkt._safe_pct(u_tot_orders, u_tot_leads),
+			},
+			"rows": utm_rows,
+		}
+
+		# 3. Customer Journey (owner/source-scoped)
+		journey_orders = [
+			o
+			for o in scoped_orders
+			if (not stage_filter or (o.get("journey_stage") or "Acquisition") == stage_filter)
+			and (not segment_filter or (o.get("customer_segment_snapshot") or "Retail") == segment_filter)
+		]
+		stage_buckets = {
+			s: {"order_count": 0, "customers": set(), "revenue": 0.0}
+			for s in mkt.VALID_JOURNEY_STAGES
+		}
+		segment_buckets = {
+			"Retail": {"order_count": 0, "revenue": 0.0, "Acquisition": 0, "Retention": 0, "Development": 0},
+			"Wholesale": {"order_count": 0, "revenue": 0.0, "Acquisition": 0, "Retention": 0, "Development": 0},
+		}
+		all_customers = set()
+		j_tot_rev = 0.0
+		for row in journey_orders:
+			stage = (row.get("journey_stage") or "").strip()
+			if stage not in stage_buckets:
+				stage = "Acquisition"
+			seg = (row.get("customer_segment_snapshot") or "").strip()
+			if seg not in segment_buckets:
+				seg = "Retail"
+			ckey = f"COMPANY:{row.company}" if row.customer_type == "COMPANY" and row.company else f"PERSONAL:{row.contact or row.name}"
+			rev = mkt._base_amount(row, "base_total", "total")
+			j_tot_rev += rev
+			all_customers.add(ckey)
+			stage_buckets[stage]["order_count"] += 1
+			stage_buckets[stage]["customers"].add(ckey)
+			stage_buckets[stage]["revenue"] += rev
+			segment_buckets[seg]["order_count"] += 1
+			segment_buckets[seg]["revenue"] += rev
+			segment_buckets[seg][stage] += 1
+
+		j_tot_orders = len(journey_orders)
+		j_tot_rev = flt(j_tot_rev, precision)
+		repeat_orders = stage_buckets["Retention"]["order_count"] + stage_buckets["Development"]["order_count"]
+		top_orders = journey_orders[: mkt.RECENT_ORDER_LIMIT]
+		company_labels, contact_labels = _marketing_safe_labels(top_orders)
+		recent_orders = []
+		for o in top_orders:
+			if o.customer_type == "COMPANY" and o.company:
+				label = company_labels.get(o.company) or _("Restricted company")
+			elif o.contact:
+				label = contact_labels.get(o.contact) or _("Restricted contact")
+			else:
+				label = ""
+			recent_orders.append({
+				"name": o.name,
+				"order_date": str(o.order_date or ""),
+				"customer_type": o.customer_type,
+				"company": o.company,
+				"contact": o.contact,
+				"customer_label": label,
+				"customer_segment": (o.get("customer_segment_snapshot") or "Retail"),
+				"journey_stage": (o.get("journey_stage") or "Acquisition"),
+				"utm_source": o.get("utm_source"),
+				"utm_medium": o.get("utm_medium"),
+				"campaign": o.get("campaign"),
+				"base_total": mkt._base_amount(o, "base_total", "total"),
+			})
+
+		customer_journey = {
+			"currency": base_curr,
+			"summary": {
+				"total_orders": j_tot_orders,
+				"total_revenue": j_tot_rev,
+				"unique_customers": len(all_customers),
+				"acquisition_orders": stage_buckets["Acquisition"]["order_count"],
+				"retention_orders": stage_buckets["Retention"]["order_count"],
+				"development_orders": stage_buckets["Development"]["order_count"],
+				"repeat_order_rate": mkt._safe_pct(repeat_orders, j_tot_orders),
+			},
+			"stages": [
+				{
+					"journey_stage": s,
+					"order_count": stage_buckets[s]["order_count"],
+					"unique_customers": len(stage_buckets[s]["customers"]),
+					"revenue": flt(stage_buckets[s]["revenue"], precision),
+					"order_share_percent": mkt._safe_pct(stage_buckets[s]["order_count"], j_tot_orders),
+					"revenue_share_percent": mkt._safe_pct(stage_buckets[s]["revenue"], j_tot_rev),
+					"avg_order_value": mkt._safe_div(stage_buckets[s]["revenue"], stage_buckets[s]["order_count"]),
+				}
+				for s in mkt.VALID_JOURNEY_STAGES
+			],
+			"by_segment": [
+				{
+					"customer_segment": seg,
+					"order_count": segment_buckets[seg]["order_count"],
+					"revenue": flt(segment_buckets[seg]["revenue"], precision),
+					"acquisition_orders": segment_buckets[seg]["Acquisition"],
+					"retention_orders": segment_buckets[seg]["Retention"],
+					"development_orders": segment_buckets[seg]["Development"],
+				}
+				for seg in ("Retail", "Wholesale")
+			],
+			"recent_orders": recent_orders,
+		}
+
+	# Compact distributions by source / utm_source / utm_medium from the same scoped dataset
+	source_distributions = {
+		"source": _marketing_source_distribution(
+			scoped_leads, scoped_deals, scoped_orders, "source", None, mkt._base_amount, mkt._safe_pct, precision
+		),
+		"utm_source": _marketing_source_distribution(
+			scoped_leads, scoped_deals, scoped_orders, "utm_source", mkt.normalize_utm_value, mkt._base_amount, mkt._safe_pct, precision
+		),
+		"utm_medium": _marketing_source_distribution(
+			scoped_leads, scoped_deals, scoped_orders, "utm_medium", mkt.normalize_utm_value, mkt._base_amount, mkt._safe_pct, precision
+		),
+	}
+
+	return {
+		"filters": {
+			"start_date": str(start),
+			"end_date": str(end),
+			"owner": requested_owner or ("" if is_manager else user),
+			"campaign": campaign_filter,
+			"status": status_filter,
+			"source": source_filter,
+			"utm_source": utm_src,
+			"utm_medium": utm_med,
+			"group_by": mode,
+			"journey_stage": stage_filter,
+			"customer_segment": segment_filter,
+		},
+		"currency": base_curr,
+		"can_filter_owner": bool(is_manager),
+		"salespeople": salespeople,
+		"permissions": permissions,
+		"sources": available_sources,
+		"campaigns": campaign_options,
+		"canonical_api_used": use_canonical_api,
+		"campaign_roi": {
+			"summary": campaign_roi.get("summary") or {},
+			"rows": campaign_roi.get("rows") or [],
+		},
+		"utm_attribution": {
+			"summary": utm_attribution.get("summary") or {},
+			"rows": utm_attribution.get("rows") or [],
+		},
+		"customer_journey": {
+			"summary": customer_journey.get("summary") or {},
+			"stages": customer_journey.get("stages") or [],
+			"by_segment": customer_journey.get("by_segment") or [],
+			"recent_orders": customer_journey.get("recent_orders") or [],
+		},
+		"source_distributions": source_distributions,
+	}

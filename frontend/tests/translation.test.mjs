@@ -211,6 +211,7 @@ test('all __() literal keys in UX-02 Contact Center, Reports, Currency, Bulk/Exp
     'frontend/src/components/Reports/ReportsFilters.vue',
     'frontend/src/components/Reports/SalesPerformanceReport.vue',
     'frontend/src/components/Reports/SmartInsightsReport.vue',
+    'frontend/src/components/Reports/MarketingRoiReport.vue',
     'frontend/src/components/BulkActionBar.vue',
     'frontend/src/components/ProfileExportMenu.vue',
     'frontend/src/components/AuditLogPanel.vue',
