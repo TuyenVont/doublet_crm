@@ -131,6 +131,12 @@ const routes = [
         component: ReportsPage,
         props: { reportKey: 'smart-insights' },
       },
+      {
+        path: 'marketing-roi',
+        name: 'MarketingRoiReport',
+        component: ReportsPage,
+        props: { reportKey: 'marketing-roi' },
+      },
     ],
   },
   {

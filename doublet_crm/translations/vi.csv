@@ -3317,3 +3317,59 @@ Delete Webhook,Xóa Webhook
 Are you sure you want to delete webhook {0}? This action cannot be undone.,Bạn có chắc chắn muốn xóa webhook {0}? Thao tác này không thể hoàn tác.
 Webhook deleted.,Đã xóa webhook.
 Unable to delete webhook.,Không thể xóa webhook.
+Actual cost,Chi phí thực tế
+All UTM sources,Tất cả nguồn UTM
+"All booked orders in period grouped by Acquisition, Retention, and Development.","Toàn bộ đơn hàng đã ghi nhận trong kỳ theo nhóm Thu hút, Giữ chân và Phát triển."
+All campaigns,Tất cả chiến dịch
+Avg Order Value,Giá trị đơn trung bình
+Booked revenue (Confirmed/Completed orders) compared against actual cost or budget fallback.,Doanh thu ghi nhận (đơn Đã xác nhận/Hoàn tất) so với chi phí thực tế hoặc ngân sách dự phòng.
+Budget fallback,Ngân sách (dự phòng)
+CAC,CAC
+CPL,CPL
+Campaign ROI Breakdown,Chi tiết ROI theo chiến dịch
+Campaign Revenue,Doanh thu chiến dịch
+Channel / Source,Kênh / Nguồn
+"Compare campaign revenue vs cost, ROI/ROAS, UTM sources, and customer journey.","So sánh doanh thu và chi phí chiến dịch, ROI/ROAS, nguồn UTM và hành trình khách hàng."
+Cost,Chi phí
+Cost source,Nguồn chi phí
+Customer Journey Lifecycle,Vòng đời hành trình khách hàng
+Customer journey revenue share,Tỷ trọng doanh thu hành trình khách hàng
+Customer origin distribution,Phân bố nguồn gốc khách hàng
+Deal to Order,Tỷ lệ Cơ hội → Đơn hàng
+Deals Won,Cơ hội thắng
+Distribution by Lead Source,Phân bố theo nguồn khách tiềm năng
+Distribution by UTM Medium,Phân bố theo UTM Medium
+Distribution by UTM Source,Phân bố theo UTM Source
+Funnel performance grouped by the selected attribution dimension.,Hiệu quả phễu chuyển đổi theo chiều phân bổ đã chọn.
+Group attribution by,Nhóm phân bổ theo
+Lead to Deal,Tỷ lệ Tiềm năng → Cơ hội
+Marketing & ROI,Marketing & ROI
+Marketing ROI summary,Tổng quan Marketing & ROI
+Marketing filters,Bộ lọc Marketing
+No attribution data matched the selected filters.,Không có dữ liệu phân bổ khớp với bộ lọc đã chọn.
+No campaign records found for the selected period.,Không có chiến dịch nào trong khoảng thời gian đã chọn.
+No campaigns matched the selected filters.,Không có chiến dịch khớp với bộ lọc đã chọn.
+No cost,Chưa có chi phí
+No data in selected period.,Không có dữ liệu trong kỳ đã chọn.
+Owner filter is invalid.,Bộ lọc nhân viên phụ trách không hợp lệ.
+ROI (%),ROI (%)
+Repeat order rate,Tỷ lệ đơn mua lại
+Revenue,Doanh thu
+Revenue Share,Tỷ trọng doanh thu
+Revenue divided by effective cost,Doanh thu chia cho chi phí hiệu lực
+Revenue share across lifecycle stages,Tỷ trọng doanh thu theo giai đoạn vòng đời
+Revenue vs Cost by Campaign,Doanh thu vs Chi phí theo chiến dịch
+Total Cost,Tổng chi phí
+Total booked revenue,Tổng doanh thu ghi nhận
+UTM & Channel Attribution Funnel,Phễu phân bổ kênh & UTM
+UTM Source / Medium,UTM Source / Medium
+Unable to load marketing report,Không thể tải báo cáo marketing
+"When cost is 0, ROAS and ROI display N/A instead of dividing by zero.","Khi chi phí bằng 0, ROAS và ROI hiển thị N/A thay vì chia cho 0."
+You can only view your own marketing report data.,Bạn chỉ có thể xem dữ liệu báo cáo marketing của chính mình.
+You do not have permission to view marketing ROI and customer journey reports.,Bạn không có quyền xem báo cáo Marketing & ROI và hành trình khách hàng.
+You do not have permission to view marketing reports.,Bạn không có quyền xem báo cáo marketing.
+customers,khách hàng
+deals,cơ hội
+leads,khách tiềm năng
+orders,đơn hàng
+revenue,doanh thu
