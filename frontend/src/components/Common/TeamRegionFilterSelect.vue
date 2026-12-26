@@ -3,7 +3,7 @@
     <select
       v-if="regions.length"
       :value="region"
-      class="h-9 rounded-md border border-outline-gray-2 bg-white px-3 text-sm text-ink-gray-8"
+      class="dt-filter-select"
       :aria-label="__('Filter by Region')"
       @change="onRegionChange"
     >
@@ -16,7 +16,7 @@
     <select
       v-if="filteredTeams.length"
       :value="team"
-      class="h-9 rounded-md border border-outline-gray-2 bg-white px-3 text-sm text-ink-gray-8"
+      class="dt-filter-select"
       :aria-label="__('Filter by Team')"
       @change="onTeamChange"
     >

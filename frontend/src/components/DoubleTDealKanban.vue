@@ -1,24 +1,24 @@
 <template>
   <div class="h-full overflow-x-auto overflow-y-hidden bg-surface-gray-1">
-    <div class="flex h-full min-w-max gap-1 px-3 py-3">
+    <div class="flex h-full min-w-max gap-3 px-3 py-3 sm:px-4 sm:py-4">
       <div
         v-for="column in localColumns"
         :key="column.name"
-        class="flex h-full w-80 min-w-80 flex-col"
+        class="dt-kanban-col flex h-full w-[272px] min-w-[272px] flex-col rounded-xl border border-outline-gray-2 bg-[#F5F7FF]/90 p-2.5 sm:w-80 sm:min-w-80"
       >
-        <div class="mb-2 px-2">
-          <div class="flex items-center justify-between">
+        <div class="mb-2.5 px-1">
+          <div class="flex items-center justify-between gap-2">
             <div class="flex min-w-0 items-center gap-2">
               <span
                 class="size-2.5 shrink-0 rounded-full"
                 :class="stageColor(column)"
               />
 
-              <h3 class="truncate font-medium text-ink-gray-9">
+              <h3 class="truncate text-sm font-semibold text-ink-gray-9">
                 {{ column.label }}
               </h3>
 
-              <span class="text-sm tabular-nums text-ink-gray-5">
+              <span class="shrink-0 rounded-full border border-outline-gray-2 bg-surface-white px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-ink-gray-6">
                 {{ column.deals.length }}
               </span>
             </div>
@@ -31,7 +31,7 @@
             />
           </div>
 
-          <div class="mt-2 text-sm font-medium tabular-nums text-ink-gray-8">
+          <div class="mt-1.5 text-xs font-semibold tabular-nums whitespace-nowrap text-ink-gray-7">
             {{ formatAmount(getColumnAmount(column)) }}
           </div>
         </div>
@@ -42,7 +42,7 @@
           item-key="name"
           group="doublet-deals"
           :data-stage="column.name"
-          class="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto rounded-lg p-1.5"
+          class="flex min-h-24 flex-1 flex-col gap-2.5 overflow-y-auto rounded-lg p-0.5"
           ghost-class="deal-ghost"
           chosen-class="deal-chosen"
           drag-class="deal-dragging"
@@ -56,16 +56,16 @@
           <template #item="{ element: deal }">
             <div
               :data-name="deal.name"
-              class="group cursor-grab select-none rounded-xl border border-outline-gray-2 bg-surface-white px-3.5 py-3 shadow-sm transition-colors hover:border-outline-gray-4 active:cursor-grabbing"
+              class="group cursor-grab select-none rounded-xl border border-outline-gray-2 bg-surface-white px-3.5 py-3 shadow-sm transition-all duration-150 hover:border-[var(--dt-royal)] hover:shadow-md active:cursor-grabbing"
               @click="openDeal(deal)"
             >
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0 flex-1">
-                  <div class="truncate font-medium text-ink-gray-9">
+                  <div class="truncate text-[13.5px] font-semibold leading-snug text-ink-gray-9">
                     {{ deal.deal_title || deal.name }}
                   </div>
 
-                  <div class="mt-1 font-medium tabular-nums text-ink-gray-8">
+                  <div class="mt-1 text-sm font-bold tabular-nums whitespace-nowrap text-ink-gray-8">
                     {{ formatAmount(deal.amount, deal.currency) }}
                   </div>
                 </div>
@@ -73,7 +73,7 @@
                 <div class="flex shrink-0 items-center gap-1">
                   <span
                     v-if="renewalBadge(deal)"
-                    class="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700"
+                    class="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700"
                     :title="renewalBadgeLabel(deal)"
                   >
                     <FeatherIcon name="repeat" class="size-3 shrink-0" />
@@ -82,7 +82,7 @@
 
                   <span
                     v-if="overdueCount(deal) > 0"
-                    class="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium tabular-nums text-red-700"
+                    class="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-red-700"
                     :title="overdueBadgeLabel(overdueCount(deal))"
                     :aria-label="overdueBadgeLabel(overdueCount(deal))"
                   >
@@ -102,7 +102,7 @@
 
               <div
                 v-if="deal.company || deal.contact"
-                class="mt-2 truncate text-sm text-ink-gray-6"
+                class="mt-2 truncate text-xs text-ink-gray-6"
               >
                 {{
                   deal.company_label ||
@@ -113,21 +113,17 @@
               </div>
 
               <div
-                v-if="deal.deal_owner"
-                class="mt-3 flex items-center gap-2 text-sm text-ink-gray-5"
+                v-if="deal.deal_owner || deal.expected_close_date"
+                class="mt-2.5 flex items-center justify-between gap-2 border-t border-outline-gray-1 pt-2.5 text-xs text-ink-gray-5"
               >
-                <FeatherIcon name="user" class="size-3.5 shrink-0" />
-                <span class="truncate">
-                  {{ deal.deal_owner }}
-                </span>
-              </div>
-
-              <div
-                v-if="deal.expected_close_date"
-                class="mt-2 flex items-center gap-2 text-sm tabular-nums text-ink-gray-5"
-              >
-                <FeatherIcon name="clock" class="size-3.5 shrink-0" />
-                <span>{{ deal.expected_close_date }}</span>
+                <div v-if="deal.deal_owner" class="flex min-w-0 items-center gap-1.5">
+                  <FeatherIcon name="user" class="size-3.5 shrink-0" />
+                  <span class="truncate">{{ deal.deal_owner }}</span>
+                </div>
+                <div v-if="deal.expected_close_date" class="flex shrink-0 items-center gap-1 tabular-nums whitespace-nowrap">
+                  <FeatherIcon name="clock" class="size-3.5 shrink-0" />
+                  <span>{{ deal.expected_close_date }}</span>
+                </div>
               </div>
             </div>
           </template>
@@ -135,7 +131,7 @@
           <template #footer>
             <div
               v-if="!column.deals.length"
-              class="flex min-h-20 items-center justify-center rounded-lg border border-dashed border-outline-gray-2 text-sm text-ink-gray-4"
+              class="flex min-h-20 items-center justify-center rounded-xl border border-dashed border-outline-gray-3 text-xs text-ink-gray-4"
             >
               {{ __('Drop deal here') }}
             </div>

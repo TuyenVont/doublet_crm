@@ -4,24 +4,44 @@
       <template #left-header><ViewBreadcrumbs routeName="Orders" /></template>
       <template #right-header><Button v-if="canCreate" variant="solid" :label="__('Create Order')" iconLeft="plus" @click="router.push({ name: 'OrderCreate' })" /></template>
     </LayoutHeader>
-    <div class="flex flex-wrap items-center gap-2 border-b px-5 py-3">
-      <TextInput v-model="search" size="md" type="search" :placeholder="__('Search order, customer or deal')" @keyup.enter="load(true)" />
-      <select v-model="status" class="h-9 rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal" @change="load(true)">
+    <div class="dt-list-toolbar flex flex-wrap items-center gap-2 border-b border-outline-gray-2 bg-surface-white px-4 py-3 sm:px-5">
+      <TextInput v-model="search" size="md" type="search" class="w-full sm:w-64" :placeholder="__('Search order, customer or deal')" @keyup.enter="load(true)" />
+      <select v-model="status" class="dt-filter-select" @change="load(true)">
         <option value="">{{ __('All statuses') }}</option><option v-for="s in statuses" :key="s">{{ s }}</option>
       </select>
-      <select v-model="source" class="h-9 rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal" @change="load(true)">
+      <select v-model="source" class="dt-filter-select" @change="load(true)">
         <option value="">{{ __('All sources') }}</option><option value="Manual">{{ __('Manual') }}</option><option value="WooCommerce">WooCommerce</option>
       </select>
       <Button :label="__('Search')" @click="load(true)" /><Button :label="__('Refresh')" :loading="loading" @click="load(true)" />
     </div>
-    <div class="flex-1 overflow-auto p-5">
+    <div class="flex-1 overflow-auto p-4 sm:p-5">
       <ErrorMessage v-if="error" :message="error" />
       <div v-if="loading && !rows.length" class="p-8 text-center text-sm text-ink-gray-5">{{ __('Loading orders...') }}</div>
       <div v-else-if="!rows.length && !error" class="p-8 text-center text-sm text-ink-gray-5">{{ __('No orders found.') }}</div>
-      <div v-else-if="rows.length" class="overflow-x-auto rounded-xl border border-outline-gray-2">
-        <table class="w-full min-w-[760px] text-left text-sm">
-          <thead><tr><th class="p-3">{{ __('Order') }}</th><th>{{ __('Customer') }}</th><th>{{ __('Source') }}</th><th>{{ __('Date') }}</th><th>{{ __('CRM Status') }}</th><th>{{ __('Source Status') }}</th><th class="p-3 text-right">{{ __('Total') }}</th></tr></thead>
-          <tbody><tr v-for="row in rows" :key="row.name" class="cursor-pointer border-t hover:bg-surface-gray-1" @click="router.push({ name: 'OrderDetail', params: { orderId: row.name } })"><td class="p-3"><button class="hover:underline">{{ row.name }}</button><div v-if="row.external_order_id" class="text-xs text-ink-gray-5">#{{ row.external_order_id }}</div></td><td><RouterLink v-if="row.company || row.contact" class="hover:underline" :to="customerRoute(row)" @click.stop>{{ customerLabels[row.company || row.contact] || row.company || row.contact }}</RouterLink><span v-else>—</span></td><td><span class="rounded-full bg-surface-gray-2 px-2 py-0.5 text-xs">{{ row.order_source || __('Manual') }}</span></td><td class="tabular-nums">{{ row.order_date }}</td><td><span class="rounded-full px-2 py-0.5 text-xs font-medium" :class="statusClass(row.status)">{{ __(row.status) }}</span></td><td>{{ row.source_order_status || '—' }}</td><td class="p-3 text-right font-medium tabular-nums">{{ money(row.total, row.currency) }}</td></tr></tbody>
+      <div v-else-if="rows.length" class="overflow-x-auto rounded-xl border border-outline-gray-2 bg-surface-white shadow-sm">
+        <table class="w-full min-w-[820px] border-collapse text-left text-sm">
+          <thead>
+            <tr class="text-xs font-semibold">
+              <th class="relative px-4 py-3 whitespace-nowrap" :style="getColumnStyle('name')">{{ __('Order') }}<span class="dt-col-resizer" :class="{ 'is-resizing': resizingKey === 'name' }" @pointerdown="startResize('name', $event)" @dblclick="resetColumnWidth('name')" /></th>
+              <th class="relative px-3 py-3" :style="getColumnStyle('customer')">{{ __('Customer') }}<span class="dt-col-resizer" :class="{ 'is-resizing': resizingKey === 'customer' }" @pointerdown="startResize('customer', $event)" @dblclick="resetColumnWidth('customer')" /></th>
+              <th class="relative px-3 py-3 whitespace-nowrap" :style="getColumnStyle('source')">{{ __('Source') }}<span class="dt-col-resizer" :class="{ 'is-resizing': resizingKey === 'source' }" @pointerdown="startResize('source', $event)" @dblclick="resetColumnWidth('source')" /></th>
+              <th class="relative px-3 py-3 whitespace-nowrap" :style="getColumnStyle('date')">{{ __('Date') }}<span class="dt-col-resizer" :class="{ 'is-resizing': resizingKey === 'date' }" @pointerdown="startResize('date', $event)" @dblclick="resetColumnWidth('date')" /></th>
+              <th class="relative px-3 py-3 whitespace-nowrap" :style="getColumnStyle('status')">{{ __('CRM Status') }}<span class="dt-col-resizer" :class="{ 'is-resizing': resizingKey === 'status' }" @pointerdown="startResize('status', $event)" @dblclick="resetColumnWidth('status')" /></th>
+              <th class="relative px-3 py-3 whitespace-nowrap" :style="getColumnStyle('source_status')">{{ __('Source Status') }}<span class="dt-col-resizer" :class="{ 'is-resizing': resizingKey === 'source_status' }" @pointerdown="startResize('source_status', $event)" @dblclick="resetColumnWidth('source_status')" /></th>
+              <th class="relative px-4 py-3 text-right whitespace-nowrap" :style="getColumnStyle('total')">{{ __('Total') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in rows" :key="row.name" class="cursor-pointer border-t hover:bg-surface-gray-1" @click="router.push({ name: 'OrderDetail', params: { orderId: row.name } })">
+              <td class="px-4 py-3 whitespace-nowrap font-medium"><button class="text-[#0B1A5C] hover:text-[#2F5BFF] hover:underline">{{ row.name }}</button><div v-if="row.external_order_id" class="text-xs text-ink-gray-5 tabular-nums">#{{ row.external_order_id }}</div></td>
+              <td class="px-3 py-3"><RouterLink v-if="row.company || row.contact" class="hover:text-[#2F5BFF] hover:underline" :to="customerRoute(row)" @click.stop>{{ customerLabels[row.company || row.contact] || row.company || row.contact }}</RouterLink><span v-else>—</span></td>
+              <td class="px-3 py-3 whitespace-nowrap"><span class="inline-flex rounded-full bg-surface-gray-2 px-2.5 py-0.5 text-xs whitespace-nowrap">{{ row.order_source || __('Manual') }}</span></td>
+              <td class="px-3 py-3 tabular-nums whitespace-nowrap">{{ row.order_date }}</td>
+              <td class="px-3 py-3 whitespace-nowrap"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap" :class="statusClass(row.status)">{{ __(row.status) }}</span></td>
+              <td class="px-3 py-3 whitespace-nowrap">{{ row.source_order_status || '—' }}</td>
+              <td class="px-4 py-3 text-right font-semibold tabular-nums whitespace-nowrap">{{ money(row.total, row.currency) }}</td>
+            </tr>
+          </tbody>
         </table>
       </div>
     </div>
@@ -34,7 +54,14 @@ import { useRouter } from 'vue-router'
 import { Button, ErrorMessage, TextInput, call } from 'frappe-ui'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
+import { useResizableColumns } from '@/composables/useResizableColumns'
 import { money, message } from '@/utils/quotation'
+
+const { resizingKey, getColumnStyle, startResize, resetColumnWidth } = useResizableColumns(
+  'orders',
+  { name: 160, customer: 220, source: 120, date: 115, status: 130, source_status: 130, total: 145 },
+  { name: 110, customer: 120, source: 96, date: 96, status: 110, source_status: 100, total: 120 },
+)
 
 const router = useRouter()
 const statuses = ['Draft', 'Confirmed', 'Completed', 'Cancelled']

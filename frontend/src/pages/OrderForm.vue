@@ -120,7 +120,7 @@
                 <span v-if="priceListSourceHint" class="text-xs text-ink-gray-5">{{ priceListSourceHint }}</span>
               </label>
               <label class="field">{{ __('Currency') }}
-                <select v-model="doc.currency" :disabled="!editable || customerLocked" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal" @change="pricingContextChanged()">
+                <select v-model="doc.currency" :disabled="!editable || customerLocked" class="dt-filter-select w-full" @change="pricingContextChanged()">
                   <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
                 </select>
               </label>

@@ -2,7 +2,7 @@
   <div class="flex h-full flex-col overflow-hidden bg-surface-white">
 
     <!-- HEADER -->
-    <LayoutHeader>
+    <LayoutHeader stack-on-mobile>
       <template #left-header>
         <div class="flex items-center gap-2">
 

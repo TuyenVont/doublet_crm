@@ -891,13 +891,26 @@
               <span class="text-sm font-medium text-ink-gray-8">
                 {{ isEdit && form.has_secret ? __('Replace Webhook Secret (optional)') : __('Webhook Secret') }}
               </span>
-              <TextInput
-                v-model="form.webhook_secret"
-                type="password"
-                class="h-9"
-                autocomplete="new-password"
-                :disabled="saving"
-              />
+              <div class="relative">
+                <TextInput
+                  v-model="form.webhook_secret"
+                  :type="showWebhookSecret ? 'text' : 'password'"
+                  class="h-9 pr-10"
+                  autocomplete="new-password"
+                  :disabled="saving"
+                />
+                <button
+                  type="button"
+                  class="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-md text-ink-gray-6 hover:text-[var(--dt-royal)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dt-royal)] disabled:opacity-50"
+                  :aria-label="showWebhookSecret ? __('Hide secret') : __('Show secret')"
+                  :title="showWebhookSecret ? __('Hide secret') : __('Show secret')"
+                  :aria-pressed="showWebhookSecret"
+                  :disabled="saving"
+                  @click="showWebhookSecret = !showWebhookSecret"
+                >
+                  <FeatherIcon :name="showWebhookSecret ? 'eye-off' : 'eye'" class="size-4" />
+                </button>
+              </div>
               <span v-if="isEdit && form.has_secret" class="block text-xs text-ink-gray-6">
                 {{ __('A secret is already saved. Leave blank to keep the existing secret.') }}
               </span>
@@ -972,6 +985,7 @@ const modalOpen = ref(false)
 const isEdit = ref(false)
 const formError = ref('')
 
+const showWebhookSecret = ref(false)
 const form = reactive({
   name: '',
   webhook_doctype: PRIORITY_WEBHOOK_DOCTYPES[0],

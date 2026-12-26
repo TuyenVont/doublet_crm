@@ -218,7 +218,26 @@
                   </label>
                   <label v-if="!wizardOpen" class="flex flex-col gap-1.5 text-sm">
                     <span class="font-medium text-ink-gray-8">{{ __('Replace webhook secret (optional)') }}</span>
-                    <TextInput v-model="form.webhookSecret" type="password" class="h-9" autocomplete="new-password" :disabled="busy" />
+                    <div class="relative">
+                      <TextInput
+                        v-model="form.webhookSecret"
+                        :type="showWebhookSecret ? 'text' : 'password'"
+                        class="h-9 pr-10"
+                        autocomplete="new-password"
+                        :disabled="busy"
+                      />
+                      <button
+                        type="button"
+                        class="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-md text-ink-gray-6 hover:text-[var(--dt-royal)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dt-royal)] disabled:opacity-50"
+                        :aria-label="showWebhookSecret ? __('Hide secret') : __('Show secret')"
+                        :title="showWebhookSecret ? __('Hide secret') : __('Show secret')"
+                        :aria-pressed="showWebhookSecret"
+                        :disabled="busy"
+                        @click="showWebhookSecret = !showWebhookSecret"
+                      >
+                        <FeatherIcon :name="showWebhookSecret ? 'eye-off' : 'eye'" class="size-4" />
+                      </button>
+                    </div>
                     <span class="text-xs text-ink-gray-6">{{ __('Blank preserves the secret. Replacement resets verification and requires updating both Woo webhooks.') }}</span>
                   </label>
                 </div>
@@ -310,6 +329,7 @@ const catalogRows = ref([]), catalogLoading = ref(false), catalogApplying = ref(
 const syncPriceSummary = ref({ pricesPulled: 0, pricesPushed: 0, pushFailed: 0 })
 const form = reactive({ connectionName: '', storeUrl: '', deliveryBaseUrl: '', restBaseUrl: '', restConsumerKey: '', restConsumerSecret: '', catalogDefaultCategory: '', webhookSecret: '', defaultOwner: '', executionUser: '', enabled: false })
 const showRestKey = ref(false)
+const showWebhookSecret = ref(false)
 const showRestSecret = ref(false)
 const busy = computed(() => saving.value || rotating.value || resolving.value || catalogLoading.value || catalogApplying.value || Boolean(retrying.value) || probing.value)
 
