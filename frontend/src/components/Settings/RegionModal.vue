@@ -29,7 +29,7 @@
           <span class="text-xs font-medium text-ink-gray-7">{{ __('Parent Region') }}</span>
           <select
             v-model="form.parent_region"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+            class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm"
           >
             <option value="">{{ __('None') }}</option>
             <option v-for="r in parentOptions" :key="r.name" :value="r.name">

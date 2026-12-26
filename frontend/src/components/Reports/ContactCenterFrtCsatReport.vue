@@ -24,7 +24,7 @@
         <span class="mb-1.5 block text-sm font-medium text-ink-gray-7">{{ __('Channel') }}</span>
         <select
           v-model="filters.channel"
-          class="h-9 w-full rounded border border-outline-gray-2 bg-surface-white px-3 text-sm"
+          class="dt-filter-select h-9 w-full rounded border border-outline-gray-2 bg-surface-white text-sm"
           :disabled="loading"
         >
           <option value="">{{ __('All channels') }}</option>

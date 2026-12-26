@@ -275,7 +275,7 @@
               <select
                 id="sr-type"
                 v-model="form.report_type"
-                class="mt-1 h-9 w-full rounded border border-outline-gray-2 bg-white px-3 text-sm text-ink-gray-9"
+                class="dt-filter-select mt-1 h-9 w-full rounded border border-outline-gray-2 bg-white text-sm text-ink-gray-9"
                 style="background-color: #ffffff;"
               >
                 <option v-for="rt in reportTypeOptions" :key="rt" :value="rt">{{ __(rt) }}</option>
@@ -288,7 +288,7 @@
               <select
                 id="sr-format"
                 v-model="form.attachment_format"
-                class="mt-1 h-9 w-full rounded border border-outline-gray-2 bg-white px-3 text-sm text-ink-gray-9"
+                class="dt-filter-select mt-1 h-9 w-full rounded border border-outline-gray-2 bg-white text-sm text-ink-gray-9"
                 style="background-color: #ffffff;"
               >
                 <option v-for="fmt in formatOptions" :key="fmt" :value="fmt">
@@ -306,24 +306,64 @@
               <select
                 id="sr-frequency"
                 v-model="form.frequency"
-                class="mt-1 h-9 w-full rounded border border-outline-gray-2 bg-white px-3 text-sm text-ink-gray-9"
-                style="background-color: #ffffff;"
+                class="dt-filter-select mt-1 w-full text-ink-gray-9"
               >
                 <option v-for="fq in frequencyOptions" :key="fq" :value="fq">{{ __(fq) }}</option>
               </select>
             </div>
-            <div>
+            <div class="relative">
               <label class="block text-sm font-medium text-ink-gray-7" for="sr-hour">
                 {{ __('Send Hour (0-23)') }} <span class="text-red-600">*</span>
               </label>
-              <select
+              <button
                 id="sr-hour"
-                v-model.number="form.send_hour"
-                class="mt-1 h-9 w-full rounded border border-outline-gray-2 bg-white px-3 text-sm tabular-nums text-ink-gray-9"
-                style="background-color: #ffffff;"
+                type="button"
+                class="mt-1 flex h-9 w-full items-center justify-between rounded-lg border border-outline-gray-2 bg-surface-white px-3 text-sm tabular-nums text-ink-gray-9 hover:border-[var(--dt-royal)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dt-royal)]"
+                :aria-expanded="hourMenuOpen"
+                @click="hourMenuOpen = !hourMenuOpen"
               >
-                <option v-for="hr in hours" :key="hr" :value="hr">{{ String(hr).padStart(2, '0') }}:00</option>
-              </select>
+                <span>{{ String(form.send_hour).padStart(2, '0') }}:00</span>
+                <span class="lucide-chevron-down h-4 w-4 text-ink-gray-5" aria-hidden="true" />
+              </button>
+              <div
+                v-if="hourMenuOpen"
+                class="fixed inset-0 z-40"
+                @click="hourMenuOpen = false"
+              />
+              <div
+                v-if="hourMenuOpen"
+                class="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-lg border border-outline-gray-2 bg-surface-white shadow-lg"
+                role="listbox"
+                :aria-label="__('Send Hour (0-23)')"
+              >
+                <div class="flex flex-wrap gap-1 border-b border-outline-gray-2 bg-surface-gray-1 p-1.5">
+                  <button
+                    v-for="qh in quickHours"
+                    :key="qh"
+                    type="button"
+                    class="rounded px-2 py-0.5 text-[11px] font-medium tabular-nums transition-colors"
+                    :class="form.send_hour === qh ? 'bg-[var(--dt-royal)] text-white' : 'bg-surface-white text-ink-gray-7 border border-outline-gray-2 hover:bg-surface-gray-2'"
+                    @click="selectSendHour(qh)"
+                  >
+                    {{ String(qh).padStart(2, '0') }}:00
+                  </button>
+                </div>
+                <div class="max-h-56 overflow-y-auto p-1">
+                  <button
+                    v-for="hr in hours"
+                    :key="hr"
+                    type="button"
+                    role="option"
+                    :aria-selected="form.send_hour === hr"
+                    class="flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-sm tabular-nums transition-colors"
+                    :class="form.send_hour === hr ? 'bg-[#E6ECFF] font-semibold text-[#0B1A5C]' : 'text-ink-gray-8 hover:bg-surface-gray-1'"
+                    @click="selectSendHour(hr)"
+                  >
+                    <span>{{ String(hr).padStart(2, '0') }}:00</span>
+                    <span v-if="form.send_hour === hr" class="text-xs text-[var(--dt-royal)]">✓</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -334,8 +374,7 @@
             <select
               id="sr-dow"
               v-model="form.day_of_week"
-              class="mt-1 h-9 w-full rounded border border-outline-gray-2 bg-white px-3 text-sm text-ink-gray-9"
-              style="background-color: #ffffff;"
+              class="dt-filter-select mt-1 w-full text-ink-gray-9"
             >
               <option v-for="wd in weekdayOptions" :key="wd" :value="wd">{{ __(wd) }}</option>
             </select>
@@ -426,6 +465,12 @@ import { isPermissionError } from '@/utils/reportFilters'
 import { message } from '@/utils/quotation'
 
 const hours = Array.from({ length: 24 }, (_, idx) => idx)
+const quickHours = [8, 9, 12, 17]
+const hourMenuOpen = ref(false)
+function selectSendHour(hr) {
+  form.send_hour = hr
+  hourMenuOpen.value = false
+}
 const defaultReportTypes = [
   'Sales Performance',
   'Pipeline Analytics',

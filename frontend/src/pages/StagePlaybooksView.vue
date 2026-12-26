@@ -81,7 +81,7 @@
               </span>
               <select
                 v-model="selectedPipelineName"
-                class="h-9 min-w-[220px] rounded-lg border border-outline-gray-2 bg-white px-3 text-sm font-medium text-ink-gray-9"
+                class="dt-filter-select h-9 min-w-[220px] rounded-lg border border-outline-gray-2 bg-white text-sm font-medium text-ink-gray-9"
                 @change="onPipelineSelect"
               >
                 <option v-for="pl in pipelines" :key="pl.name" :value="pl.name">
@@ -132,13 +132,13 @@
                 >
                   <div class="min-w-0 flex-1">
                     <div class="truncate font-medium">
-                      {{ stage.stage_name || stage.name }}
+                      {{ __(stage.stage_name || stage.name) }}
                     </div>
                     <div
                       class="text-[11px]"
                       :class="selectedStageName === stage.name ? 'text-gray-300' : 'text-ink-gray-5'"
                     >
-                      {{ stage.stage_type }}
+                      {{ __(stage.stage_type) }}
                     </div>
                   </div>
                   <span
@@ -165,7 +165,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-gray-1 pb-3">
                   <div>
                     <h2 class="text-base font-semibold text-ink-gray-9">
-                      {{ selectedStage.stage_name || selectedStage.name }}
+                      {{ __(selectedStage.stage_name || selectedStage.name) }}
                     </h2>
                     <p class="text-xs text-ink-gray-5">
                       {{ __('Configure guidance steps and automatic Task rules when a Deal enters this stage.') }}
@@ -233,7 +233,7 @@
                         <select
                           v-model="reqRow.fieldname"
                           :disabled="!canManage"
-                          class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-2.5 text-xs disabled:bg-surface-gray-1"
+                          class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-xs disabled:bg-surface-gray-1"
                         >
                           <option value="">{{ __('Select Deal Field') }}</option>
                           <option
@@ -394,7 +394,7 @@
                         <select
                           v-model="step.default_priority"
                           :disabled="!canManage"
-                          class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+                          class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm disabled:bg-surface-gray-1"
                         >
                           <option v-for="p in PLAYBOOK_PRIORITIES" :key="p" :value="p">
                             {{ __(p) }}
@@ -423,7 +423,7 @@
                         <select
                           v-model="step.assignee_rule"
                           :disabled="!canManage"
-                          class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+                          class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm disabled:bg-surface-gray-1"
                         >
                           <option
                             v-for="rule in PLAYBOOK_ASSIGNEE_RULES"
@@ -623,7 +623,7 @@
           <div class="grid grid-cols-2 gap-3">
             <label class="block space-y-1">
               <span class="text-xs font-medium text-ink-gray-8">{{ __('Stage Type') }}</span>
-              <select v-model="stageForm.stage_type" class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm">
+              <select v-model="stageForm.stage_type" class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm">
                 <option value="OPEN">OPEN</option>
                 <option value="WON">WON</option>
                 <option value="LOST">LOST</option>

@@ -15,7 +15,7 @@
     <section class="rounded-xl border border-outline-gray-2 bg-surface-white p-4">
       <label class="block max-w-sm">
         <span class="mb-1.5 block text-sm font-medium text-ink-gray-7">{{ __('Lead Source') }}</span>
-        <select v-model="filters.source" class="h-9 w-full rounded border border-outline-gray-2 bg-surface-white px-3 text-sm" :disabled="loading">
+        <select v-model="filters.source" class="dt-filter-select h-9 w-full rounded border border-outline-gray-2 bg-surface-white text-sm" :disabled="loading">
           <option value="">{{ __('All sources') }}</option>
           <option v-for="item in sources" :key="item.value" :value="item.value">{{ __(item.label) }}</option>
         </select>

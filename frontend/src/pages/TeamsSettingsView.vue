@@ -93,7 +93,7 @@
                 <select
                   v-model="settings.member_peer_visibility"
                   :disabled="!canManage"
-                  class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+                  class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm disabled:bg-surface-gray-1"
                 >
                   <option value="Own Only">{{ __('Own Only') }}</option>
                   <option value="Team Read-only">{{ __('Team Read-only') }}</option>

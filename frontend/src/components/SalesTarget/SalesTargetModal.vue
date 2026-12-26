@@ -18,7 +18,7 @@
             <select
               v-model="form.salesperson"
               :disabled="isEdit"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+              class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm disabled:bg-surface-gray-1"
             >
               <option value="">{{ __('Select Salesperson') }}</option>
               <option v-for="sp in salespeople" :key="sp.value" :value="sp.value">
@@ -32,7 +32,7 @@
             <select
               v-model="form.period_type"
               :disabled="isEdit"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+              class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm disabled:bg-surface-gray-1"
               @change="onPeriodTypeChange"
             >
               <option v-for="pt in periodTypes" :key="pt" :value="pt">{{ __(pt) }}</option>
@@ -44,7 +44,7 @@
             <select
               v-model="form.target_metric"
               :disabled="isEdit"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+              class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm disabled:bg-surface-gray-1"
             >
               <option v-for="m in targetMetrics" :key="m" :value="m">{{ __(m) }}</option>
             </select>
@@ -67,7 +67,7 @@
             <select
               v-model.number="form.period_no"
               :disabled="isEdit || form.period_type === 'Yearly'"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+              class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm disabled:bg-surface-gray-1"
             >
               <option v-for="no in periodNumbers" :key="no" :value="no">
                 {{ formatPeriodLabel(form.period_type, form.year, no) }}

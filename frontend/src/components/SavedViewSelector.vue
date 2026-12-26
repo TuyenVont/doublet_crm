@@ -66,7 +66,7 @@
             />
             <span class="truncate text-ink-gray-9">{{ view.view_name }}</span>
             <span
-              class="shrink-0 rounded px-1 py-0.5 text-[10px] font-medium"
+              class="shrink-0 whitespace-nowrap rounded px-1 py-0.5 text-[10px] font-medium"
               :class="view.scope === 'Shared' ? 'bg-purple-50 text-purple-700' : 'bg-surface-gray-2 text-ink-gray-6'"
             >
               {{ __(view.scope) }}

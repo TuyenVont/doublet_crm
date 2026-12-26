@@ -44,7 +44,7 @@
           <select
             v-model="targetPipeline"
             :disabled="saving"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+            class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm"
             @change="onPipelineChange"
           >
             <option value="">{{ __('Select Pipeline') }}</option>
@@ -63,7 +63,7 @@
           <select
             v-model="targetStage"
             :disabled="saving || !targetPipeline"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+            class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm"
             @change="checkRequirements"
           >
             <option value="">{{ __('Select Stage') }}</option>

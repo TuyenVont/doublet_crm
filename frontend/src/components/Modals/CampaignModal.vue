@@ -53,7 +53,7 @@
           </span>
           <select
             v-model="form.status"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
+            class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
           >
             <option
               v-for="status in CAMPAIGN_STATUSES"
@@ -69,22 +69,14 @@
           <span class="block text-sm font-medium text-ink-gray-8">
             {{ __('Start Date') }}
           </span>
-          <input
-            v-model="form.start_date"
-            type="date"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm tabular-nums leading-normal focus:border-outline-gray-4 focus:outline-none"
-          />
+          <DoubleTDatePicker v-model="form.start_date" />
         </label>
 
         <label class="space-y-1">
           <span class="block text-sm font-medium text-ink-gray-8">
             {{ __('End Date') }}
           </span>
-          <input
-            v-model="form.end_date"
-            type="date"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm tabular-nums leading-normal focus:border-outline-gray-4 focus:outline-none"
-          />
+          <DoubleTDatePicker v-model="form.end_date" />
         </label>
 
         <label class="space-y-1">
@@ -93,7 +85,7 @@
           </span>
           <select
             v-model="form.currency"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
+            class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
           >
             <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
           </select>

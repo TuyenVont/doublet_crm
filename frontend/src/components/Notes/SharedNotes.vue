@@ -28,7 +28,7 @@
         />
         <select
           v-model="referenceFilter"
-          class="rounded-lg border border-outline-gray-2 bg-surface-white px-3 py-2 text-sm"
+          class="dt-filter-select rounded-lg border border-outline-gray-2 bg-surface-white py-2 text-sm"
         >
           <option value="">{{ __('All record types') }}</option>
           <option v-for="doctype in referenceDoctypes" :key="doctype" :value="doctype">
@@ -38,96 +38,95 @@
         <Button :label="__('Search')" variant="subtle" :loading="loading" @click="applyManagementFilters" />
       </div>
 
-      <form
-        v-if="showEditor"
-        class="rounded-lg border border-outline-gray-2 bg-surface-white p-4"
-        @submit.prevent="saveNote"
+      <Dialog
+        v-model:open="showEditor"
+        :title="editingName ? __('Edit Note') : __('New Note')"
+        size="xl"
       >
-        <div class="mb-4 flex items-center justify-between gap-3">
-          <h3 class="font-semibold text-ink-gray-9">
-            {{ editingName ? __('Edit Note') : __('New Note') }}
-          </h3>
-          <Button type="button" variant="ghost" icon="x" :disabled="saving" @click="closeEditor" />
-        </div>
+        <template #default>
+          <form id="shared-note-form" @submit.prevent="saveNote">
+            <div v-if="management" class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label class="block">
+                <span class="mb-1 block text-sm font-medium text-ink-gray-7">
+                  {{ __('Related Type') }} *
+                </span>
+                <select
+                  v-model="form.reference_doctype"
+                  class="dt-filter-select w-full rounded-lg border border-outline-gray-2 bg-surface-white py-2 text-sm"
+                  @change="onReferenceDoctypeChange"
+                >
+                  <option value="">{{ __('Select type') }}</option>
+                  <option v-for="doctype in referenceDoctypes" :key="doctype" :value="doctype">
+                    {{ __(doctype.replace('DoubleT ', '')) }}
+                  </option>
+                </select>
+              </label>
+              <label class="block">
+                <span class="mb-1 block text-sm font-medium text-ink-gray-7">
+                  {{ __('Related Record') }} *
+                </span>
+                <select
+                  v-model="form.reference_name"
+                  class="dt-filter-select w-full rounded-lg border border-outline-gray-2 bg-surface-white py-2 text-sm"
+                  :disabled="!form.reference_doctype || referencesLoading"
+                >
+                  <option value="">
+                    {{ referencesLoading ? __('Loading...') : __('Select record') }}
+                  </option>
+                  <option v-for="record in referenceOptions" :key="record.name" :value="record.name">
+                    {{ record.label }}
+                  </option>
+                </select>
+              </label>
+            </div>
 
-        <div v-if="management" class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label class="block">
-            <span class="mb-1 block text-sm font-medium text-ink-gray-7">
-              {{ __('Related Type') }} *
-            </span>
-            <select
-              v-model="form.reference_doctype"
-              class="w-full rounded-lg border border-outline-gray-2 bg-surface-white px-3 py-2 text-sm"
-              @change="onReferenceDoctypeChange"
-            >
-              <option value="">{{ __('Select type') }}</option>
-              <option v-for="doctype in referenceDoctypes" :key="doctype" :value="doctype">
-                {{ __(doctype.replace('DoubleT ', '')) }}
-              </option>
-            </select>
-          </label>
-          <label class="block">
-            <span class="mb-1 block text-sm font-medium text-ink-gray-7">
-              {{ __('Related Record') }} *
-            </span>
-            <select
-              v-model="form.reference_name"
-              class="w-full rounded-lg border border-outline-gray-2 bg-surface-white px-3 py-2 text-sm"
-              :disabled="!form.reference_doctype || referencesLoading"
-            >
-              <option value="">
-                {{ referencesLoading ? __('Loading...') : __('Select record') }}
-              </option>
-              <option v-for="record in referenceOptions" :key="record.name" :value="record.name">
-                {{ record.label }}
-              </option>
-            </select>
-          </label>
-        </div>
+            <label class="block">
+              <span class="mb-1 block text-sm font-medium text-ink-gray-7">
+                {{ __('Title') }} *
+              </span>
+              <input
+                v-model="form.title"
+                type="text"
+                maxlength="140"
+                class="w-full rounded-lg border border-outline-gray-2 bg-surface-white px-3 py-2 text-sm text-ink-gray-9"
+              />
+            </label>
 
-        <label class="block">
-          <span class="mb-1 block text-sm font-medium text-ink-gray-7">
-            {{ __('Title') }} *
-          </span>
-          <input
-            v-model="form.title"
-            type="text"
-            maxlength="140"
-            class="w-full rounded-lg border border-outline-gray-2 bg-surface-white px-3 py-2 text-sm text-ink-gray-9"
-          />
-        </label>
+            <label class="mt-4 block">
+              <span class="mb-1 block text-sm font-medium text-ink-gray-7">
+                {{ __('Content') }}
+              </span>
+              <textarea
+                v-model="form.content"
+                rows="6"
+                class="w-full resize-y rounded-lg border border-outline-gray-2 bg-surface-white px-3 py-2 text-sm text-ink-gray-9"
+              />
+            </label>
 
-        <label class="mt-4 block">
-          <span class="mb-1 block text-sm font-medium text-ink-gray-7">
-            {{ __('Content') }}
-          </span>
-          <textarea
-            v-model="form.content"
-            rows="6"
-            class="w-full resize-y rounded-lg border border-outline-gray-2 bg-surface-white px-3 py-2 text-sm text-ink-gray-9"
-          />
-        </label>
-
-        <p v-if="actionError" role="alert" class="mt-3 text-sm text-red-600">
-          {{ actionError }}
-        </p>
-
-        <div class="mt-4 flex justify-end gap-2">
-          <Button
-            type="button"
-            :label="__('Cancel')"
-            variant="subtle"
-            :disabled="saving"
-            @click="closeEditor"
-          />
-          <Button
-            type="submit"
-            :label="editingName ? __('Save') : __('Create')"
-            variant="solid"
-            :loading="saving"
-          />
-        </div>
-      </form>
+            <p v-if="actionError" role="alert" class="mt-3 text-sm text-red-600">
+              {{ actionError }}
+            </p>
+          </form>
+        </template>
+        <template #actions>
+          <div class="flex justify-end gap-2">
+            <Button
+              type="button"
+              :label="__('Cancel')"
+              variant="subtle"
+              :disabled="saving"
+              @click="closeEditor"
+            />
+            <Button
+              type="submit"
+              form="shared-note-form"
+              :label="editingName ? __('Save') : __('Create')"
+              variant="solid"
+              :loading="saving"
+            />
+          </div>
+        </template>
+      </Dialog>
 
       <p
         v-if="actionError && !showEditor"
@@ -189,7 +188,7 @@
             {{ note.reference_doctype.replace('DoubleT ', '') }} · {{ note.reference_label || note.reference_name }}
           </button>
           <p class="mt-3 whitespace-pre-wrap break-words text-sm text-ink-gray-7">
-            {{ note.content || __('No content') }}
+            {{ stripNoteHtml(note.content) || __('No content') }}
           </p>
         </article>
       </div>
@@ -204,7 +203,18 @@
 <script setup>
 import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, call } from 'frappe-ui'
+import { Button, Dialog, call } from 'frappe-ui'
+import { formatDate as fmtDate } from '@/utils'
+
+function stripNoteHtml(html) {
+  if (!html) return ''
+  return String(html)
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>\s*<p[^>]*>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .trim()
+}
 import { getCreatePermission } from '@/utils/permissions'
 
 const props = defineProps({

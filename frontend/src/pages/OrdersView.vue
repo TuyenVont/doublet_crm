@@ -7,7 +7,7 @@
     <div class="dt-list-toolbar flex flex-wrap items-center gap-2 border-b border-outline-gray-2 bg-surface-white px-4 py-3 sm:px-5">
       <TextInput v-model="search" size="md" type="search" class="w-full sm:w-64" :placeholder="__('Search order, customer or deal')" @keyup.enter="load(true)" />
       <select v-model="status" class="dt-filter-select" @change="load(true)">
-        <option value="">{{ __('All statuses') }}</option><option v-for="s in statuses" :key="s">{{ s }}</option>
+        <option value="">{{ __('All statuses') }}</option><option v-for="s in statuses" :key="s" :value="s">{{ __(s) }}</option>
       </select>
       <select v-model="source" class="dt-filter-select" @change="load(true)">
         <option value="">{{ __('All sources') }}</option><option value="Manual">{{ __('Manual') }}</option><option value="WooCommerce">WooCommerce</option>
@@ -45,7 +45,10 @@
         </table>
       </div>
     </div>
-    <div v-if="hasMore" class="border-t p-3 text-center"><Button :label="__('Load More')" :loading="loading" @click="load(false)" /></div>
+    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-outline-gray-2 bg-surface-white px-4 py-2.5 text-xs text-ink-gray-6 sm:px-5">
+      <span class="tabular-nums">{{ __('Showing {0} orders', [rows.length]) }}</span>
+      <Button v-if="hasMore" :label="__('Load More')" :loading="loading" @click="load(false)" />
+    </div>
   </div>
 </template>
 <script setup>

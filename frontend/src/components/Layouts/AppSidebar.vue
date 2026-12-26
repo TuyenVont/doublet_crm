@@ -66,8 +66,8 @@
               @click="toggle()"
             >
               <span
-                class="lucide-chevron-right h-3.5 w-3.5 shrink-0 transition-transform duration-200 ease-out"
-                :class="{ 'rotate-90': opened }"
+                class="lucide-chevron-down h-3.5 w-3.5 shrink-0 transition-transform duration-200 ease-out"
+                :class="{ 'rotate-180': opened }"
                 aria-hidden="true"
               />
               <span class="truncate">{{ __(group.label) }}</span>

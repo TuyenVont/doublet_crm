@@ -22,7 +22,7 @@
         class="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all duration-150 active:scale-[0.98]"
         :class="
           selectedChannel === ch.key
-            ? 'border-ink-gray-9 bg-ink-gray-9 text-white shadow-sm'
+            ? 'border-[var(--dt-royal)] bg-[var(--dt-royal)]/10 text-[var(--dt-royal)] font-semibold shadow-sm'
             : 'border-outline-gray-2 bg-surface-white text-ink-gray-7 hover:bg-surface-gray-1'
         "
         @click="selectChannel(ch.key)"
@@ -31,7 +31,7 @@
         <span
           v-if="channelCount(ch.key) !== null"
           class="rounded-full px-1.5 py-0.5 text-[11px] tabular-nums"
-          :class="selectedChannel === ch.key ? 'bg-white/20 text-white' : 'bg-surface-gray-2 text-ink-gray-6'"
+          :class="selectedChannel === ch.key ? 'bg-[var(--dt-royal)] text-white' : 'bg-surface-gray-2 text-ink-gray-6'"
         >
           {{ channelCount(ch.key) }}
         </span>

@@ -15,7 +15,7 @@
               />
 
               <h3 class="truncate text-sm font-semibold text-ink-gray-9">
-                {{ column.label }}
+                {{ __(column.label) }}
               </h3>
 
               <span class="shrink-0 rounded-full border border-outline-gray-2 bg-surface-white px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-ink-gray-6">

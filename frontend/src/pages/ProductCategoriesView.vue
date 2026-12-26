@@ -53,8 +53,9 @@
       <EmptyState v-else name="Product Categories" :title="__('No Categories Found')" :description="__('Create a product category to organize your products.')" />
     </div>
 
-    <div v-if="categories.length && categoriesResource.hasNextPage" class="border-t border-outline-gray-2 px-5 py-3 text-center">
-      <Button variant="subtle" :label="__('Load More')" :loading="categoriesResource.loading" @click="loadMore" />
+    <div v-if="categories.length" class="flex flex-wrap items-center justify-between gap-2 border-t border-outline-gray-2 px-5 py-2.5 text-xs text-ink-gray-5">
+      <span>{{ __('Showing {0} categories', [categories.length]) }}</span>
+      <Button v-if="categoriesResource.hasNextPage" variant="subtle" :label="__('Load More')" :loading="categoriesResource.loading" @click="loadMore" />
     </div>
 
     <Dialog v-model:open="showModal" :size="'lg'">

@@ -146,8 +146,9 @@
       </template>
     </div>
 
-    <div v-if="products.length && productsResource.hasNextPage" class="border-t border-outline-gray-2 px-5 py-3 text-center">
-      <Button variant="subtle" :label="__('Load More')" :loading="productsResource.loading" @click="loadMore" />
+    <div v-if="products.length" class="flex flex-wrap items-center justify-between gap-2 border-t border-outline-gray-2 px-5 py-2.5 text-xs text-ink-gray-5">
+      <span>{{ __('Showing {0} products', [products.length]) }}</span>
+      <Button v-if="productsResource.hasNextPage" variant="subtle" :label="__('Load More')" :loading="productsResource.loading" @click="loadMore" />
     </div>
 
     <ProductModal v-model="showProductModal" :product="selectedProduct" :categories="categories" :templates="templates" :can-edit-image="canEditSelectedProduct" @saved="handleSaved" @reload-latest="openEditByName" @category-created="reloadCategories" />

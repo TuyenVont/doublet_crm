@@ -50,7 +50,7 @@
                 <td class="px-4 py-3 text-ink-gray-6">{{ priceList.currency || baseCurrency }}</td>
                 <td class="px-4 py-3 text-ink-gray-6">{{ isDefault(priceList) ? __('Default') : '—' }}</td>
                 <td class="px-4 py-3"><span :class="isActive(priceList) ? 'text-green-600' : 'text-ink-gray-5'">{{ isActive(priceList) ? __('Active') : __('Inactive') }}</span></td>
-                <td class="px-4 py-3 text-ink-gray-6 tabular-nums">{{ priceList.modified || '—' }}</td>
+                <td class="px-4 py-3 text-ink-gray-6 tabular-nums">{{ priceList.modified ? formatDisplayDateTime(priceList.modified) : '—' }}</td>
                 <td class="px-4 py-3 text-right"><Button variant="subtle" :label="__('Edit')" @click.stop="openEdit(priceList)" /></td>
               </tr>
             </tbody>
@@ -60,8 +60,9 @@
       <EmptyState v-else name="Price Lists" :title="__('No Price Lists Found')" :description="__('Create a Price List to set Product and Variant prices for customers.')" />
     </div>
 
-    <div v-if="priceLists.length && priceListsResource.hasNextPage" class="border-t border-outline-gray-2 px-5 py-3 text-center">
-      <Button variant="subtle" :label="__('Load More')" :loading="priceListsResource.loading" @click="loadMore" />
+    <div v-if="priceLists.length" class="flex flex-wrap items-center justify-between gap-2 border-t border-outline-gray-2 px-5 py-2.5 text-xs text-ink-gray-5">
+      <span>{{ __('Showing {0} price lists', [priceLists.length]) }}</span>
+      <Button v-if="priceListsResource.hasNextPage" variant="subtle" :label="__('Load More')" :loading="priceListsResource.loading" @click="loadMore" />
     </div>
 
     <PriceListModal v-model="showModal" :price-list="selectedPriceList" @saved="handleSaved" />
@@ -82,6 +83,7 @@ import CurrencySettingsModal from '@/components/Modals/CurrencySettingsModal.vue
 import SegmentPriceListsModal from '@/components/Modals/SegmentPriceListsModal.vue'
 import { useDoubleTPriceLists } from '@/composables/useDoubleTPriceLists'
 import { getBaseCurrency } from '@/utils/currency'
+import { formatDisplayDateTime } from '@/utils'
 
 const { priceListsResource, setFilters, reload, loadMore } = useDoubleTPriceLists()
 const baseCurrency = getBaseCurrency()

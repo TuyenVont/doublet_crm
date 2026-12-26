@@ -76,7 +76,7 @@
           <div class="flex flex-wrap items-center gap-2.5 rounded-xl border border-outline-gray-2 bg-white p-3">
             <select
               v-model="reviewChannel"
-              class="h-9 rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+              class="dt-filter-select h-9 rounded-md border border-outline-gray-2 bg-white text-sm"
               :aria-label="__('Filter by channel')"
               @change="loadNeedsReview"
             >
@@ -142,7 +142,7 @@
           <div class="flex flex-wrap items-center gap-2.5 rounded-xl border border-outline-gray-2 bg-white p-3">
             <select
               v-model="dupEntityType"
-              class="h-9 rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+              class="dt-filter-select h-9 rounded-md border border-outline-gray-2 bg-white text-sm"
               :aria-label="__('Entity Type')"
               @change="loadDuplicates"
             >
@@ -152,7 +152,7 @@
             </select>
             <select
               v-model="dupConfidence"
-              class="h-9 rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+              class="dt-filter-select h-9 rounded-md border border-outline-gray-2 bg-white text-sm"
               :aria-label="__('Confidence')"
               @change="loadDuplicates"
             >
@@ -247,7 +247,7 @@
           <div class="flex flex-wrap items-center gap-2.5 rounded-xl border border-outline-gray-2 bg-white p-3">
             <select
               v-model="reqStatus"
-              class="h-9 rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+              class="dt-filter-select h-9 rounded-md border border-outline-gray-2 bg-white text-sm"
               :aria-label="__('Request Status')"
               @change="loadMergeRequests"
             >
@@ -261,7 +261,7 @@
             </select>
             <select
               v-model="reqEntityType"
-              class="h-9 rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+              class="dt-filter-select h-9 rounded-md border border-outline-gray-2 bg-white text-sm"
               :aria-label="__('Entity Type')"
               @change="loadMergeRequests"
             >

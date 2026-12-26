@@ -113,7 +113,7 @@
 
             <select
               v-model="form.stage"
-              class="w-full rounded-lg border border-outline-gray-2 bg-white px-3 py-2 text-sm"
+              class="dt-filter-select w-full rounded-lg border border-outline-gray-2 bg-white py-2 text-sm"
             >
               <option value="">
                 {{ __('Select Stage') }}
@@ -137,7 +137,7 @@
 
             <select
               v-model="form.deal_type"
-              class="w-full rounded-lg border border-outline-gray-2 bg-white px-3 py-2 text-sm"
+              class="dt-filter-select w-full rounded-lg border border-outline-gray-2 bg-white py-2 text-sm"
               @change="onDealTypeChange"
             >
               <option value="">

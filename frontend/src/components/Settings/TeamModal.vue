@@ -30,7 +30,7 @@
             <span class="text-xs font-medium text-ink-gray-7">{{ __('Region') }}</span>
             <select
               v-model="form.region"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+              class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm"
             >
               <option value="">{{ __('No Region') }}</option>
               <option v-for="r in regions" :key="r.name" :value="r.name">
@@ -43,7 +43,7 @@
             <span class="text-xs font-medium text-ink-gray-7">{{ __('Parent Team') }}</span>
             <select
               v-model="form.parent_team"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+              class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm"
             >
               <option value="">{{ __('None') }}</option>
               <option v-for="t in parentOptions" :key="t.name" :value="t.name">
@@ -93,7 +93,7 @@
               <div class="sm:col-span-6">
                 <select
                   v-model="member.user"
-                  class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-2 text-sm"
+                  class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm"
                 >
                   <option value="">{{ __('Select User') }}</option>
                   <option v-for="c in candidates" :key="c.value" :value="c.value">
@@ -104,7 +104,7 @@
               <div class="sm:col-span-3">
                 <select
                   v-model="member.team_role"
-                  class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-2 text-sm"
+                  class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm"
                 >
                   <option value="Member">{{ __('Team Member') }}</option>
                   <option value="Manager">{{ __('Team Manager') }}</option>

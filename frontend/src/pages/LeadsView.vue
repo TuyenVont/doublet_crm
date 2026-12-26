@@ -86,9 +86,9 @@
             <Button
               variant="subtle"
               :label="
-                selectedSource
-                  ? selectedSource
-                  : __('All Sources')
+                selectedSource === '__none__'
+                  ? __('No source')
+                  : (selectedSource ? selectedSource : __('All Sources'))
               "
               :iconRight="
                 open ? 'chevron-up' : 'chevron-down'
@@ -178,6 +178,8 @@
           selectable: true,
           showTooltip: true,
           resizeColumn: true,
+          rowCount: filteredRows.length,
+          totalCount: selectedSource || selectedStatus || selectedTag || selectedTeam || selectedRegion || utmQuery.trim() ? filteredRows.length : totalCount,
         }"
         @loadMore="loadMore"
         @selectionsChanged="setSelections"
@@ -274,7 +276,7 @@ const {
 const searchQuery = ref('')
 const utmQuery = ref(String(route.query.utm || ''))
 const selectedStatus = ref('')
-const selectedSource = ref('')
+const selectedSource = ref(route.query.source != null ? String(route.query.source) : '')
 const selectedTag = ref('')
 const taggedDocnames = ref(null)
 const selectedTeam = ref('')
@@ -445,10 +447,16 @@ const filteredRows = computed(() => {
   }
 
   if (selectedSource.value) {
-    result = result.filter(
-      (row) =>
-        row.source === selectedSource.value
-    )
+    if (selectedSource.value === '__none__') {
+      result = result.filter(
+        (row) => !row.source || row.source === '-',
+      )
+    } else {
+      result = result.filter(
+        (row) =>
+          row.source === selectedSource.value
+      )
+    }
   }
 
   if (utmQuery.value.trim()) {

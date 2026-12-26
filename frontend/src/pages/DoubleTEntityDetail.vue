@@ -6,6 +6,8 @@
 					<Button
 						variant="ghost"
 						icon="chevron-left"
+						:aria-label="__('Back')"
+						:title="__('Back')"
 						@click="router.push({ name: listRoute })"
 					/>
 					<div class="flex min-w-0 items-center gap-1 text-lg-medium text-ink-gray-9">
@@ -133,10 +135,10 @@
 			</div>
 
 			<div
-				class="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-start gap-4 lg:grid-cols-[360px_minmax(0,1fr)]"
+				class="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"
 			>
 				<aside
-					class="min-w-0 overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white"
+					class="min-w-0 overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white lg:order-2"
 				>
 					<div
 						class="flex items-center gap-3.5 border-b border-outline-gray-2 px-4 py-4"
@@ -226,7 +228,7 @@
 				</aside>
 
 				<section
-					class="min-w-0 overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white"
+					class="min-w-0 overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white lg:order-1"
 				>
 					<Tabs
 						v-model="relatedTabIndex"

@@ -392,6 +392,9 @@
               </tbody>
             </table>
           </div>
+          <div class="mt-3 flex items-center justify-between px-1 text-xs text-ink-gray-5">
+            <span>{{ __('Showing {0} campaigns', [campaigns.length]) }}</span>
+          </div>
         </template>
 
         <EmptyState
@@ -608,8 +611,13 @@ function formatMoney(value, currency = getBaseCurrency()) {
 
 function formatPeriod(start, end) {
   if (!start && !end) return '—'
-  const s = start ? formatDate(start) : '—'
-  const e = end ? formatDate(end) : '—'
+  const fmt = (v) => {
+    const raw = String(v || '').trim()
+    const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/)
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : raw.replace(/\s+00:00:00(?:\.\d+)?$/, '')
+  }
+  const s = start ? fmt(start) : '—'
+  const e = end ? fmt(end) : '—'
   return `${s} → ${e}`
 }
 
