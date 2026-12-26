@@ -1,6 +1,6 @@
 <template>
   <div class="flex h-full flex-col overflow-hidden bg-surface-white">
-    <LayoutHeader>
+    <LayoutHeader stack-on-mobile>
       <template #left-header>
         <div class="flex items-center gap-2">
           <Button variant="ghost" icon="chevron-left" @click="goBack" />
@@ -37,7 +37,7 @@
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <label class="block space-y-1">
                 <span class="text-sm font-medium text-ink-gray-8">{{ __('Pipeline') }} *</span>
-                <select v-model="form.pipeline" class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm leading-normal" @change="pipelineChanged">
+                <select v-model="form.pipeline" class="dt-filter-select w-full" @change="pipelineChanged">
                   <option value="">{{ __('Select Pipeline') }}</option>
                   <option v-for="pl in pipelines" :key="pl.name" :value="pl.name">
                     {{ pl.pipeline_name || pl.name }}
@@ -47,7 +47,7 @@
 
               <label class="block space-y-1">
                 <span class="text-sm font-medium text-ink-gray-8">{{ __('Stage') }} *</span>
-                <select v-model="form.stage" class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm leading-normal">
+                <select v-model="form.stage" class="dt-filter-select w-full">
                   <option value="">{{ __('Select Stage') }}</option>
                   <option v-for="stage in filteredStages" :key="stage.name" :value="stage.name">
                     {{ stage.stage_name || stage.name }}
@@ -57,7 +57,7 @@
 
               <label class="block space-y-1">
                 <span class="text-sm font-medium text-ink-gray-8">{{ __('Currency') }}</span>
-                <select v-model="form.currency" class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm leading-normal">
+                <select v-model="form.currency" class="dt-filter-select w-full">
                   <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
                 </select>
               </label>
@@ -69,7 +69,7 @@
 
               <label class="block space-y-1">
                 <span class="text-sm font-medium text-ink-gray-8">{{ __('Customer Type') }} *</span>
-                <select v-model="form.deal_type" :disabled="contextLocked" class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm leading-normal" @change="customerTypeChanged">
+                <select v-model="form.deal_type" :disabled="contextLocked" class="dt-filter-select w-full" @change="customerTypeChanged">
                   <option value="">{{ __('Select') }}</option>
                   <option value="PERSONAL">{{ __('Personal') }}</option>
                   <option value="COMPANY">{{ __('Company') }}</option>

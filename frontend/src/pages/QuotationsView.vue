@@ -10,62 +10,62 @@
         </div>
       </template>
     </LayoutHeader>
-    <div class="flex flex-wrap items-center gap-2 border-b px-5 py-3">
-      <TextInput v-model="search" size="md" type="search" :placeholder="__('Search quotation, customer or deal')" @keyup.enter="load(true)" />
-      <select v-model="status" class="h-9 rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal" @change="load(true)">
+    <div class="dt-list-toolbar flex flex-wrap items-center gap-2 border-b border-outline-gray-2 bg-surface-white px-4 py-3 sm:px-5">
+      <TextInput v-model="search" size="md" type="search" class="w-full sm:w-64" :placeholder="__('Search quotation, customer or deal')" @keyup.enter="load(true)" />
+      <select v-model="status" class="dt-filter-select" @change="load(true)">
         <option value="">{{ __('All statuses') }}</option><option v-for="s in statuses" :key="s">{{ s }}</option>
       </select>
-      <select v-model="expiryFilter" class="h-9 rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal" @change="load(true)">
+      <select v-model="expiryFilter" class="dt-filter-select" @change="load(true)">
         <option value="">{{ __('All validity') }}</option>
         <option value="expired">{{ __('Expired') }}</option>
         <option value="not_expired">{{ __('Not Expired') }}</option>
       </select>
-      <select v-model="approvalFilter" class="h-9 rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal" @change="load(true)">
+      <select v-model="approvalFilter" class="dt-filter-select" @change="load(true)">
         <option value="">{{ __('All approvals') }}</option>
         <option v-for="a in approvalStatuses" :key="a" :value="a">{{ __(a) }}</option>
       </select>
       <Button :label="__('Search')" @click="load(true)" /><Button :label="__('Refresh')" :loading="loading" @click="load(true)" />
     </div>
-    <div class="flex-1 overflow-auto p-5">
+    <div class="flex-1 overflow-auto p-4 sm:p-5">
       <ErrorMessage v-if="error" :message="error" />
       <div v-if="loading && !rows.length" class="p-8 text-center text-sm text-ink-gray-5">{{ __('Loading quotations...') }}</div>
       <div v-else-if="!rows.length && !error" class="p-8 text-center text-sm text-ink-gray-5">{{ __('No quotations found.') }}</div>
-      <div v-else-if="rows.length" class="overflow-x-auto rounded-xl border border-outline-gray-2">
-        <table class="w-full min-w-[860px] text-left text-sm">
+      <div v-else-if="rows.length" class="overflow-x-auto rounded-xl border border-outline-gray-2 bg-surface-white shadow-sm">
+        <table class="w-full min-w-[900px] border-collapse text-left text-sm">
           <thead>
-            <tr>
-              <th class="p-3">{{ __('Quotation') }}</th>
-              <th>{{ __('Customer') }}</th>
-              <th>{{ __('Deal') }}</th>
-              <th>{{ __('Date') }}</th>
-              <th>{{ __('Valid Until') }}</th>
-              <th>{{ __('Status') }}</th>
-              <th>{{ __('Approval') }}</th>
-              <th class="p-3 text-right">{{ __('Grand Total') }}</th>
+            <tr class="text-xs font-semibold">
+              <th class="relative px-4 py-3 whitespace-nowrap" :style="getColumnStyle('name')">{{ __('Quotation') }}<span class="dt-col-resizer" :class="{ 'is-resizing': resizingKey === 'name' }" @pointerdown="startResize('name', $event)" @dblclick="resetColumnWidth('name')" /></th>
+              <th class="relative px-3 py-3" :style="getColumnStyle('customer')">{{ __('Customer') }}<span class="dt-col-resizer" :class="{ 'is-resizing': resizingKey === 'customer' }" @pointerdown="startResize('customer', $event)" @dblclick="resetColumnWidth('customer')" /></th>
+              <th class="relative px-3 py-3" :style="getColumnStyle('deal')">{{ __('Deal') }}<span class="dt-col-resizer" :class="{ 'is-resizing': resizingKey === 'deal' }" @pointerdown="startResize('deal', $event)" @dblclick="resetColumnWidth('deal')" /></th>
+              <th class="relative px-3 py-3 whitespace-nowrap" :style="getColumnStyle('date')">{{ __('Date') }}<span class="dt-col-resizer" :class="{ 'is-resizing': resizingKey === 'date' }" @pointerdown="startResize('date', $event)" @dblclick="resetColumnWidth('date')" /></th>
+              <th class="relative px-3 py-3 whitespace-nowrap" :style="getColumnStyle('valid_until')">{{ __('Valid Until') }}<span class="dt-col-resizer" :class="{ 'is-resizing': resizingKey === 'valid_until' }" @pointerdown="startResize('valid_until', $event)" @dblclick="resetColumnWidth('valid_until')" /></th>
+              <th class="relative px-3 py-3 whitespace-nowrap" :style="getColumnStyle('status')">{{ __('Status') }}<span class="dt-col-resizer" :class="{ 'is-resizing': resizingKey === 'status' }" @pointerdown="startResize('status', $event)" @dblclick="resetColumnWidth('status')" /></th>
+              <th class="relative px-3 py-3 whitespace-nowrap" :style="getColumnStyle('approval')">{{ __('Approval') }}<span class="dt-col-resizer" :class="{ 'is-resizing': resizingKey === 'approval' }" @pointerdown="startResize('approval', $event)" @dblclick="resetColumnWidth('approval')" /></th>
+              <th class="relative px-4 py-3 text-right whitespace-nowrap" :style="getColumnStyle('grand_total')">{{ __('Grand Total') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="row in rows" :key="row.name" class="cursor-pointer border-t hover:bg-surface-gray-1" @click="router.push({ name: 'QuotationDetail', params: { quotationId: row.name } })">
-              <td class="p-3"><button class="hover:underline">{{ row.name }}</button></td>
-              <td>{{ customerLabels[row.company || row.contact] || row.company || row.contact || '—' }}</td>
-              <td><button v-if="dealLabels[row.deal]" class="hover:underline" @click.stop="openDeal(row.deal)">{{ dealLabels[row.deal] }}</button><span v-else>—</span></td>
-              <td>{{ row.quotation_date }}</td>
-              <td>{{ row.valid_until || '—' }}</td>
-              <td>
-                <span class="rounded-full px-2 py-0.5 text-xs font-medium" :class="statusBadgeClass(row.status)">{{ __(row.status) }}</span>
-                <span v-if="isQuotationExpired(row, siteToday)" class="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">{{ __('Expired') }}</span>
+              <td class="px-4 py-3 whitespace-nowrap font-medium"><button class="text-[#0B1A5C] hover:text-[#2F5BFF] hover:underline">{{ row.name }}</button></td>
+              <td class="px-3 py-3">{{ customerLabels[row.company || row.contact] || row.company || row.contact || '—' }}</td>
+              <td class="px-3 py-3"><button v-if="dealLabels[row.deal]" class="text-left hover:text-[#2F5BFF] hover:underline" @click.stop="openDeal(row.deal)">{{ dealLabels[row.deal] }}</button><span v-else>—</span></td>
+              <td class="px-3 py-3 tabular-nums whitespace-nowrap">{{ row.quotation_date }}</td>
+              <td class="px-3 py-3 tabular-nums whitespace-nowrap">{{ row.valid_until || '—' }}</td>
+              <td class="px-3 py-3 whitespace-nowrap">
+                <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap" :class="statusBadgeClass(row.status)">{{ __(row.status) }}</span>
+                <span v-if="isQuotationExpired(row, siteToday)" class="ml-1.5 inline-flex rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 whitespace-nowrap">{{ __('Expired') }}</span>
               </td>
-              <td>
+              <td class="px-3 py-3 whitespace-nowrap">
                 <span
                   v-if="row.approval_status"
-                  class="rounded-full px-2 py-0.5 text-xs font-medium"
+                  class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap"
                   :class="approvalBadgeClass(row.approval_status)"
                 >
                   {{ __(row.approval_status) }}
                 </span>
-                <span v-else class="rounded-full bg-surface-gray-2 px-2 py-0.5 text-xs text-ink-gray-6">{{ __('Legacy / Unknown') }}</span>
+                <span v-else class="inline-flex rounded-full bg-surface-gray-2 px-2 py-0.5 text-xs text-ink-gray-6 whitespace-nowrap">{{ __('Legacy / Unknown') }}</span>
               </td>
-              <td class="p-3 text-right font-medium tabular-nums">{{ money(row.grand_total, row.currency) }}</td>
+              <td class="px-4 py-3 text-right font-semibold tabular-nums whitespace-nowrap">{{ money(row.grand_total, row.currency) }}</td>
             </tr>
           </tbody>
         </table>
@@ -82,7 +82,14 @@ import { Button, ErrorMessage, TextInput, call } from 'frappe-ui'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
 import DiscountApprovalSettingsModal from '@/components/Modals/DiscountApprovalSettingsModal.vue'
+import { useResizableColumns } from '@/composables/useResizableColumns'
 import { approvalBadgeClass, isQuotationExpired, message, money } from '@/utils/quotation'
+
+const { resizingKey, getColumnStyle, startResize, resetColumnWidth } = useResizableColumns(
+  'quotations',
+  { name: 150, customer: 200, deal: 220, date: 115, valid_until: 115, status: 135, approval: 140, grand_total: 150 },
+  { name: 110, customer: 120, deal: 120, date: 96, valid_until: 96, status: 110, approval: 110, grand_total: 120 },
+)
 
 const router = useRouter()
 const statuses = ['Draft', 'Sent', 'Accepted', 'Rejected']

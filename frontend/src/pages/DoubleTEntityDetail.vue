@@ -1,6 +1,6 @@
 <template>
 	<div class="flex h-full flex-col overflow-hidden bg-surface-white">
-		<LayoutHeader>
+		<LayoutHeader stack-on-mobile>
 			<template #left-header>
 				<div class="flex min-w-0 items-center gap-2">
 					<Button

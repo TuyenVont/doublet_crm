@@ -39,7 +39,7 @@ export function useDoubleTCompanies() {
   ]
 
   const columns = computed(() => [
-    { label: tr('Company Name'), key: 'company_name', width: '220px' },
+    { label: tr('Company Name'), key: 'company_name', width: '240px' },
     { label: tr('Industry'), key: 'industry', width: '170px' },
     { label: tr('Size'), key: 'size', width: '120px' },
     { label: tr('Email'), key: 'email', width: '210px' },

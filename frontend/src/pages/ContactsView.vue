@@ -36,10 +36,10 @@
     </LayoutHeader>
 
     <div
-      class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-5 py-3"
+      class="dt-list-toolbar flex flex-wrap items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-4 py-3 sm:px-5"
     >
       <div
-        class="flex flex-wrap flex-1 items-center gap-2"
+        class="flex min-w-0 flex-wrap flex-1 items-center gap-2"
       >
         <div class="w-full sm:w-64">
           <TextInput

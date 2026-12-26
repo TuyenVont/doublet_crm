@@ -23,8 +23,8 @@ export function useDoubleTContacts() {
   let activeRequest = 0
 
   const columns = computed(() => [
-    { label: tr('Full Name'), key: 'full_name', width: '200px' },
-    { label: tr('Company'), key: 'company', width: '180px' },
+    { label: tr('Full Name'), key: 'full_name', width: '220px' },
+    { label: tr('Company'), key: 'company', width: '190px' },
     { label: tr('Job Title'), key: 'job_title', width: '160px' },
     { label: tr('Email'), key: 'email', width: '220px' },
     { label: tr('Phone'), key: 'phone', width: '150px' },

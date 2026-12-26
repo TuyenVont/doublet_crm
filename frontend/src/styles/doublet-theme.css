@@ -182,6 +182,7 @@
 }
 
 /* Dashboard & Report KPI Cards: White surface + subtle 2px top Brand Gradient Bar */
+.dt-kpi-card,
 :root:not([data-theme='dark']):not(.dark) #app main .grid > button.rounded-lg.border,
 :root:not([data-theme='dark']):not(.dark) #app main section[aria-label*='summary'] > article,
 :root:not([data-theme='dark']):not(.dark) #app main section[aria-label*='KPI'] > article {
@@ -211,6 +212,7 @@
 /* --------------------------------------------------------------------------
  * 3. Left Brand Navigation Sidebar (25% — Deep Tech Navy #0B1A5C)
  * -------------------------------------------------------------------------- */
+.dt-sidebar,
 #app > div.flex.h-screen > div.shrink-0:first-child {
   background-color: var(--dt-navy) !important;
   border-right: 1px solid rgba(47, 91, 255, 0.28);
@@ -219,39 +221,80 @@
   scrollbar-color: rgba(158, 179, 240, 0.28) transparent;
 }
 
+.dt-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(158, 179, 240, 0.28) transparent;
+}
+
+.dt-sidebar-divider {
+  background-color: rgba(47, 91, 255, 0.30);
+}
+
+/* Header Notification Bell Button (paired with BrandLogo/UserDropdown) */
+.dt-sidebar .dt-sidebar-bell {
+  background-color: transparent;
+  color: var(--dt-sidebar-icon) !important;
+}
+
+.dt-sidebar .dt-sidebar-bell:hover {
+  background-color: rgba(47, 91, 255, 0.22) !important;
+  color: var(--dt-white) !important;
+}
+
+.dt-sidebar .dt-sidebar-bell.dt-sidebar-bell-active,
+.dt-sidebar .dt-sidebar-bell[aria-expanded='true'] {
+  background-color: rgba(47, 91, 255, 0.34) !important;
+  color: var(--dt-white) !important;
+  box-shadow: inset 0 0 0 1px rgba(47, 91, 255, 0.42);
+}
+
+.dt-sidebar .dt-sidebar-bell svg {
+  color: currentColor !important;
+}
+
 /* Brand Logo square inside Sidebar: align magenta SVG square to Electric Royal Blue */
+.dt-sidebar svg path[fill='#EF0BF5'],
 #app > div.flex.h-screen > div.shrink-0:first-child svg path[fill='#EF0BF5'] {
   fill: var(--dt-royal);
 }
 
 /* UserDropdown header button inside Sidebar */
+.dt-sidebar > div:first-child button,
 #app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button {
   color: var(--dt-white) !important;
 }
 
+.dt-sidebar > div:first-child button .text-ink-gray-9,
 #app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button .text-ink-gray-9 {
   color: var(--dt-white) !important;
 }
 
+.dt-sidebar > div:first-child button .text-ink-gray-6,
 #app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button .text-ink-gray-6 {
   color: var(--dt-sidebar-text) !important;
 }
 
+.dt-sidebar > div:first-child button .text-ink-gray-5,
+.dt-sidebar > div:first-child button svg,
 #app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button .text-ink-gray-5,
 #app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button svg {
   color: var(--dt-sidebar-icon) !important;
 }
 
+.dt-sidebar > div:first-child button:hover,
 #app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button:hover {
   background-color: rgba(47, 91, 255, 0.22) !important;
 }
 
+.dt-sidebar > div:first-child button.bg-surface-base,
 #app > div.flex.h-screen > div.shrink-0:first-child > div:first-child button.bg-surface-base {
   background-color: rgba(47, 91, 255, 0.30) !important;
   box-shadow: inset 0 0 0 1px rgba(47, 91, 255, 0.45) !important;
 }
 
-/* Sidebar Collapsible Section Headers ("All Views", "Contact Center") */
+/* Sidebar Collapsible Section Headers (5-group semantic header + legacy fallback) */
+.dt-sidebar-group-header,
+.dt-sidebar-group-header span,
 #app > div.flex.h-screen > div.shrink-0:first-child .section-header div,
 #app > div.flex.h-screen > div.shrink-0:first-child .section-header span,
 #app > div.flex.h-screen > div.shrink-0:first-child .cursor-pointer.text-ink-gray-5,
@@ -260,13 +303,22 @@
   color: var(--dt-sidebar-icon) !important;
 }
 
+.dt-sidebar-group-header:hover,
+.dt-sidebar-group-header:hover span,
 #app > div.flex.h-screen > div.shrink-0:first-child .section-header div:hover,
 #app > div.flex.h-screen > div.shrink-0:first-child .cursor-pointer.text-ink-gray-5:hover,
 #app > div.flex.h-screen > div.shrink-0:first-child .cursor-pointer.text-ink-gray-5:hover span {
   color: var(--dt-white) !important;
 }
 
+.dt-sidebar-group-header:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px rgba(47, 91, 255, 0.75);
+  border-radius: 6px;
+}
+
 /* Sidebar Navigation Items (Inactive default) */
+.dt-sidebar .dt-nav-item,
 #app > div.flex.h-screen > div.shrink-0:first-child nav > button,
 #app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn,
 #app > div.flex.h-screen > div.shrink-0:first-child > div:last-child > button {
@@ -276,12 +328,15 @@
   transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
 
+.dt-sidebar .dt-nav-item span,
 #app > div.flex.h-screen > div.shrink-0:first-child nav > button span,
 #app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn span,
 #app > div.flex.h-screen > div.shrink-0:first-child > div:last-child > button span {
   color: inherit;
 }
 
+.dt-sidebar .dt-nav-item svg,
+.dt-sidebar .dt-nav-item .text-ink-gray-8,
 #app > div.flex.h-screen > div.shrink-0:first-child nav > button svg,
 #app > div.flex.h-screen > div.shrink-0:first-child nav > button .text-ink-gray-8,
 #app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn svg,
@@ -293,6 +348,7 @@
 }
 
 /* Sidebar Navigation Items (Hover) */
+.dt-sidebar .dt-nav-item:not(.dt-nav-item-active):hover,
 #app > div.flex.h-screen > div.shrink-0:first-child nav > button:not(.bg-surface-elevation-3):hover,
 #app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn:not([aria-expanded='true']):hover,
 #app > div.flex.h-screen > div.shrink-0:first-child > div:last-child > button:hover {
@@ -300,6 +356,8 @@
   color: var(--dt-white) !important;
 }
 
+.dt-sidebar .dt-nav-item:hover svg,
+.dt-sidebar .dt-nav-item:hover .text-ink-gray-8,
 #app > div.flex.h-screen > div.shrink-0:first-child nav > button:hover svg,
 #app > div.flex.h-screen > div.shrink-0:first-child nav > button:hover .text-ink-gray-8,
 #app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn:hover svg,
@@ -310,6 +368,7 @@
 }
 
 /* Sidebar Navigation Items (Active + 3px Signal Lime Left Indicator) */
+.dt-sidebar .dt-nav-item-active,
 #app > div.flex.h-screen > div.shrink-0:first-child nav > button.bg-surface-elevation-3,
 #app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn[aria-expanded='true'] {
   background-color: rgba(47, 91, 255, 0.34) !important;
@@ -318,6 +377,9 @@
   box-shadow: inset 0 0 0 1px rgba(47, 91, 255, 0.38) !important;
 }
 
+.dt-sidebar .dt-nav-item-active span,
+.dt-sidebar .dt-nav-item-active svg,
+.dt-sidebar .dt-nav-item-active .text-ink-gray-8,
 #app > div.flex.h-screen > div.shrink-0:first-child nav > button.bg-surface-elevation-3 span,
 #app > div.flex.h-screen > div.shrink-0:first-child nav > button.bg-surface-elevation-3 svg,
 #app > div.flex.h-screen > div.shrink-0:first-child nav > button.bg-surface-elevation-3 .text-ink-gray-8,
@@ -327,6 +389,7 @@
   color: var(--dt-white) !important;
 }
 
+.dt-sidebar .dt-nav-item-active::before,
 #app > div.flex.h-screen > div.shrink-0:first-child nav > button.bg-surface-elevation-3::before,
 #app > div.flex.h-screen > div.shrink-0:first-child #notifications-btn[aria-expanded='true']::before {
   content: '';
@@ -851,6 +914,7 @@
 }
 
 /* Dark Sidebar */
+:is([data-theme='dark'], .dark) .dt-sidebar,
 :is([data-theme='dark'], .dark) #app > div.flex.h-screen > div.shrink-0:first-child {
   background-color: #08133D !important;
   border-right: 1px solid #1D2E66;
@@ -904,6 +968,7 @@
 }
 
 /* Dark KPI Cards */
+:is([data-theme='dark'], .dark) .dt-kpi-card,
 :is([data-theme='dark'], .dark) #app main .grid > button.rounded-lg.border,
 :is([data-theme='dark'], .dark) #app main section[aria-label*='summary'] > article,
 :is([data-theme='dark'], .dark) #app main section[aria-label*='KPI'] > article {
@@ -914,6 +979,12 @@
   background-position: 0 0;
   border-color: #243352 !important;
   color: #F8FAFC;
+}
+
+/* Dark Kanban Column Surface */
+:is([data-theme='dark'], .dark) .dt-kanban-col {
+  background-color: #121A2B !important;
+  border-color: #243352 !important;
 }
 
 :is([data-theme='dark'], .dark) #app main .grid > button.rounded-lg.border:hover:not(:disabled) {
@@ -1192,11 +1263,83 @@
   color: #FCA5A5 !important;
 }
 
+/* --------------------------------------------------------------------------
+ * 10. Mandatory Filter Dropdown / Select Width Rule (Stitch DESIGN.md v2)
+ *     Auto-fit width, nowrap text, generous right padding for chevron icon
+ * -------------------------------------------------------------------------- */
+.dt-filter-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: auto;
+  min-width: fit-content;
+  max-width: 100%;
+  height: 2.25rem;
+  padding: 0 2.25rem 0 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--dt-border-strong);
+  background-color: var(--dt-white);
+  color: var(--dt-ink);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24' stroke='%234B5675' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.625rem center;
+  background-size: 0.9375rem 0.9375rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.dt-filter-select:hover:not(:disabled) {
+  border-color: var(--dt-royal);
+}
+
+.dt-filter-select:focus-visible {
+  outline: none;
+  border-color: var(--dt-royal);
+  box-shadow: var(--dt-focus-ring);
+}
+
+:is([data-theme='dark'], .dark) .dt-filter-select {
+  background-color: #0E1524 !important;
+  border-color: #2E416B !important;
+  color: #F8FAFC !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24' stroke='%2394A3B8' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Filter dropdown pill buttons (Frappe UI Button inside list toolbars) */
+.dt-list-toolbar button {
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+ * 11. Resizable Table Column Handle (Stitch DESIGN.md v2)
+ * -------------------------------------------------------------------------- */
+.dt-col-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  user-select: none;
+  touch-action: none;
+  background-color: transparent;
+  transition: background-color 140ms ease;
+}
+
+.dt-col-resizer:hover,
+.dt-col-resizer.is-resizing {
+  background-color: var(--dt-royal);
+  opacity: 0.55;
+}
+
 /* Accessibility: Honor OS / Browser Reduced Motion Preference */
 @media (prefers-reduced-motion: reduce) {
   .dt-blink-active,
   .dt-blink-toggle,
   .dt-live-dot,
+  .dt-collapse-wrapper,
   #notifications-btn .rounded-full.w-\[5px\],
   [aria-label='Notifications'] ul button span.rounded-full.bg-blue-600 {
     animation: none !important;

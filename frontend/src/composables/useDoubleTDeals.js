@@ -232,12 +232,12 @@ export function useDoubleTDeals(options = {}) {
   )
 
   const columns = computed(() => [
-    { label: tr('Deal Title'), key: 'deal_title', width: '220px' },
-    { label: tr('Stage'), key: 'stage', width: '150px' },
-    { label: tr('Amount'), key: 'amount', width: '130px', align: 'right' },
+    { label: tr('Deal Title'), key: 'deal_title', width: '260px' },
+    { label: tr('Stage'), key: 'stage', width: '135px' },
+    { label: tr('Amount'), key: 'amount', width: '145px', align: 'right' },
     { label: tr('Campaign'), key: 'campaign', width: '160px' },
     { label: tr('Contact'), key: 'contact', width: '160px' },
-    { label: tr('Company'), key: 'company', width: '160px' },
+    { label: tr('Company'), key: 'company', width: '170px' },
     { label: tr('Owner'), key: 'deal_owner', width: '150px' },
     { label: tr('Close Date'), key: 'expected_close_date', width: '130px' },
     { label: tr('Last Modified'), key: 'modified', width: '130px' },

@@ -264,13 +264,26 @@
               <span class="font-medium text-ink-gray-8">
                 {{ settings?.auth_secret_configured ? __('Replace Auth Secret (optional)') : __('Auth Secret') }}
               </span>
-              <TextInput
-                v-model="form.authSecret"
-                type="password"
-                class="h-9"
-                autocomplete="new-password"
-                :disabled="busy"
-              />
+              <div class="relative">
+                <TextInput
+                  v-model="form.authSecret"
+                  :type="showAuthSecret ? 'text' : 'password'"
+                  class="h-9 pr-10"
+                  autocomplete="new-password"
+                  :disabled="busy"
+                />
+                <button
+                  type="button"
+                  class="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-md text-ink-gray-6 hover:text-[var(--dt-royal)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dt-royal)] disabled:opacity-50"
+                  :aria-label="showAuthSecret ? __('Hide secret') : __('Show secret')"
+                  :title="showAuthSecret ? __('Hide secret') : __('Show secret')"
+                  :aria-pressed="showAuthSecret"
+                  :disabled="busy"
+                  @click="showAuthSecret = !showAuthSecret"
+                >
+                  <FeatherIcon :name="showAuthSecret ? 'eye-off' : 'eye'" class="size-4" />
+                </button>
+              </div>
               <span class="text-xs text-ink-gray-6">
                 {{
                   settings?.auth_secret_configured
@@ -658,6 +671,7 @@ const logsError = ref('')
 const saveMessage = ref('')
 const testResult = ref(null)
 
+const showAuthSecret = ref(false)
 const form = reactive({
   enabled: false,
   webhookUrl: '',

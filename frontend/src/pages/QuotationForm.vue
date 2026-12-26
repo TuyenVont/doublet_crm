@@ -171,7 +171,7 @@
                   <span class="setup-guidance">{{ __('Saved or manually entered unit prices are never changed automatically.') }}</span>
                 </label>
                 <label class="field mt-2">{{ __('Currency') }}
-                  <select v-model="doc.currency" :disabled="!editable" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal" @change="pricingContextChanged()">
+                  <select v-model="doc.currency" :disabled="!editable" class="dt-filter-select w-full" @change="pricingContextChanged()">
                     <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
                   </select>
                 </label>

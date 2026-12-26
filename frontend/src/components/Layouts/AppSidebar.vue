@@ -1,105 +1,99 @@
 <template>
   <div
     ref="sidebarRef"
-    class="relative flex h-full shrink-0 flex-col justify-between bg-surface-gray-1"
+    class="dt-sidebar relative flex h-full shrink-0 flex-col justify-between bg-surface-gray-1"
     :class="[
       isResizing ? 'transition-none' : 'transition-all duration-300 ease-in-out',
       isSidebarCollapsed ? 'w-12' : '',
     ]"
     :style="{ width: isSidebarCollapsed ? `${COLLAPSED_SIDEBAR_WIDTH}px` : `${sidebarWidth}px` }"
   >
-    <div class="p-2">
-      <UserDropdown :isCollapsed="isSidebarCollapsed" />
-    </div>
-
-    <div class="flex-1 overflow-y-auto">
-      <div class="flex flex-col">
-        <SidebarLink
+    <div
+      class="flex shrink-0 items-center gap-1 px-2 pt-2 pb-1.5"
+      :class="isSidebarCollapsed ? 'flex-col justify-center gap-1.5' : 'flex-row'"
+    >
+      <div class="min-w-0" :class="isSidebarCollapsed ? 'flex justify-center' : 'flex-1'">
+        <UserDropdown :isCollapsed="isSidebarCollapsed" />
+      </div>
+      <Tooltip
+        :text="unreadNotificationsCount ? `${__('Notifications')} (${unreadNotificationsCount})` : __('Notifications')"
+        placement="right"
+      >
+        <button
           id="notifications-btn"
-          :label="__('Notifications')"
-          :icon="NotificationsIcon"
-          :isCollapsed="isSidebarCollapsed"
+          type="button"
+          class="dt-sidebar-bell relative flex shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dt-royal)]"
+          :class="[
+            isSidebarCollapsed ? 'h-8 w-8' : 'h-9 w-9',
+            notificationsVisible ? 'dt-sidebar-bell-active' : '',
+          ]"
+          :aria-label="__('Notifications')"
           :aria-expanded="notificationsVisible"
-          class="relative mx-2 my-[1.5px]"
           @click="notifications.toggle()"
         >
-          <template #right>
-            <Badge
-              v-if="!isSidebarCollapsed && unreadNotificationsCount"
-              :label="unreadNotificationsCount"
-              variant="subtle"
-            />
-            <div
-              v-else-if="unreadNotificationsCount"
-              class="absolute -left-1.5 top-1 z-20 h-[5px] w-[5px] translate-x-6 translate-y-1 rounded-full bg-surface-gray-9 ring-1 ring-white"
-            />
-          </template>
-        </SidebarLink>
-      </div>
-
-      <div class="mx-2 my-1.5" />
-      <Section
-        :label="__('All Views')"
-        :hideLabel="false"
-        :opened="true"
-      >
-        <template #header="{ opened, hide, toggle }">
-          <div
-            v-if="!hide"
-            class="flex items-center cursor-pointer gap-1.5 text-base text-ink-gray-5 transition-all duration-300 ease-in-out"
-            :class="
-              isSidebarCollapsed
-                ? 'h-0 overflow-hidden opacity-0'
-                : 'px-4 pt-[11px] pb-2.5 w-auto opacity-100'
-            "
-            @click="toggle()"
+          <NotificationsIcon class="h-4 w-4 shrink-0" />
+          <span
+            v-if="!isSidebarCollapsed && unreadNotificationsCount"
+            class="dt-badge-lime absolute -top-0.5 -right-0.5 inline-flex min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold leading-[15px] tabular-nums"
           >
-            <span
-              class="lucide-chevron-right h-4 text-ink-gray-9 transition-all duration-300 ease-in-out"
-              :class="{ 'rotate-90': opened }"
-              aria-hidden="true"
-            />
-            <span>{{ __('All Views') }}</span>
-          </div>
-        </template>
-        <nav class="flex flex-col">
-          <SidebarLink
-            v-for="link in links"
-            :key="link.label"
-            :icon="link.icon"
-            :label="__(link.label)"
-            :to="link.to"
-            :isCollapsed="isSidebarCollapsed"
-            class="mx-2 my-[1.5px]"
+            {{ unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount }}
+          </span>
+          <span
+            v-else-if="unreadNotificationsCount"
+            class="absolute right-1.5 top-1.5 z-20 h-[6px] w-[6px] rounded-full bg-surface-gray-9 ring-2 ring-[var(--dt-navy)]"
           />
-        </nav>
-      </Section>
-      <Section
-        :key="forceCompactRail"
-        :label="__('Contact Center')"
-        :header-class="isSidebarCollapsed ? 'hidden' : 'px-4 pt-[11px] pb-2.5'"
-        label-class="!text-ink-gray-5"
-      >
-        <nav class="flex flex-col" :aria-label="__('Contact Center')">
-          <SidebarLink
-            v-for="link in contactCenterLinks"
-            :key="link.to"
-            :icon="link.icon"
-            :label="__(link.label)"
-            :to="link.to"
-            :isCollapsed="isSidebarCollapsed"
-            class="mx-2 my-[1.5px]"
-          />
-        </nav>
-      </Section>
+        </button>
+      </Tooltip>
     </div>
 
-    <div v-if="!forceCompactRail" class="m-2 flex flex-col gap-1">
+    <div class="dt-sidebar-scroll flex-1 overflow-y-auto pb-2">
+      <template v-for="(group, groupIndex) in visibleGroups" :key="`${group.key}-${forceCompactRail}`">
+        <div
+          v-if="isSidebarCollapsed"
+          class="dt-sidebar-divider mx-auto my-1.5 h-px w-6"
+          aria-hidden="true"
+        />
+        <Section
+          :label="__(group.label)"
+          :opened="true"
+        >
+          <template #header="{ opened, hide, toggle }">
+            <button
+              v-if="!hide && !isSidebarCollapsed"
+              type="button"
+              class="dt-sidebar-group-header flex w-full cursor-pointer items-center gap-1.5 px-3.5 pt-[10px] pb-1 text-left text-[11px] font-semibold uppercase tracking-[0.04em] transition-colors duration-150"
+              :aria-expanded="opened"
+              @click="toggle()"
+            >
+              <span
+                class="lucide-chevron-right h-3.5 w-3.5 shrink-0 transition-transform duration-200 ease-out"
+                :class="{ 'rotate-90': opened }"
+                aria-hidden="true"
+              />
+              <span class="truncate">{{ __(group.label) }}</span>
+            </button>
+          </template>
+          <nav class="flex flex-col" :aria-label="__(group.label)">
+            <SidebarLink
+              v-for="link in group.items"
+              :key="link.to"
+              :icon="link.icon"
+              :label="__(link.label)"
+              :to="link.to"
+              :isCollapsed="isSidebarCollapsed"
+              class="mx-2 my-[1.5px]"
+            />
+          </nav>
+        </Section>
+      </template>
+    </div>
+
+    <div v-if="!forceCompactRail" class="dt-sidebar-footer m-2 flex flex-col gap-1 border-t border-[rgba(47,91,255,0.25)] pt-2">
       <SidebarLink
         :label="isSidebarCollapsed ? __('Expand') : __('Collapse')"
         :icon="CollapseSidebar"
         :isCollapsed="isSidebarCollapsed"
-        class="mx-2 my-[1.5px]"
+        class="mx-0 my-[1.5px]"
         @click="toggleCollapse"
       />
     </div>
@@ -114,8 +108,8 @@
       @dblclick="resetSidebarWidth"
     >
       <div
-        class="h-8 w-[3px] rounded-full bg-transparent transition-colors group-hover:bg-[#2F5BFF]"
-        :class="isResizing ? '!bg-[#D4F53C]' : ''"
+        class="h-8 w-[3px] rounded-full bg-transparent transition-colors group-hover:bg-[var(--dt-royal)]"
+        :class="isResizing ? '!bg-[var(--dt-lime)]' : ''"
       />
     </div>
   </div>
@@ -125,7 +119,7 @@
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { useRoute } from 'vue-router'
-import { Badge, call } from 'frappe-ui'
+import { Tooltip, call } from 'frappe-ui'
 import {
   notificationsStore,
   unreadNotificationsCount,
@@ -139,8 +133,12 @@ import LeadsIcon from '@/components/Icons/LeadsIcon.vue'
 import DealsIcon from '@/components/Icons/DealsIcon.vue'
 import ContactsIcon from '@/components/Icons/ContactsIcon.vue'
 import OrganizationsIcon from '@/components/Icons/OrganizationsIcon.vue'
+import CalendarIcon from '@/components/Icons/CalendarIcon.vue'
 import NoteIcon from '@/components/Icons/NoteIcon.vue'
 import TaskIcon from '@/components/Icons/TaskIcon.vue'
+import FileTextIcon from '@/components/Icons/FileTextIcon.vue'
+import EmailTemplateIcon from '@/components/Icons/EmailTemplateIcon.vue'
+import ListIcon from '@/components/Icons/ListIcon.vue'
 import PhoneIcon from '@/components/Icons/PhoneIcon.vue'
 import CollapseSidebar from '@/components/Icons/CollapseSidebar.vue'
 import NotificationsIcon from '@/components/Icons/NotificationsIcon.vue'
@@ -234,8 +232,8 @@ function resetSidebarWidth() {
   sidebarWidth.value = saveSidebarWidth(DEFAULT_SIDEBAR_WIDTH)
 }
 
-const canReadOrders = ref(true)
-const canReadAppointments = ref(true)
+const canReadOrders = ref(false)
+const canReadAppointments = ref(false)
 const canReadCampaigns = ref(false)
 const canManageIntegrations = ref(false)
 const canManageCustomFields = ref(false)
@@ -268,33 +266,66 @@ onBeforeUnmount(() => {
   notifications.unbindSocket()
 })
 
-const links = computed(() => [
-  { label: 'Dashboard', icon: DashboardIcon, to: 'Dashboard' },
-  { label: 'Reports', icon: 'bar-chart-2', to: REPORTS_HOME_ROUTE },
-  { label: 'Sales Targets', icon: 'crosshair', to: 'SalesTargets' },
-  { label: 'Leads', icon: LeadsIcon, to: 'Leads' },
-  { label: 'Deals', icon: DealsIcon, to: 'Deals' },
-  ...(canReadCampaigns.value ? [{ label: 'Campaigns', icon: 'target', to: 'Campaigns' }] : []),
-  { label: 'Contacts', icon: ContactsIcon, to: 'Contacts' },
-  { label: 'Companies', icon: OrganizationsIcon, to: 'Companies' },
-  { label: 'Data Hygiene', icon: 'shield-check', to: 'DataHygiene' },
-  { label: 'Products', icon: 'package', to: 'Products' },
-  { label: 'Price Lists', icon: 'tags', to: 'PriceLists' },
-  { label: 'Quotations', icon: 'file-text', to: 'Quotations' },
-  { label: 'Quotation Templates', icon: 'layers', to: 'QuotationTemplates' },
-  ...(canReadOrders.value ? [{ label: 'Orders', icon: 'shopping-cart', to: 'Orders' }] : []),
-  ...(canReadAppointments.value ? [{ label: 'Appointments', icon: 'calendar', to: 'Appointments' }] : []),
-  { label: 'Notes', icon: NoteIcon, to: 'Notes' },
-  { label: 'Tasks', icon: TaskIcon, to: 'Tasks' },
-  ...(canManageIntegrations.value ? [{ label: 'Integrations', icon: 'plug', to: 'Integrations' }] : []),
-  ...(canManageCustomFields.value ? [{ label: 'Custom Fields', icon: 'sliders', to: 'CustomFieldsSettings' }] : []),
-  ...(canViewTeamsSettings.value ? [{ label: 'Teams & Regions', icon: 'users', to: 'TeamsSettings' }] : []),
-])
-
 const contactCenterLinks = [
   { label: 'Inbox', icon: 'inbox', to: 'Inbox' },
-  { label: 'Templates', icon: 'file-text', to: 'MessageTemplates' },
+  { label: 'Message Templates', icon: EmailTemplateIcon, to: 'MessageTemplates' },
   { label: 'Calls', icon: PhoneIcon, to: 'Calls' },
-  { label: 'Call Logs', icon: 'list', to: 'Call Logs' },
+  { label: 'Call Logs', icon: ListIcon, to: 'Call Logs' },
 ]
+
+const navigationGroups = computed(() => [
+  {
+    key: 'overview',
+    label: 'Overview',
+    items: [
+      { label: 'Dashboard', icon: DashboardIcon, to: 'Dashboard' },
+      { label: 'Reports', icon: 'bar-chart-2', to: REPORTS_HOME_ROUTE },
+      { label: 'Sales Targets', icon: 'crosshair', to: 'SalesTargets' },
+    ],
+  },
+  {
+    key: 'sales-crm',
+    label: 'Sales & CRM',
+    items: [
+      { label: 'Leads', icon: LeadsIcon, to: 'Leads' },
+      { label: 'Deals', icon: DealsIcon, to: 'Deals' },
+      ...(canReadCampaigns.value ? [{ label: 'Campaigns', icon: 'volume-2', to: 'Campaigns' }] : []),
+      { label: 'Contacts', icon: ContactsIcon, to: 'Contacts' },
+      { label: 'Companies', icon: OrganizationsIcon, to: 'Companies' },
+      ...(canReadAppointments.value ? [{ label: 'Appointments', icon: CalendarIcon, to: 'Appointments' }] : []),
+      { label: 'Notes', icon: NoteIcon, to: 'Notes' },
+      { label: 'Tasks', icon: TaskIcon, to: 'Tasks' },
+    ],
+  },
+  {
+    key: 'commerce',
+    label: 'Commerce',
+    items: [
+      { label: 'Products', icon: 'box', to: 'Products' },
+      { label: 'Price Lists', icon: 'tag', to: 'PriceLists' },
+      { label: 'Quotations', icon: FileTextIcon, to: 'Quotations' },
+      { label: 'Quotation Templates', icon: 'layers', to: 'QuotationTemplates' },
+      ...(canReadOrders.value ? [{ label: 'Orders', icon: 'shopping-cart', to: 'Orders' }] : []),
+    ],
+  },
+  {
+    key: 'system',
+    label: 'System',
+    items: [
+      { label: 'Data Hygiene', icon: 'shield', to: 'DataHygiene' },
+      ...(canManageIntegrations.value ? [{ label: 'Integrations', icon: 'cpu', to: 'Integrations' }] : []),
+      ...(canManageCustomFields.value ? [{ label: 'Custom Fields', icon: 'sliders', to: 'CustomFieldsSettings' }] : []),
+      ...(canViewTeamsSettings.value ? [{ label: 'Teams & Regions', icon: 'users', to: 'TeamsSettings' }] : []),
+    ],
+  },
+  {
+    key: 'contact-center',
+    label: 'Contact Center',
+    items: contactCenterLinks,
+  },
+])
+
+const visibleGroups = computed(() =>
+  navigationGroups.value.filter((group) => group.items.length > 0),
+)
 </script>
