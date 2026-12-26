@@ -208,11 +208,16 @@
         ref="dealsListRef"
         :rows="filteredRows"
         :columns="columns"
+        :rowCount="filteredRows.length"
+        :totalCount="dealsResource.data?.length || filteredRows.length"
+        :hasMore="Boolean(dealsResource.hasNextPage)"
+        :loading="Boolean(dealsResource.list.loading)"
         :options="{
           selectable: true,
           showTooltip: true,
           resizeColumn: true,
         }"
+        @loadMore="loadMore"
         @selectionsChanged="setSelections"
       />
 
@@ -223,12 +228,6 @@
         :title="__('No Deals Found')"
         :description="__('No DoubleT deals match the selected criteria.')"
       />
-      <div
-        v-if="viewMode === 'list' && dealsResource.data?.length && dealsResource.hasNextPage"
-        class="flex shrink-0 justify-end border-t border-outline-gray-2 px-4 py-2"
-      >
-        <Button :label="__('Load More')" :loading="dealsResource.list.loading" @click="loadMore" />
-      </div>
     </div>
     <!-- LOST MODAL -->
 <div

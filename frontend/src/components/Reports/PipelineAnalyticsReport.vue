@@ -16,7 +16,7 @@
         <select
           v-model="filters.pipeline"
           :disabled="loading"
-          class="h-8 rounded-lg border border-outline-gray-2 bg-white px-2.5 text-sm text-ink-gray-9"
+          class="dt-filter-select h-8 rounded-lg border border-outline-gray-2 bg-white text-sm text-ink-gray-9"
           @change="loadReport"
         >
           <option value="">{{ __('All Pipelines') }}</option>

@@ -221,7 +221,7 @@
             <select
               v-model="form.customer_segment"
               :disabled="!canWrite"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm leading-normal"
+              class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm leading-normal"
             >
               <option value="Retail">{{ __('Retail') }}</option>
               <option value="Wholesale">{{ __('Wholesale') }}</option>

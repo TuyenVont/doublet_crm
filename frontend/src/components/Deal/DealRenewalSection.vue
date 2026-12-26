@@ -173,7 +173,7 @@
           <span class="text-xs text-ink-gray-5">{{ __('Renewal Interval') }} *</span>
           <select
             v-model="form.renewal_interval"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+            class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm"
           >
             <option value="">{{ __('Select interval') }}</option>
             <option
@@ -223,7 +223,7 @@
           <span class="text-xs text-ink-gray-5">{{ __('Target Stage for Next Cycle') }}</span>
           <select
             v-model="form.renewal_target_stage"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+            class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm"
           >
             <option value="">{{ __('Default first OPEN stage') }}</option>
             <option

@@ -25,7 +25,7 @@
           <span class="mb-1.5 block text-xs font-medium text-ink-gray-6">{{ __('Campaign') }}</span>
           <select
             v-model="filters.campaign"
-            class="h-9 w-full rounded border border-outline-gray-2 bg-white px-3 text-sm text-ink-gray-9"
+            class="dt-filter-select h-9 w-full rounded border border-outline-gray-2 bg-white text-sm text-ink-gray-9"
             style="background-color: #ffffff"
             :disabled="loading"
             @change="loadReport"
@@ -41,7 +41,7 @@
           <span class="mb-1.5 block text-xs font-medium text-ink-gray-6">{{ __('Lead Source') }}</span>
           <select
             v-model="filters.source"
-            class="h-9 w-full rounded border border-outline-gray-2 bg-white px-3 text-sm text-ink-gray-9"
+            class="dt-filter-select h-9 w-full rounded border border-outline-gray-2 bg-white text-sm text-ink-gray-9"
             style="background-color: #ffffff"
             :disabled="loading"
             @change="loadReport"
@@ -57,7 +57,7 @@
           <span class="mb-1.5 block text-xs font-medium text-ink-gray-6">{{ __('UTM Source') }}</span>
           <select
             v-model="filters.utmSource"
-            class="h-9 w-full rounded border border-outline-gray-2 bg-white px-3 text-sm text-ink-gray-9"
+            class="dt-filter-select h-9 w-full rounded border border-outline-gray-2 bg-white text-sm text-ink-gray-9"
             style="background-color: #ffffff"
             :disabled="loading"
             @change="loadReport"
@@ -73,7 +73,7 @@
           <span class="mb-1.5 block text-xs font-medium text-ink-gray-6">{{ __('Group attribution by') }}</span>
           <select
             v-model="filters.groupBy"
-            class="h-9 w-full rounded border border-outline-gray-2 bg-white px-3 text-sm text-ink-gray-9"
+            class="dt-filter-select h-9 w-full rounded border border-outline-gray-2 bg-white text-sm text-ink-gray-9"
             style="background-color: #ffffff"
             :disabled="loading"
             @change="loadReport"

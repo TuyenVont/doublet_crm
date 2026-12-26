@@ -1334,6 +1334,143 @@
   opacity: 0.55;
 }
 
+/* Global Frappe-UI ListView resize handle visibility (Deals / Leads / Contacts / Companies) */
+#app main [role='columnheader'] > div[class*='cursor-col-resize'],
+#app main .group > div[class*='cursor-col-resize'] {
+  width: 6px !important;
+  transition: background-color 140ms ease;
+}
+
+#app main [role='columnheader'] > div[class*='cursor-col-resize']:hover,
+#app main .group > div[class*='cursor-col-resize']:hover {
+  background-color: var(--dt-royal) !important;
+  opacity: 0.55;
+}
+
+/* --------------------------------------------------------------------------
+ * 12. Horizontal Tab Bar Thin Visible Scrollbar (UI-15, GLB-05)
+ * -------------------------------------------------------------------------- */
+[role='tablist'] {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 112, 145, 0.35) transparent;
+}
+
+[role='tablist']::-webkit-scrollbar {
+  height: 5px;
+}
+
+[role='tablist']::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+[role='tablist']::-webkit-scrollbar-thumb {
+  background-color: rgba(100, 112, 145, 0.35);
+  border-radius: 9999px;
+}
+
+[role='tablist']:hover::-webkit-scrollbar-thumb {
+  background-color: var(--dt-royal);
+}
+
+:is([data-theme='dark'], .dark) [role='tablist'] {
+  scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
+}
+
+:is([data-theme='dark'], .dark) [role='tablist']::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.4);
+}
+
+:is([data-theme='dark'], .dark) [role='tablist']:hover::-webkit-scrollbar-thumb {
+  background-color: var(--dt-royal);
+}
+
+/* --------------------------------------------------------------------------
+ * 13. Uniform <details>/<summary> Chevron (∨ ↔ ^) (UI-14, GLB-04)
+ * -------------------------------------------------------------------------- */
+details > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+details > summary::after {
+  content: '';
+  width: 0.9375rem;
+  height: 0.9375rem;
+  flex-shrink: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24' stroke='%234B5675' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 0.9375rem 0.9375rem;
+  transition: transform 180ms ease;
+}
+
+details[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+:is([data-theme='dark'], .dark) details > summary::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24' stroke='%2394A3B8' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* --------------------------------------------------------------------------
+ * Global UI Architecture Locks (GLB-01..GLB-10)
+ * -------------------------------------------------------------------------- */
+
+/* GLB-01: Dropdown/listbox/menu — no horizontal scroll, rounded-lg, safe height */
+[role='listbox'],
+[role='menu'],
+.dt-dropdown-menu {
+  overflow-x: hidden !important;
+  max-width: calc(100vw - 2rem);
+  border-radius: 0.5rem;
+}
+
+/* GLB-08: Every table header stays single-line (no vertical wrapping) */
+#app main table thead th,
+#app main [data-list-header] > div {
+  white-space: nowrap !important;
+}
+
+/* GLB-09: Hide native numeric spinners on currency / decimal inputs */
+.dt-currency-input,
+input[type='number'].dt-currency-input,
+input[type='number'][step='0.01'],
+input[type='number'][step='any'],
+input[type='number'][data-currency-input] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+  font-variant-numeric: tabular-nums;
+}
+
+.dt-currency-input::-webkit-outer-spin-button,
+.dt-currency-input::-webkit-inner-spin-button,
+input[type='number'][step='0.01']::-webkit-outer-spin-button,
+input[type='number'][step='0.01']::-webkit-inner-spin-button,
+input[type='number'][step='any']::-webkit-outer-spin-button,
+input[type='number'][step='any']::-webkit-inner-spin-button,
+input[type='number'][data-currency-input]::-webkit-outer-spin-button,
+input[type='number'][data-currency-input]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* GLB-10: Badges never wrap onto two lines */
+.dt-badge,
+[data-badge] {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 /* Accessibility: Honor OS / Browser Reduced Motion Preference */
 @media (prefers-reduced-motion: reduce) {
   .dt-blink-active,

@@ -29,24 +29,24 @@
 
       <template #item-label="{ active, selected, option }">
         <slot name="item-label" v-bind="{ active, selected, option }">
-          <div v-if="displayDescription(option)" class="flex flex-col gap-1">
-            <div class="flex-1 font-semibold truncate text-ink-gray-7">
+          <div v-if="displayDescription(option)" class="flex min-w-0 flex-col gap-0.5">
+            <div class="truncate text-sm font-medium text-ink-gray-9" :title="option.label">
               {{ option.label }}
             </div>
-            <div class="flex-1 text-sm truncate text-ink-gray-5">
+            <div class="min-w-0 truncate text-xs text-ink-gray-5" :title="displayDescription(option)">
               {{ displayDescription(option) }}
             </div>
           </div>
-          <div v-else class="flex-1 truncate text-ink-gray-7">
+          <div v-else class="min-w-0 flex-1 truncate text-sm text-ink-gray-8" :title="option.label">
             {{ option.label }}
           </div>
         </slot>
       </template>
 
       <template #footer="{ value: v, close }">
-        <p v-if="pagedError" role="alert" class="px-2 text-xs text-red-700">{{ pagedError }}</p>
+        <p v-if="pagedError" role="alert" class="px-2 py-1 text-xs text-red-700">{{ pagedError }}</p>
         <Button v-if="paged && (pagedHasMore || pagedError)" variant="ghost" class="w-full" :label="pagedError ? __('Retry') : __('Load more')" :loading="pagedLoading" @click="loadPaged(true)" />
-        <div v-if="attrs.onCreate">
+        <div v-if="attrs.onCreate" class="border-t border-outline-gray-1 pt-1">
           <Button
             variant="ghost"
             class="w-full !justify-start"
@@ -55,11 +55,11 @@
             @click="() => attrs.onCreate(v, close)"
           />
         </div>
-        <div>
+        <div class="mt-1 border-t border-outline-gray-1 pt-1">
           <Button
             variant="ghost"
             class="w-full !justify-start"
-            :label="__('Clear')"
+            :label="__('Clear Selection')"
             iconLeft="x"
             @click="() => clearValue(close)"
           />
@@ -210,8 +210,13 @@ function stripHtml(html) {
 
 function displayDescription(option) {
   const description = option?.description?.trim() || ''
-  if (!['DoubleT Campaign', 'DoubleT Contact', 'DoubleT Company', 'DoubleT Lead'].includes(props.doctype)) return description
-  return description === option?.value || /^ID:\s*\S+$/i.test(description) ? '' : description
+  if (!description) return ''
+  const parts = description
+    .split(/[,·]/)
+    .map((s) => s.trim())
+    .filter((s) => s && s !== option?.value && s !== option?.label && !/^(?:[a-z0-9]{10}|ID:\s*\S+)$/i.test(s))
+    .slice(0, 2)
+  return parts.join(' · ')
 }
 
 function reload(val, force = false) {

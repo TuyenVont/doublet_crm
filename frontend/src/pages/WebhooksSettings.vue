@@ -252,7 +252,7 @@
             <span class="block text-xs font-medium text-ink-gray-6">{{ __('Status') }}</span>
             <select
               v-model="selectedStatusFilter"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-2.5 text-sm text-ink-gray-9"
+              class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm text-ink-gray-9"
               :disabled="logsLoading"
               @change="loadLogs"
             >
@@ -266,7 +266,7 @@
             <span class="block text-xs font-medium text-ink-gray-6">{{ __('Time range') }}</span>
             <select
               v-model="selectedDateRange"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-2.5 text-sm text-ink-gray-9"
+              class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm text-ink-gray-9"
               :disabled="logsLoading"
               @change="loadLogs"
             >
@@ -280,7 +280,7 @@
             <span class="block text-xs font-medium text-ink-gray-6">{{ __('Webhook') }}</span>
             <select
               v-model="selectedWebhookFilter"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-2.5 text-sm text-ink-gray-9"
+              class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm text-ink-gray-9"
               :disabled="logsLoading"
               @change="loadLogs"
             >
@@ -732,7 +732,7 @@
               <span class="text-sm font-medium text-ink-gray-8">{{ __('DocType') }} *</span>
               <select
                 v-model="form.webhook_doctype"
-                class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-2.5 text-sm text-ink-gray-9 disabled:bg-surface-gray-1 disabled:text-ink-gray-6"
+                class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm text-ink-gray-9 disabled:bg-surface-gray-1 disabled:text-ink-gray-6"
                 :disabled="saving || isEdit"
               >
                 <optgroup v-if="crmDoctypeOptions.length" :label="__('DoubleT CRM')">
@@ -751,7 +751,7 @@
               <span class="text-sm font-medium text-ink-gray-8">{{ __('Document Event') }} *</span>
               <select
                 v-model="form.webhook_docevent"
-                class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-2.5 text-sm text-ink-gray-9 disabled:bg-surface-gray-1 disabled:text-ink-gray-6"
+                class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm text-ink-gray-9 disabled:bg-surface-gray-1 disabled:text-ink-gray-6"
                 :disabled="saving || isEdit"
               >
                 <option v-for="ev in eventOptions" :key="ev" :value="ev">{{ ev }}</option>
@@ -773,7 +773,7 @@
               <span class="text-sm font-medium text-ink-gray-8">{{ __('Request Method') }}</span>
               <select
                 v-model="form.request_method"
-                class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-2.5 text-sm text-ink-gray-9"
+                class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm text-ink-gray-9"
                 :disabled="saving"
               >
                 <option v-for="m in WEBHOOK_METHODS" :key="m" :value="m">{{ m }}</option>
@@ -784,7 +784,7 @@
               <span class="text-sm font-medium text-ink-gray-8">{{ __('Request Structure') }}</span>
               <select
                 v-model="form.request_structure"
-                class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-2.5 text-sm text-ink-gray-9"
+                class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm text-ink-gray-9"
                 :disabled="saving"
               >
                 <option value="">{{ __('Default') }}</option>

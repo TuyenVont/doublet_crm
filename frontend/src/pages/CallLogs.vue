@@ -101,7 +101,7 @@
 
           <select
             v-model="statusFilter"
-            class="h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm text-ink-gray-8 outline-none focus:border-sky-400"
+            class="dt-filter-select h-10 rounded-xl border border-gray-200 bg-white text-sm text-ink-gray-8 outline-none focus:border-sky-400"
           >
             <option value="">{{ __('All statuses') }}</option>
             <option
@@ -115,7 +115,7 @@
 
           <select
             v-model="typeFilter"
-            class="h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm text-ink-gray-8 outline-none focus:border-sky-400"
+            class="dt-filter-select h-10 rounded-xl border border-gray-200 bg-white text-sm text-ink-gray-8 outline-none focus:border-sky-400"
           >
             <option value="">{{ __('All call types') }}</option>
             <option
@@ -299,8 +299,7 @@
             class="flex flex-wrap items-center justify-between gap-3 border-t bg-gray-50/60 px-4 py-3"
           >
             <div class="text-xs text-ink-gray-5">
-              {{ (pageNumber - 1) * pageSize + 1 }}–{{ Math.min(pageNumber * pageSize, totalMatches) }}
-              / {{ totalMatches }} {{ __('calls') }}
+              {{ __('Showing {0}–{1} of {2} calls', [(pageNumber - 1) * pageSize + 1, Math.min(pageNumber * pageSize, totalMatches), totalMatches]) }}
             </div>
 
             <div class="flex items-center gap-2">

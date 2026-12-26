@@ -17,7 +17,7 @@
           </label>
           <label class="field">
             {{ __('Product / Service Group') }}
-            <select v-model="form.product_category" :disabled="saving">
+            <select v-model="form.product_category" :disabled="saving" class="dt-filter-select">
               <option value="">{{ __('All / Unspecified') }}</option>
               <option v-for="cat in categories" :key="cat.name" :value="cat.name">
                 {{ cat.category_name || cat.name }}
@@ -58,7 +58,7 @@
               <tbody>
                 <tr v-for="(row, index) in form.items" :key="index" class="border-t border-outline-gray-2">
                   <td class="p-3">
-                    <select v-model="row.product" :disabled="saving" @change="productChanged(row)">
+                    <select v-model="row.product" :disabled="saving" @change="productChanged(row)" class="dt-filter-select">
                       <option value="">{{ __('Select sellable product') }}</option>
                       <option v-for="p in rowProductOptions(row)" :key="p.name" :value="p.name">
                         {{ productPickerLabel(p) }}

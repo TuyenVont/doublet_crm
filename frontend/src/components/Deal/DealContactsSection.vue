@@ -141,7 +141,7 @@
             <span class="block text-xs text-ink-gray-5">{{ __('Role') }} *</span>
             <select
               v-model="row.role"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-2.5 text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
+              class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
             >
               <option value="" disabled>{{ __('Select Role') }}</option>
               <option v-for="r in roleOptions" :key="r" :value="r">

@@ -182,7 +182,7 @@
               <select
                 v-model="selectedAgent"
                 :aria-label="__('Add agent to queue')"
-                class="h-9 min-w-0 flex-1 rounded-md border border-outline-gray-3 bg-surface-white px-2.5 text-sm"
+                class="dt-filter-select h-9 min-w-0 flex-1 rounded-md border border-outline-gray-3 bg-surface-white text-sm"
               >
                 <option value="">{{ __('Select active Sales agent to add…') }}</option>
                 <option v-for="agent in availableAgentsToAdd" :key="agent.name" :value="agent.name">

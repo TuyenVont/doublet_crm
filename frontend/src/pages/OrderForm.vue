@@ -87,7 +87,7 @@
             <section class="space-y-2 rounded-xl border border-outline-gray-2 p-4">
               <h2 class="text-sm font-semibold">1. {{ __('Customer Type') }} *</h2>
               <label class="field"><span class="sr-only">{{ __('Customer Type') }}</span>
-                <select v-model="doc.customer_type" :disabled="customerLocked" @change="customerTypeChanged"><option value="">{{ __('Select') }}</option><option value="PERSONAL">{{ __('Personal') }}</option><option value="COMPANY">{{ __('Company') }}</option></select>
+                <select v-model="doc.customer_type" :disabled="customerLocked" @change="customerTypeChanged" class="dt-filter-select"><option value="">{{ __('Select') }}</option><option value="PERSONAL">{{ __('Personal') }}</option><option value="COMPANY">{{ __('Company') }}</option></select>
               </label>
               <p v-if="customerLocked" class="text-xs text-ink-gray-5">{{ __('The source Quotation determines the customer.') }}</p>
             </section>
@@ -114,7 +114,7 @@
             </section>
             <section class="space-y-2 rounded-xl border border-outline-gray-2 p-4">
               <h2 class="text-sm font-semibold">4. {{ __('Order Details') }}</h2>
-              <label class="field">{{ __('Order Date') }} *<TextInput v-model="doc.order_date" type="date" /></label>
+              <label class="field">{{ __('Order Date') }} *<DoubleTDatePicker v-model="doc.order_date" /></label>
               <label class="field">{{ __('Price List') }}
                 <Link paged size="control" :value="doc.price_list" doctype="DoubleT Price List" :filters="{ is_active: 1 }" :disabled="!editable || customerLocked" :placeholder="__('Automatic')" @change="value => { doc.price_list = value || ''; priceListManual = Boolean(value); priceListSource = value ? 'manual' : ''; if (!value) void refreshResolvedPriceList(); pricingContextChanged() }" />
                 <span v-if="priceListSourceHint" class="text-xs text-ink-gray-5">{{ priceListSourceHint }}</span>
@@ -144,7 +144,7 @@
                   </td>
                   <td class="min-w-0 p-2.5 text-right tabular-nums"><TextInput v-if="editable" v-model="item.unit_price" type="number" min="0" :step="currencyStep" :disabled="saving" @update:modelValue="markManualPrice(item)" /><span v-else>{{ money(item.unit_price, doc.currency) }}</span><div v-if="itemPricing(item).loading" class="mt-1 text-xs">{{ __('Loading price...') }}</div><div v-if="itemPricing(item).error" class="mt-1 break-words text-xs text-red-600">{{ itemPricing(item).error }}</div></td>
                   <td class="min-w-0 p-2.5 text-right tabular-nums"><TextInput v-if="editable" v-model="item.quantity" type="number" min="0" step="any" :disabled="saving" /><span v-else>{{ item.quantity }}</span></td>
-                  <td class="min-w-0 p-2.5"><select v-if="editable" v-model="item.discount_type" :disabled="saving" @change="discountTypeChanged(item)"><option value="Percentage">{{ __('Percentage') }}</option><option value="Amount">{{ __('Amount') }}</option></select><span v-else>{{ item.discount_type === 'Amount' ? __('Amount') : __('Percentage') }}</span></td>
+                  <td class="min-w-0 p-2.5"><select v-if="editable" v-model="item.discount_type" :disabled="saving" @change="discountTypeChanged(item)" class="dt-filter-select"><option value="Percentage">{{ __('Percentage') }}</option><option value="Amount">{{ __('Amount') }}</option></select><span v-else>{{ item.discount_type === 'Amount' ? __('Amount') : __('Percentage') }}</span></td>
                   <td class="min-w-0 p-2.5 text-right tabular-nums"><TextInput v-if="editable && item.discount_type === 'Amount'" v-model="item.discount_amount" type="number" min="0" :step="currencyStep" :disabled="saving" /><TextInput v-else-if="editable" v-model="item.discount_percent" type="number" min="0" max="100" step="any" :disabled="saving" /><span v-else>{{ item.discount_type === 'Amount' ? money(item.discount_amount, doc.currency) : `${item.discount_percent || 0}%` }}</span></td>
                   <td class="p-2.5 text-right font-medium tabular-nums">{{ money(editable ? lineAmounts(item, doc.currency).total : item.subtotal, doc.currency) }}</td>
                   <td class="p-2.5"><Button v-if="editable" icon="trash-2" variant="ghost" :tooltip="__('Remove')" :disabled="saving" @click="doc.items.splice(index, 1)" /></td>

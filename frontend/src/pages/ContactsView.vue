@@ -114,7 +114,7 @@
     </div>
 
     <div
-      class="relative flex-1 overflow-hidden"
+      class="relative flex min-h-0 flex-1 flex-col overflow-hidden"
     >
       <div
         v-if="

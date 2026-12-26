@@ -33,7 +33,7 @@
           <span class="block text-sm font-medium text-ink-gray-8">{{ __('Pipeline') }} *</span>
           <select
             v-model="form.pipeline"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
+            class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
             @change="pipelineChanged"
           >
             <option value="">{{ __('Select Pipeline') }}</option>
@@ -47,7 +47,7 @@
           <span class="block text-sm font-medium text-ink-gray-8">{{ __('Stage') }} *</span>
           <select
             v-model="form.stage"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
+            class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
           >
             <option value="">{{ __('Select Stage') }}</option>
             <option v-for="stage in filteredStages" :key="stage.name" :value="stage.name">
@@ -60,7 +60,7 @@
           <span class="block text-sm font-medium text-ink-gray-8">{{ __('Currency') }}</span>
           <select
             v-model="form.currency"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
+            class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
           >
             <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
           </select>
@@ -83,7 +83,7 @@
           <select
             v-model="form.deal_type"
             :disabled="contextLocked"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none disabled:bg-surface-gray-1"
+            class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white text-sm leading-normal focus:border-outline-gray-4 focus:outline-none disabled:bg-surface-gray-1"
             @change="customerTypeChanged"
           >
             <option value="">{{ __('Select') }}</option>

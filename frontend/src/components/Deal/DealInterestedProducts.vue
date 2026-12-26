@@ -40,7 +40,7 @@
         <div class="space-y-3">
           <div class="grid gap-2 md:grid-cols-2">
             <TextInput v-model="productSearch" :placeholder="__('Search Product or SKU')" />
-            <select v-model="productCategory" class="rounded border px-3 py-2 text-sm">
+            <select v-model="productCategory" class="dt-filter-select rounded border py-2 text-sm">
               <option value="">{{ __('All categories') }}</option>
               <option v-for="category in productCategories" :key="category.name" :value="category.name">{{ category.category_name || category.name }}</option>
             </select>

@@ -665,7 +665,7 @@
               <select
                 id="task-status-select"
                 v-model="form.status"
-                class="h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white px-2.5 text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
+                class="dt-filter-select h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
               >
                 <option
                   v-for="value in statuses"
@@ -688,7 +688,7 @@
               <select
                 id="task-priority-select"
                 v-model="form.priority"
-                class="h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white px-2.5 text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
+                class="dt-filter-select h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
               >
                 <option
                   v-for="value in priorities"
@@ -708,12 +708,7 @@
               >
                 {{ __('Due Date') }}
               </label>
-              <input
-                id="task-due-input"
-                v-model="form.due_date"
-                type="datetime-local"
-                class="h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white px-2.5 text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
-              />
+              <DoubleTDatePicker v-model="form.due_date" mode="datetime" />
             </div>
 
             <!-- Assign To -->
@@ -727,7 +722,7 @@
               <select
                 id="task-assign-select"
                 v-model="form.assigned_to"
-                class="h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white px-2.5 text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
+                class="dt-filter-select h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
               >
                 <option value="">{{ __('Unassigned') }}</option>
                 <option
@@ -751,7 +746,7 @@
               <select
                 id="task-related-type-select"
                 v-model="form.reference_doctype"
-                class="h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white px-2.5 text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
+                class="dt-filter-select h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
                 @change="form.reference_docname = ''"
               >
                 <option value="">{{ __('None') }}</option>
@@ -779,7 +774,7 @@
                 v-model="form.reference_docname"
                 :disabled="!form.reference_doctype"
                 :required="Boolean(form.reference_doctype)"
-                class="h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white px-2.5 text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-gray-1 disabled:text-ink-gray-4"
+                class="dt-filter-select h-9 w-full min-w-0 rounded-md border border-outline-gray-2 bg-surface-white text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-gray-1 disabled:text-ink-gray-4"
               >
                 <option value="">
                   {{ form.reference_doctype ? __('Select record') : __('Select type first') }}

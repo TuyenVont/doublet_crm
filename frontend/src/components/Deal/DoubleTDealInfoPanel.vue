@@ -35,7 +35,7 @@
       >
         <InfoRow
           :label="__('Stage')"
-          :value="deal.stage"
+          :value="deal.stage ? __(deal.stage) : ''"
         />
 
         <InfoRow
@@ -50,7 +50,7 @@
 
         <InfoRow
           :label="__('Close Date')"
-          :value="deal.expected_close_date"
+          :value="deal.expected_close_date ? formatDisplayDate(deal.expected_close_date) : ''"
         />
 
         <InfoRow
@@ -76,14 +76,14 @@
 
           <select
             v-model="detailsForm.stage"
-            class="w-full rounded-lg border border-outline-gray-2 bg-white px-3 py-2 text-sm"
+            class="dt-filter-select w-full rounded-lg border border-outline-gray-2 bg-white py-2 text-sm"
           >
             <option
               v-for="item in stages"
               :key="item.name"
               :value="item.name"
             >
-              {{ item.stage_name || item.name }}
+              {{ __(item.stage_name || item.name) }}
             </option>
           </select>
         </label>
@@ -441,6 +441,7 @@ import DealRenewalSection from '@/components/Deal/DealRenewalSection.vue'
 
 import {
   formatCurrency,
+  formatDisplayDate,
 } from '@/utils'
 
 const props = defineProps({

@@ -48,6 +48,7 @@
 
 <script setup>
 import BrandLogo from '@/components/BrandLogo.vue'
+import { useDatePreferences } from '@/composables/useDatePreferences'
 import { sessionStore } from '@/stores/session'
 import { usersStore } from '@/stores/users'
 import { currentUserDisplayName } from '@/utils/userDisplay'
@@ -60,6 +61,7 @@ defineProps({
 
 const session = sessionStore()
 const { getUser } = usersStore()
+const { dateFormat, timeFormat, setDateFormat, setTimeFormat } = useDatePreferences()
 const switchingLanguage = ref(false)
 
 const currentLanguage = computed(() => {
@@ -107,6 +109,16 @@ const dropdownItems = computed(() => [
             : __('Language: Tiếng Việt'),
         icon: 'globe',
         onClick: switchLanguage,
+      },
+      {
+        label: `${__('Date Format')}: ${dateFormat.value} (${timeFormat.value})`,
+        icon: 'calendar',
+        onClick: () => {
+          const order = ['DD/MM/YYYY', 'YYYY-MM-DD', 'MM/DD/YYYY']
+          const next = order[(order.indexOf(dateFormat.value) + 1) % order.length]
+          setDateFormat(next)
+          setTimeFormat(timeFormat.value === '24h' ? '12h' : '24h')
+        },
       },
       {
         label: __('Switch Theme'),

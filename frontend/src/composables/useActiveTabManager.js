@@ -49,12 +49,9 @@ export function useActiveTabManager(tabs, storageKey) {
       return 0
     }
 
-    let lastVisitedTab = activeTab.value
-    if (lastVisitedTab) {
-      return getTabIndex(lastVisitedTab)
-    }
-
-    return 0 // Default to the first tab if nothing is found
+    // Always default to first tab (e.g. Activity/Overview) when no explicit URL hash is present
+    // so opening a new record never jumps into Zalo OA or another record's last tab (NAV-03).
+    return 0
   }
 
   const tabIndex = ref(getActiveTab())

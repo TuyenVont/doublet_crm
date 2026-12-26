@@ -92,7 +92,7 @@
           <span class="mb-1.5 block text-sm font-medium leading-5 text-ink-gray-7">{{ __(personLabel) }}</span>
           <select
             :value="salesperson"
-            class="h-9 w-full rounded border border-outline-gray-2 bg-surface-white px-3 text-sm text-ink-gray-9"
+            class="dt-filter-select h-9 w-full rounded border border-outline-gray-2 bg-surface-white text-sm text-ink-gray-9"
             :disabled="loading || !salespersonSupported"
             @change="$emit('update:salesperson', $event.target.value)"
           >

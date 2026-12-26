@@ -248,10 +248,11 @@ export function useDoubleTDeals(options = {}) {
       name: deal.name,
       deal_title: deal.deal_title || deal.name,
       stage: {
-        label:
+        label: tr(
           stagesMap.value[deal.stage]?.stage_name ||
           deal.stage ||
-          tr('No Stage'),
+          'No Stage'
+        ),
         color: getStageColor(deal.stage),
       },
       amount: formatCurrency(deal.amount, deal.currency),

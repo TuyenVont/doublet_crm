@@ -113,7 +113,7 @@
                 <p class="setup-step-title"><span>1</span>{{ __('Customer Type') }} *</p>
                 <label class="field">
                   <span class="sr-only">{{ __('Customer Type') }}</span>
-                  <select v-model="doc.customer_type" :disabled="Boolean(doc.deal)" @change="customerChanged">
+                  <select v-model="doc.customer_type" :disabled="Boolean(doc.deal)" @change="customerChanged" class="dt-filter-select">
                     <option value="">{{ __('Select customer type') }}</option>
                     <option value="PERSONAL">{{ __('Personal') }}</option>
                     <option value="COMPANY">{{ __('Company') }}</option>
@@ -181,8 +181,8 @@
               </section>
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
-              <label class="field">{{ __('Quotation Date') }} *<TextInput v-model="doc.quotation_date" type="date" /></label>
-              <label class="field">{{ __('Valid Until') }} *<TextInput v-model="doc.valid_until" type="date" /></label>
+              <label class="field">{{ __('Quotation Date') }} *<DoubleTDatePicker v-model="doc.quotation_date" /></label>
+              <label class="field">{{ __('Valid Until') }} *<DoubleTDatePicker v-model="doc.valid_until" /></label>
               <label class="field sm:col-span-2">{{ __('Terms & Conditions') }}<textarea v-model="doc.terms" rows="2" /></label>
               <label class="field sm:col-span-2">{{ __('Notes') }}<textarea v-model="doc.notes" rows="2" /></label>
             </div>
@@ -202,7 +202,7 @@
                   <td class="p-3"><Link v-if="editable && !item.name" paged size="control" :value="item.product" doctype="DoubleT Product" :filters="[['is_active', '=', 1], ['product_kind', 'in', ['Standard', 'Variant']]]" :selected-label="item.product_name" :placeholder="__('Select product by name or SKU')" @change="value => { item.product = value || ''; selectProduct(item) }" /><div v-else class="font-medium text-ink-gray-8">{{ item.product_name || item.product || '—' }}</div><div v-if="item.sku" class="mt-1 text-xs text-ink-gray-5">{{ __('SKU') }}: {{ item.sku }}</div></td>
                   <td class="p-3 text-right tabular-nums"><TextInput v-if="editable" v-model="item.unit_price" type="number" min="0" :step="currencyStep" @update:modelValue="markManualPrice(item)" /><span v-else>{{ money(item.unit_price, doc.currency) }}</span><div v-if="itemPricing(item).loading" class="mt-1 text-xs text-ink-gray-5">{{ __('Loading price...') }}</div><div v-else-if="itemPricing(item).error" class="mt-1 text-xs text-red-600">{{ itemPricing(item).error }}</div><div v-else-if="itemPricing(item).source" class="mt-1 text-xs text-ink-gray-5">{{ pricingSourceLabel(item) }}</div></td>
                   <td class="p-3 text-right tabular-nums"><TextInput v-if="editable" v-model="item.quantity" type="number" min="0" step="any" /><span v-else>{{ item.quantity }}</span></td>
-                  <td class="p-3"><select v-if="editable" v-model="item.discount_type" @change="discountTypeChanged(item)"><option value="Percentage">{{ __('Percentage') }}</option><option value="Amount">{{ __('Amount') }}</option></select><span v-else>{{ item.discount_type === 'Amount' ? __('Amount') : __('Percentage') }}</span></td>
+                  <td class="p-3"><select v-if="editable" v-model="item.discount_type" @change="discountTypeChanged(item)" class="dt-filter-select"><option value="Percentage">{{ __('Percentage') }}</option><option value="Amount">{{ __('Amount') }}</option></select><span v-else>{{ item.discount_type === 'Amount' ? __('Amount') : __('Percentage') }}</span></td>
                   <td class="p-3 text-right tabular-nums"><TextInput v-if="editable && item.discount_type === 'Amount'" v-model="item.discount_amount" type="number" min="0" :step="currencyStep" /><TextInput v-else-if="editable" v-model="item.discount_percent" type="number" min="0" max="100" step="any" /><span v-else>{{ item.discount_type === 'Amount' ? money(item.discount_amount, doc.currency) : `${item.discount_percent || 0}%` }}</span></td>
                   <td class="p-3 text-right font-medium text-ink-gray-8 tabular-nums">{{ money(editable ? lineAmounts(item, doc.currency).total : item.line_total, doc.currency) }}</td>
                   <td class="p-3 text-right"><Button v-if="editable" icon="trash-2" variant="ghost" :tooltip="__('Remove')" @click="doc.items.splice(index, 1)" /></td>
@@ -373,7 +373,7 @@
               :placeholder="__('Search Contact name or email…')"
               :disabled="sendingEmail"
             />
-            <select v-model="selectedEmailContact" :disabled="sendingEmail || emailContextLoading" @change="applyCompanyContact">
+            <select v-model="selectedEmailContact" :disabled="sendingEmail || emailContextLoading" @change="applyCompanyContact" class="dt-filter-select">
               <option value="">{{ emailContext.companyContacts.length ? __('Select a Contact') : __('No Contact with email found') }}</option>
               <option v-if="selectedEmailContactRow && !emailContext.companyContacts.some(contact => contact.name === selectedEmailContactRow.name)" :value="selectedEmailContactRow.name">{{ selectedEmailContactRow.label }} &lt;{{ selectedEmailContactRow.email }}&gt;</option>
               <option v-for="contact in emailContext.companyContacts" :key="contact.name" :value="contact.name">

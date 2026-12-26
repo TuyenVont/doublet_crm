@@ -50,7 +50,7 @@
                 <select v-model="form.stage" class="dt-filter-select w-full">
                   <option value="">{{ __('Select Stage') }}</option>
                   <option v-for="stage in filteredStages" :key="stage.name" :value="stage.name">
-                    {{ stage.stage_name || stage.name }}
+                    {{ __(stage.stage_name || stage.name) }}
                   </option>
                 </select>
               </label>
@@ -78,7 +78,7 @@
 
               <label class="block space-y-1">
                 <span class="text-sm font-medium text-ink-gray-8">{{ __('Expected Close Date') }}</span>
-                <input v-model="form.expected_close_date" type="date" class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm tabular-nums leading-normal" />
+                <DoubleTDatePicker v-model="form.expected_close_date" />
               </label>
 
               <div v-if="form.deal_type === 'PERSONAL'" class="space-y-1 sm:col-span-2">

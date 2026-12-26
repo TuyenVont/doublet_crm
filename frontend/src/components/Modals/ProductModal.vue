@@ -55,7 +55,7 @@
           </label>
           <label class="space-y-1">
             <span class="text-sm text-ink-gray-7">{{ __('Product Kind') }} *</span>
-            <select v-model="form.product_kind" :disabled="isExistingVariant" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal" @change="handleKindChange">
+            <select v-model="form.product_kind" :disabled="isExistingVariant" class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white text-sm leading-normal" @change="handleKindChange">
               <option value="Standard">{{ __('Standard') }}</option>
               <option value="Template">{{ __('Template') }}</option>
               <option value="Variant">{{ __('Variant') }}</option>
@@ -102,7 +102,7 @@
           </div>
           <label class="space-y-1">
             <span class="text-sm text-ink-gray-7">{{ __('Currency') }} *</span>
-            <select v-model="form.currency" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal">
+            <select v-model="form.currency" class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white text-sm leading-normal">
               <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
             </select>
           </label>

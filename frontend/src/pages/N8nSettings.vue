@@ -242,7 +242,7 @@
               <span class="font-medium text-ink-gray-8">{{ __('Authentication') }}</span>
               <select
                 v-model="form.authMode"
-                class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-gray-2 px-2.5 py-1.5 text-sm leading-normal text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
+                class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-gray-2 py-1.5 text-sm leading-normal text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
                 :disabled="busy"
               >
                 <option value="Header">{{ __('Shared secret header') }}</option>

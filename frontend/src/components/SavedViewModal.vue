@@ -30,8 +30,8 @@
               class="rounded-md border px-3 py-2 text-xs font-medium transition-colors"
               :class="
                 form.scope === opt
-                  ? 'border-ink-gray-9 bg-ink-gray-9 text-white'
-                  : 'border-outline-gray-2 bg-white text-ink-gray-7 hover:bg-surface-gray-1'
+                  ? 'border-[var(--dt-royal)] bg-[var(--dt-royal)] text-white shadow-sm'
+                  : 'border-outline-gray-2 bg-surface-white text-ink-gray-7 hover:bg-surface-gray-1'
               "
               @click="form.scope = opt"
             >

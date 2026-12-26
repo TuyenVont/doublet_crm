@@ -44,11 +44,21 @@
       </div>
     </div>
 
-    <details v-if="showExtended" class="pt-1">
-      <summary class="cursor-pointer text-xs font-medium text-ink-gray-6 hover:text-ink-gray-9">
-        {{ __('UTM Campaign, Content & Term (Optional)') }}
-      </summary>
-      <div class="mt-2.5 grid grid-cols-1 gap-3 md:grid-cols-2">
+    <div v-if="showExtended" class="pt-1">
+      <button
+        type="button"
+        class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-ink-gray-6 hover:text-ink-gray-9 focus:outline-none"
+        :aria-expanded="extendedOpen"
+        @click="extendedOpen = !extendedOpen"
+      >
+        <span
+          class="lucide-chevron-down h-3.5 w-3.5 shrink-0 transition-transform duration-200 ease-out"
+          :class="{ 'rotate-180': extendedOpen }"
+          aria-hidden="true"
+        />
+        <span>{{ __('UTM Campaign, Content & Term (Optional)') }}</span>
+      </button>
+      <div v-show="extendedOpen" class="mt-2.5 grid grid-cols-1 gap-3 md:grid-cols-2">
         <label class="block space-y-1">
           <span class="block text-xs text-ink-gray-6">{{ __('UTM Campaign') }}</span>
           <input
@@ -88,12 +98,13 @@
           />
         </label>
       </div>
-    </details>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+const extendedOpen = ref(false)
 import UtmCombobox from '@/components/Marketing/UtmCombobox.vue'
 import {
   UTM_MEDIUM_SUGGESTIONS,

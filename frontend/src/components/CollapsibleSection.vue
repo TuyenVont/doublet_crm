@@ -13,8 +13,8 @@
         >
           <span
             v-if="collapsible && collapseIconPosition === 'left'"
-            class="lucide-chevron-right h-4 transition-all duration-300 ease-in-out"
-            :class="{ 'rotate-90': opened }"
+            class="lucide-chevron-down h-4 w-4 shrink-0 transition-transform duration-200 ease-out"
+            :class="{ 'rotate-180': opened }"
             aria-hidden="true"
           />
           <span>
@@ -28,8 +28,8 @@
           />
           <span
             v-if="collapsible && collapseIconPosition === 'right'"
-            class="lucide-chevron-right h-4 transition-all duration-300 ease-in-out"
-            :class="{ 'rotate-90': opened }"
+            class="lucide-chevron-down h-4 w-4 shrink-0 transition-transform duration-200 ease-out"
+            :class="{ 'rotate-180': opened }"
             aria-hidden="true"
           />
         </div>

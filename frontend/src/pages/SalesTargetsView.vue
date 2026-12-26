@@ -30,7 +30,7 @@
               <span class="text-xs font-medium text-ink-gray-6">{{ __('Period Type') }}</span>
               <select
                 v-model="filters.period_type"
-                class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+                class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm"
                 @change="onPeriodTypeChange"
               >
                 <option v-for="pt in periodTypes" :key="pt" :value="pt">{{ __(pt) }}</option>
@@ -54,7 +54,7 @@
               <select
                 v-model.number="filters.period_no"
                 :disabled="filters.period_type === 'Yearly'"
-                class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+                class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm disabled:bg-surface-gray-1"
                 @change="loadProgress"
               >
                 <option v-for="no in periodNumbers" :key="no" :value="no">
@@ -67,7 +67,7 @@
               <span class="text-xs font-medium text-ink-gray-6">{{ __('Target Metric') }}</span>
               <select
                 v-model="filters.target_metric"
-                class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+                class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm"
                 @change="loadProgress"
               >
                 <option value="">{{ __('All Metrics') }}</option>
@@ -79,7 +79,7 @@
               <span class="text-xs font-medium text-ink-gray-6">{{ __('Salesperson') }}</span>
               <select
                 v-model="filters.salesperson"
-                class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+                class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm"
                 @change="loadProgress"
               >
                 <option value="">{{ __('All Salespeople') }}</option>

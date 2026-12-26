@@ -2,7 +2,7 @@
   <div class="flex h-full flex-col overflow-auto bg-surface-white">
     <LayoutHeader>
       <template #left-header>
-        <ViewBreadcrumbs routeName="Dashboard" />
+        <ViewBreadcrumbs routeName="Dashboard" :single="true" />
       </template>
       <template #right-header>
         <Button
@@ -71,6 +71,7 @@
             <Bars
               v-else
               :items="data.lead_sources"
+              @select="openLeadSource"
             />
           </section>
 
@@ -85,6 +86,7 @@
             <Bars
               v-else
               :items="data.deal_stages"
+              @select="openDealStage"
             />
           </section>
         </div>
@@ -103,10 +105,39 @@
             :description="__('All readable open deals, quotations, and tasks are currently on track.')"
           />
           <div v-else class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            <button v-for="alert in data.needs_attention.alerts" :key="`${alert.type}-${alert.source_id}`" class="min-w-0 rounded-xl border border-outline-gray-2 p-3 text-left transition-colors hover:bg-surface-gray-1" @click="router.push(alert.route)">
-              <div class="flex items-center justify-between gap-2"><span class="truncate font-medium text-ink-gray-9">{{ alert.source_label }}</span><span class="shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium" :class="severityClass(alert.severity)">{{ __(alert.severity) }}</span></div>
-              <p class="mt-2 line-clamp-2 text-xs text-ink-gray-6">{{ alert.alert_count > 1 ? __('{0} alert reasons', [alert.alert_count]) : alert.reason }}</p>
-            </button>
+            <article
+              v-for="alert in data.needs_attention.alerts"
+              :key="`${alert.type}-${alert.source_id}`"
+              class="min-w-0 rounded-xl border border-outline-gray-2 bg-surface-white p-3 text-left transition-colors hover:bg-surface-gray-1"
+            >
+              <button type="button" class="w-full text-left" @click="router.push(alert.route)">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="min-w-0 truncate font-medium text-ink-gray-9">{{ alert.source_label }}</span>
+                  <span class="shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium" :class="severityClass(alert.severity)">{{ __(alert.severity) }}</span>
+                </div>
+                <p v-if="!(alert.reasons?.length > 1)" class="mt-2 line-clamp-2 text-xs text-ink-gray-6">{{ alert.reason }}</p>
+              </button>
+              <div v-if="alert.reasons?.length > 1" class="mt-2">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 text-xs font-medium text-[var(--dt-royal)] hover:underline"
+                  :aria-expanded="expandedAlertKey === alertKey(alert)"
+                  @click.stop="toggleAlertReasons(alert)"
+                >
+                  <span>{{ __('{0} alert reasons', [alert.alert_count || alert.reasons.length]) }}</span>
+                  <span aria-hidden="true">{{ expandedAlertKey === alertKey(alert) ? '▴' : '▾' }}</span>
+                </button>
+                <ul
+                  v-if="expandedAlertKey === alertKey(alert)"
+                  class="mt-2 space-y-1 rounded-lg border border-outline-gray-2 bg-surface-gray-1 p-2 text-xs text-ink-gray-7"
+                >
+                  <li v-for="(reason, rIdx) in alert.reasons" :key="rIdx" class="flex items-start gap-1.5">
+                    <span class="mt-1 size-1.5 shrink-0 rounded-full bg-[var(--dt-royal)]" aria-hidden="true" />
+                    <span class="break-words">{{ reason }}</span>
+                  </li>
+                </ul>
+              </div>
+            </article>
           </div>
         </section>
 
@@ -223,26 +254,54 @@ const severityClass = value => value === 'critical' ? 'bg-red-100 text-red-700' 
 const quotationStatusClass = value => ({ Expired: 'inline-flex whitespace-nowrap rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-700', Sent: 'inline-flex whitespace-nowrap rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-700', Draft: 'inline-flex whitespace-nowrap rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700' }[value] || '')
 const displayDateTime = value => formatDisplayDateTime(value) || '—'
 
+const expandedAlertKey = ref('')
+const alertKey = (alert) => `${alert.type}-${alert.source_id}`
+function toggleAlertReasons(alert) {
+  const key = alertKey(alert)
+  expandedAlertKey.value = expandedAlertKey.value === key ? '' : key
+}
+
+function openLeadSource(item) {
+  const source = item?.source != null ? String(item.source) : ''
+  router.push({ name: 'Leads', query: { source: source || '__none__' } })
+}
+
+function openDealStage(item) {
+  if (!item?.name) return
+  router.push({ name: 'Deals', query: { stage: item.name } })
+}
+
 const Bars = {
   props: ['items'],
-  setup(props) {
+  emits: ['select'],
+  setup(props, { emit }) {
     return () => h(
       'div',
-      { class: 'space-y-3' },
-      props.items.map((item) => h('div', { class: 'space-y-1.5' }, [
-        h('div', { class: 'flex justify-between gap-3 text-xs sm:text-sm' }, [
-          h('span', { class: 'truncate text-ink-gray-8' }, item.label || item.name),
-          h('span', { class: 'shrink-0 font-semibold tabular-nums whitespace-nowrap text-ink-gray-9' }, String(item.count)),
-        ]),
-        h('div', { class: 'h-2 rounded-full bg-surface-gray-2' }, [
-          h('div', {
-            class: 'h-2 rounded-full bg-[var(--dt-royal)] transition-all duration-300',
-            style: {
-              width: `${Math.max(4, item.count / Math.max(...props.items.map((entry) => entry.count), 1) * 100)}%`,
-            },
-          }),
-        ]),
-      ])),
+      { class: 'space-y-1.5' },
+      props.items.map((item) => h(
+        'button',
+        {
+          type: 'button',
+          class: 'block w-full cursor-pointer rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-surface-gray-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dt-royal)]',
+          onClick: () => emit('select', item),
+        },
+        [
+          h('div', { class: 'space-y-1.5' }, [
+            h('div', { class: 'flex justify-between gap-3 text-xs sm:text-sm' }, [
+              h('span', { class: 'truncate text-ink-gray-8' }, __(item.label || item.name)),
+              h('span', { class: 'shrink-0 font-semibold tabular-nums whitespace-nowrap text-ink-gray-9' }, String(item.count)),
+            ]),
+            h('div', { class: 'h-2 rounded-full bg-surface-gray-2' }, [
+              h('div', {
+                class: 'h-2 rounded-full bg-[var(--dt-royal)] transition-all duration-300',
+                style: {
+                  width: `${Math.max(4, item.count / Math.max(...props.items.map((entry) => entry.count), 1) * 100)}%`,
+                },
+              }),
+            ]),
+          ]),
+        ],
+      )),
     )
   },
 }

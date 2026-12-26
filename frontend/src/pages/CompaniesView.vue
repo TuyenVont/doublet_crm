@@ -83,7 +83,7 @@
       />
     </div>
 
-    <div class="relative flex-1 overflow-hidden">
+    <div class="relative flex min-h-0 flex-1 flex-col overflow-hidden">
       <div
         v-if="companiesResource.loading && !rows.length"
         class="flex h-64 items-center justify-center text-sm text-ink-gray-5"

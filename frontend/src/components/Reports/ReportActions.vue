@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-wrap items-center gap-2 border-t border-outline-gray-1 pt-3">
     <Button :label="exportFormat === 'xlsx' ? __('Export Excel') : __('Export CSV')" :loading="exporting" :disabled="!enabled" @click="exportFile" />
-    <select v-model="selected" class="h-8 min-w-0 w-full rounded border border-outline-gray-2 bg-surface-white px-2 text-sm sm:w-auto sm:min-w-44">
+    <select v-model="selected" class="dt-filter-select h-8 min-w-0 w-full rounded border border-outline-gray-2 bg-surface-white text-sm sm:w-auto sm:min-w-44">
       <option value="">{{ __('Saved filters') }}</option>
       <option v-for="item in saved" :key="item.name" :value="item.name">{{ item.name }}</option>
     </select>

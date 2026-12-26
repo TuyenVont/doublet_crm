@@ -1,4 +1,5 @@
 import { dayjs, dayjsLocal, getConfig } from 'frappe-ui'
+import { formatDateByPref, formatDateTimeByPref } from '@/composables/useDatePreferences'
 
 export function isEmoji(str) {
   if (!str) return false
@@ -6,20 +7,23 @@ export function isEmoji(str) {
   return regex.test(str)
 }
 
+export function formatDisplayDate(value) {
+  return formatDateByPref(value)
+}
+
+export function formatDisplayDateTime(value) {
+  return formatDateTimeByPref(value)
+}
+
 export function formatDate(date, format, onlyDate = false, onlyTime = false) {
   if (!date) return ''
   try {
-    const dateFormat = window.sysdefaults?.date_format
-      ? window.sysdefaults.date_format.replace('mm', 'MM').replace('yyyy', 'YYYY').replace('dd', 'DD')
-      : 'YYYY-MM-DD'
-    const timeFormat = window.sysdefaults?.time_format || 'HH:mm:ss'
-
-    if (onlyDate) return dayjs(date).format(dateFormat)
-    if (onlyTime) return dayjs(date).format(timeFormat)
+    if (onlyDate) return formatDateByPref(date)
+    if (onlyTime) return dayjs(date).format('HH:mm')
     if (format) return dayjs(date).format(format)
-    return dayjs(date).format(`${dateFormat} ${timeFormat}`)
+    return formatDateTimeByPref(date)
   } catch (e) {
-    return String(date)
+    return formatDateTimeByPref(date)
   }
 }
 
