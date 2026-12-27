@@ -183,8 +183,23 @@
             <div class="grid gap-4 sm:grid-cols-2">
               <label class="field">{{ __('Quotation Date') }} *<DoubleTDatePicker v-model="doc.quotation_date" /></label>
               <label class="field">{{ __('Valid Until') }} *<DoubleTDatePicker v-model="doc.valid_until" /></label>
-              <label class="field sm:col-span-2">{{ __('Terms & Conditions') }}<textarea v-model="doc.terms" rows="2" /></label>
-              <label class="field sm:col-span-2">{{ __('Notes') }}<textarea v-model="doc.notes" rows="2" /></label>
+              <div class="field sm:col-span-2">
+                <label class="flex flex-col gap-1.5">{{ __('Terms & Conditions') }}
+                  <textarea
+                    v-model="doc.terms"
+                    rows="2"
+                    :placeholder="__('Gõ ý ngắn (VD: 14 ngày, 50/50, giao hàng, bảo hành) hoặc chọn nút chèn nhanh bên dưới...')"
+                  />
+                </label>
+                <SmartTermsAssistant v-if="editable" v-model="doc.terms" />
+              </div>
+              <label class="field sm:col-span-2">{{ __('Notes') }}
+                <textarea
+                  v-model="doc.notes"
+                  rows="2"
+                  :placeholder="__('Ghi chú nội bộ hoặc lưu ý riêng cho khách hàng...')"
+                />
+              </label>
             </div>
           </fieldset>
           <div v-if="editable" class="flex flex-wrap items-end gap-3 rounded-xl border border-outline-gray-2 bg-surface-gray-1 p-4">
@@ -429,6 +444,7 @@ import ProductThumbnail from '@/components/ProductThumbnail.vue'
 import QuotationEmails from '@/components/QuotationEmails.vue'
 import EmailTemplatePicker from '@/components/Templates/EmailTemplatePicker.vue'
 import AuditLogPanel from '@/components/AuditLogPanel.vue'
+import SmartTermsAssistant from '@/components/Controls/SmartTermsAssistant.vue'
 import { appendCatalogSelections, approvalBadgeClass, buildQuotationItemsFromTemplate, canCreateRevision, contactsForCustomer, createQuotationItem, customerFromDeal, dealsForCustomer, isApprovalBlockingSend, isQuotationExpired, lineAmounts, message, money, productOptionsForItem, quotationDraftFromContext, shouldRepriceItem } from '@/utils/quotation'
 import { convertPreview, getBaseCurrency, getBootExchangeRate, getCurrencyStep, getSupportedCurrencies } from '@/utils/currency'
 import { priceListSourceLabel } from '@/utils/marketingAttribution'
@@ -1195,13 +1211,84 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.875rem; }
-.setup-step { min-width: 0; border: 1px solid var(--outline-gray-2, #e5e7eb); border-radius: 0.75rem; padding: 1rem; }
-.setup-step-title { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.65rem; font-size: 0.875rem; font-weight: 600; color: var(--ink-gray-8, #1f2937); }
-.setup-step-title > span:first-child { display: inline-grid; width: 1.25rem; height: 1.25rem; place-items: center; border-radius: 9999px; background: var(--surface-gray-2, #f3f4f6); font-size: 0.75rem; }
-.setup-placeholder { display: grid; min-height: 4.5rem; place-items: center; border: 1px dashed var(--outline-gray-2, #d1d5db); border-radius: 0.5rem; padding: 0.75rem; text-align: center; font-size: 0.75rem; color: var(--ink-gray-5, #6b7280); }
-.setup-guidance { font-size: 0.75rem; line-height: 1.25rem; color: var(--ink-gray-5, #6b7280); }
-select { width: 100%; height: 2.25rem; min-width: 0; border: 1px solid #d1d5db; border-radius: 0.375rem; padding: 0 0.75rem; font-size: 0.875rem; line-height: 1.375rem; background: white; }
-textarea { width: 100%; min-width: 0; border: 1px solid #d1d5db; border-radius: 0.375rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; line-height: 1.375rem; background: white; }
+.field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.875rem; color: var(--dt-ink, #1e293b); }
+.setup-step {
+  min-width: 0;
+  border: 1px solid #c5cfe8;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  background: var(--dt-surface-white, #ffffff);
+}
+.setup-step-title { display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.65rem; font-size: 0.875rem; font-weight: 600; color: var(--dt-ink, #1e293b); }
+.setup-step-title > span:first-child { display: inline-grid; width: 1.35rem; height: 1.35rem; place-items: center; border-radius: 9999px; background: #eef2ff; color: #0b1a5c; font-size: 0.75rem; font-weight: 700; }
+.setup-placeholder {
+  display: grid;
+  min-height: 4.5rem;
+  place-items: center;
+  border: 1px dashed #94a3b8;
+  border-radius: 0.5rem;
+  background: #f1f5f9;
+  padding: 0.75rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #475569;
+}
+.setup-guidance { font-size: 0.75rem; line-height: 1.25rem; color: #475569; }
+select {
+  width: 100%;
+  height: 2.25rem;
+  min-width: 0;
+  border: 1px solid #c5cfe8;
+  border-radius: 0.5rem;
+  padding: 0 2rem 0 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  background-color: var(--dt-surface-white, #ffffff);
+  color: var(--dt-ink, #0f172a);
+}
+textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #c5cfe8;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  background-color: var(--dt-surface-white, #ffffff);
+  color: var(--dt-ink, #0f172a);
+}
+:global([data-theme="dark"]) .setup-step,
+:global(.dark) .setup-step {
+  border-color: rgba(148, 163, 184, 0.35);
+  background: #0f172a;
+}
+:global([data-theme="dark"]) .setup-step-title,
+:global(.dark) .setup-step-title {
+  color: #f1f5f9;
+}
+:global([data-theme="dark"]) .setup-step-title > span:first-child,
+:global(.dark) .setup-step-title > span:first-child {
+  background: rgba(47, 91, 255, 0.25);
+  color: #dbeafe;
+}
+:global([data-theme="dark"]) .setup-placeholder,
+:global(.dark) .setup-placeholder {
+  border-color: rgba(148, 163, 184, 0.45);
+  background: rgba(30, 41, 59, 0.75);
+  color: #cbd5e1;
+}
+:global([data-theme="dark"]) .setup-guidance,
+:global(.dark) .setup-guidance {
+  color: #94a3b8;
+}
+:global([data-theme="dark"]) select,
+:global(.dark) select,
+:global([data-theme="dark"]) textarea,
+:global(.dark) textarea {
+  border-color: rgba(148, 163, 184, 0.38);
+  background-color: #0f172a;
+  color: #f1f5f9;
+}
 fieldset:disabled { opacity: 0.8; }
 </style>

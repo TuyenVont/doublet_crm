@@ -21,15 +21,15 @@ export function isApprovalBlockingSend(quotation) {
 export function approvalBadgeClass(status) {
   switch (status) {
     case 'Approved':
-      return 'bg-green-100 text-green-800'
+      return 'bg-emerald-100 text-emerald-800 border border-emerald-300'
     case 'Pending':
-      return 'bg-amber-100 text-amber-800'
+      return 'bg-amber-100 text-amber-900 border border-amber-300'
     case 'Required':
-      return 'bg-yellow-100 text-yellow-800'
+      return 'bg-yellow-100 text-yellow-900 border border-yellow-300'
     case 'Rejected':
-      return 'bg-red-100 text-red-800'
+      return 'bg-red-100 text-red-800 border border-red-300'
     default:
-      return 'bg-surface-gray-2 text-ink-gray-6'
+      return 'bg-slate-100 text-slate-700 border border-slate-300'
   }
 }
 

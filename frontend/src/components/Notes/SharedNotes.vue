@@ -185,7 +185,7 @@
             class="mt-2 text-left text-xs font-medium text-blue-600 hover:underline"
             @click="openReference(note)"
           >
-            {{ note.reference_doctype.replace('DoubleT ', '') }} · {{ note.reference_label || note.reference_name }}
+            {{ __(note.reference_doctype.replace('DoubleT ', '')) }} · {{ note.reference_label || note.reference_name }}
           </button>
           <p class="mt-3 whitespace-pre-wrap break-words text-sm text-ink-gray-7">
             {{ stripNoteHtml(note.content) || __('No content') }}
@@ -205,6 +205,7 @@ import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button, Dialog, call } from 'frappe-ui'
 import { formatDate as fmtDate } from '@/utils'
+import { appConfirm } from '@/composables/useAppDialog'
 
 function stripNoteHtml(html) {
   if (!html) return ''
@@ -213,6 +214,11 @@ function stripNoteHtml(html) {
     .replace(/<\/p>\s*<p[^>]*>/gi, '\n')
     .replace(/<[^>]*>/g, '')
     .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
     .trim()
 }
 import { getCreatePermission } from '@/utils/permissions'
@@ -423,7 +429,7 @@ async function saveNote() {
 }
 
 async function deleteNote(note) {
-  if (!window.confirm(__('Delete this note?'))) return
+  if (!(await appConfirm(__('Delete this note?')))) return
 
   const doctype = props.referenceDoctype
   const name = props.referenceName

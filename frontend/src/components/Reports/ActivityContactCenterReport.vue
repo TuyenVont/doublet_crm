@@ -65,7 +65,7 @@
         <ReportTable v-if="sources.calls.rows.length" :headers="['Call', 'Agent', 'Type', 'Status', 'Start Time', 'Duration']">
           <tr v-for="item in sources.calls.rows" :key="item.name" class="border-t border-outline-gray-1">
             <td class="px-4 py-3"><RouterLink class="font-medium text-[#1D4ED8] hover:underline" :to="{ name: 'CallHistoryDetail', params: { callId: item.name } }">{{ item.name }}</RouterLink></td>
-            <td class="px-4 py-3">{{ item.agent }}</td><td class="px-4 py-3">{{ __(item.call_type) }}</td><td class="px-4 py-3">{{ __(item.status) }}</td>
+            <td class="px-4 py-3">{{ item.agent ? formatUserName(item.agent) : '—' }}</td><td class="px-4 py-3">{{ __(item.call_type) }}</td><td class="px-4 py-3">{{ __(item.status) }}</td>
             <td class="px-4 py-3">{{ displayDateTime(item.start_time) }}</td><td class="px-4 py-3 text-right">{{ duration(item.duration) }}</td>
           </tr>
         </ReportTable>
@@ -82,7 +82,7 @@
         <ReportTable v-if="sources.tasks.rows.length" :headers="['Task', 'Assignee', 'Status', 'Created', 'Due Date']">
           <tr v-for="item in sources.tasks.rows" :key="item.name" class="border-t border-outline-gray-1">
             <td class="px-4 py-3"><RouterLink class="font-medium text-[#1D4ED8] hover:underline" :to="{ name: 'Tasks', query: { task: item.name } }">{{ item.title || item.name }}</RouterLink></td>
-            <td class="px-4 py-3">{{ item.assigned_to || __('Unassigned') }}</td><td class="px-4 py-3">{{ __(item.status) }}</td>
+            <td class="px-4 py-3">{{ item.assigned_to ? formatUserName(item.assigned_to) : __('Unassigned') }}</td><td class="px-4 py-3">{{ __(item.status) }}</td>
             <td class="px-4 py-3">{{ displayDateTime(item.creation) }}</td><td class="px-4 py-3">{{ displayDateTime(item.due_date) || '—' }}</td>
           </tr>
         </ReportTable>
@@ -98,7 +98,7 @@
         <ReportTable v-if="sources.appointments.rows.length" :headers="['Appointment', 'Assignee', 'Status', 'Starts On', 'Ends On']">
           <tr v-for="item in sources.appointments.rows" :key="item.name" class="border-t border-outline-gray-1">
             <td class="px-4 py-3"><RouterLink class="font-medium text-[#1D4ED8] hover:underline" :to="{ name: 'AppointmentDetail', params: { appointmentId: item.name } }">{{ item.title || item.name }}</RouterLink></td>
-            <td class="px-4 py-3">{{ item.assigned_to || __('Unassigned') }}</td><td class="px-4 py-3">{{ __(item.status) }}</td>
+            <td class="px-4 py-3">{{ item.assigned_to ? formatUserName(item.assigned_to) : __('Unassigned') }}</td><td class="px-4 py-3">{{ __(item.status) }}</td>
             <td class="px-4 py-3">{{ displayDateTime(item.starts_on) }}</td><td class="px-4 py-3 text-right">{{ displayDateTime(item.ends_on) }}</td>
           </tr>
         </ReportTable>
@@ -157,8 +157,16 @@ import { RouterLink } from 'vue-router'
 import { call } from 'frappe-ui'
 
 import ReportsFilters from '@/components/Reports/ReportsFilters.vue'
+import { usersStore } from '@/stores/users'
 import { formatDisplayDate, formatDisplayDateTime, reportDatePreset } from '@/utils/reportFilters'
 import { message } from '@/utils/quotation'
+
+const { getUser } = usersStore()
+const formatUserName = (id) => {
+  if (!id) return ''
+  const u = getUser(id)
+  return (u?.full_name && u.full_name !== id) ? u.full_name : (u?.full_name || id)
+}
 
 const MetricCard = defineComponent({ props: { label: String, value: String }, setup: props => () => h('article', { class: 'rounded-lg bg-surface-gray-1 p-4' }, [h('p', { class: 'text-sm text-ink-gray-5' }, props.label ? __(props.label) : ''), h('p', { class: 'mt-1 text-2xl font-semibold text-ink-gray-9' }, props.value)]) })
 const SourceSection = defineComponent({ props: { title: String, available: Boolean, dateNote: String }, setup: (props, { slots }) => () => h('section', { class: 'space-y-4 rounded-xl border border-outline-gray-2 bg-surface-white p-4 sm:p-5' }, [h('div', [h('h2', { class: 'font-semibold text-ink-gray-9' }, props.title ? __(props.title) : ''), h('p', { class: 'mt-1 text-sm text-ink-gray-5' }, props.dateNote ? __(props.dateNote) : '')]), props.available ? slots.default?.() : h('p', { class: 'rounded-lg bg-surface-gray-1 px-4 py-6 text-center text-sm text-ink-gray-5' }, __('Unavailable — you do not have read permission for this source.'))]) })

@@ -84,7 +84,7 @@
         <ReportTable title="Performance by Deal Owner" description="Order and closed-Deal metrics use their respective event dates.">
           <template #head><tr><Th>{{ __('Deal Owner') }}</Th><Th right>{{ __('Orders') }}</Th><Th right>{{ __('Booked Sales') }}</Th><Th right>{{ __('Won') }}</Th><Th right>{{ __('Lost') }}</Th><Th right>{{ __('Won Deal Value') }}</Th><Th right>{{ __('Win Rate') }}</Th></tr></template>
           <tr v-for="row in data.employee_breakdown" :key="row.label" class="border-t border-outline-gray-1">
-            <Td>{{ row.label }}</Td><Td right>{{ integer(row.order_count) }}</Td><Td right>{{ money(row.booked_sales) }}</Td>
+            <Td>{{ row.label ? formatUserName(row.label) : __('Unassigned') }}</Td><Td right>{{ integer(row.order_count) }}</Td><Td right>{{ money(row.booked_sales) }}</Td>
             <Td right>{{ dealMetric(row.won_count, integer) }}</Td><Td right>{{ dealMetric(row.lost_count, integer) }}</Td><Td right>{{ dealMetric(row.won_deal_value, money) }}</Td><Td right>{{ dealMetric(row.win_rate, percent) }}</Td>
           </tr>
         </ReportTable>
@@ -93,7 +93,7 @@
           <template #head><tr><Th>{{ __('Deal') }}</Th><Th>{{ __('Outcome') }}</Th><Th>{{ __('Event Date') }}</Th><Th>{{ __('Deal Owner') }}</Th><Th right>{{ __('Deal Amount') }}</Th><Th right>{{ __('Close Duration') }}</Th></tr></template>
           <tr v-for="deal in closedDeals" :key="`${deal.outcome}-${deal.name}`" class="border-t border-outline-gray-1">
             <Td><RouterLink :to="{ name: 'DealDetail', params: { dealId: deal.name } }" class="font-medium text-[#1D4ED8] hover:underline">{{ deal.deal_title || deal.name }}</RouterLink></Td>
-            <Td>{{ __(deal.outcome) }}</Td><Td>{{ displayDateTime(deal.event_date) }}</Td><Td>{{ deal.deal_owner || __('Unassigned') }}</Td><Td right>{{ money(deal.amount) }}</Td>
+            <Td>{{ __(deal.outcome) }}</Td><Td>{{ displayDateTime(deal.event_date) }}</Td><Td>{{ deal.deal_owner ? formatUserName(deal.deal_owner) : __('Unassigned') }}</Td><Td right>{{ money(deal.amount) }}</Td>
             <Td right>{{ deal.close_duration_days == null ? '—' : `${decimal(deal.close_duration_days)} ${__('days')}` }}</Td>
           </tr>
         </ReportTable>
@@ -120,10 +120,18 @@
 import { computed, defineComponent, h, onMounted, reactive, ref } from 'vue'
 import { call } from 'frappe-ui'
 import ReportsFilters from '@/components/Reports/ReportsFilters.vue'
+import { usersStore } from '@/stores/users'
 import TeamRegionFilterSelect from '@/components/Common/TeamRegionFilterSelect.vue'
 import { formatDisplayDate, formatDisplayDateTime, isPermissionError, reportDatePreset } from '@/utils/reportFilters'
 import { message, money } from '@/utils/quotation'
 import { getBaseCurrency } from '@/utils/currency'
+
+const { getUser } = usersStore()
+const formatUserName = (id) => {
+  if (!id) return ''
+  const u = getUser(id)
+  return (u?.full_name && u.full_name !== id) ? u.full_name : (u?.full_name || id)
+}
 
 const cell = (tag, right, slots) => h(tag, { class: ['whitespace-nowrap px-4 py-3', right ? 'text-right' : 'text-left'] }, slots.default?.())
 const Th = defineComponent({ props: { right: Boolean }, setup: (props, { slots }) => () => cell('th', props.right, slots) })

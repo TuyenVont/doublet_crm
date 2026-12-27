@@ -8,6 +8,7 @@ import router from './router'
 import translationPlugin from './translation'
 import { initTechBlink } from './utils/techBlink'
 import DoubleTDatePicker from './components/Controls/DoubleTDatePicker.vue'
+import UserPicker from './components/Controls/UserPicker.vue'
 
 import {
   FrappeUI,
@@ -57,6 +58,7 @@ const globalComponents = {
   Tooltip,
   FeatherIcon,
   DoubleTDatePicker,
+  UserPicker,
 }
 
 for (const key in globalComponents) {

@@ -126,11 +126,7 @@
             {{ __('Expected Close Date') }}
           </span>
 
-          <input
-            v-model="detailsForm.expected_close_date"
-            type="date"
-            class="w-full rounded-lg border border-outline-gray-2 px-3 py-2 text-sm"
-          />
+          <DoubleTDatePicker v-model="detailsForm.expected_close_date" />
         </label>
 
         <div class="space-y-1">

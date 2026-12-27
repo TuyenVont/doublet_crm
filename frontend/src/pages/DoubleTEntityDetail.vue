@@ -163,7 +163,7 @@
 					<div class="p-4">
 						<div class="mb-3 flex items-center justify-between gap-2">
 							<h2 class="text-sm font-semibold text-ink-gray-9">
-								{{ __("{0} Information", [kind]) }}
+								{{ __("{0} Information", [__(kind)]) }}
 							</h2>
 							<span v-if="editing" class="rounded-full bg-surface-gray-2 px-2 py-0.5 text-[11px] font-medium text-ink-gray-6">{{
 								__("Editing")
@@ -388,6 +388,7 @@
 import { computed, defineComponent, h, reactive, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { call, Button, FeatherIcon, Tabs } from "frappe-ui";
+import { appConfirm } from "@/composables/useAppDialog";
 import DealCreateModal from "@/components/Modals/DealCreateModal.vue";
 import ProfileExportMenu from "@/components/ProfileExportMenu.vue";
 
@@ -881,7 +882,7 @@ async function save() {
 }
 
 async function remove() {
-	if (!window.confirm(__("Delete this {0}? This cannot be undone.", [props.kind.toLowerCase()])))
+	if (!(await appConfirm(__("Delete this {0}? This cannot be undone.", [props.kind.toLowerCase()]))))
 		return;
 	error.value = "";
 	try {

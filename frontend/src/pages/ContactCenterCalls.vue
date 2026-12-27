@@ -61,7 +61,7 @@
                 :aria-label="__('Search calls')"
                 :placeholder="__('Search by customer, number or call ID')"
                 maxlength="100"
-                class="w-full sm:w-64"
+                class="w-full sm:w-96"
               />
               <FormControl
                 v-if="canManage"

@@ -62,13 +62,13 @@
             @click="showChangePipelineModal = true"
           />
 
-          <!-- STAGE STATUS -->
+          <!-- STAGE STATUS (hide if duplicates selected stage name) -->
           <span
-            v-if="deal.stage"
-            class="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold"
+            v-if="deal.stage && currentStageType && currentStageType.toLowerCase() !== String(deal.stage).toLowerCase()"
+            class="dt-badge inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold"
             :class="stageBadgeClass"
           >
-            {{ currentStageType }}
+            {{ __(currentStageType) }}
           </span>
 
           <!-- STAGE -->
@@ -431,6 +431,7 @@ import {
   call,
   toast,
 } from 'frappe-ui'
+import { appConfirm } from '@/composables/useAppDialog'
 
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import StageRequiredFieldsModal from '@/components/Deal/StageRequiredFieldsModal.vue'
@@ -1034,10 +1035,11 @@ async function changeStage() {
     'WON'
   ) {
     const confirmed =
-      window.confirm(
+      await appConfirm(
         __(
           'Mark this Deal as Won?'
-        )
+        ),
+        { theme: 'gray', confirmLabel: __('Confirm') }
       )
 
     if (!confirmed) {

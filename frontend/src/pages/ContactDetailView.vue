@@ -246,6 +246,7 @@ import {
   getDocumentMutationPermissions,
 } from '@/utils/permissions'
 import { buildReturningBadge } from '@/utils/returningCustomer'
+import { appConfirm } from '@/composables/useAppDialog'
 
 const route = useRoute()
 const router = useRouter()
@@ -449,7 +450,7 @@ async function onContactSaved(data) {
 
 async function remove() {
   if (!canDelete.value || !contact.value?.name) return
-  const ok = window.confirm(__('Delete this contact? This cannot be undone.'))
+  const ok = await appConfirm(__('Delete this contact? This cannot be undone.'))
   if (!ok) return
 
   try {

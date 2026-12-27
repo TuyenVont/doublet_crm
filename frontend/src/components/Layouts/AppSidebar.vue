@@ -58,20 +58,22 @@
           :opened="true"
         >
           <template #header="{ opened, hide, toggle }">
-            <button
-              v-if="!hide && !isSidebarCollapsed"
-              type="button"
-              class="dt-sidebar-group-header flex w-full cursor-pointer items-center gap-1.5 px-3.5 pt-[10px] pb-1 text-left text-[11px] font-semibold uppercase tracking-[0.04em] transition-colors duration-150"
-              :aria-expanded="opened"
-              @click="toggle()"
-            >
-              <span
-                class="lucide-chevron-down h-3.5 w-3.5 shrink-0 transition-transform duration-200 ease-out"
-                :class="{ 'rotate-180': opened }"
-                aria-hidden="true"
-              />
-              <span class="truncate">{{ __(group.label) }}</span>
-            </button>
+            <div v-if="!hide && !isSidebarCollapsed">
+              <button
+                type="button"
+                class="dt-sidebar-group-header flex w-full cursor-pointer items-center gap-1.5 px-3.5 pt-[10px] pb-1 text-left text-[11px] font-semibold uppercase tracking-[0.04em] transition-colors duration-150"
+                :aria-expanded="opened"
+                @click="toggle()"
+              >
+                <span
+                  class="lucide-chevron-down h-3.5 w-3.5 shrink-0 transition-transform duration-200 ease-out"
+                  :class="{ 'rotate-180': opened }"
+                  aria-hidden="true"
+                />
+                <span class="truncate">{{ __(group.label) }}</span>
+              </button>
+            </div>
+            <span v-else class="sr-only" aria-hidden="true" />
           </template>
           <nav class="flex flex-col" :aria-label="__(group.label)">
             <SidebarLink
@@ -154,8 +156,9 @@ import {
 
 const route = useRoute()
 const narrow = useMediaQuery('(max-width: 1023px)')
+const isMobile = useMediaQuery('(max-width: 767px)')
 const compactRoutes = new Set(['Inbox', 'Calls', 'Call Logs', 'LeadDetail'])
-const forceCompactRail = computed(() => narrow.value && route.matched.some((record) => compactRoutes.has(record.name)))
+const forceCompactRail = computed(() => isMobile.value || (narrow.value && route.matched.some((record) => compactRoutes.has(record.name))))
 const collapsedPreference = ref(localStorage.getItem('isSidebarCollapsed') === 'true')
 const isSidebarCollapsed = computed(() => collapsedPreference.value || forceCompactRail.value)
 const sidebarRef = ref(null)

@@ -14,7 +14,11 @@
       <span class="max-w-[140px] truncate">
         {{ activeView ? activeView.view_name : __('Views') }}
       </span>
-      <FeatherIcon name="chevron-down" class="size-3.5" />
+      <FeatherIcon
+        name="chevron-down"
+        class="size-3.5 transition-transform duration-150"
+        :class="{ 'rotate-180': dropdownOpen }"
+      />
     </button>
 
     <!-- Dropdown Popover -->
@@ -25,8 +29,7 @@
     />
     <div
       v-if="dropdownOpen"
-      class="absolute left-0 top-full z-50 mt-1 w-72 rounded-lg border border-outline-gray-2 bg-white p-2 shadow-lg"
-      style="background-color: #ffffff;"
+      class="absolute left-0 top-full z-50 mt-1 w-72 rounded-lg border border-outline-gray-2 bg-surface-white p-2 shadow-md"
     >
       <div class="flex items-center justify-between border-b border-outline-gray-2 pb-2 mb-1.5 px-1">
         <span class="text-xs font-semibold text-ink-gray-7">{{ __('Saved Views') }}</span>

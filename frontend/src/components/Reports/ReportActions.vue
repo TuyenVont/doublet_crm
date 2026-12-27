@@ -19,6 +19,7 @@ import { call } from 'frappe-ui'
 
 import { downloadBase64File } from '@/utils/periodComparison'
 import { message } from '@/utils/quotation'
+import { appPrompt } from '@/composables/useAppDialog'
 
 const props = defineProps({
   reportKey: { type: String, required: true },
@@ -67,7 +68,11 @@ async function exportFile() {
 }
 
 async function saveCurrent() {
-  const name = window.prompt(__('Name this personal filter'))?.trim()
+  const name = (await appPrompt({
+    title: __('Name this personal filter'),
+    placeholder: __('Enter filter name...'),
+    confirmLabel: __('Save'),
+  }))?.trim()
   if (!name) return
   error.value = ''; status.value = ''
   try {

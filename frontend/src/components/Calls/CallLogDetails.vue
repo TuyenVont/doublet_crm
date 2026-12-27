@@ -160,7 +160,10 @@
             class="flex flex-wrap items-end gap-3"
             @submit.prevent="updateCall('open_callback', { due_date: callbackDueDate || undefined })"
           >
-            <FormControl v-model="callbackDueDate" type="date" :label="__('Due date')" :disabled="saving" />
+            <div class="min-w-[180px] space-y-1">
+              <label class="block text-xs font-medium text-ink-gray-6">{{ __('Due date') }}</label>
+              <DoubleTDatePicker v-model="callbackDueDate" :disabled="saving" />
+            </div>
             <Button
               type="submit"
               variant="solid"

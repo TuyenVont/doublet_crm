@@ -123,24 +123,14 @@
             </div>
 
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label class="block space-y-1">
-                <span class="text-xs font-medium text-ink-gray-7">{{ __('Start time') }} *</span>
-                <input
-                  v-model="form.work_start_time"
-                  type="time"
-                  :disabled="!canManage"
-                  class="block h-9 w-full rounded-md border border-outline-gray-3 bg-surface-white px-3 text-sm tabular-nums"
-                />
-              </label>
-              <label class="block space-y-1">
-                <span class="text-xs font-medium text-ink-gray-7">{{ __('End time') }} *</span>
-                <input
-                  v-model="form.work_end_time"
-                  type="time"
-                  :disabled="!canManage"
-                  class="block h-9 w-full rounded-md border border-outline-gray-3 bg-surface-white px-3 text-sm tabular-nums"
-                />
-              </label>
+              <div class="space-y-1">
+                <span class="block text-xs font-medium text-ink-gray-7">{{ __('Start time') }} *</span>
+                <CompactTimePicker v-model="form.work_start_time" :disabled="!canManage" />
+              </div>
+              <div class="space-y-1">
+                <span class="block text-xs font-medium text-ink-gray-7">{{ __('End time') }} *</span>
+                <CompactTimePicker v-model="form.work_end_time" :disabled="!canManage" />
+              </div>
             </div>
 
             <label class="flex items-start gap-2.5">
@@ -244,6 +234,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { Badge, Button, Dialog, call, toast } from 'frappe-ui'
+import CompactTimePicker from '@/components/Controls/CompactTimePicker.vue'
 import { WEEKDAY_CODES, toggleWeekday, validateContactCenterSettingsDraft } from '@/utils/contactCenterQueueSla'
 
 const props = defineProps({

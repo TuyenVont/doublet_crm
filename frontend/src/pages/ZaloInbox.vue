@@ -23,7 +23,7 @@
     <p v-if="!canRead && !listError" class="p-5 text-sm text-ink-gray-5">{{ __('You do not have access to the Inbox.') }}</p>
     <div v-else-if="canRead" class="flex min-h-0 flex-1 flex-col lg:flex-row">
       <aside
-        class="flex min-h-0 w-full shrink-0 flex-col border-b border-outline-gray-2 lg:w-64 lg:max-w-[38%] lg:border-b-0 lg:border-r 2xl:w-80"
+        class="flex min-h-0 w-full shrink-0 flex-col border-b border-outline-gray-2 lg:w-72 lg:max-w-[38%] lg:border-b-0 lg:border-r 2xl:w-80"
         :class="typeof route.query.conversation === 'string' ? 'hidden lg:flex' : 'flex-1 lg:flex-none'"
         :aria-label="__('Zalo OA conversations')"
       >
@@ -32,7 +32,7 @@
           <input
             v-model="searchQuery"
             type="search"
-            class="block w-full rounded-md border border-outline-gray-3 px-3 py-2 text-sm"
+            class="form-input block h-9 w-full rounded-lg border border-outline-gray-2 bg-surface-white px-3 text-sm text-ink-gray-9"
             :placeholder="__('Search conversations')"
             :aria-label="__('Search conversations')"
           />

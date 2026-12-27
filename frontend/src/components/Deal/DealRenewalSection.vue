@@ -211,11 +211,7 @@
 
           <label class="block space-y-1">
             <span class="text-xs text-ink-gray-5">{{ __('Next Renewal Date') }}</span>
-            <input
-              v-model="form.next_renewal_date"
-              type="date"
-              class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm tabular-nums"
-            />
+            <DoubleTDatePicker v-model="form.next_renewal_date" />
           </label>
         </div>
 
@@ -238,11 +234,7 @@
 
         <label class="block space-y-1">
           <span class="text-xs text-ink-gray-5">{{ __('Renewal End Date') }}</span>
-          <input
-            v-model="form.renewal_end_date"
-            type="date"
-            class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm tabular-nums"
-          />
+          <DoubleTDatePicker v-model="form.renewal_end_date" />
         </label>
       </template>
 

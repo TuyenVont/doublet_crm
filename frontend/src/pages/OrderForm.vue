@@ -83,17 +83,18 @@
             <div v-if="doc.contact">{{ __('Contact') }}: <RouterLink v-if="contacts.some(row => row.name === doc.contact)" class="hover:underline" :to="{ name: 'ContactDetail', params: { contactId: doc.contact } }">{{ contactLabel }}</RouterLink><span v-else>{{ __('Restricted contact') }}</span></div>
             <div v-if="doc.deal">{{ __('Deal') }}: <RouterLink v-if="dealLabel" class="font-medium text-ink-gray-9 hover:underline" :to="{ name: 'DealDetail', params: { dealId: doc.deal } }">{{ dealLabel }}</RouterLink><span v-else>{{ __('Restricted Deal') }}</span></div>
           </div>
-          <fieldset v-else :disabled="saving" class="grid gap-4 lg:grid-cols-2">
-            <section class="space-y-2 rounded-xl border border-outline-gray-2 p-4">
-              <h2 class="text-sm font-semibold">1. {{ __('Customer Type') }} *</h2>
+          <fieldset v-else :disabled="saving" class="grid items-stretch gap-4 lg:grid-cols-2">
+            <section class="setup-step flex flex-col gap-2">
+              <h2 class="setup-step-title"><span>1</span>{{ __('Customer Type') }} *</h2>
               <label class="field"><span class="sr-only">{{ __('Customer Type') }}</span>
                 <select v-model="doc.customer_type" :disabled="customerLocked" @change="customerTypeChanged" class="dt-filter-select"><option value="">{{ __('Select') }}</option><option value="PERSONAL">{{ __('Personal') }}</option><option value="COMPANY">{{ __('Company') }}</option></select>
               </label>
-              <p v-if="customerLocked" class="text-xs text-ink-gray-5">{{ __('The source Quotation determines the customer.') }}</p>
+              <p v-if="customerLocked" class="setup-guidance">{{ __('The source Quotation determines the customer.') }}</p>
+              <p v-else class="setup-guidance">{{ __('Choose Personal or Company to continue.') }}</p>
             </section>
-            <section class="space-y-2 rounded-xl border border-outline-gray-2 p-4">
-              <h2 class="text-sm font-semibold">2. {{ __('Contact / Company') }}</h2>
-              <p v-if="!doc.customer_type" class="text-xs text-ink-gray-5">{{ __('Select a customer type first.') }}</p>
+            <section class="setup-step flex flex-col gap-2">
+              <h2 class="setup-step-title"><span>2</span>{{ __('Contact / Company') }}</h2>
+              <p v-if="!doc.customer_type" class="setup-placeholder">{{ __('Select a customer type first.') }}</p>
               <template v-else>
                 <label v-if="doc.customer_type === 'COMPANY'" class="field">{{ __('Company') }} *
                   <Link paged size="control" :value="doc.company" doctype="DoubleT Company" :disabled="customerLocked" :placeholder="__('Select Company')" @change="value => { doc.company = value || ''; companyChanged() }" />
@@ -103,17 +104,17 @@
                 </label>
               </template>
             </section>
-            <section class="space-y-2 rounded-xl border border-outline-gray-2 p-4">
-              <h2 class="text-sm font-semibold">3. {{ __('Deal') }} <span class="font-normal text-ink-gray-5">({{ __('optional') }})</span></h2>
-              <p v-if="!dealContextReady" class="text-xs text-ink-gray-5">{{ __('Select a customer first.') }}</p>
+            <section class="setup-step flex flex-col gap-2">
+              <h2 class="setup-step-title"><span>3</span>{{ __('Deal') }} <span class="font-normal text-ink-gray-5">({{ __('optional') }})</span></h2>
+              <p v-if="!dealContextReady" class="setup-placeholder">{{ __('Select a customer first.') }}</p>
               <label v-else class="field"><span class="sr-only">{{ __('Deal') }}</span>
                 <Link paged size="control" :value="doc.deal" doctype="DoubleT Deal" :filters="dealFilters" :selected-label="dealLabel" :disabled="!!doc.quotation || dealLoading" :placeholder="__('Select Deal')" @change="value => { doc.deal = value || ''; selectDeal() }" />
-                <span v-if="dealLoading" class="text-xs text-ink-gray-5">{{ __('Loading Deal customer...') }}</span>
+                <span v-if="dealLoading" class="setup-guidance">{{ __('Loading Deal customer...') }}</span>
                 <span v-if="dealError" class="text-xs text-red-600">{{ dealError }}</span>
               </label>
             </section>
-            <section class="space-y-2 rounded-xl border border-outline-gray-2 p-4">
-              <h2 class="text-sm font-semibold">4. {{ __('Order Details') }}</h2>
+            <section class="setup-step flex flex-col gap-2">
+              <h2 class="setup-step-title"><span>4</span>{{ __('Order Details') }}</h2>
               <label class="field">{{ __('Order Date') }} *<DoubleTDatePicker v-model="doc.order_date" /></label>
               <label class="field">{{ __('Price List') }}
                 <Link paged size="control" :value="doc.price_list" doctype="DoubleT Price List" :filters="{ is_active: 1 }" :disabled="!editable || customerLocked" :placeholder="__('Automatic')" @change="value => { doc.price_list = value || ''; priceListManual = Boolean(value); priceListSource = value ? 'manual' : ''; if (!value) void refreshResolvedPriceList(); pricingContextChanged() }" />
@@ -161,7 +162,7 @@
             <p v-if="doc.currency && doc.currency !== baseCurrency" class="text-xs text-ink-gray-6">{{ __('Converted ({0})', [baseCurrency]) }}: {{ money(editable ? convertPreview(totals.total, doc.currency, baseCurrency, doc.exchange_rate) : doc.base_total, baseCurrency) }}</p>
             <p v-if="editable" class="text-xs text-ink-gray-5">{{ __('Preview; final amounts are calculated by the server.') }}</p>
           </div>
-          <label class="field">{{ __('Notes') }}<textarea v-if="editable" v-model="doc.notes" rows="3" :disabled="saving" /><span v-else class="whitespace-pre-wrap">{{ doc.notes || '—' }}</span></label>
+          <label class="field">{{ __('Notes') }}<textarea v-if="editable" v-model="doc.notes" rows="3" :placeholder="__('Ghi chú nội bộ hoặc lưu ý giao hàng cho đơn hàng này...')" :disabled="saving" /><span v-else class="whitespace-pre-wrap">{{ doc.notes || '—' }}</span></label>
           </template>
           <AuditLogPanel
             v-else
@@ -510,8 +511,84 @@ watch(() => [route.name, route.params.orderId], loadDocument, { immediate: true 
 </script>
 
 <style scoped>
-.field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.875rem; }
-select { width: 100%; height: 2.25rem; min-width: 0; border: 1px solid #d1d5db; border-radius: 0.375rem; padding: 0 0.75rem; font-size: 0.875rem; line-height: 1.375rem; background: white; }
-textarea { width: 100%; min-width: 0; border: 1px solid #d1d5db; border-radius: 0.375rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; line-height: 1.375rem; background: white; }
+.field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.875rem; color: var(--dt-ink, #1e293b); }
+.setup-step {
+  min-width: 0;
+  border: 1px solid #c5cfe8;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  background: var(--dt-surface-white, #ffffff);
+}
+.setup-step-title { display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.25rem; font-size: 0.875rem; font-weight: 600; color: var(--dt-ink, #1e293b); }
+.setup-step-title > span:first-child { display: inline-grid; width: 1.35rem; height: 1.35rem; place-items: center; border-radius: 9999px; background: #eef2ff; color: #0b1a5c; font-size: 0.75rem; font-weight: 700; }
+.setup-placeholder {
+  display: grid;
+  min-height: 4.5rem;
+  place-items: center;
+  border: 1px dashed #94a3b8;
+  border-radius: 0.5rem;
+  background: #f1f5f9;
+  padding: 0.75rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #475569;
+}
+.setup-guidance { font-size: 0.75rem; line-height: 1.25rem; color: #475569; }
+select {
+  width: 100%;
+  height: 2.25rem;
+  min-width: 0;
+  border: 1px solid #c5cfe8;
+  border-radius: 0.5rem;
+  padding: 0 2rem 0 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  background-color: var(--dt-surface-white, #ffffff);
+  color: var(--dt-ink, #0f172a);
+}
+textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #c5cfe8;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  background-color: var(--dt-surface-white, #ffffff);
+  color: var(--dt-ink, #0f172a);
+}
+:global([data-theme="dark"]) .setup-step,
+:global(.dark) .setup-step {
+  border-color: rgba(148, 163, 184, 0.35);
+  background: #0f172a;
+}
+:global([data-theme="dark"]) .setup-step-title,
+:global(.dark) .setup-step-title {
+  color: #f1f5f9;
+}
+:global([data-theme="dark"]) .setup-step-title > span:first-child,
+:global(.dark) .setup-step-title > span:first-child {
+  background: rgba(47, 91, 255, 0.25);
+  color: #dbeafe;
+}
+:global([data-theme="dark"]) .setup-placeholder,
+:global(.dark) .setup-placeholder {
+  border-color: rgba(148, 163, 184, 0.45);
+  background: rgba(30, 41, 59, 0.75);
+  color: #cbd5e1;
+}
+:global([data-theme="dark"]) .setup-guidance,
+:global(.dark) .setup-guidance {
+  color: #94a3b8;
+}
+:global([data-theme="dark"]) select,
+:global(.dark) select,
+:global([data-theme="dark"]) textarea,
+:global(.dark) textarea {
+  border-color: rgba(148, 163, 184, 0.38);
+  background-color: #0f172a;
+  color: #f1f5f9;
+}
 fieldset:disabled { opacity: 0.8; }
 </style>

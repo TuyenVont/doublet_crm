@@ -98,11 +98,9 @@
             class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm tabular-nums"
           />
 
-          <input
+          <DoubleTDatePicker
             v-else-if="field.fieldtype === 'Date'"
             v-model="formValues[field.fieldname]"
-            type="date"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
           />
 
           <textarea
