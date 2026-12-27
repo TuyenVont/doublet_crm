@@ -10,7 +10,7 @@
     <header class="flex flex-col gap-3">
       <RouterLink
         :to="{ name: 'Integrations' }"
-        class="inline-flex w-fit items-center gap-1.5 text-sm text-[#1D4ED8] hover:underline"
+        class="inline-flex h-8 w-fit items-center gap-1.5 rounded-lg border border-outline-gray-2 bg-surface-white px-2.5 text-sm font-medium text-[#1D4ED8] shadow-sm transition hover:border-[var(--dt-royal)] hover:bg-blue-50/50"
       >
         <FeatherIcon name="arrow-left" class="size-4" aria-hidden="true" />
         <span>{{ __('Back to Integrations') }}</span>
@@ -134,16 +134,16 @@
 
       <div v-else class="overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white shadow-sm">
         <div class="overflow-x-auto">
-          <table class="min-w-full divide-y divide-outline-gray-1 text-sm">
+          <table class="w-full table-fixed divide-y divide-outline-gray-1 text-sm">
             <thead class="bg-surface-gray-1 text-left text-xs font-medium text-ink-gray-6">
               <tr>
-                <th class="px-4 py-3">{{ __('Name') }}</th>
-                <th class="px-4 py-3">{{ __('DocType') }}</th>
-                <th class="px-4 py-3">{{ __('Event') }}</th>
-                <th class="px-4 py-3">{{ __('Endpoint') }}</th>
-                <th class="px-4 py-3">{{ __('Enabled') }}</th>
-                <th class="px-4 py-3">{{ __('Updated') }}</th>
-                <th class="px-4 py-3 text-right">{{ __('Actions') }}</th>
+                <th class="w-[18%] px-3 py-2.5">{{ __('Name') }}</th>
+                <th class="w-[13%] px-3 py-2.5">{{ __('DocType') }}</th>
+                <th class="w-[11%] px-3 py-2.5">{{ __('Event') }}</th>
+                <th class="w-[21%] px-3 py-2.5">{{ __('Endpoint') }}</th>
+                <th class="w-[7%] px-2 py-2.5">{{ __('Enabled') }}</th>
+                <th class="w-[12%] px-3 py-2.5">{{ __('Updated') }}</th>
+                <th class="w-[18%] px-3 py-2.5 text-right">{{ __('Actions') }}</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-outline-gray-1">
@@ -153,28 +153,28 @@
                 class="cursor-pointer transition-colors hover:bg-surface-gray-1/70"
                 @click="openWebhookDetail(row)"
               >
-                <td class="whitespace-nowrap px-4 py-3 font-medium text-ink-gray-9">
+                <td class="truncate px-3 py-2.5 font-medium text-ink-gray-9" :title="row.name">
                   {{ row.name }}
                 </td>
-                <td class="whitespace-nowrap px-4 py-3 text-ink-gray-8">
+                <td class="truncate px-3 py-2.5 text-ink-gray-8" :title="__(row.webhook_doctype)">
                   {{ __(row.webhook_doctype) }}
                 </td>
-                <td class="whitespace-nowrap px-4 py-3">
-                  <span class="rounded bg-surface-gray-2 px-2 py-0.5 font-mono text-xs text-ink-gray-8">
+                <td class="whitespace-nowrap px-3 py-2.5">
+                  <span class="inline-block max-w-full truncate rounded bg-surface-gray-2 px-1.5 py-0.5 font-mono text-[11px] text-ink-gray-8" :title="row.webhook_docevent">
                     {{ row.webhook_docevent }}
                   </span>
                 </td>
-                <td class="max-w-[260px] px-4 py-3">
-                  <div class="flex min-w-0 items-center gap-2">
-                    <span class="shrink-0 rounded bg-blue-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-blue-700">
+                <td class="px-3 py-2.5">
+                  <div class="flex min-w-0 items-center gap-1.5">
+                    <span class="shrink-0 rounded bg-blue-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-blue-700">
                       {{ row.request_method }}
                     </span>
-                    <span class="truncate font-mono text-xs text-ink-gray-7" :title="row.request_url">
+                    <span class="min-w-0 truncate font-mono text-xs text-ink-gray-7" :title="row.request_url">
                       {{ row.request_url }}
                     </span>
                   </div>
                 </td>
-                <td class="whitespace-nowrap px-4 py-3" @click.stop>
+                <td class="whitespace-nowrap px-2 py-2.5" @click.stop>
                   <button
                     type="button"
                     role="switch"
@@ -192,34 +192,37 @@
                     />
                   </button>
                 </td>
-                <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-ink-gray-6">
+                <td class="whitespace-nowrap px-3 py-2.5 text-xs tabular-nums text-ink-gray-6">
                   {{ formatWebhookTimestamp(row.modified) }}
                 </td>
-                <td class="whitespace-nowrap px-4 py-3 text-right" @click.stop>
-                  <div class="inline-flex items-center gap-1.5">
+                <td class="whitespace-nowrap px-3 py-2.5 text-right" @click.stop>
+                  <div class="inline-flex items-center justify-end gap-1">
                     <Button
                       size="sm"
                       variant="subtle"
-                      icon-left="eye"
+                      icon="eye"
+                      :title="__('View')"
+                      :aria-label="__('View')"
                       :disabled="busy"
-                      :label="__('View')"
                       @click="openWebhookDetail(row)"
                     />
                     <Button
                       size="sm"
                       variant="subtle"
-                      icon-left="edit-2"
+                      icon="edit-2"
+                      :title="__('Edit')"
+                      :aria-label="__('Edit')"
                       :disabled="busy"
-                      :label="__('Edit')"
                       @click="openEdit(row)"
                     />
                     <Button
                       size="sm"
                       variant="subtle"
                       theme="red"
-                      icon-left="trash-2"
+                      icon="trash-2"
+                      :title="__('Delete')"
+                      :aria-label="__('Delete')"
                       :disabled="busy"
-                      :label="__('Delete')"
                       @click="confirmDeleteWebhook(row)"
                     />
                   </div>
@@ -292,24 +295,27 @@
           </label>
         </div>
 
-        <div class="flex flex-wrap items-center justify-end gap-2 border-t border-outline-gray-1 pt-2.5">
-          <Button
-            v-if="hasActiveLogFilters"
-            variant="ghost"
-            icon-left="x"
-            class="h-8"
-            :disabled="logsLoading"
-            :label="__('Clear filters')"
-            @click="clearLogFilters"
-          />
-          <Button
-            variant="subtle"
-            icon-left="refresh-cw"
-            class="h-8"
-            :loading="logsLoading"
-            :label="__('Refresh Logs')"
-            @click="loadLogs"
-          />
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-outline-gray-1 pt-2.5">
+          <span class="text-xs text-ink-gray-5 tabular-nums">{{ __('Showing {0} logs', [logs.length]) }}</span>
+          <div class="flex items-center gap-2">
+            <Button
+              v-if="hasActiveLogFilters"
+              variant="ghost"
+              icon-left="x"
+              class="h-8"
+              :disabled="logsLoading"
+              :label="__('Clear filters')"
+              @click="clearLogFilters"
+            />
+            <Button
+              variant="subtle"
+              icon-left="refresh-cw"
+              class="h-8"
+              :loading="logsLoading"
+              :label="__('Refresh Logs')"
+              @click="loadLogs"
+            />
+          </div>
         </div>
       </div>
 
@@ -367,9 +373,6 @@
                 </td>
                 <td class="whitespace-nowrap px-4 py-3">
                   <div class="font-medium text-ink-gray-9">{{ log.webhook || '—' }}</div>
-                  <div v-if="log.reference_document" class="font-mono text-[11px] text-ink-gray-5">
-                    {{ log.reference_document }}
-                  </div>
                 </td>
                 <td class="max-w-[220px] truncate px-4 py-3 font-mono text-xs text-ink-gray-7" :title="log.url">
                   {{ log.url || '—' }}
@@ -710,7 +713,7 @@
     </Dialog>
 
     <!-- Create / Edit Webhook Dialog -->
-    <Dialog v-model="modalOpen" :options="{ size: 'lg' }">
+    <Dialog v-model="modalOpen" :options="{ size: '4xl' }">
       <template #body-title>
         <h2 class="text-base font-semibold text-ink-gray-9">
           {{ isEdit ? __('Edit Webhook') : __('Create Webhook') }}
@@ -729,10 +732,10 @@
 
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label class="block space-y-1">
-              <span class="text-sm font-medium text-ink-gray-8">{{ __('DocType') }} *</span>
+              <span class="block text-sm font-medium text-ink-gray-8">{{ __('DocType') }} *</span>
               <select
                 v-model="form.webhook_doctype"
-                class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm text-ink-gray-9 disabled:bg-surface-gray-1 disabled:text-ink-gray-6"
+                class="dt-filter-select block h-9 w-full rounded-lg border border-outline-gray-2 bg-white text-sm text-ink-gray-9 disabled:bg-surface-gray-1 disabled:text-ink-gray-6"
                 :disabled="saving || isEdit"
               >
                 <optgroup v-if="crmDoctypeOptions.length" :label="__('DoubleT CRM')">
@@ -748,10 +751,10 @@
             </label>
 
             <label class="block space-y-1">
-              <span class="text-sm font-medium text-ink-gray-8">{{ __('Document Event') }} *</span>
+              <span class="block text-sm font-medium text-ink-gray-8">{{ __('Document Event') }} *</span>
               <select
                 v-model="form.webhook_docevent"
-                class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm text-ink-gray-9 disabled:bg-surface-gray-1 disabled:text-ink-gray-6"
+                class="dt-filter-select block h-9 w-full rounded-lg border border-outline-gray-2 bg-white text-sm text-ink-gray-9 disabled:bg-surface-gray-1 disabled:text-ink-gray-6"
                 :disabled="saving || isEdit"
               >
                 <option v-for="ev in eventOptions" :key="ev" :value="ev">{{ ev }}</option>
@@ -770,10 +773,10 @@
             </label>
 
             <label class="block space-y-1">
-              <span class="text-sm font-medium text-ink-gray-8">{{ __('Request Method') }}</span>
+              <span class="block text-sm font-medium text-ink-gray-8">{{ __('Request Method') }}</span>
               <select
                 v-model="form.request_method"
-                class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm text-ink-gray-9"
+                class="dt-filter-select block h-9 w-full rounded-lg border border-outline-gray-2 bg-white text-sm text-ink-gray-9"
                 :disabled="saving"
               >
                 <option v-for="m in WEBHOOK_METHODS" :key="m" :value="m">{{ m }}</option>
@@ -781,10 +784,10 @@
             </label>
 
             <label class="block space-y-1">
-              <span class="text-sm font-medium text-ink-gray-8">{{ __('Request Structure') }}</span>
+              <span class="block text-sm font-medium text-ink-gray-8">{{ __('Request Structure') }}</span>
               <select
                 v-model="form.request_structure"
-                class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm text-ink-gray-9"
+                class="dt-filter-select block h-9 w-full rounded-lg border border-outline-gray-2 bg-white text-sm text-ink-gray-9"
                 :disabled="saving"
               >
                 <option value="">{{ __('Default') }}</option>
@@ -801,8 +804,8 @@
               </span>
               <textarea
                 v-model="form.webhook_json"
-                rows="4"
-                class="w-full rounded-md border border-outline-gray-2 bg-white p-2.5 font-mono text-xs text-ink-gray-9"
+                rows="12"
+                class="form-textarea min-h-[260px] w-full rounded-lg border border-outline-gray-2 bg-surface-white p-3 font-mono text-xs leading-relaxed text-ink-gray-9"
                 placeholder='{ "name": "{{ doc.name }}" }'
                 :disabled="saving"
               />

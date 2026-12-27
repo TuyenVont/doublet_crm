@@ -94,11 +94,7 @@
 
         <label class="space-y-1">
           <span class="block text-sm font-medium text-ink-gray-8">{{ __('Expected Close Date') }}</span>
-          <input
-            v-model="form.expected_close_date"
-            type="date"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm tabular-nums leading-normal focus:border-outline-gray-4 focus:outline-none"
-          />
+          <DoubleTDatePicker v-model="form.expected_close_date" />
         </label>
 
         <div v-if="form.deal_type === 'PERSONAL'" class="space-y-1 md:col-span-2">

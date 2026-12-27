@@ -1,7 +1,7 @@
 <template>
-  <Dialog v-model:open="show" :size="'lg'">
+  <Dialog v-model:open="show" :size="'4xl'">
     <template #body>
-      <div class="bg-surface-elevation-1 px-4 pb-6 pt-5 sm:px-6">
+      <div class="max-h-[82vh] overflow-y-auto bg-surface-elevation-1 px-5 pb-6 pt-5 sm:px-7">
         <div class="mb-5 flex items-center justify-between">
           <h3 class="text-xl font-semibold text-ink-gray-9">
             {{ isEditMode ? __('Edit Product') : __('New Product') }}
@@ -41,51 +41,64 @@
               </div>
             </div>
           </div>
-          <label class="space-y-1 sm:col-span-2">
-            <span class="text-sm text-ink-gray-7">{{ __('Product Name') }} *</span>
+          <label class="block space-y-1 sm:col-span-2">
+            <span class="block text-sm font-medium text-ink-gray-7">{{ __('Product Name') }} *</span>
             <TextInput v-model="form.product_name" :placeholder="__('Product Name')" />
             <span v-if="fieldErrors.product_name" class="block text-xs text-red-600">{{ fieldErrors.product_name }}</span>
           </label>
-          <label class="space-y-1">
-            <span class="text-sm text-ink-gray-7">{{ __('SKU') }} *</span>
+          <label class="block space-y-1">
+            <span class="block text-sm font-medium text-ink-gray-7">{{ __('SKU') }} *</span>
             <TextInput v-model="form.sku" :placeholder="__('SKU')" :disabled="isEditMode" />
             <span class="block text-xs text-ink-gray-5">
               {{ isEditMode ? __('SKU cannot be changed after creation.') : __('A SKU is suggested automatically. You may replace it or leave it blank to generate one when saving.') }}
             </span>
           </label>
-          <label class="space-y-1">
-            <span class="text-sm text-ink-gray-7">{{ __('Product Kind') }} *</span>
-            <select v-model="form.product_kind" :disabled="isExistingVariant" class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white text-sm leading-normal" @change="handleKindChange">
+          <label class="block space-y-1">
+            <span class="block text-sm font-medium text-ink-gray-7">{{ __('Product Kind') }} *</span>
+            <select v-model="form.product_kind" :disabled="isExistingVariant" class="dt-filter-select block h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white text-sm leading-normal" @change="handleKindChange">
               <option value="Standard">{{ __('Standard') }}</option>
               <option value="Template">{{ __('Template') }}</option>
               <option value="Variant">{{ __('Variant') }}</option>
             </select>
             <span v-if="form.product_kind === 'Template'" class="block text-xs text-amber-700">{{ __('Templates organize variants and cannot be sold directly.') }}</span>
           </label>
-          <label class="space-y-1">
-            <span class="text-sm text-ink-gray-7">{{ __('Primary Category') }} ({{ __('optional') }})</span>
-            <Link paged size="control" :value="form.category" doctype="DoubleT Product Category" :placeholder="__('No category')" @change="value => { form.category = value || ''; ensurePrimaryCategory() }" />
-            <span v-if="fieldErrors.category" class="block text-xs text-red-600">{{ fieldErrors.category }}</span>
-          </label>
-          <div class="sm:col-span-2 rounded-xl border border-outline-gray-2 p-3">
-            <Button v-if="canCreateCategory && !creatingCategory" variant="subtle" :label="__('Create Category')" @click="creatingCategory = true" />
-            <div v-else class="space-y-2">
-              <label class="block text-sm text-ink-gray-7">{{ __('Category Name') }} *
+          <div class="space-y-3 rounded-xl border border-outline-gray-2 bg-surface-white p-4 sm:col-span-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-semibold text-ink-gray-9">{{ __('Categories') }}</h4>
+                <p class="mt-0.5 text-xs text-ink-gray-5">{{ __('The primary category is always included. Choose any additional categories below.') }}</p>
+              </div>
+              <Button v-if="canCreateCategory && !creatingCategory" size="sm" variant="subtle" icon-left="plus" :label="__('Create Category')" @click="creatingCategory = true" />
+            </div>
+
+            <div v-if="creatingCategory" class="space-y-2 rounded-lg border border-outline-gray-2 bg-surface-gray-1 p-3">
+              <label class="block space-y-1 text-sm text-ink-gray-7">
+                <span>{{ __('Category Name') }} *</span>
                 <TextInput v-model="newCategoryName" :disabled="savingCategory" />
               </label>
               <p v-if="categoryError" role="alert" class="text-xs text-red-700">{{ categoryError }}</p>
-              <div class="flex flex-wrap gap-2">
-                <Button variant="subtle" :label="__('Cancel')" :disabled="savingCategory" @click="creatingCategory = false" />
-                <Button variant="solid" :label="__('Create Category')" :loading="savingCategory" @click="createCategory" />
+              <div class="flex flex-wrap justify-end gap-2">
+                <Button size="sm" variant="subtle" :label="__('Cancel')" :disabled="savingCategory" @click="creatingCategory = false" />
+                <Button size="sm" variant="solid" :label="__('Create Category')" :loading="savingCategory" @click="createCategory" />
               </div>
             </div>
-          </div>
-          <div class="space-y-2 sm:col-span-2">
-            <span class="text-sm text-ink-gray-7">{{ __('Categories') }}</span>
-            <div v-if="selectedCategories.length" class="flex flex-wrap gap-1.5">
-              <span v-for="category in selectedCategories" :key="category.name" class="inline-flex items-center gap-1 rounded-full bg-surface-gray-2 px-2 py-1 text-xs text-ink-gray-7">
+
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="space-y-1">
+                <span class="block text-sm font-medium text-ink-gray-7">{{ __('Primary Category') }} ({{ __('optional') }})</span>
+                <Link paged size="control" :value="form.category" doctype="DoubleT Product Category" :placeholder="__('No category')" @change="value => { form.category = value || ''; ensurePrimaryCategory() }" />
+                <span v-if="fieldErrors.category" class="block text-xs text-red-600">{{ fieldErrors.category }}</span>
+              </label>
+              <div class="space-y-1">
+                <span class="block text-sm font-medium text-ink-gray-7">{{ __('Additional Categories') }}</span>
+                <Link paged size="control" doctype="DoubleT Product Category" :placeholder="__('Add another Category')" @change="addCategory" />
+              </div>
+            </div>
+
+            <div v-if="selectedCategories.length" class="flex flex-wrap gap-1.5 pt-1">
+              <span v-for="category in selectedCategories" :key="category.name" class="inline-flex items-center gap-1 rounded-full bg-surface-gray-2 px-2.5 py-1 text-xs font-medium text-ink-gray-8">
                 {{ category.label }}
-                <span v-if="category.name === form.category" class="text-ink-gray-5">{{ __('Primary') }}</span>
+                <span v-if="category.name === form.category" class="text-[10px] font-semibold text-[var(--dt-royal)]">({{ __('Primary') }})</span>
                 <button
                   v-else
                   type="button"
@@ -97,17 +110,15 @@
                 </button>
               </span>
             </div>
-            <Link paged size="control" doctype="DoubleT Product Category" :placeholder="__('Add another Category')" @change="addCategory" />
-            <span class="block text-xs text-ink-gray-5">{{ __('The primary category is always included. Choose any additional categories below.') }}</span>
           </div>
-          <label class="space-y-1">
-            <span class="text-sm text-ink-gray-7">{{ __('Currency') }} *</span>
-            <select v-model="form.currency" class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white text-sm leading-normal">
+          <label class="block space-y-1">
+            <span class="block text-sm font-medium text-ink-gray-7">{{ __('Currency') }} *</span>
+            <select v-model="form.currency" class="dt-filter-select block h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white text-sm leading-normal">
               <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
             </select>
           </label>
-          <label class="space-y-1">
-            <span class="text-sm text-ink-gray-7">{{ __('Price') }} ({{ form.currency }}) *</span>
+          <label class="block space-y-1">
+            <span class="block text-sm font-medium text-ink-gray-7">{{ __('Price') }} ({{ form.currency }}) *</span>
             <TextInput v-model="form.price" type="number" min="0" :step="priceStep" :placeholder="pricePlaceholder" />
             <span v-if="fieldErrors.price" class="block text-xs text-red-600">{{ fieldErrors.price }}</span>
           </label>
@@ -135,8 +146,8 @@
               <span v-if="isExistingVariant" class="block text-xs text-ink-gray-5">{{ __('Variant template and attributes cannot be changed after creation.') }}</span>
             </div>
           </div>
-          <label class="space-y-1 sm:col-span-2">
-            <span class="text-sm text-ink-gray-7">{{ __('Description') }}</span>
+          <label class="block space-y-1 sm:col-span-2">
+            <span class="block text-sm font-medium text-ink-gray-7">{{ __('Description') }}</span>
             <textarea v-model="form.description" rows="3" class="w-full rounded border border-outline-gray-2 bg-surface-white px-3 py-2 text-sm" />
           </label>
         </div>

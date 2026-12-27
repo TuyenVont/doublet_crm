@@ -38,6 +38,7 @@ import { computed, ref, watch } from 'vue'
 import { sessionStore } from '@/stores/session'
 import { message } from '@/utils/quotation'
 import Link from '@/components/Controls/Link.vue'
+import { appConfirm } from '@/composables/useAppDialog'
 
 const props = defineProps({ name: { type: String, default: '' }, defaults: { type: Object, default: () => ({}) } })
 const emit = defineEmits(['saved', 'deleted'])
@@ -102,7 +103,7 @@ async function save() {
   } catch (e) { error.value = message(e) } finally { saving.value = false }
 }
 async function remove() {
-  if (!canDelete.value || saving.value || !window.confirm(__('Delete this appointment?'))) return
+  if (!canDelete.value || saving.value || !(await appConfirm(__('Delete this appointment?')))) return
   saving.value = true
   try { await call('frappe.client.delete', { doctype: 'DoubleT Appointment', name: props.name }); show.value = false; emit('deleted', props.name) }
   catch (e) { error.value = message(e) } finally { saving.value = false }

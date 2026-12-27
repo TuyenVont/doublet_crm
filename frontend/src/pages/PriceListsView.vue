@@ -13,7 +13,7 @@
 
     <div class="flex flex-wrap items-center gap-2 border-b border-outline-gray-2/60 px-5 py-3">
       <div class="w-full sm:w-72">
-        <TextInput v-model="searchQuery" type="search" :placeholder="__('Search Price Lists...')">
+        <TextInput v-model="searchQuery" type="search" :placeholder="__('Search by price list name...')">
           <template #prefix><FeatherIcon name="search" class="h-4 w-4 text-ink-gray-4" /></template>
         </TextInput>
       </div>

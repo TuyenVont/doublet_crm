@@ -19,7 +19,7 @@
         type="button"
         role="tab"
         :aria-selected="selectedChannel === ch.key"
-        class="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all duration-150 active:scale-[0.98]"
+        class="dt-timeline-pill inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all duration-150 active:scale-[0.98]"
         :class="
           selectedChannel === ch.key
             ? 'border-[var(--dt-royal)] bg-[var(--dt-royal)]/10 text-[var(--dt-royal)] font-semibold shadow-sm'

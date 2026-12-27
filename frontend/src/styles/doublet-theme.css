@@ -1464,11 +1464,95 @@ input[type='number'][data-currency-input]::-webkit-inner-spin-button {
   margin: 0;
 }
 
+/* GLB-15: Crisp visible borders + soft rounded elevation on all inputs, selects, datepickers & user pickers */
+:root:not([data-theme='dark']):not(.dark) :is(.dt-datepicker-trigger, .dt-user-picker-trigger, .dt-filter-select, .form-input, .form-textarea, .form-select) {
+  border: 1px solid #C5CFE8 !important;
+  border-radius: 0.5rem;
+  background-color: #FFFFFF;
+  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+}
+
+:root:not([data-theme='dark']):not(.dark) :is(.dt-datepicker-trigger, .dt-user-picker-trigger, .dt-filter-select):hover:not(:disabled) {
+  border-color: var(--dt-royal) !important;
+  box-shadow: 0 1px 3px 0 rgba(47, 91, 255, 0.12);
+}
+
+:is([data-theme='dark'], .dark) :is(.dt-datepicker-trigger, .dt-user-picker-trigger, .dt-filter-select, .form-input, .form-textarea, .form-select) {
+  border: 1px solid rgba(148, 163, 184, 0.38) !important;
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 2px 0 rgba(2, 6, 23, 0.35);
+}
+
+/* GLB-14: Rotate .dt-filter-select chevron up (^) while focused/open */
+.dt-filter-select:focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24' stroke='%232F5BFF' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m18 15-6-6-6 6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.625rem center !important;
+  background-size: 1rem 1rem !important;
+}
+
+/* Allow w-full selects inside grid columns to shrink cleanly instead of overflowing */
+.dt-filter-select.w-full {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* GLB-10: Badges never wrap onto two lines */
 .dt-badge,
 [data-badge] {
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+ * Contrast Token Lock (WCAG AA >= 4.5:1 — Light & Dark Mode)
+ * Eliminates faint gray text (92+ occurrences across 60 files)
+ * -------------------------------------------------------------------------- */
+:root:not([data-theme='dark']):not(.dark) {
+  --ink-gray-4: #475569;
+  --ink-gray-5: #475569;
+  --ink-gray-6: #334155;
+  --dt-text-muted: #475569;
+  --dt-text-secondary: #334155;
+}
+
+:root:not([data-theme='dark']):not(.dark) :where(#app main, #app-header, [role='dialog'], .dialog-content, .dt-datepicker-popover, .dt-user-picker-popover) :is(.text-ink-gray-4, .text-ink-gray-5, .text-gray-400, .text-slate-400, .text-neutral-400) {
+  color: #475569 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) :where(#app main, #app-header, [role='dialog'], .dialog-content) :is(.text-ink-gray-6, .text-gray-500, .text-slate-500) {
+  color: #334155 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) :where(input, textarea, select)::placeholder {
+  color: #64748B !important;
+  opacity: 1 !important;
+}
+
+:is([data-theme='dark'], .dark) :where(input, textarea, select)::placeholder {
+  color: #94A3B8 !important;
+  opacity: 1 !important;
+}
+
+/* Crisp pastel badges in Light Mode (high-contrast text + subtle border) */
+:root:not([data-theme='dark']):not(.dark) #app main :is(.bg-gray-100, .bg-surface-gray-2).rounded-full {
+  color: #1E293B;
+}
+
+/* GLB-11: Protect active timeline channel pill from turning white-on-white */
+:root:not([data-theme='dark']):not(.dark) button[role='tab'][aria-selected='true'].dt-timeline-pill {
+  background-color: rgba(47, 91, 255, 0.12) !important;
+  border-color: var(--dt-royal) !important;
+  color: var(--dt-navy) !important;
+  font-weight: 600 !important;
+}
+
+:is([data-theme='dark'], .dark) button[role='tab'][aria-selected='true'].dt-timeline-pill {
+  background-color: rgba(47, 91, 255, 0.28) !important;
+  border-color: #60A5FA !important;
+  color: #F8FAFC !important;
+  font-weight: 600 !important;
 }
 
 /* Accessibility: Honor OS / Browser Reduced Motion Preference */

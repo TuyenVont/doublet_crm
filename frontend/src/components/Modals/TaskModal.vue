@@ -137,6 +137,7 @@
 
 <script setup>
 import { call } from 'frappe-ui'
+import { appConfirm } from '@/composables/useAppDialog'
 import { computed, ref, watch } from 'vue'
 import { sessionStore } from '@/stores/session'
 
@@ -549,7 +550,7 @@ async function saveTask() {
 async function removeTask() {
   if (!editingName.value || saving.value) return
 
-  if (!window.confirm(__('Delete this task?'))) {
+  if (!(await appConfirm(__('Delete this task?')))) {
     return
   }
 

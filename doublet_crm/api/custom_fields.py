@@ -6,7 +6,20 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt
 
-ALLOWED_DOCTYPES = ("DoubleT Lead", "DoubleT Contact", "DoubleT Deal", "DoubleT Company")
+ALLOWED_DOCTYPES = (
+	"DoubleT Lead",
+	"DoubleT Contact",
+	"DoubleT Deal",
+	"DoubleT Company",
+	"DoubleT Campaign",
+	"DoubleT Product",
+	"DoubleT Product Category",
+	"DoubleT Price List",
+	"DoubleT Quotation",
+	"DoubleT Quotation Template",
+	"DoubleT Order",
+	"DoubleT Task",
+)
 ALLOWED_FIELDTYPES = (
 	"Data",
 	"Small Text",

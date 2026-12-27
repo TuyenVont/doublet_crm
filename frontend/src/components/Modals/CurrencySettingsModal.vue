@@ -8,7 +8,7 @@
     @click.self="!saving && (open = false)"
   >
     <div
-      class="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white shadow-2xl"
+      class="flex max-h-[90dvh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white shadow-2xl"
     >
       <div class="flex shrink-0 items-center justify-between gap-3 border-b border-outline-gray-2 bg-surface-white px-4 py-3.5 sm:px-5">
         <h3 id="currency-settings-modal-title" class="min-w-0 truncate text-base font-semibold text-ink-gray-9">
@@ -108,9 +108,8 @@
                   </label>
                   <label class="flex flex-col gap-1 text-xs">
                     <span class="font-medium text-ink-gray-6">{{ __('Effective Date') }}</span>
-                    <TextInput
+                    <DoubleTDatePicker
                       v-model="row.effective_date"
-                      type="date"
                       :disabled="saving || loading || !canManageRates"
                     />
                   </label>
@@ -140,15 +139,15 @@
 
             <!-- Desktop / tablet table (sm+) -->
             <div class="hidden overflow-x-auto rounded-lg border border-outline-gray-2 sm:block">
-              <table class="w-full min-w-[680px] text-left text-sm">
-                <thead class="text-xs">
+              <table class="w-full min-w-[820px] text-left text-sm">
+                <thead class="bg-surface-gray-1 text-xs font-semibold text-ink-gray-7">
                   <tr>
-                    <th class="w-24 px-3 py-2 whitespace-nowrap">{{ __('From') }}</th>
-                    <th class="w-24 px-3 py-2 whitespace-nowrap">{{ __('To') }}</th>
-                    <th class="w-32 px-3 py-2 text-right whitespace-nowrap">{{ __('Rate') }}</th>
-                    <th class="w-36 px-3 py-2 whitespace-nowrap">{{ __('Effective Date') }}</th>
-                    <th class="min-w-[160px] px-3 py-2">{{ __('Notes') }}</th>
-                    <th v-if="canManageRates" class="w-12 px-2 py-2"></th>
+                    <th class="w-24 px-3 py-2.5 whitespace-nowrap">{{ __('From') }}</th>
+                    <th class="w-24 px-3 py-2.5 whitespace-nowrap">{{ __('To') }}</th>
+                    <th class="w-44 px-3 py-2.5 text-right whitespace-nowrap">{{ __('Rate') }}</th>
+                    <th class="w-44 px-3 py-2.5 whitespace-nowrap">{{ __('Effective Date') }}</th>
+                    <th class="min-w-[260px] px-3 py-2.5 whitespace-nowrap">{{ __('Notes') }}</th>
+                    <th v-if="canManageRates" class="w-12 px-2 py-2.5"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -157,50 +156,51 @@
                       {{ __('No exchange rates configured yet.') }}
                     </td>
                   </tr>
-                  <tr v-for="(row, idx) in rates" :key="idx" class="border-t border-outline-gray-1">
-                    <td class="px-2 py-2">
+                  <tr v-for="(row, idx) in rates" :key="idx" class="border-t border-outline-gray-1 align-middle">
+                    <td class="px-2.5 py-2.5">
                       <select
                         v-model="row.from_currency"
-                        class="dt-filter-select !h-8 w-full text-sm"
+                        class="dt-filter-select h-9 w-full text-sm"
                         :disabled="saving || loading || !canManageRates"
                       >
                         <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
                       </select>
                     </td>
-                    <td class="px-2 py-2">
+                    <td class="px-2.5 py-2.5">
                       <select
                         v-model="row.to_currency"
-                        class="dt-filter-select !h-8 w-full text-sm"
+                        class="dt-filter-select h-9 w-full text-sm"
                         :disabled="saving || loading || !canManageRates"
                       >
                         <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
                       </select>
                     </td>
-                    <td class="px-2 py-2">
-                      <TextInput
+                    <td class="px-2.5 py-2.5">
+                      <input
                         v-model="row.exchange_rate"
                         type="number"
                         min="0.000001"
                         step="any"
                         :disabled="saving || loading || !canManageRates"
+                        class="form-input dt-currency-input h-9 w-full rounded-lg border border-outline-gray-2 bg-surface-white px-3 text-right text-sm tabular-nums text-ink-gray-9 focus:border-[var(--dt-royal)] focus:outline-none focus:ring-1 focus:ring-[var(--dt-royal)] disabled:opacity-60"
                       />
                     </td>
-                    <td class="px-2 py-2">
-                      <TextInput
+                    <td class="px-2.5 py-2.5">
+                      <DoubleTDatePicker
                         v-model="row.effective_date"
-                        type="date"
                         :disabled="saving || loading || !canManageRates"
                       />
                     </td>
-                    <td class="px-2 py-2">
-                      <TextInput
+                    <td class="px-2.5 py-2.5">
+                      <input
                         v-model="row.notes"
                         type="text"
                         :placeholder="__('Optional note')"
                         :disabled="saving || loading || !canManageRates"
+                        class="form-input h-9 w-full rounded-lg border border-outline-gray-2 bg-surface-white px-3 text-sm text-ink-gray-9 focus:border-[var(--dt-royal)] focus:outline-none focus:ring-1 focus:ring-[var(--dt-royal)] disabled:opacity-60"
                       />
                     </td>
-                    <td v-if="canManageRates" class="px-2 py-2 text-right">
+                    <td v-if="canManageRates" class="px-2 py-2.5 text-center">
                       <Button
                         type="button"
                         variant="ghost"

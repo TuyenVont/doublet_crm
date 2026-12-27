@@ -10,7 +10,7 @@
     <header class="flex flex-col gap-3">
       <RouterLink
         :to="{ name: 'Integrations' }"
-        class="inline-flex w-fit items-center gap-1.5 text-sm text-[#1D4ED8] hover:underline"
+        class="inline-flex h-8 w-fit items-center gap-1.5 rounded-lg border border-outline-gray-2 bg-surface-white px-2.5 text-sm font-medium text-[#1D4ED8] shadow-sm transition hover:border-[var(--dt-royal)] hover:bg-blue-50/50"
       >
         <FeatherIcon name="arrow-left" class="size-4" aria-hidden="true" />
         <span>{{ __('Back to Integrations') }}</span>
@@ -35,25 +35,13 @@
           </div>
         </div>
 
-        <a
-          v-if="isValidWorkflowUrl"
-          :href="normalizedWorkflowUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex h-9 shrink-0 touch-manipulation select-none items-center gap-1.5 rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm font-medium text-ink-gray-9 shadow-sm transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-surface-gray-1 active:scale-[0.97]"
+        <button
+          type="button"
+          class="inline-flex h-9 shrink-0 touch-manipulation select-none items-center gap-1.5 rounded-lg border border-outline-gray-2 bg-surface-white px-3 text-sm font-medium text-ink-gray-9 shadow-sm transition-colors duration-150 hover:border-[var(--dt-royal)] hover:bg-surface-gray-1 active:scale-[0.97]"
+          @click="openInN8n"
         >
           <span>{{ __('Open in n8n') }}</span>
           <FeatherIcon name="arrow-up-right" class="size-4 text-ink-gray-6" aria-hidden="true" />
-        </a>
-        <button
-          v-else
-          type="button"
-          disabled
-          :title="__('Enter a valid http:// or https:// n8n Workflow URL below to open it')"
-          class="inline-flex h-9 shrink-0 cursor-not-allowed select-none items-center gap-1.5 rounded-md border border-outline-gray-2 bg-surface-gray-1 px-3 text-sm font-medium text-ink-gray-4"
-        >
-          <span>{{ __('Open in n8n') }}</span>
-          <FeatherIcon name="arrow-up-right" class="size-4" aria-hidden="true" />
         </button>
       </div>
     </header>
@@ -238,17 +226,17 @@
               </span>
             </label>
 
-            <label class="flex flex-col gap-1.5 text-sm">
+            <div class="flex flex-col gap-1.5 text-sm">
               <span class="font-medium text-ink-gray-8">{{ __('Authentication') }}</span>
-              <select
-                v-model="form.authMode"
-                class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-gray-2 py-1.5 text-sm leading-normal text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
+              <Autocomplete
+                :model-value="authModeOption"
+                :options="authModeOptions"
+                size="sm"
                 :disabled="busy"
-              >
-                <option value="Header">{{ __('Shared secret header') }}</option>
-                <option value="HMAC-SHA256">{{ __('Signed request (HMAC-SHA256)') }}</option>
-              </select>
-            </label>
+                :placeholder="__('Authentication')"
+                @update:model-value="val => { if (val?.value) form.authMode = val.value }"
+              />
+            </div>
 
             <label v-if="form.authMode === 'Header'" class="flex flex-col gap-1.5 text-sm">
               <span class="font-medium text-ink-gray-8">{{ __('Auth Header Name') }}</span>
@@ -581,11 +569,14 @@
                     <RouterLink
                       v-if="row.lead_name"
                       :to="{ name: 'LeadDetail', params: { leadId: row.lead_name } }"
-                      class="font-medium text-[#1D4ED8] hover:underline"
+                      class="block font-medium text-[#1D4ED8] hover:underline"
                     >
-                      {{ row.lead_name }}
+                      {{ leadLabels[row.lead_name] || row.lead_name }}
                     </RouterLink>
-                    <span v-else>—</span>
+                    <span v-if="row.lead_name && leadLabels[row.lead_name] && leadLabels[row.lead_name] !== row.lead_name" class="block text-[11px] text-ink-gray-5">
+                      {{ row.lead_name }}
+                    </span>
+                    <span v-else-if="!row.lead_name">—</span>
                   </td>
                   <td class="p-2 text-ink-gray-8">{{ row.event || '—' }}</td>
                   <td class="p-2">
@@ -653,6 +644,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { Badge, Button, ErrorMessage, FeatherIcon, TextInput, call } from 'frappe-ui'
 import RecordLoadError from '@/components/RecordLoadError.vue'
+import Autocomplete from '@/components/frappe-ui/Autocomplete.vue'
 import { n8nProviderStatus } from '@/utils/integrations'
 import { globalStore } from '@/stores/global'
 
@@ -798,11 +790,48 @@ function applySettings(data) {
   savedSnapshot = formSnapshot()
 }
 
+const leadLabels = ref({})
+const authModeOptions = computed(() => [
+  { value: 'Header', label: __('Shared secret header') },
+  { value: 'HMAC-SHA256', label: __('Signed request (HMAC-SHA256)') },
+])
+const authModeOption = computed(() =>
+  authModeOptions.value.find((o) => o.value === form.authMode) || authModeOptions.value[1],
+)
+
+async function loadLeadLabels(rows) {
+  const ids = [...new Set((rows || []).map((r) => r.lead_name).filter(Boolean))]
+  const missing = ids.filter((id) => !leadLabels.value[id])
+  if (!missing.length) return
+  try {
+    const res = await call('frappe.client.get_list', {
+      doctype: 'DoubleT Lead',
+      fields: ['name', 'first_name', 'last_name', 'company_name'],
+      filters: { name: ['in', missing] },
+      limit_page_length: missing.length,
+    })
+    for (const row of res || []) {
+      const display = [row.first_name, row.last_name].filter(Boolean).join(' ') || row.company_name || row.name
+      leadLabels.value[row.name] = display
+    }
+  } catch { /* fallback to ID silently */ }
+}
+
+function openInN8n() {
+  if (isValidWorkflowUrl.value) {
+    window.open(normalizedWorkflowUrl.value, '_blank', 'noopener,noreferrer')
+    return
+  }
+  activeTab.value = 'config'
+  formError.value = __('Chưa có đường dẫn n8n Workflow hợp lệ (http:// hoặc https://). Vui lòng nhập bên dưới rồi bấm Lưu trước khi mở.')
+}
+
 async function loadLogs({ silent = false } = {}) {
   if (!silent) loadingLogs.value = true
   logsError.value = ''
   try {
     logs.value = (await call('doublet_crm.api.n8n.get_logs', { limit: 20 })) || []
+    void loadLeadLabels(logs.value)
   } catch (error) {
     logsError.value = error?.message || 'Unable to load n8n logs.'
   } finally {
@@ -820,6 +849,7 @@ async function loadPage() {
     ])
     applySettings(config)
     logs.value = recentLogs || []
+    void loadLeadLabels(logs.value)
   } catch (error) {
     loadError.value = error
   } finally {

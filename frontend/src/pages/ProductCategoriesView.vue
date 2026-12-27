@@ -94,6 +94,7 @@ import { Button, Dialog, FeatherIcon, TextInput, call } from 'frappe-ui'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
+import { appConfirm } from '@/composables/useAppDialog'
 
 const pageLength = 20
 const categoryFields = ['name', 'category_name', 'description']
@@ -214,7 +215,7 @@ async function saveCategory() {
 }
 
 async function deleteCategory(category) {
-  if (!window.confirm(__('Delete this category? Products using it cannot be deleted until they are reassigned.'))) return
+  if (!(await appConfirm(__('Delete this category? Products using it cannot be deleted until they are reassigned.')))) return
 
   actionError.value = ''
   deletingName.value = category.name

@@ -81,15 +81,18 @@
                 </div>
               </td>
               <td class="px-4 py-3 text-ink-gray-6">{{ product.sku }}</td>
-              <td class="px-4 py-3 text-ink-gray-6">
-                <span>{{ productKind(product) }}</span>
+              <td class="px-4 py-3 text-ink-gray-6 whitespace-nowrap">
+                <span>{{ __(productKind(product)) }}</span>
                 <span v-if="productKind(product) === 'Template'" class="block text-xs text-amber-700">{{ __('Not sellable') }}</span>
               </td>
               <td class="px-4 py-3 text-ink-gray-6">{{ categoryNames(product) }}</td>
               <td class="px-4 py-3 text-ink-gray-6">{{ templateName(product) }}</td>
-              <td class="px-4 py-3 text-right font-medium text-ink-gray-8 tabular-nums">{{ formatCurrency(product.price || 0) }}</td>
-              <td class="px-4 py-3">
-                <span :class="isActive(product) ? 'text-green-600' : 'text-ink-gray-5'">
+              <td class="px-4 py-3 text-right font-medium text-ink-gray-8 tabular-nums whitespace-nowrap">{{ formatCurrency(product.price || 0) }}</td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <span
+                  class="inline-flex whitespace-nowrap shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
+                  :class="isActive(product) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-surface-gray-2 text-ink-gray-6 border border-outline-gray-2'"
+                >
                   {{ isActive(product) ? __('Active') : __('Inactive') }}
                 </span>
               </td>
@@ -120,11 +123,11 @@
                 <p class="mt-1 truncate text-xs text-ink-gray-5">{{ product.sku }}</p>
               </div>
               <div class="flex items-center justify-between gap-3 text-sm">
-                <span class="text-ink-gray-6">{{ productKind(product) }}</span>
+                <span class="text-ink-gray-6">{{ __(productKind(product)) }}</span>
                 <span class="font-medium text-ink-gray-8 tabular-nums">{{ formatCurrency(product.price || 0) }}</span>
               </div>
               <div class="flex items-center justify-between gap-3 border-t border-outline-gray-2 pt-3">
-                <span :class="isActive(product) ? 'text-green-600' : 'text-ink-gray-5'" class="text-sm">
+                <span :class="isActive(product) ? 'text-green-600' : 'text-ink-gray-5'" class="text-sm whitespace-nowrap shrink-0">
                   {{ isActive(product) ? __('Active') : __('Inactive') }}
                 </span>
                 <div class="flex gap-1">
@@ -163,6 +166,7 @@ import { Button, Dropdown, FeatherIcon, TextInput, call } from 'frappe-ui'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
+import { appConfirm } from '@/composables/useAppDialog'
 import ProductModal from '@/components/Modals/ProductModal.vue'
 import ProductThumbnail from '@/components/ProductThumbnail.vue'
 import { useDoubleTProducts } from '@/composables/useDoubleTProducts'
@@ -318,7 +322,7 @@ function handleSaved() {
 }
 
 async function deleteProduct(product) {
-  if (!window.confirm(__('Delete this product? Linked records will not be deleted.'))) return
+  if (!(await appConfirm(__('Delete this product? Linked records will not be deleted.')))) return
 
   actionError.value = ''
   deletingName.value = product.name

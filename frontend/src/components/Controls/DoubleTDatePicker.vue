@@ -47,7 +47,7 @@
         class="dt-datepicker-popover mt-1 w-[280px] max-w-[calc(100vw-2rem)] rounded-xl border border-outline-gray-2 bg-surface-white p-3 text-sm shadow-md"
         @click.stop
       >
-        <!-- Header: Month/Year navigation -->
+        <!-- Header: Quick Month/Year navigation -->
         <div class="mb-2 flex items-center justify-between gap-1">
           <button
             type="button"
@@ -57,9 +57,22 @@
           >
             <FeatherIcon name="chevron-left" class="h-4 w-4" />
           </button>
-          <span class="text-sm font-semibold text-ink-gray-9">
-            {{ monthLabel }}
-          </span>
+          <div class="flex items-center gap-1">
+            <select
+              v-model.number="viewMonth"
+              class="dt-filter-select !h-7 !py-0 !pl-2 !pr-6 rounded-md border border-outline-gray-2 bg-surface-white text-xs font-semibold text-ink-gray-9"
+              :aria-label="__('Select month')"
+            >
+              <option v-for="(m, idx) in monthNames" :key="idx" :value="idx">{{ m }}</option>
+            </select>
+            <select
+              v-model.number="viewYear"
+              class="dt-filter-select !h-7 !py-0 !pl-2 !pr-6 rounded-md border border-outline-gray-2 bg-surface-white text-xs font-semibold tabular-nums text-ink-gray-9"
+              :aria-label="__('Select year')"
+            >
+              <option v-for="y in yearOptions" :key="y" :value="y">{{ y }}</option>
+            </select>
+          </div>
           <button
             type="button"
             class="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-gray-6 hover:bg-surface-gray-2 hover:text-ink-gray-9"
@@ -176,6 +189,8 @@ const open = ref(false)
 const isFocused = ref(false)
 const isDateTime = computed(() => props.mode === 'datetime')
 const weekDays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+const monthNames = Array.from({ length: 12 }, (_, i) => `Tháng ${i + 1}`)
+const yearOptions = Array.from({ length: 36 }, (_, i) => 2000 + i)
 const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
 const minutes = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'))
 

@@ -6,7 +6,7 @@
     <Autocomplete
       ref="autocomplete"
       v-model="value"
-      :options="paged ? pagedOptions : options.data"
+      :options="resolvedOptions"
       :size="attrs.size || 'sm'"
       :variant="attrs.variant"
       :placeholder="attrs.placeholder"
@@ -71,6 +71,7 @@
 
 <script setup>
 import Autocomplete from '@/components/frappe-ui/Autocomplete.vue'
+import { usersStore } from '@/stores/users'
 import { isTranslatable } from '@/utils'
 import { watchDebounced } from '@vueuse/core'
 import { createResource, call } from 'frappe-ui'
@@ -108,6 +109,18 @@ const value = computed({
   },
 })
 
+const { getUser } = usersStore()
+const HASH_ID_RE = /^[a-z0-9]{10}$/i
+
+function resolveUserOption(userId, rawLabel = '', rawDesc = '') {
+  const u = getUser(userId)
+  const storeFull = u?.full_name && u.full_name !== userId ? u.full_name : ''
+  const cleanDesc = stripHtml(rawDesc)
+  const primary = storeFull || (rawLabel && !rawLabel.includes('@') ? rawLabel : '') || (cleanDesc && !cleanDesc.includes('@') ? cleanDesc.split(/[,·]/)[0].trim() : '') || u?.full_name || rawLabel || userId
+  const subtitle = userId && userId.includes('@') && userId !== primary ? userId : ''
+  return { label: primary, value: userId, description: subtitle }
+}
+
 const autocomplete = ref(null)
 const text = ref('')
 const pagedRows = ref([])
@@ -127,10 +140,27 @@ const pagedController = createPagedLookupController({
 let selectedVersion = 0
 const pagedOptions = computed(() => selectedOption.value && !pagedRows.value.some(row => row.value === selectedOption.value.value)
   ? [selectedOption.value, ...pagedRows.value] : pagedRows.value)
+
+const resolvedOptions = computed(() => {
+  const base = props.paged ? pagedOptions.value : (options.data || [])
+  const list = props.doctype === 'User'
+    ? base.filter(o => o.value !== 'Guest').map(o => o.value === '@me' ? o : resolveUserOption(o.value, o.label, o.description))
+    : base
+  if (selectedOption.value && !list.some(row => row.value === selectedOption.value.value)) {
+    return [selectedOption.value, ...list]
+  }
+  return list
+})
+
 watch(() => [props.paged, props.doctype, props.filters, autocomplete.value?.query], () => { pagedController.reset() }, { deep: true })
 watch(() => [props.paged, props.doctype, props.selectedLabel, value.value], async ([paged, doctype, label, selected]) => {
   const version = ++selectedVersion
-  if (!paged || !selected) { selectedOption.value = null; return }
+  if (!selected) { selectedOption.value = null; return }
+  if (doctype === 'User') {
+    selectedOption.value = resolveUserOption(selected, label)
+    return
+  }
+  if (!paged) { selectedOption.value = label ? { value: selected, label } : null; return }
   if (label) { selectedOption.value = { value: selected, label }; return }
   selectedOption.value = { value: selected, label: __('Selected record') }
   try {
@@ -182,13 +212,32 @@ const options = createResource({
     filters: props.filters,
   },
   transform: (data) => {
-    let allData = data.map((option) => {
-      return {
-        label: option.label || option.value,
-        value: option.value,
-        description: stripHtml(option.description),
-      }
-    })
+    let allData = (data || [])
+      .filter((option) => !(props.doctype === 'User' && option.value === 'Guest'))
+      .map((option) => {
+        if (props.doctype === 'User') {
+          return resolveUserOption(option.value, option.label, option.description)
+        }
+        const cleanDesc = stripHtml(option.description)
+        const parts = cleanDesc
+          .split(/[,·]/)
+          .map((s) => s.trim())
+          .filter((s) => s && s !== option.value && !/^(?:[a-z0-9]{10}|ID:\s*\S+)$/i.test(s))
+        const rawLabel = option.label || option.value
+        const isHashLabel = HASH_ID_RE.test(String(rawLabel || ''))
+        if (isHashLabel && parts.length > 0) {
+          return {
+            label: parts[0],
+            value: option.value,
+            description: parts.slice(1, 3).join(' · '),
+          }
+        }
+        return {
+          label: rawLabel,
+          value: option.value,
+          description: parts.filter((p) => p !== rawLabel).slice(0, 2).join(' · '),
+        }
+      })
     if (!props.hideMe && props.doctype == 'User') {
       allData.unshift({
         label: '@me',

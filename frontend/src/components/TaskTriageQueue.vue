@@ -349,18 +349,11 @@
     <!-- Snooze Dialog -->
     <Dialog v-model="showSnoozeDialog" :options="{ title: __('Snooze Task'), size: 'sm' }">
       <template #body-content>
-        <div
-          class="space-y-3 rounded-lg bg-white p-1"
-          style="background-color: #ffffff;"
-        >
+        <div class="space-y-3 rounded-lg p-1">
           <label class="block text-xs font-medium text-ink-gray-7">
             {{ __('New Due Date & Time') }} <span class="text-red-500">*</span>
           </label>
-          <input
-            v-model="snoozeDueDate"
-            type="datetime-local"
-            class="w-full rounded-md border border-outline-gray-2 bg-white px-3 py-2 text-sm text-ink-gray-9 focus:border-ink-gray-9 focus:outline-none"
-          />
+          <DoubleTDatePicker v-model="snoozeDueDate" mode="datetime" />
           <ErrorMessage v-if="snoozeError" :message="snoozeError" />
         </div>
       </template>

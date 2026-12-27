@@ -2,7 +2,10 @@
   <RecordLoadError v-if="loadError" :error="loadError" entity="WooCommerce integration" list-route="Integrations" @retry="loadPage" />
   <div v-else class="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 p-4 sm:p-6">
     <header class="flex flex-col gap-3">
-      <RouterLink :to="{ name: 'Integrations' }" class="inline-flex w-fit items-center gap-1.5 text-sm text-[#1D4ED8] hover:underline">
+      <RouterLink
+        :to="{ name: 'Integrations' }"
+        class="inline-flex h-8 w-fit items-center gap-1.5 rounded-lg border border-outline-gray-2 bg-surface-white px-2.5 text-sm font-medium text-[#1D4ED8] shadow-sm transition hover:border-[var(--dt-royal)] hover:bg-blue-50/50"
+      >
         <FeatherIcon name="arrow-left" class="size-4" aria-hidden="true" />
         <span>{{ __('Back to Integrations') }}</span>
       </RouterLink>
@@ -37,8 +40,30 @@
           <span class="break-all text-sm text-ink-gray-6">{{ selected.store_url }}</span>
         </div>
       </section>
-      <nav v-if="selectedName && !wizardOpen" :aria-label="__('Integration sections')" class="flex flex-wrap gap-2">
-        <Button v-for="tab in tabs" :key="tab.key" :variant="activeTab === tab.key ? 'solid' : 'subtle'" :label="__(tab.label)" :aria-current="activeTab === tab.key ? 'page' : undefined" :disabled="busy" @click="setTab(tab.key)" />
+      <nav
+        v-if="selectedName && !wizardOpen"
+        role="tablist"
+        :aria-label="__('Integration sections')"
+        class="flex flex-wrap gap-1 border-b border-outline-gray-2"
+      >
+        <button
+          v-for="tab in tabs"
+          :key="tab.key"
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === tab.key"
+          :aria-current="activeTab === tab.key ? 'page' : undefined"
+          :disabled="busy"
+          class="inline-flex min-h-[40px] touch-manipulation select-none items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition-colors duration-150 disabled:opacity-50"
+          :class="
+            activeTab === tab.key
+              ? 'border-ink-gray-9 text-ink-gray-9'
+              : 'border-transparent text-ink-gray-6 hover:text-ink-gray-9'
+          "
+          @click="setTab(tab.key)"
+        >
+          <span>{{ __(tab.label) }}</span>
+        </button>
       </nav>
       <section v-if="selected && activeTab === 'overview' && !wizardOpen" class="space-y-4 rounded-lg border border-outline-gray-2 bg-surface-white p-4">
         <h2 class="font-medium">{{ __('Overview') }}</h2>
@@ -46,15 +71,15 @@
           <div class="rounded border border-outline-gray-2 p-3">
             <h3 class="font-medium">{{ __('REST catalog') }}</h3>
             <p class="mt-2 text-sm">{{ __(selected.rest_probe_status) }}</p>
-            <p v-if="selected.rest_probe_at" class="text-xs text-ink-gray-6">{{ selected.rest_probe_at }}</p>
+            <p v-if="selected.rest_probe_at" class="text-xs text-ink-gray-6">{{ formatDisplayDateTime(selected.rest_probe_at) }}</p>
             <ErrorMessage v-if="selected.rest_probe_error" :message="selected.rest_probe_error" />
             <Button class="mt-3" :label="__('Check REST connection')" :loading="probing" :disabled="busy || !selected.rest_credentials_configured" @click="probeRest" />
           </div>
           <div class="rounded border border-outline-gray-2 p-3">
             <h3 class="font-medium">{{ __('Webhook delivery') }}</h3>
             <p class="mt-2 text-sm">{{ __(wooCommerceConnectionStatus(selected).label) }}</p>
-            <p v-if="selected.webhook_verified_at" class="text-xs text-ink-gray-6">{{ __('Verified business delivery') }}: {{ selected.webhook_verified_at }}</p>
-            <p v-if="selected.last_delivery_at" class="mt-2 text-xs">{{ __('Last delivery') }}: {{ selected.last_delivery_at }} · {{ __(selected.last_delivery_status || '') }}</p>
+            <p v-if="selected.webhook_verified_at" class="text-xs text-ink-gray-6">{{ __('Verified business delivery') }}: {{ formatDisplayDateTime(selected.webhook_verified_at) }}</p>
+            <p v-if="selected.last_delivery_at" class="mt-2 text-xs">{{ __('Last delivery') }}: {{ formatDisplayDateTime(selected.last_delivery_at) }} · {{ __(selected.last_delivery_status || '') }}</p>
             <p v-if="selected.last_delivery_error" class="mt-2 text-sm text-ink-gray-7">{{ selected.last_delivery_error }}</p>
             <p class="mt-2 text-xs text-ink-gray-6">{{ __('REST checks, activation pings and Retry do not verify webhook delivery. Business review errors are shown separately.') }}</p>
           </div>
@@ -146,7 +171,7 @@
             </div>
             <p class="text-xs text-ink-gray-6">{{ __('WooCommerce → Settings → Advanced → REST API → Add key: use Read for catalog import, or Read/Write to also push CRM prices back to WooCommerce. Leave both blank for webhook-only orders. Saved credentials are never returned.') }}</p>
             <Button v-if="selectedName" type="button" class="h-9 touch-manipulation" :label="__('Check REST connection')" :loading="probing" :disabled="busy || !selected?.rest_credentials_configured" @click="probeRest" />
-            <p v-if="selected" class="text-sm">{{ __('REST') }}: {{ __(selected.rest_probe_status) }} <span v-if="selected.rest_probe_at">· {{ selected.rest_probe_at }}</span></p>
+            <p v-if="selected" class="text-sm">{{ __('REST') }}: {{ __(selected.rest_probe_status) }} <span v-if="selected.rest_probe_at">· {{ formatDisplayDateTime(selected.rest_probe_at) }}</span></p>
           </div>
           <div v-show="!wizardOpen || wizardStep === 2" class="space-y-3">
             <h3 class="font-medium">{{ __('Set up two webhooks') }}</h3>
@@ -159,7 +184,10 @@
           <div v-show="!wizardOpen || wizardStep === 3" class="space-y-3">
             <h3 class="font-medium">{{ __('Ownership and activation') }}</h3>
             <p class="text-sm text-ink-gray-7">{{ __('Confirm an active execution account with WooCommerce Integration plus Sales User or Sales Manager. Contact ownership or sharing must grant that account access. No roles or record permissions are granted automatically.') }}</p>
-            <p class="text-sm">{{ __('Execution user') }}: {{ form.executionUser || __('Choose in Advanced') }}<br />{{ __('Default CRM owner') }}: {{ form.defaultOwner || __('Choose in Advanced') }}</p>
+            <p class="text-sm text-ink-gray-8">
+              <span class="font-medium">{{ __('Execution user') }}:</span> {{ resolveUserLabel(form.executionUser, defaults.execution_users) || __('Choose in Advanced') }}<br />
+              <span class="font-medium">{{ __('Default CRM owner') }}:</span> {{ resolveUserLabel(form.defaultOwner, defaults.owners) || __('Choose in Advanced') }}
+            </p>
             <label class="flex items-center gap-2 text-sm"><input v-model="form.enabled" type="checkbox" :disabled="busy" />{{ __('Enable this connection') }}</label>
             <p class="text-xs text-ink-gray-6">{{ __('Enabling is optional. Webhook verification awaits a fresh signed successful business delivery. A category is required only when creating catalog Products.') }}</p>
           </div>
@@ -182,41 +210,48 @@
               class="grid transition-[grid-template-rows] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
               :class="advancedOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
             >
-              <div class="overflow-hidden">
-                <div class="grid gap-4 border-t border-outline-gray-2 p-3.5 sm:grid-cols-2">
-                  <label class="flex flex-col gap-1.5 text-sm">
+              <div class="overflow-visible">
+                <div class="grid items-start gap-4 border-t border-outline-gray-2 p-3.5 sm:grid-cols-2">
+                  <label class="flex min-w-0 flex-col gap-1.5 text-sm">
                     <span class="font-medium text-ink-gray-8">{{ __('Webhook delivery base URL') }}</span>
                     <TextInput v-model="form.deliveryBaseUrl" type="url" class="h-9" placeholder="https://crm.example.com" :disabled="busy" />
                   </label>
-                  <label class="flex flex-col gap-1.5 text-sm">
+                  <label class="flex min-w-0 flex-col gap-1.5 text-sm">
                     <span class="font-medium text-ink-gray-8">{{ __('REST transport base URL') }}</span>
                     <TextInput v-model="form.restBaseUrl" type="url" class="h-9" :disabled="busy" />
                     <span class="text-xs text-ink-gray-6">{{ __('Optional approved origin for QA networking. Leave blank to use Store URL. Media uses only the store upload path on this origin.') }}</span>
                   </label>
-                  <label class="flex flex-col gap-1.5 text-sm">
-                    <span class="font-medium text-ink-gray-8">{{ __('Catalog default category') }}</span>
-                    <select v-model="form.catalogDefaultCategory" class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-gray-2 py-1.5 text-sm leading-normal text-ink-gray-9" :disabled="busy">
-                      <option value="">{{ __('Select category when creating Products') }}</option>
-                      <option v-for="category in categories" :key="category.name" :value="category.name">{{ category.category_name || category.name }}</option>
-                    </select>
-                  </label>
-                  <label class="flex flex-col gap-1.5 text-sm">
+                  <div class="flex min-w-0 flex-col gap-1.5 text-sm">
                     <span class="font-medium text-ink-gray-8">{{ __('Integration execution user') }}</span>
-                    <select v-model="form.executionUser" :disabled="busy" class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-gray-2 py-1.5 text-sm leading-normal text-ink-gray-9">
-                      <option value="">{{ __('Select eligible account') }}</option>
-                      <option v-if="form.executionUser && !defaults.execution_users.some(row => row.name === form.executionUser)" :value="form.executionUser">{{ form.executionUser }}</option>
-                      <option v-for="user in defaults.execution_users" :key="user.name" :value="user.name">{{ user.label }} · {{ user.name }}</option>
-                    </select>
-                  </label>
-                  <label class="flex flex-col gap-1.5 text-sm">
+                    <UserPicker
+                      v-model="form.executionUser"
+                      :options="(defaults.execution_users || []).map(row => ({ value: row.name, label: row.label }))"
+                      :placeholder="__('Select eligible account')"
+                      :disabled="busy"
+                    />
+                  </div>
+                  <div class="flex min-w-0 flex-col gap-1.5 text-sm">
                     <span class="font-medium text-ink-gray-8">{{ __('Default CRM owner') }}</span>
-                    <select v-model="form.defaultOwner" :disabled="busy" class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-gray-2 py-1.5 text-sm leading-normal text-ink-gray-9">
-                      <option value="">{{ __('Select owner') }}</option>
-                      <option v-if="form.defaultOwner && !defaults.owners.some(row => row.name === form.defaultOwner)" :value="form.defaultOwner">{{ form.defaultOwner }}</option>
-                      <option v-for="user in defaults.owners" :key="user.name" :value="user.name">{{ user.label }} · {{ user.name }}</option>
-                    </select>
-                  </label>
-                  <label v-if="!wizardOpen" class="flex flex-col gap-1.5 text-sm">
+                    <UserPicker
+                      v-model="form.defaultOwner"
+                      :options="(defaults.owners || []).map(row => ({ value: row.name, label: row.label }))"
+                      :placeholder="__('Select owner')"
+                      :disabled="busy"
+                    />
+                  </div>
+                  <div class="flex min-w-0 flex-col gap-1.5 text-sm">
+                    <span class="font-medium text-ink-gray-8">{{ __('Catalog default category') }}</span>
+                    <Autocomplete
+                      :model-value="selectedCategoryOption"
+                      :options="categoryOptions"
+                      size="sm"
+                      :placeholder="__('Select category when creating Products')"
+                      :disabled="busy"
+                      :max-options="100"
+                      @update:model-value="val => { form.catalogDefaultCategory = val?.value || '' }"
+                    />
+                  </div>
+                  <label v-if="!wizardOpen" class="flex min-w-0 flex-col gap-1.5 text-sm">
                     <span class="font-medium text-ink-gray-8">{{ __('Replace webhook secret (optional)') }}</span>
                     <div class="relative">
                       <TextInput
@@ -274,7 +309,7 @@
           <label class="flex flex-col gap-1 text-sm">{{ __('Woo order ID') }}<TextInput v-model="logFilters.external_order_id" /></label><Button type="submit" :label="__('Filter logs')" :disabled="logsLoading || busy" />
         </form>
         <ErrorMessage v-if="logsError" :message="logsError" /><p v-else-if="logsLoading" role="status">{{ __('Loading delivery logs…') }}</p><p v-else-if="!logs.length" class="text-sm">{{ __('No deliveries match these filters.') }}</p>
-        <div v-else class="relative overflow-x-auto"><table class="w-full min-w-[760px] text-left text-sm"><thead class="border-b border-outline-gray-2 text-xs text-ink-gray-6"><tr><th class="p-2">{{ __('Time / Event') }}</th><th class="p-2">{{ __('Order') }}</th><th class="p-2">{{ __('Status / Result') }}</th><th class="sticky right-0 bg-surface-white p-2 text-right">{{ __('Action') }}</th></tr></thead><tbody><tr v-for="entry in logs" :key="entry.name" class="border-b border-outline-gray-1"><td class="p-2 text-xs">{{ entry.last_attempt_at }}<span class="block">{{ entry.topic }}</span></td><td class="p-2">{{ entry.external_order_id || '—' }}<RouterLink v-if="entry.order" :to="{ name: 'OrderDetail', params: { orderId: entry.order } }" class="block text-[#1D4ED8] underline">{{ entry.order }}</RouterLink></td><td class="max-w-xs break-words p-2"><Badge :label="__(entry.status)" :theme="entry.status === 'Success' ? 'green' : 'orange'" /><p class="mt-1 text-xs text-ink-gray-7">{{ entry.error_message || __('Processed') }}</p></td><td class="sticky right-0 bg-surface-white p-2 text-right"><div class="flex flex-wrap justify-end gap-2"><Button v-if="entry.can_resolve" :label="__('Resolve customer')" :disabled="busy" @click="openIdentityReview(entry.name)" /><Button v-if="entry.can_retry" :label="__('Retry')" :loading="retrying === entry.name" :disabled="busy || Boolean(retrying)" @click="retry(entry.name)" /></div></td></tr></tbody></table></div>
+        <div v-else class="relative overflow-x-auto"><table class="w-full min-w-[760px] text-left text-sm"><thead class="border-b border-outline-gray-2 text-xs text-ink-gray-6"><tr><th class="p-2">{{ __('Time / Event') }}</th><th class="p-2">{{ __('Order') }}</th><th class="p-2">{{ __('Status / Result') }}</th><th class="sticky right-0 bg-surface-white p-2 text-right">{{ __('Action') }}</th></tr></thead><tbody><tr v-for="entry in logs" :key="entry.name" class="border-b border-outline-gray-1"><td class="p-2 text-xs tabular-nums whitespace-nowrap">{{ formatDisplayDateTime(entry.last_attempt_at) }}<span class="block text-ink-gray-5">{{ entry.topic }}</span></td><td class="p-2">{{ entry.external_order_id || '—' }}<RouterLink v-if="entry.order" :to="{ name: 'OrderDetail', params: { orderId: entry.order } }" class="block text-[#1D4ED8] underline">{{ entry.order }}</RouterLink></td><td class="max-w-xs break-words p-2"><Badge :label="__(entry.status)" :theme="entry.status === 'Success' ? 'green' : 'orange'" /><p class="mt-1 text-xs text-ink-gray-7">{{ entry.error_message || __('Processed') }}</p></td><td class="sticky right-0 bg-surface-white p-2 text-right"><div class="flex flex-wrap justify-end gap-2"><Button v-if="entry.can_resolve" :label="__('Resolve customer')" :disabled="busy" @click="openIdentityReview(entry.name)" /><Button v-if="entry.can_retry" :label="__('Retry')" :loading="retrying === entry.name" :disabled="busy || Boolean(retrying)" @click="retry(entry.name)" /></div></td></tr></tbody></table></div>
         <div class="flex flex-wrap justify-end gap-2"><Button :label="__('Previous page')" :disabled="logsLoading || logsStart === 0" @click="logsStart = Math.max(0, logsStart - 20); loadLogs()" /><Button :label="__('Next page')" :disabled="logsLoading || logs.length < 20" @click="logsStart += 20; loadLogs()" /></div>
         <div v-if="identityReview" class="space-y-3 rounded border border-outline-gray-2 p-4">
           <h3 class="font-medium">{{ __('Resolve customer identity') }}</h3>
@@ -295,9 +330,24 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { Badge, Button, Dialog, ErrorMessage, FeatherIcon, TextInput, call } from 'frappe-ui'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import RecordLoadError from '@/components/RecordLoadError.vue'
+import Autocomplete from '@/components/frappe-ui/Autocomplete.vue'
 import { message } from '@/utils/quotation'
+import { formatDisplayDateTime } from '@/utils'
 import { formatMoney } from '@/utils/currency'
 import { wooCommerceConnectionStatus } from '@/utils/integrations'
+import { usersStore } from '@/stores/users'
+
+const { getUser } = usersStore()
+function resolveUserLabel(userId, list = []) {
+  if (!userId) return ''
+  const u = getUser(userId)
+  if (u?.full_name && u.full_name !== userId) return u.full_name
+  const match = (list || []).find((row) => row.name === userId)
+  if (match?.label) {
+    return String(match.label).includes('(') ? String(match.label).split('(')[0].trim() : match.label
+  }
+  return u?.full_name || userId
+}
 
 import { WOO_TABS, wooTab, catalogPriceError, catalogSummary, catalogPriceSummary, priceStatusMeta, wizardCanContinue } from '@/utils/wooSettings'
 const route = useRoute(), router = useRouter()
@@ -324,6 +374,19 @@ const logsError = ref('')
 let logsRequest = 0
 const retrying = ref('')
 const categories = ref([])
+const categoryOptions = computed(() =>
+  (categories.value || []).map((c) => ({
+    value: c.name,
+    label: c.category_name || c.name,
+  })),
+)
+const selectedCategoryOption = computed(() => {
+  if (!form.catalogDefaultCategory) return null
+  return categoryOptions.value.find((o) => o.value === form.catalogDefaultCategory) || {
+    value: form.catalogDefaultCategory,
+    label: form.catalogDefaultCategory,
+  }
+})
 const identityReview = ref(null), resolutionContact = ref(''), resolutionReason = ref(''), resolutionError = ref(''), resolving = ref(false)
 const catalogRows = ref([]), catalogLoading = ref(false), catalogApplying = ref(false), catalogError = ref('')
 const syncPriceSummary = ref({ pricesPulled: 0, pricesPushed: 0, pushFailed: 0 })

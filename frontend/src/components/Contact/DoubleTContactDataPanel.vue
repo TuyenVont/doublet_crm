@@ -141,11 +141,7 @@
 
           <label class="space-y-1">
             <span class="text-sm font-medium text-ink-gray-8">{{ __('Birthday') }}</span>
-            <input
-              v-model="form.birthday"
-              type="date"
-              class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm leading-normal"
-            />
+            <DoubleTDatePicker v-model="form.birthday" />
           </label>
 
           <label class="space-y-1">
