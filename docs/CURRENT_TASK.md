@@ -1,3 +1,27 @@
+# CURRENT_TASK — Worktree `gvhd-marketing-tracking-direct-order`
+
+- **Batch / Luồng:** `GVHD-2312` · Marketing Tracking (UTM / Cost / Lifecycle) + Direct Deal-to-Order & Auto Price List
+- **Owner:** Tuyền
+- **Branch:** `feat/gvhd-marketing-tracking-direct-order`
+- **Baseline:** `origin/main` (`b48e84a`)
+- **Cập nhật gần nhất:** 23/12/2026
+- **Trạng thái:** `HANDOFF / READY FOR REVIEW` (`IMPLEMENT` hoàn tất; Backend **145/145 PASS**, Frontend **18/18 PASS**, Backup + `bench migrate` + patch idempotency **PASS** trên `baseline-qa-v2.localhost`, `vite build` **PASS**; Manual Browser QA **NOT RUN**)
+- **Graphify:** `USED` + `FALLBACK` — truy vấn có scope trên `graphify-out/graph.json` (`10,178 nodes`, `21,852 links`) và `frontend/graphify-out/graph.json` (`3,298 nodes`, `5,872 links`); `FALLBACK` đối chiếu trực tiếp các file mới hơn snapshot. Không rebuild Graphify.
+- **Tài liệu đặc tả, Contract & Review:**
+  - [GVHD_2312_MARKETING_DIRECT_ORDER_SPEC.md](specs/GVHD_2312_MARKETING_DIRECT_ORDER_SPEC.md)
+  - [MARKETING_ATTRIBUTION_CONTRACT.md](features/reports/MARKETING_ATTRIBUTION_CONTRACT.md) (contract API `doublet_crm/api/marketing.py` để Thư nối UI Reports sáng 24/12, không đụng `reports.py`)
+  - [GVHD_2312_REVIEW.md](reviews/GVHD_2312_REVIEW.md)
+- **Verification:**
+  - Backup (`20261223_122632`, `529.5KiB`) + `bench migrate` + idempotency 2 lượt `backfill_marketing_attribution` (`0` thay đổi cả 2 lượt) trên `baseline-qa-v2.localhost`: **PASS**.
+  - Backend focused + regression (**145/145 PASS**): `test_marketing_attribution` **6/6**, `test_direct_deal_order` **2/2**, `test_doublet_order` **21/21**, `test_pricing` **15/15**, `test_doublet_lead` **21/21**, `test_doublet_deal` **29/29**, `test_doublet_quotation` **27/27**, `test_woocommerce` **24/24**.
+  - Frontend focused + i18n (**18/18 PASS**): `marketingAttribution.test.mjs`, `directDealOrder.test.mjs`, `translation.test.mjs`, `dealContext.test.mjs`.
+  - Production `vite build --base=/assets/doublet_crm/frontend/`: **PASS** (`2,591 modules`, `1m 2s`).
+  - Manual Browser QA: **NOT RUN**.
+  - **Quick Polish (3 UI Gaps, 23/12/2026):** thêm `SegmentPriceListsModal.vue` + nút trên `PriceListsView.vue` (API hẹp `get/update_segment_price_list_settings` RBAC chặt), đồng bộ auto Price List hint trên `QuotationForm.vue`, thêm nhãn `Campaign` permission-safe trên `OrderForm.vue`, +8 key `vi.csv`. Re-test: `test_pricing` **15/15**, `test_direct_deal_order` **3/3**, FE (`directDealOrder` 5/5, `marketingAttribution` 4/4, `translation` 5/5), `vite build` **2,592 modules PASS**.
+- **Bước kế tiếp:** Chờ review scoped diff `gvhd-2312-review.diff` và manual browser QA trước khi `FINALIZE`.
+
+---
+
 # CURRENT_TASK — Branch `fix/qa01-final-regression-green`
 
 - **Batch / Luồng:** `QA-01` · Chốt xanh 100% hồi quy BE/FE & Migrate Team (#87)

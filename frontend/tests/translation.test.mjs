@@ -154,8 +154,12 @@ test('all __() literal keys in Tuyền scope Vue/JS files are present in vi.csv'
     'frontend/src/pages/CampaignsView.vue',
     'frontend/src/components/Modals/CampaignModal.vue',
     'frontend/src/pages/IntegrationsHub.vue',
+    'frontend/src/components/Integrations/IntegrationProviderCard.vue',
     'frontend/src/pages/WooCommerceSettings.vue',
     'frontend/src/pages/N8nSettings.vue',
+    'frontend/src/pages/WebhooksSettings.vue',
+    'frontend/src/components/Marketing/UtmCombobox.vue',
+    'frontend/src/components/Marketing/UtmFieldsGroup.vue',
   ]
 
   const missing = []
@@ -207,6 +211,7 @@ test('all __() literal keys in UX-02 Contact Center, Reports, Currency, Bulk/Exp
     'frontend/src/components/Reports/ReportsFilters.vue',
     'frontend/src/components/Reports/SalesPerformanceReport.vue',
     'frontend/src/components/Reports/SmartInsightsReport.vue',
+    'frontend/src/components/Reports/MarketingRoiReport.vue',
     'frontend/src/components/BulkActionBar.vue',
     'frontend/src/components/ProfileExportMenu.vue',
     'frontend/src/components/AuditLogPanel.vue',

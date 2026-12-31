@@ -5,7 +5,7 @@ from decimal import Decimal
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cint, getdate, nowdate
+from frappe.utils import cint, cstr, getdate, nowdate
 
 from doublet_crm.currency import (
     convert_amount,
@@ -19,10 +19,19 @@ from doublet_crm.doublet_crm.doctype.doublet_quotation.doublet_quotation import 
     readable_doc,
     usd,
 )
+from doublet_crm.marketing_attribution import (
+    ATTRIBUTION_FIELDS,
+    BOOKED_ORDER_STATUSES,
+    compute_order_attribution,
+    normalize_utm_value,
+    resolve_customer_segment,
+    sync_customer_lifecycle_stage,
+)
+from doublet_crm.pricing import resolve_price_list, resolve_product_price
 
 
 CUSTOMER_FIELDS = ("customer_type", "contact", "company", "deal")
-LOCKED_FIELDS = (*CUSTOMER_FIELDS, "quotation", "currency", "exchange_rate", "order_date", "notes")
+LOCKED_FIELDS = (*CUSTOMER_FIELDS, "quotation", "price_list", "currency", "exchange_rate", "order_date", "notes")
 WOO_PROVENANCE_FIELDS = (
     "order_source", "woocommerce_connection", "external_order_id",
     "billing_name", "billing_email", "billing_phone", "billing_address",
@@ -44,8 +53,26 @@ class DoubleTOrder(Document):
         previous = self.get_doc_before_save()
         self.validate_lifecycle(previous)
         self.validate_source_snapshot(previous)
+        self.validate_attribution_snapshot(previous)
         # Reuse the existing Contact/Company/Deal permission and consistency rules.
         DoubleTQuotation.validate_customer(self)
+        if not previous:
+            self.customer_segment_snapshot = resolve_customer_segment(
+                self.customer_type,
+                contact=self.contact,
+                company=self.company,
+            )
+            if not self.quotation and not self.get("price_list"):
+                resolved_pl = resolve_price_list(
+                    self.customer_type,
+                    contact=self.contact,
+                    company=self.company,
+                )
+                if resolved_pl:
+                    self.price_list = resolved_pl.name
+        elif not (getattr(self, "flags", None) or {}).get("allow_attribution_backfill"):
+            if self.has_value_changed("customer_segment_snapshot"):
+                self.customer_segment_snapshot = previous.get("customer_segment_snapshot")
         if not self.order_date:
             frappe.throw(_("Order Date is required."))
         getdate(self.order_date)
@@ -234,6 +261,52 @@ class DoubleTOrder(Document):
         self.base_total_discount = float(base_disc)
         self.base_total = float(base_tot)
 
+    def validate_attribution_snapshot(self, previous):
+        if not previous:
+            has_explicit_utm = bool(
+                normalize_utm_value(self.get("utm_source"))
+                and normalize_utm_value(self.get("utm_medium"))
+            )
+            attr = compute_order_attribution(
+                deal=self.deal,
+                quotation=self.quotation,
+                contact=self.contact,
+                order_source=self.order_source,
+            )
+            if not self.get("source"):
+                self.source = attr.get("source")
+            if not self.get("campaign"):
+                self.campaign = attr.get("campaign")
+            if has_explicit_utm:
+                self.utm_source = normalize_utm_value(self.get("utm_source"))
+                self.utm_medium = normalize_utm_value(self.get("utm_medium"))
+            else:
+                self.utm_source = attr.get("utm_source")
+                self.utm_medium = attr.get("utm_medium")
+            return
+        if (getattr(self, "flags", None) or {}).get("allow_attribution_backfill"):
+            return
+        for field in ATTRIBUTION_FIELDS:
+            old_val = cstr(previous.get(field) or "").strip()
+            new_val = cstr(self.get(field) or "").strip()
+            if field in ("utm_source", "utm_medium"):
+                old_val = normalize_utm_value(old_val)
+                new_val = normalize_utm_value(new_val)
+            if old_val != new_val:
+                frappe.throw(
+                    _("Attribution snapshot cannot be changed after Order creation."),
+                    frappe.ValidationError,
+                )
+
+    def on_update(self):
+        previous = self.get_doc_before_save()
+        status_changed = bool(
+            (not previous and self.status in BOOKED_ORDER_STATUSES)
+            or (previous and previous.status != self.status)
+        )
+        if status_changed:
+            sync_customer_lifecycle_stage(self)
+
     def on_trash(self):
         if self.status != "Draft":
             frappe.throw(_("Only Draft Orders can be deleted."))
@@ -269,6 +342,7 @@ def create_order_from_quotation(quotation):
         "status": "Draft",
         "order_date": nowdate(),
         "quotation": source.name,
+        "price_list": source.get("price_list") or None,
         "currency": order_currency,
         "exchange_rate": source.get("exchange_rate") or 1,
         **{field: source.get(field) for field in CUSTOMER_FIELDS},
@@ -291,6 +365,170 @@ def create_order_from_quotation(quotation):
                for old, row in zip(source.items, order.items))
     ):
         frappe.throw(_("Stored Quotation totals do not match its item pricing."))
+    order.insert()
+    order.check_permission("read")
+    return order.name
+
+
+def _ensure_deal_not_lost(deal_doc):
+    if not deal_doc.stage:
+        return
+    stage_type = frappe.db.get_value("DoubleT Deal Stage", deal_doc.stage, "stage_type")
+    if stage_type == "LOST":
+        frappe.throw(_("Cannot create an Order from a Lost Deal."), frappe.ValidationError)
+
+
+@frappe.whitelist(methods=["GET", "POST"])
+def get_deal_order_prefill(deal):
+    """Return permission-scoped prefill context for creating an Order directly from a Deal."""
+    if frappe.session.user == "Guest":
+        frappe.throw(_("Authentication required."), frappe.PermissionError)
+    deal_name = cstr(deal).strip()
+    if not deal_name:
+        frappe.throw(_("Deal is required."), frappe.ValidationError)
+    deal_doc = readable_doc("DoubleT Deal", deal_name)
+    frappe.has_permission("DoubleT Order", "create", throw=True)
+    _ensure_deal_not_lost(deal_doc)
+
+    customer_type = deal_doc.deal_type
+    contact = deal_doc.contact or None
+    company = deal_doc.company or None
+    order_currency = deal_doc.get("currency") or get_base_currency()
+    resolved_pl, pl_source = resolve_price_list(
+        customer_type,
+        contact=contact,
+        company=company,
+        return_source=True,
+    )
+    segment = resolve_customer_segment(customer_type, contact=contact, company=company)
+    attr = compute_order_attribution(deal=deal_doc.name, contact=contact, order_source="Manual")
+
+    items = []
+    for row in deal_doc.get("interested_products") or []:
+        prod_name = cstr(row.get("product")).strip()
+        if not prod_name:
+            continue
+        product = readable_doc("DoubleT Product", prod_name)
+        if not product.is_sellable():
+            continue
+        pricing = resolve_product_price(
+            product,
+            customer_type,
+            contact=contact,
+            company=company,
+            price_list=resolved_pl.name if resolved_pl else None,
+            target_currency=order_currency,
+        )
+        items.append({
+            "product": product.name,
+            "product_name": product.product_name,
+            "sku": product.sku,
+            "quantity": row.get("quantity") or 1,
+            "unit_price": str(pricing["price"]),
+            "discount_type": "Percentage",
+            "discount_percent": 0,
+            "discount_amount": 0,
+            "pricing_source": pricing["source"],
+        })
+
+    return {
+        "deal": deal_doc.name,
+        "deal_title": deal_doc.deal_title,
+        "customer_type": customer_type,
+        "contact": contact,
+        "company": company,
+        "currency": order_currency,
+        "exchange_rate": deal_doc.get("exchange_rate") or 1,
+        "price_list": resolved_pl.name if resolved_pl else None,
+        "price_list_name": (resolved_pl.get("price_list_name") or resolved_pl.name) if resolved_pl else None,
+        "price_list_source": pl_source,
+        "customer_segment": segment,
+        "source": attr.get("source"),
+        "campaign": attr.get("campaign"),
+        "utm_source": attr.get("utm_source"),
+        "utm_medium": attr.get("utm_medium"),
+        "items": items,
+    }
+
+
+@frappe.whitelist(methods=["POST"])
+def create_order_from_deal(deal, items=None, price_list=None, order_date=None, notes=None):
+    """Create a Draft DoubleT Order directly from a readable non-Lost DoubleT Deal."""
+    if frappe.session.user == "Guest":
+        frappe.throw(_("Authentication required."), frappe.PermissionError)
+    deal_name = cstr(deal).strip()
+    if not deal_name:
+        frappe.throw(_("Deal is required."), frappe.ValidationError)
+    deal_doc = readable_doc("DoubleT Deal", deal_name)
+    frappe.has_permission("DoubleT Order", "create", throw=True)
+    _ensure_deal_not_lost(deal_doc)
+
+    if isinstance(items, str):
+        import json
+        items = json.loads(items)
+
+    customer_type = deal_doc.deal_type
+    contact = deal_doc.contact or None
+    company = deal_doc.company or None
+    order_currency = deal_doc.get("currency") or get_base_currency()
+    effective_date = order_date or nowdate()
+    resolved_pl = resolve_price_list(
+        customer_type,
+        contact=contact,
+        company=company,
+        price_list=cstr(price_list).strip() or None,
+    )
+    pl_name = resolved_pl.name if resolved_pl else None
+
+    order_items = []
+    source_rows = items if items is not None else [
+        {"product": row.get("product"), "quantity": row.get("quantity") or 1}
+        for row in (deal_doc.get("interested_products") or [])
+    ]
+    if not source_rows:
+        frappe.throw(_("At least one item is required."), frappe.ValidationError)
+
+    for raw in source_rows:
+        prod_name = cstr(raw.get("product")).strip()
+        if not prod_name:
+            frappe.throw(_("Product is required for each item."), frappe.ValidationError)
+        product = readable_doc("DoubleT Product", prod_name)
+        unit_price = raw.get("unit_price")
+        if unit_price is None or unit_price == "":
+            pricing = resolve_product_price(
+                product,
+                customer_type,
+                contact=contact,
+                company=company,
+                price_list=pl_name,
+                target_currency=order_currency,
+                as_of_date=effective_date,
+            )
+            unit_price = pricing["price"]
+        order_items.append({
+            "product": product.name,
+            "quantity": raw.get("quantity") or 1,
+            "unit_price": unit_price,
+            "discount_type": raw.get("discount_type") or "Percentage",
+            "discount_percent": raw.get("discount_percent") or 0,
+            "discount_amount": raw.get("discount_amount") or 0,
+        })
+
+    order = frappe.get_doc({
+        "doctype": "DoubleT Order",
+        "status": "Draft",
+        "order_date": effective_date,
+        "order_source": "Manual",
+        "quotation": None,
+        "customer_type": customer_type,
+        "contact": contact,
+        "company": company,
+        "deal": deal_doc.name,
+        "price_list": pl_name,
+        "currency": order_currency,
+        "notes": cstr(notes).strip() if notes is not None else "",
+        "items": order_items,
+    })
     order.insert()
     order.check_permission("read")
     return order.name

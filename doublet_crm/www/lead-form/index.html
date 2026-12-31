@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ title }}</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #cbd5e1;
+      --line-soft: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-line: #fecaca;
+      --success: #047857;
+      --success-bg: #ecfdf5;
+      --success-line: #a7f3d0;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: {{ "#ffffff" if embed_mode else "var(--bg)" }};
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    .page {
+      min-height: {{ "auto" if embed_mode else "100vh" }};
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: {{ "flex-start" if embed_mode else "center" }};
+      padding: {{ "8px" if embed_mode else "24px 16px 40px" }};
+    }
+    .container {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line-soft);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: {{ "none" if embed_mode else "0 12px 32px rgba(15, 23, 42, 0.06)" }};
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1d4ed8, #0ea5e9);
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: -0.04em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+    .subtitle {
+      margin: 0 0 20px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+    .req { color: var(--danger); }
+    input[type="text"],
+    input[type="tel"],
+    input[type="email"],
+    textarea {
+      width: 100%;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 400;
+      color: var(--ink);
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      min-height: 44px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    textarea {
+      min-height: 88px;
+      resize: vertical;
+    }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+    }
+    input.invalid {
+      border-color: var(--danger);
+    }
+    .field-error {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--danger);
+      min-height: 0;
+    }
+    .consent {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line-soft);
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .consent input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 1px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+    .btn-submit {
+      width: 100%;
+      min-height: 46px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #ffffff;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .btn-submit:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-submit:disabled { opacity: 0.7; cursor: not-allowed; }
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    .btn-submit.loading .spinner { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .alert {
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert-error {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-line);
+      color: #991b1b;
+    }
+    .success-box {
+      display: none;
+      text-align: center;
+      padding: 12px 4px;
+    }
+    .success-box.show { display: block; }
+    .success-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--success-bg);
+      border: 1px solid var(--success-line);
+      color: var(--success);
+      font-size: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .success-box h2 {
+      margin: 0 0 8px;
+      font-size: 19px;
+      color: var(--ink);
+    }
+    .success-box p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .btn-secondary {
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background: #f8fafc; }
+    .embed-card {
+      background: #ffffff;
+      border: 1px solid var(--line-soft);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .embed-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .embed-header strong {
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .embed-code {
+      display: block;
+      width: 100%;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      background: #f8fafc;
+      color: #0f172a;
+      border: 1px solid var(--line-soft);
+      border-radius: 8px;
+      padding: 10px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin: 0;
+    }
+    .hp {
+      position: absolute;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    .utm-note {
+      font-size: 11.5px;
+      color: #64748b;
+      text-align: center;
+      margin: 0;
+    }
+    @media (max-width: 520px) {
+      .card { padding: 18px; border-radius: 12px; }
+      .row-2 { grid-template-columns: 1fr; }
+      h1 { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="container">
+      <section class="card" aria-labelledby="form-title">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">TT</div>
+          <div>
+            <div class="brand-name">DoubleT CRM</div>
+            <div class="brand-sub">Tư vấn &amp; Giải pháp Doanh nghiệp</div>
+          </div>
+        </div>
+
+        <div id="form-wrapper">
+          <h1 id="form-title">Đăng ký nhận tư vấn</h1>
+          <p class="subtitle">Để lại thông tin của bạn, đội ngũ DoubleT sẽ liên hệ hỗ trợ nhanh nhất.</p>
+
+          <div id="alert-error" class="alert alert-error" role="alert"></div>
+
+          <form id="lead-form" class="form-grid" novalidate style="margin-top: 12px;">
+            <label class="field">
+              <span>Họ và tên <span class="req">*</span></span>
+              <input id="full_name" name="full_name" type="text" autocomplete="name" maxlength="140" placeholder="Ví dụ: Nguyễn Văn An" required />
+              <span class="field-error" id="err-full_name"></span>
+            </label>
+
+            <div class="row-2">
+              <label class="field">
+                <span>Số điện thoại <span class="req">*</span></span>
+                <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="32" placeholder="0901 234 567" required />
+                <span class="field-error" id="err-phone"></span>
+              </label>
+
+              <label class="field">
+                <span>Email</span>
+                <input id="email" name="email" type="email" autocomplete="email" maxlength="140" placeholder="ban@congty.vn" />
+                <span class="field-error" id="err-email"></span>
+              </label>
+            </div>
+
+            <label class="field">
+              <span>Tên công ty (tùy chọn)</span>
+              <input id="company_name" name="company_name" type="text" autocomplete="organization" maxlength="140" placeholder="Công ty TNHH ABC" />
+            </label>
+
+            <label class="field">
+              <span>Nhu cầu / Ghi chú</span>
+              <textarea id="notes" name="notes" maxlength="2000" placeholder="Mô tả ngắn nhu cầu tư vấn hoặc sản phẩm bạn quan tâm..."></textarea>
+            </label>
+
+            <!-- Honeypot chống spam bot -->
+            <div class="hp" aria-hidden="true">
+              <label>Website <input id="website_url" name="website_url" type="text" tabindex="-1" autocomplete="off" /></label>
+            </div>
+
+            <!-- Trường UTM ẩn tự động bắt từ URL -->
+            <input type="hidden" id="utm_source" name="utm_source" value="{{ utm_source }}" />
+            <input type="hidden" id="utm_medium" name="utm_medium" value="{{ utm_medium }}" />
+            <input type="hidden" id="utm_campaign" name="utm_campaign" value="{{ utm_campaign }}" />
+            <input type="hidden" id="utm_content" name="utm_content" value="{{ utm_content }}" />
+            <input type="hidden" id="utm_term" name="utm_term" value="{{ utm_term }}" />
+            <input type="hidden" id="source" name="source" value="{{ lead_source }}" />
+
+            <label class="consent" for="consent">
+              <input id="consent" name="consent" type="checkbox" required />
+              <span>Tôi đồng ý cho DoubleT CRM thu thập và xử lý thông tin liên hệ trên để phục vụ mục đích tư vấn theo quy định bảo vệ dữ liệu cá nhân (Nghị định 13/2023/NĐ-CP).</span>
+            </label>
+            <span class="field-error" id="err-consent"></span>
+
+            <button id="submit-btn" type="submit" class="btn-submit">
+              <span class="spinner" aria-hidden="true"></span>
+              <span id="submit-label">Gửi thông tin tư vấn</span>
+            </button>
+          </form>
+        </div>
+
+        <div id="success-box" class="success-box" role="status" aria-live="polite">
+          <div class="success-icon" aria-hidden="true">✓</div>
+          <h2 id="success-title">Đã gửi thành công!</h2>
+          <p id="success-message">Cảm ơn bạn! Chúng tôi đã nhận được thông tin và sẽ liên hệ trong thời gian sớm nhất.</p>
+          <button id="reset-btn" type="button" class="btn-secondary">Gửi yêu cầu khác</button>
+        </div>
+      </section>
+
+      {% if not embed_mode %}
+      <aside class="embed-card" aria-label="Mã nhúng website">
+        <div class="embed-header">
+          <strong>Mã nhúng website / landing page (&lt;iframe&gt;)</strong>
+          <button id="copy-embed-btn" type="button" class="btn-secondary" style="min-height: 32px; padding: 4px 10px; font-size: 12px;">Sao chép</button>
+        </div>
+        <pre id="embed-code" class="embed-code"></pre>
+      </aside>
+      <p class="utm-note">Thông tin nguồn truy cập (UTM) được ghi nhận tự động để tối ưu chất lượng tư vấn.</p>
+      {% endif %}
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const CSRF_TOKEN = {{ csrf_token | tojson }};
+      const params = new URLSearchParams(window.location.search);
+
+      function normUtm(val, fallback) {
+        const cleaned = (val || "").trim().toLowerCase();
+        return cleaned || fallback;
+      }
+
+      // Đọc UTM ẩn từ query string (fallback an toàn: direct / web_form)
+      const hiddenFields = {
+        utm_source: normUtm(params.get("utm_source"), "direct"),
+        utm_medium: normUtm(params.get("utm_medium"), "web_form"),
+        utm_campaign: normUtm(params.get("utm_campaign"), ""),
+        utm_content: normUtm(params.get("utm_content"), ""),
+        utm_term: normUtm(params.get("utm_term"), ""),
+        source: (params.get("source") || "").trim(),
+      };
+      Object.entries(hiddenFields).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      });
+
+      // Render đoạn mã iframe mẫu theo đúng origin và UTM hiện tại
+      const embedCodeEl = document.getElementById("embed-code");
+      const copyBtn = document.getElementById("copy-embed-btn");
+      if (embedCodeEl) {
+        const embedParams = new URLSearchParams();
+        embedParams.set("embed", "1");
+        Object.entries(hiddenFields).forEach(([k, v]) => {
+          if (v) embedParams.set(k, v);
+        });
+        const iframeSrc = `${window.location.origin}/lead-form?${embedParams.toString()}`;
+        const snippet = `<iframe src="${iframeSrc}" title="Form đăng ký tư vấn DoubleT CRM" width="100%" height="680" style="border:0;border-radius:12px;max-width:520px;" loading="lazy"></iframe>`;
+        embedCodeEl.textContent = snippet;
+        if (copyBtn) {
+          copyBtn.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(snippet);
+              copyBtn.textContent = "Đã sao chép";
+              setTimeout(() => { copyBtn.textContent = "Sao chép"; }, 1800);
+            } catch {
+              const range = document.createRange();
+              range.selectNodeContents(embedCodeEl);
+              const sel = window.getSelection();
+              sel.removeAllRanges();
+              sel.addRange(range);
+              copyBtn.textContent = "Đã chọn mã";
+            }
+          });
+        }
+      }
+
+      const form = document.getElementById("lead-form");
+      const formWrapper = document.getElementById("form-wrapper");
+      const successBox = document.getElementById("success-box");
+      const successTitle = document.getElementById("success-title");
+      const successMsg = document.getElementById("success-message");
+      const alertError = document.getElementById("alert-error");
+      const submitBtn = document.getElementById("submit-btn");
+      const submitLabel = document.getElementById("submit-label");
+      const resetBtn = document.getElementById("reset-btn");
+
+      function clearErrors() {
+        alertError.textContent = "";
+        alertError.classList.remove("show");
+        ["full_name", "phone", "email", "consent"].forEach((id) => {
+          const errEl = document.getElementById(`err-${id}`);
+          const inpEl = document.getElementById(id);
+          if (errEl) errEl.textContent = "";
+          if (inpEl) inpEl.classList.remove("invalid");
+        });
+      }
+
+      function setFieldError(id, message) {
+        const errEl = document.getElementById(`err-${id}`);
+        const inpEl = document.getElementById(id);
+        if (errEl) errEl.textContent = message;
+        if (inpEl) inpEl.classList.add("invalid");
+      }
+
+      function showGlobalError(message) {
+        alertError.textContent = message;
+        alertError.classList.add("show");
+      }
+
+      function extractFrappeError(payload) {
+        if (!payload) return "Không thể gửi thông tin. Vui lòng thử lại.";
+        if (payload._server_messages) {
+          try {
+            const list = JSON.parse(payload._server_messages);
+            if (list.length) {
+              const first = JSON.parse(list[0]);
+              if (first && first.message) return String(first.message).replace(/<[^>]*>/g, "");
+            }
+          } catch {}
+        }
+        if (payload.message && typeof payload.message === "string") return payload.message;
+        return "Không thể gửi thông tin. Vui lòng thử lại.";
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        clearErrors();
+
+        const fullName = document.getElementById("full_name").value.trim();
+        const phone = document.getElementById("phone").value.trim();
+        const email = document.getElementById("email").value.trim();
+        const companyName = document.getElementById("company_name").value.trim();
+        const notes = document.getElementById("notes").value.trim();
+        const consent = document.getElementById("consent").checked;
+        const websiteUrl = document.getElementById("website_url").value;
+
+        let valid = true;
+        let firstInvalid = null;
+        if (fullName.length < 2) {
+          setFieldError("full_name", "Vui lòng nhập họ và tên (tối thiểu 2 ký tự).");
+          valid = false;
+          firstInvalid = firstInvalid || "full_name";
+        }
+        const digits = phone.replace(/\D+/g, "");
+        if (!phone) {
+          setFieldError("phone", "Vui lòng nhập số điện thoại.");
+          valid = false;
+          firstInvalid = firstInvalid || "phone";
+        } else if (digits.length < 8) {
+          setFieldError("phone", "Số điện thoại chưa hợp lệ (tối thiểu 8 chữ số).");
+          valid = false;
+          firstInvalid = firstInvalid || "phone";
+        }
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          setFieldError("email", "Địa chỉ email không hợp lệ.");
+          valid = false;
+          firstInvalid = firstInvalid || "email";
+        }
+        if (!consent) {
+          setFieldError("consent", "Vui lòng tích chọn đồng ý xử lý dữ liệu cá nhân.");
+          valid = false;
+          firstInvalid = firstInvalid || "consent";
+        }
+        if (!valid) {
+          if (firstInvalid) document.getElementById(firstInvalid).focus();
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.classList.add("loading");
+        submitLabel.textContent = "Đang gửi...";
+
+        try {
+          const body = new URLSearchParams({
+            full_name: fullName,
+            phone,
+            email,
+            company_name: companyName,
+            notes,
+            consent: consent ? "1" : "0",
+            website_url: websiteUrl,
+            utm_source: hiddenFields.utm_source,
+            utm_medium: hiddenFields.utm_medium,
+            utm_campaign: hiddenFields.utm_campaign,
+            utm_content: hiddenFields.utm_content,
+            utm_term: hiddenFields.utm_term,
+            source: hiddenFields.source,
+          });
+
+          const response = await fetch("/api/method/doublet_crm.api.public_lead_form.submit_public_lead", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+              "X-Frappe-CSRF-Token": CSRF_TOKEN,
+            },
+            body: body.toString(),
+          });
+
+          const json = await response.json().catch(() => ({}));
+          if (!response.ok || json.exc) {
+            showGlobalError(extractFrappeError(json));
+            return;
+          }
+
+          const result = json.message || {};
+          if (result.status === "duplicate") {
+            successTitle.textContent = "Đã ghi nhận thông tin!";
+          } else {
+            successTitle.textContent = "Đã gửi thành công!";
+          }
+          successMsg.textContent = result.message || "Cảm ơn bạn! Chúng tôi sẽ liên hệ trong thời gian sớm nhất.";
+          formWrapper.style.display = "none";
+          successBox.classList.add("show");
+        } catch {
+          showGlobalError("Mất kết nối tới máy chủ. Vui lòng kiểm tra mạng và thử lại.");
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove("loading");
+          submitLabel.textContent = "Gửi thông tin tư vấn";
+        }
+      });
+
+      resetBtn.addEventListener("click", () => {
+        form.reset();
+        clearErrors();
+        Object.entries(hiddenFields).forEach(([id, val]) => {
+          const el = document.getElementById(id);
+          if (el) el.value = val;
+        });
+        successBox.classList.remove("show");
+        formWrapper.style.display = "block";
+        document.getElementById("full_name").focus();
+      });
+    })();
+  </script>
+</body>
+</html>

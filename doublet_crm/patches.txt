@@ -17,3 +17,4 @@ doublet_crm.patches.backfill_multi_currency
 doublet_crm.patches.backfill_contact_companies
 doublet_crm.patches.backfill_default_pipeline
 doublet_crm.patches.seed_team_scope_settings
+doublet_crm.patches.backfill_marketing_attribution

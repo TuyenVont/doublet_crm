@@ -293,6 +293,17 @@ def toggle_webhook(name, enabled):
 	return _serialize_webhook(doc)
 
 
+@frappe.whitelist(methods=["POST"])
+def delete_webhook(name):
+	_require_system_manager()
+	frappe.has_permission(WEBHOOK_DOCTYPE, "delete", throw=True)
+	webhook_name = cstr(name).strip()
+	if not webhook_name or not frappe.db.exists(WEBHOOK_DOCTYPE, webhook_name):
+		frappe.throw(_("Webhook {0} not found.").format(webhook_name), frappe.DoesNotExistError)
+	frappe.delete_doc(WEBHOOK_DOCTYPE, webhook_name)
+	return {"name": webhook_name, "deleted": True}
+
+
 def _resolve_log_fields(base_fields):
 	meta = frappe.get_meta(WEBHOOK_LOG_DOCTYPE)
 	fields = [f for f in base_fields if f in ("name", "creation", "modified") or meta.has_field(f)]

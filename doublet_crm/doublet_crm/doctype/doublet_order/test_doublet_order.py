@@ -76,6 +76,9 @@ class TestOrderController(unittest.TestCase):
                        patch.object(doublet_quotation, "convert_amount", side_effect=lambda amt, fc=None, tc=None, rate=None, **kw: (Decimal(str(amt or 0)), Decimal("1"))),
                        patch.object(module, "readable_doc", side_effect=readable),
                        patch.object(doublet_quotation, "readable_doc", side_effect=readable),
+                       patch.object(module, "resolve_price_list", return_value=None),
+                       patch.object(module, "resolve_customer_segment", return_value="Retail"),
+                       patch.object(module, "compute_order_attribution", return_value={"source": None, "campaign": None, "utm_source": "direct", "utm_medium": "direct"}),
                        patch.object(frappe, "throw", side_effect=reject)):
             target.start()
             self.addCleanup(target.stop)
@@ -181,6 +184,7 @@ class TestOrderController(unittest.TestCase):
         old.status = "Confirmed"
         new = OrderHarness({"status": "Completed", "currency": old.currency,
                             "exchange_rate": old.exchange_rate, "items": copy.deepcopy(old.items),
+                            "utm_source": old.utm_source, "utm_medium": old.utm_medium,
                             "total": 999}, previous=old)
         new.items[0].subtotal = 999
         new.validate()
@@ -351,7 +355,8 @@ class TestOrderController(unittest.TestCase):
         old = OrderHarness()
         old.validate()
         old.items[0].name = "ROW"
-        edited = OrderHarness({"items": copy.deepcopy(old.items)}, previous=old)
+        edited = OrderHarness({"items": copy.deepcopy(old.items),
+                               "utm_source": old.utm_source, "utm_medium": old.utm_medium}, previous=old)
         edited.items[0].quantity = 3
         self.product.price = "999.99"
         edited.validate()

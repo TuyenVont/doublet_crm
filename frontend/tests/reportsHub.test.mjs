@@ -28,13 +28,13 @@ const sidebarLinkSource = readFileSync(
 )
 const liveReportSources = [
   'SalesPerformanceReport', 'PipelineAnalyticsReport', 'QuotationOrderReport',
-  'CustomerJourneyReport', 'ActivityContactCenterReport',
+  'CustomerJourneyReport', 'ActivityContactCenterReport', 'MarketingRoiReport',
 ].map(name => readFileSync(new URL(`../src/components/Reports/${name}.vue`, import.meta.url), 'utf8'))
 
-test('Reports Hub defines eight unique analytical sections', () => {
-  assert.equal(REPORT_SECTIONS.length, 8)
-  assert.equal(new Set(REPORT_SECTIONS.map(({ key }) => key)).size, 8)
-  assert.equal(new Set(REPORT_SECTIONS.map(({ name }) => name)).size, 8)
+test('Reports Hub defines nine unique analytical sections', () => {
+  assert.equal(REPORT_SECTIONS.length, 9)
+  assert.equal(new Set(REPORT_SECTIONS.map(({ key }) => key)).size, 9)
+  assert.equal(new Set(REPORT_SECTIONS.map(({ name }) => name)).size, 9)
   assert.deepEqual(REPORT_SECTIONS.map(({ title }) => title), [
     'Sales Performance',
     'Period Comparison (MoM / QoQ)',
@@ -44,6 +44,7 @@ test('Reports Hub defines eight unique analytical sections', () => {
     'Activity & Contact Center',
     'Contact Center FRT & CSAT',
     'Smart Insights',
+    'Marketing & ROI',
   ])
 })
 

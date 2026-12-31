@@ -1,0 +1,5 @@
+﻿name,campaign_name,campaign_code,status,start_date,end_date,currency,budget,actual_cost,description
+CAMP-FNB-01,F&B Facebook Ads Nguồn Sỉ Hạt Rang Q4,fnb-fb-roastery-q4,Active,2026-12-01,2026-12-31,VND,15000000,12000000,Chiến dịch Facebook CPC tìm đại lý phân phối và chuỗi quán cà phê hạt rang mộc.
+CAMP-FNB-02,F&B TikTok Pha Chế Tại Nhà & Quán Nhỏ,fnb-tiktok-barista-q4,Active,2026-12-01,2026-12-31,VND,10000000,8000000,Video ngắn hướng dẫn pha chế cà phê & matcha thu hút khách lẻ B2C trên TikTok.
+CAMP-FNB-03,F&B Google Search Máy Pha & Nguyên Liệu,fnb-google-espresso-q4,Active,2026-12-01,2026-12-31,VND,12000000,10000000,Quảng cáo từ khóa Google CPC cho chủ quán tìm máy pha Espresso & nguyên liệu sỉ.
+CAMP-FNB-04,F&B Website SEO Cẩm Nang Mở Quán (0đ),fnb-web-organic-guide,Active,2026-12-01,2026-12-31,VND,0,0,Kênh SEO tự nhiên 0 đồng chi phí quảng cáo (kiểm chứng edge-case ROAS/ROI chia 0 -> N/A).

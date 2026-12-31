@@ -399,7 +399,7 @@ def validate_crm_protected_fields(doc, method=None):
                     "You cannot create this record for another CRM owner.",
                     frappe.PermissionError,
                 )
-            if not requested_owner:
+            if not requested_owner and user and user != "Guest":
                 doc.set(owner_field, user)
         return
 
