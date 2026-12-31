@@ -236,7 +236,7 @@ def _can_manage_segment_price_lists() -> bool:
     return bool(roles & {"System Manager", "Sales Manager"})
 
 
-@frappe.whitelist(methods=["GET"])
+@frappe.whitelist(methods=["GET", "POST"])
 def get_segment_price_list_settings():
     """Return Default Retail / Wholesale Price List settings and caller write capability."""
     if frappe.session.user == "Guest":

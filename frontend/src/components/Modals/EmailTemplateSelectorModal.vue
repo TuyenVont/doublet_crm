@@ -84,19 +84,16 @@ const search = ref('')
 const templates = createListResource({
   type: 'list',
   doctype: 'Email Template',
-  cache: ['emailTemplates', props.doctype],
+  cache: ['emailTemplates'],
   fields: [
     'name',
-    'enabled',
     'use_html',
-    'reference_doctype',
     'subject',
     'response',
     'response_html',
     'modified',
     'owner',
   ],
-  filters: { enabled: 1, reference_doctype: props.doctype },
   orderBy: 'modified desc',
   pageLength: 99999,
 })

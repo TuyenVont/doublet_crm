@@ -129,7 +129,7 @@ export function useDocument(doctype, docname, resourceOverrides = {}) {
     assigneesCache[doctype][docname || ''] = createResource({
       url: 'doublet_crm.api.get_assigned_users',
       cache: `assignees:${doctype}:${docname}`,
-      auto: docname ? true : false,
+      auto: docname && doctype !== 'User' ? true : false,
       params: {
         doctype: doctype,
         name: docname,
