@@ -146,7 +146,7 @@
 
             <select
               v-model="form.source"
-              class="w-full rounded-lg border border-outline-gray-2 bg-white px-3 py-2 text-sm"
+              class="dt-filter-select w-full rounded-lg border border-outline-gray-2 bg-white py-2 text-sm"
             >
               <option value="">
                 {{ __('Not selected') }}
@@ -171,7 +171,7 @@
             <select
               v-model="form.status"
               :disabled="isConverted"
-              class="w-full rounded-lg border border-outline-gray-2 bg-white px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-surface-gray-1 disabled:text-ink-gray-5"
+              class="dt-filter-select w-full rounded-lg border border-outline-gray-2 bg-white py-2 text-sm disabled:cursor-not-allowed disabled:bg-surface-gray-1 disabled:text-ink-gray-5"
             >
               <option
                 v-for="status in statuses"
@@ -191,7 +191,7 @@
 
             <select
               v-model="form.lead_owner"
-              class="w-full rounded-lg border border-outline-gray-2 bg-white px-3 py-2 text-sm"
+              class="dt-filter-select w-full rounded-lg border border-outline-gray-2 bg-white py-2 text-sm"
             >
               <option value="">
                 {{ __('Unassigned') }}

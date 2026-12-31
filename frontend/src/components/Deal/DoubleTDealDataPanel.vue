@@ -113,7 +113,7 @@
 
             <select
               v-model="form.stage"
-              class="w-full rounded-lg border border-outline-gray-2 bg-white px-3 py-2 text-sm"
+              class="dt-filter-select w-full rounded-lg border border-outline-gray-2 bg-white py-2 text-sm"
             >
               <option value="">
                 {{ __('Select Stage') }}
@@ -137,7 +137,7 @@
 
             <select
               v-model="form.deal_type"
-              class="w-full rounded-lg border border-outline-gray-2 bg-white px-3 py-2 text-sm"
+              class="dt-filter-select w-full rounded-lg border border-outline-gray-2 bg-white py-2 text-sm"
               @change="onDealTypeChange"
             >
               <option value="">
@@ -160,11 +160,7 @@
               {{ __('Expected Close Date') }}
             </span>
 
-            <input
-              v-model="form.expected_close_date"
-              type="date"
-              class="w-full rounded-lg border border-outline-gray-2 px-3 py-2 text-sm"
-            />
+            <DoubleTDatePicker v-model="form.expected_close_date" />
           </label>
 
           <!-- SOURCE -->

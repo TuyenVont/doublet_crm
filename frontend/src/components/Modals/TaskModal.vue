@@ -38,11 +38,10 @@
           />
         </div>
 
-        <FormControl
-          v-model="form.due_date"
-          type="datetime-local"
-          :label="__('Due Date')"
-        />
+        <div class="space-y-1">
+          <label class="block text-sm text-ink-gray-6">{{ __('Due Date') }}</label>
+          <DoubleTDatePicker v-model="form.due_date" mode="datetime" />
+        </div>
 
         <FormControl
           v-model="form.reminder_type"
@@ -51,12 +50,10 @@
           :options="reminderOptions"
         />
 
-        <FormControl
-          v-if="form.reminder_type === 'Custom'"
-          v-model="form.reminder_at"
-          type="datetime-local"
-          :label="__('Custom reminder date and time')"
-        />
+        <div v-if="form.reminder_type === 'Custom'" class="space-y-1">
+          <label class="block text-sm text-ink-gray-6">{{ __('Custom reminder date and time') }}</label>
+          <DoubleTDatePicker v-model="form.reminder_at" mode="datetime" />
+        </div>
 
         <div
           v-else-if="form.reminder_at"
@@ -140,6 +137,7 @@
 
 <script setup>
 import { call } from 'frappe-ui'
+import { appConfirm } from '@/composables/useAppDialog'
 import { computed, ref, watch } from 'vue'
 import { sessionStore } from '@/stores/session'
 
@@ -552,7 +550,7 @@ async function saveTask() {
 async function removeTask() {
   if (!editingName.value || saving.value) return
 
-  if (!window.confirm(__('Delete this task?'))) {
+  if (!(await appConfirm(__('Delete this task?')))) {
     return
   }
 

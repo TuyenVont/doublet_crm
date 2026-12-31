@@ -14,7 +14,7 @@
           <template #prefix><FeatherIcon name="search" class="h-4 w-4 text-ink-gray-4" /></template>
         </TextInput>
       </div>
-      <select v-model="selectedStatus" class="h-9 rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal" @change="load(true)">
+      <select v-model="selectedStatus" class="dt-filter-select h-9 rounded-md border border-outline-gray-2 bg-surface-white text-sm leading-normal" @change="load(true)">
         <option value="">{{ __('All statuses') }}</option>
         <option value="active">{{ __('Active') }}</option>
         <option value="inactive">{{ __('Inactive') }}</option>
@@ -53,7 +53,7 @@
                   {{ isActive(row) ? __('Active') : __('Inactive') }}
                 </span>
               </td>
-              <td class="px-4 py-3 tabular-nums text-ink-gray-6">{{ row.modified || '—' }}</td>
+              <td class="px-4 py-3 tabular-nums text-ink-gray-6">{{ row.modified ? formatDisplayDateTime(row.modified) : '—' }}</td>
               <td v-if="canWrite" class="px-4 py-3 text-right">
                 <div class="flex justify-end gap-2">
                   <Button variant="subtle" :label="isActive(row) ? __('Deactivate') : __('Activate')" @click="toggleActive(row)" />
@@ -69,8 +69,9 @@
       </div>
     </div>
 
-    <div v-if="hasMore" class="border-t border-outline-gray-2 px-5 py-3 text-center">
-      <Button variant="subtle" :label="__('Load More')" :loading="loading" @click="load(false)" />
+    <div v-if="rows.length" class="flex flex-wrap items-center justify-between gap-2 border-t border-outline-gray-2 px-5 py-2.5 text-xs text-ink-gray-5">
+      <span>{{ __('Showing {0} templates', [rows.length]) }}</span>
+      <Button v-if="hasMore" variant="subtle" :label="__('Load More')" :loading="loading" @click="load(false)" />
     </div>
 
     <QuotationTemplateModal v-model="showModal" :template="selectedTemplate" @saved="load(true)" />
@@ -85,6 +86,7 @@ import LayoutHeader from '@/components/LayoutHeader.vue'
 import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
 import QuotationTemplateModal from '@/components/Modals/QuotationTemplateModal.vue'
 import { message } from '@/utils/quotation'
+import { formatDisplayDateTime } from '@/utils'
 
 const router = useRouter()
 const searchQuery = ref('')

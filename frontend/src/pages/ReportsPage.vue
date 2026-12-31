@@ -19,7 +19,11 @@
       </template>
     </LayoutHeader>
 
-    <main class="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-scroll">
+    <main
+      ref="reportMainRef"
+      class="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-scroll"
+      @scroll.passive="saveScrollPosition"
+    >
       <div class="mx-auto w-full min-w-0 max-w-6xl space-y-5 p-4 sm:p-6">
         <header class="space-y-1">
           <h1 class="text-2xl font-semibold text-ink-gray-9">
@@ -32,7 +36,8 @@
 
         <nav
           v-if="report"
-          class="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1"
+          ref="reportNavRef"
+          class="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 scroll-smooth"
           :aria-label="__('Report sections')"
         >
           <RouterLink
@@ -101,7 +106,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import Icon from '@/components/Icon.vue'
 import LayoutHeader from '@/components/LayoutHeader.vue'
@@ -113,6 +118,7 @@ import QuotationOrderReport from '@/components/Reports/QuotationOrderReport.vue'
 import ActivityContactCenterReport from '@/components/Reports/ActivityContactCenterReport.vue'
 import ContactCenterFrtCsatReport from '@/components/Reports/ContactCenterFrtCsatReport.vue'
 import SmartInsightsReport from '@/components/Reports/SmartInsightsReport.vue'
+import MarketingRoiReport from '@/components/Reports/MarketingRoiReport.vue'
 import ScheduledReportsPanel from '@/components/Reports/ScheduledReportsPanel.vue'
 import { getReportSection, REPORT_SECTIONS, REPORTS_HOME_ROUTE } from '@/utils/reports'
 
@@ -121,6 +127,66 @@ const props = defineProps({
 })
 
 const report = computed(() => getReportSection(props.reportKey))
+const reportNavRef = ref(null)
+const reportMainRef = ref(null)
+
+const scrollStorageKey = (key = props.reportKey) => `dt_report_scroll_${key || 'home'}`
+
+function saveScrollPosition() {
+  if (!reportMainRef.value) return
+  const top = Math.round(reportMainRef.value.scrollTop || 0)
+  if (top === 0 && reportMainRef.value.scrollHeight < 800) return
+  try {
+    sessionStorage.setItem(scrollStorageKey(), String(top))
+  } catch {}
+}
+
+async function restoreScrollPosition() {
+  await nextTick()
+  if (!reportMainRef.value) return
+  let saved = 0
+  try {
+    saved = Number(sessionStorage.getItem(scrollStorageKey()) || 0)
+  } catch {}
+  if (saved <= 0) return
+
+  let cancelled = false
+  const cancel = () => { cancelled = true }
+  const el = reportMainRef.value
+  el.addEventListener('wheel', cancel, { once: true, passive: true })
+  el.addEventListener('touchstart', cancel, { once: true, passive: true })
+  el.addEventListener('pointerdown', cancel, { once: true, passive: true })
+
+  const startedAt = Date.now()
+  const tryApply = () => {
+    if (cancelled || !reportMainRef.value) return
+    if (reportMainRef.value.scrollHeight > saved) {
+      reportMainRef.value.scrollTop = saved
+    }
+    if (Date.now() - startedAt < 2500 && Math.abs(reportMainRef.value.scrollTop - saved) > 10) {
+      setTimeout(tryApply, 120)
+    }
+  }
+  tryApply()
+}
+
+async function scrollActiveTabIntoView() {
+  await nextTick()
+  const active = reportNavRef.value?.querySelector?.('[aria-current="page"]')
+  if (active && typeof active.scrollIntoView === 'function') {
+    active.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+  }
+}
+
+watch(() => props.reportKey, () => {
+  scrollActiveTabIntoView()
+  restoreScrollPosition()
+})
+onMounted(() => {
+  scrollActiveTabIntoView()
+  restoreScrollPosition()
+})
+onBeforeUnmount(saveScrollPosition)
 const reportComponents = {
   'sales-performance': SalesPerformanceReport,
   'period-comparison': PeriodComparisonReport,
@@ -130,9 +196,10 @@ const reportComponents = {
   'activity-contact-center': ActivityContactCenterReport,
   'contact-center-frt-csat': ContactCenterFrtCsatReport,
   'smart-insights': SmartInsightsReport,
+  'marketing-roi': MarketingRoiReport,
 }
 const activeReportComponent = computed(() => reportComponents[report.value?.key] || null)
-const liveReportKeys = new Set(['sales-performance', 'period-comparison', 'pipeline-analytics', 'customer-journey', 'quotation-order', 'activity-contact-center', 'contact-center-frt-csat', 'smart-insights'])
+const liveReportKeys = new Set(['sales-performance', 'period-comparison', 'pipeline-analytics', 'customer-journey', 'quotation-order', 'activity-contact-center', 'contact-center-frt-csat', 'smart-insights', 'marketing-roi'])
 
 function isLiveReport(key) {
   return liveReportKeys.has(key)

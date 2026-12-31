@@ -38,9 +38,9 @@
 
     <!-- Controls -->
     <div
-      class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-5 py-3"
+      class="dt-list-toolbar flex flex-wrap items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-4 py-3 sm:px-5"
     >
-      <div class="flex flex-wrap flex-1 items-center gap-2">
+      <div class="flex min-w-0 flex-wrap flex-1 items-center gap-2">
 
         <!-- Search -->
         <div class="relative w-full sm:w-64">
@@ -86,9 +86,9 @@
             <Button
               variant="subtle"
               :label="
-                selectedSource
-                  ? selectedSource
-                  : __('All Sources')
+                selectedSource === '__none__'
+                  ? __('No source')
+                  : (selectedSource ? selectedSource : __('All Sources'))
               "
               :iconRight="
                 open ? 'chevron-up' : 'chevron-down'
@@ -178,6 +178,8 @@
           selectable: true,
           showTooltip: true,
           resizeColumn: true,
+          rowCount: filteredRows.length,
+          totalCount: selectedSource || selectedStatus || selectedTag || selectedTeam || selectedRegion || utmQuery.trim() ? filteredRows.length : totalCount,
         }"
         @loadMore="loadMore"
         @selectionsChanged="setSelections"
@@ -274,7 +276,7 @@ const {
 const searchQuery = ref('')
 const utmQuery = ref(String(route.query.utm || ''))
 const selectedStatus = ref('')
-const selectedSource = ref('')
+const selectedSource = ref(route.query.source != null ? String(route.query.source) : '')
 const selectedTag = ref('')
 const taggedDocnames = ref(null)
 const selectedTeam = ref('')
@@ -445,10 +447,16 @@ const filteredRows = computed(() => {
   }
 
   if (selectedSource.value) {
-    result = result.filter(
-      (row) =>
-        row.source === selectedSource.value
-    )
+    if (selectedSource.value === '__none__') {
+      result = result.filter(
+        (row) => !row.source || row.source === '-',
+      )
+    } else {
+      result = result.filter(
+        (row) =>
+          row.source === selectedSource.value
+      )
+    }
   }
 
   if (utmQuery.value.trim()) {

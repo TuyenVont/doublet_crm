@@ -160,9 +160,12 @@ def get_overview():
 		result["kpis"]["leads"] = len(leads)
 		counts = {}
 		for row in leads:
-			label = row.source or _("No source")
-			counts[label] = counts.get(label, 0) + 1
-		result["lead_sources"] = [{"label": label, "count": count} for label, count in counts.items()]
+			raw_source = (row.source or "").strip()
+			label = raw_source or _("No source")
+			if raw_source not in counts:
+				counts[raw_source] = {"source": raw_source, "label": label, "count": 0}
+			counts[raw_source]["count"] += 1
+		result["lead_sources"] = list(counts.values())
 	else:
 		result["kpis"]["leads"] = None
 

@@ -1,114 +1,95 @@
 <template>
   <div
-    class="my-2 flex w-[470px] flex-col gap-2 rounded-lg bg-surface-elevation-2 p-3 shadow-2xl ring-1 ring-black ring-opacity-5 focus:outline-none"
+    class="my-1.5 flex w-[320px] max-w-[calc(100vw-2rem)] flex-col gap-2.5 rounded-xl border border-outline-gray-2 bg-surface-white p-3 shadow-xl focus:outline-none"
+    @click.stop
   >
-    <div class="text-base text-ink-gray-5">
-      {{ __('Assign To') }}
+    <div class="flex items-center justify-between gap-2">
+      <div class="text-sm font-semibold text-ink-gray-9">
+        {{ __('Assign To') }}
+      </div>
+      <button
+        v-if="assignees.length"
+        type="button"
+        class="text-xs font-medium text-ink-gray-5 hover:text-ink-gray-9"
+        @click="clearAllAssignees"
+      >
+        {{ __('Clear Selection') }}
+      </button>
     </div>
 
-    <Link
-      class="form-control"
-      value=""
-      doctype="User"
-      :placeholder="__('John Doe')"
-      :filters="{
-        name: ['in', eligibleUserNames],
-        ignore_user_type: 1,
-      }"
-      :hide-me="true"
-      @change="
-        (option) =>
-          addValue(option) &&
-          ($refs.input.value = '')
-      "
-    >
-      <template #target="{ togglePopover }">
-        <div
-          class="flex min-h-12 w-full cursor-text flex-wrap items-center gap-1.5 rounded-lg bg-surface-gray-2 p-1.5 pb-5"
-          @click.stop="togglePopover"
-        >
-          <Tooltip
-            v-for="assignee in assignees"
-            :key="assignee.name"
-            :text="assignee.name"
-            @click.stop
-          >
-            <div
-              class="flex cursor-pointer items-center rounded-full border border-outline-gray-1 bg-surface-elevation-2 p-0.5 text-sm text-ink-gray-6"
-              @click.stop
-            >
-              <UserAvatar
-                :user="assignee.name"
-                size="sm"
-              />
-
-              <div class="ml-1">
-                {{
-                  getUser(assignee.name)
-                    .full_name
-                }}
-              </div>
-
-              <Button
-                variant="ghost"
-                class="m-1 !size-4 rounded-full"
-                @click.stop="
-                  removeValue(
-                    assignee.name
-                  )
-                "
-              >
-                <template #icon>
-                  <span
-                    class="lucide-x h-3 w-3 text-ink-gray-6"
-                    aria-hidden="true"
-                  />
-                </template>
-              </Button>
-            </div>
-          </Tooltip>
-        </div>
-      </template>
-
-      <template #item-prefix="{ option }">
-        <UserAvatar
-          class="mr-2"
-          :user="option.value"
-          size="sm"
-        />
-      </template>
-
-      <template #item-label="{ option }">
-        <Tooltip :text="option.value">
-          <div
-            class="cursor-pointer text-ink-gray-9"
-          >
-            {{
-              getUser(option.value)
-                .full_name
-            }}
-          </div>
-        </Tooltip>
-      </template>
-    </Link>
-
+    <!-- Selected assignees chips -->
     <div
-      class="flex items-center justify-between gap-2"
+      v-if="assignees.length"
+      class="flex flex-wrap items-center gap-1.5"
     >
       <div
-        class="cursor-pointer select-none text-base text-ink-gray-5"
-        @click="
-          assignToMe =
-            !assignToMe
-        "
+        v-for="assignee in assignees"
+        :key="assignee.name"
+        class="inline-flex max-w-full items-center gap-1 rounded-full border border-outline-gray-2 bg-surface-gray-1 py-0.5 pl-0.5 pr-1.5 text-xs text-ink-gray-8"
+        :title="assignee.name"
+      >
+        <UserAvatar :user="assignee.name" size="xs" />
+        <span class="truncate">{{ getUser(assignee.name).full_name || assignee.name }}</span>
+        <button
+          type="button"
+          class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-ink-gray-5 hover:bg-surface-gray-3 hover:text-ink-gray-9"
+          :aria-label="__('Remove')"
+          @click.stop="removeValue(assignee.name)"
+        >
+          <span class="lucide-x h-3 w-3" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+
+    <!-- Single-layer inline search (no nested Popover) -->
+    <div class="relative">
+      <input
+        v-model="userSearchQuery"
+        type="search"
+        class="h-9 w-full rounded-lg border border-outline-gray-2 bg-surface-white px-3 text-sm text-ink-gray-9 placeholder:text-ink-gray-4 focus:border-[var(--dt-royal)] focus:outline-none focus:ring-2 focus:ring-[var(--dt-royal)]/20"
+        :placeholder="__('Search')"
+      />
+    </div>
+
+    <!-- Inline scrollable user list -->
+    <ul class="max-h-52 space-y-0.5 overflow-y-auto overflow-x-hidden pr-0.5">
+      <li
+        v-for="userName in filteredEligibleUsers"
+        :key="userName"
+      >
+        <button
+          type="button"
+          class="flex w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-surface-gray-2"
+          :class="isAssigned(userName) ? 'bg-surface-gray-1 font-medium text-[var(--dt-navy)]' : 'text-ink-gray-8'"
+          @click.stop="toggleAssignee(userName)"
+        >
+          <UserAvatar :user="userName" size="sm" class="shrink-0" />
+          <span class="min-w-0 flex-1 truncate" :title="userName">
+            {{ getUser(userName).full_name || userName }}
+          </span>
+          <span
+            v-if="isAssigned(userName)"
+            class="lucide-check h-4 w-4 shrink-0 text-[var(--dt-royal)]"
+            aria-hidden="true"
+          />
+        </button>
+      </li>
+      <li
+        v-if="!filteredEligibleUsers.length"
+        class="px-2 py-3 text-center text-xs text-ink-gray-5"
+      >
+        {{ __('No results found') }}
+      </li>
+    </ul>
+
+    <div class="flex items-center justify-between gap-2 border-t border-outline-gray-2 pt-2">
+      <div
+        class="cursor-pointer select-none text-sm text-ink-gray-7"
+        @click="assignToMe = !assignToMe"
       >
         {{ __('Assign To Me') }}
       </div>
-
-      <Switch
-        v-model="assignToMe"
-        @click.stop
-      />
+      <Switch v-model="assignToMe" @click.stop />
     </div>
   </div>
 </template>
@@ -211,6 +192,32 @@ const eligibleUserNames =
           name !== 'Guest'
       )
   })
+
+const userSearchQuery = ref('')
+
+const filteredEligibleUsers = computed(() => {
+  const q = userSearchQuery.value.trim().toLowerCase()
+  const list = eligibleUserNames.value || []
+  if (!q) return list
+  return list.filter((name) => {
+    const full = (getUser(name)?.full_name || '').toLowerCase()
+    return name.toLowerCase().includes(q) || full.includes(q)
+  })
+})
+
+function isAssigned(name) {
+  return assignees.value.some((a) => a.name === name)
+}
+
+function toggleAssignee(name) {
+  if (isAssigned(name)) removeValue(name)
+  else addValue(name)
+}
+
+function clearAllAssignees() {
+  assignToMe.value = false
+  assignees.value = []
+}
 
 const removeValue = (
   value

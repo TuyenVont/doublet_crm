@@ -24,13 +24,13 @@
     <div class="min-h-0 flex-1 overflow-y-auto bg-gray-50/70 p-4 sm:p-6">
       <div class="mx-auto max-w-6xl space-y-5">
         <!-- Filters -->
-        <section class="rounded-xl border border-outline-gray-2 bg-white p-4">
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <section class="rounded-xl border border-outline-gray-2 bg-surface-white p-4">
+          <div class="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <label class="block space-y-1">
-              <span class="text-xs font-medium text-ink-gray-6">{{ __('Period Type') }}</span>
+              <span class="block text-xs font-medium text-ink-gray-6">{{ __('Period Type') }}</span>
               <select
                 v-model="filters.period_type"
-                class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+                class="dt-filter-select h-9 w-full rounded-lg border border-outline-gray-2 bg-surface-white text-sm"
                 @change="onPeriodTypeChange"
               >
                 <option v-for="pt in periodTypes" :key="pt" :value="pt">{{ __(pt) }}</option>
@@ -38,23 +38,23 @@
             </label>
 
             <label class="block space-y-1">
-              <span class="text-xs font-medium text-ink-gray-6">{{ __('Year') }}</span>
+              <span class="block text-xs font-medium text-ink-gray-6">{{ __('Year') }}</span>
               <input
                 v-model.number="filters.year"
                 type="number"
                 min="2020"
                 max="2100"
-                class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm tabular-nums"
+                class="form-input h-9 w-full rounded-lg border border-outline-gray-2 bg-surface-white px-3 text-sm tabular-nums"
                 @change="loadProgress"
               />
             </label>
 
             <label class="block space-y-1">
-              <span class="text-xs font-medium text-ink-gray-6">{{ __('Period') }}</span>
+              <span class="block text-xs font-medium text-ink-gray-6">{{ __('Period') }}</span>
               <select
                 v-model.number="filters.period_no"
                 :disabled="filters.period_type === 'Yearly'"
-                class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+                class="dt-filter-select h-9 w-full rounded-lg border border-outline-gray-2 bg-surface-white text-sm disabled:bg-surface-gray-1"
                 @change="loadProgress"
               >
                 <option v-for="no in periodNumbers" :key="no" :value="no">
@@ -64,10 +64,10 @@
             </label>
 
             <label class="block space-y-1">
-              <span class="text-xs font-medium text-ink-gray-6">{{ __('Target Metric') }}</span>
+              <span class="block text-xs font-medium text-ink-gray-6">{{ __('Target Metric') }}</span>
               <select
                 v-model="filters.target_metric"
-                class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+                class="dt-filter-select h-9 w-full rounded-lg border border-outline-gray-2 bg-surface-white text-sm"
                 @change="loadProgress"
               >
                 <option value="">{{ __('All Metrics') }}</option>
@@ -76,18 +76,17 @@
             </label>
 
             <label v-if="canManage || salespeople.length > 1" class="block space-y-1">
-              <span class="text-xs font-medium text-ink-gray-6">{{ __('Salesperson') }}</span>
-              <select
+              <span class="block text-xs font-medium text-ink-gray-6">{{ __('Salesperson') }}</span>
+              <UserPicker
                 v-model="filters.salesperson"
-                class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
-                @change="loadProgress"
-              >
-                <option value="">{{ __('All Salespeople') }}</option>
-                <option v-for="sp in salespeople" :key="sp.value" :value="sp.value">{{ sp.label }}</option>
-              </select>
+                :options="salespeople"
+                allow-all
+                :all-label="__('All Salespeople')"
+                @update:model-value="loadProgress"
+              />
             </label>
           </div>
-          <div class="mt-3">
+          <div class="mt-3 flex flex-wrap items-center gap-3 border-t border-outline-gray-1 pt-3">
             <TeamRegionFilterSelect
               v-model:team="filters.team"
               v-model:region="filters.region"

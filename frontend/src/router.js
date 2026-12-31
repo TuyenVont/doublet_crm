@@ -35,6 +35,7 @@ const ContactCenterCalls = () => import('@/pages/ContactCenterCalls.vue')
 const CallLogDetails = () => import('@/components/Calls/CallLogDetails.vue')
 const WooCommerceSettings = () => import('@/pages/WooCommerceSettings.vue')
 const N8nSettings = () => import('@/pages/N8nSettings.vue')
+const WebhooksSettings = () => import('@/pages/WebhooksSettings.vue')
 const IntegrationsHub = () => import('@/pages/IntegrationsHub.vue')
 const CampaignsView = () => import('@/pages/CampaignsView.vue')
 const DataHygieneView = () => import('@/pages/DataHygieneView.vue')
@@ -129,6 +130,12 @@ const routes = [
         name: 'SmartInsightsReport',
         component: ReportsPage,
         props: { reportKey: 'smart-insights' },
+      },
+      {
+        path: 'marketing-roi',
+        name: 'MarketingRoiReport',
+        component: ReportsPage,
+        props: { reportKey: 'marketing-roi' },
       },
     ],
   },
@@ -264,6 +271,11 @@ const routes = [
     path: '/settings/integrations/n8n',
     name: 'N8nSettings',
     component: N8nSettings,
+  },
+  {
+    path: '/settings/integrations/webhooks',
+    name: 'WebhooksSettings',
+    component: WebhooksSettings,
   },
   {
     path: '/settings/custom-fields',

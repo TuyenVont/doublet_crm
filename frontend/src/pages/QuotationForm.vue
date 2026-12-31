@@ -113,7 +113,7 @@
                 <p class="setup-step-title"><span>1</span>{{ __('Customer Type') }} *</p>
                 <label class="field">
                   <span class="sr-only">{{ __('Customer Type') }}</span>
-                  <select v-model="doc.customer_type" :disabled="Boolean(doc.deal)" @change="customerChanged">
+                  <select v-model="doc.customer_type" :disabled="Boolean(doc.deal)" @change="customerChanged" class="dt-filter-select">
                     <option value="">{{ __('Select customer type') }}</option>
                     <option value="PERSONAL">{{ __('Personal') }}</option>
                     <option value="COMPANY">{{ __('Company') }}</option>
@@ -165,12 +165,13 @@
                 <p v-if="!dealContextReady" class="setup-placeholder">{{ __('Select a customer first.') }}</p>
                 <label v-else class="field">
                   <span class="sr-only">{{ __('Price List') }}</span>
-                  <Link paged size="control" :value="doc.price_list" doctype="DoubleT Price List" :filters="{ is_active: 1 }" :placeholder="__('Automatic')" @change="value => { doc.price_list = value || ''; pricingContextChanged() }" />
+                  <Link paged size="control" :value="doc.price_list" doctype="DoubleT Price List" :filters="{ is_active: 1 }" :placeholder="__('Automatic')" @change="value => { doc.price_list = value || ''; priceListManual = Boolean(value); priceListSource = value ? 'manual' : ''; if (!value) void refreshResolvedPriceList(); pricingContextChanged() }" />
+                  <span v-if="priceListSourceHint" class="text-xs text-ink-gray-6">{{ priceListSourceHint }}</span>
                   <span class="setup-guidance">{{ pricingExplanation }}</span>
                   <span class="setup-guidance">{{ __('Saved or manually entered unit prices are never changed automatically.') }}</span>
                 </label>
                 <label class="field mt-2">{{ __('Currency') }}
-                  <select v-model="doc.currency" :disabled="!editable" class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal" @change="pricingContextChanged()">
+                  <select v-model="doc.currency" :disabled="!editable" class="dt-filter-select w-full" @change="pricingContextChanged()">
                     <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
                   </select>
                 </label>
@@ -180,10 +181,25 @@
               </section>
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
-              <label class="field">{{ __('Quotation Date') }} *<TextInput v-model="doc.quotation_date" type="date" /></label>
-              <label class="field">{{ __('Valid Until') }} *<TextInput v-model="doc.valid_until" type="date" /></label>
-              <label class="field sm:col-span-2">{{ __('Terms & Conditions') }}<textarea v-model="doc.terms" rows="2" /></label>
-              <label class="field sm:col-span-2">{{ __('Notes') }}<textarea v-model="doc.notes" rows="2" /></label>
+              <label class="field">{{ __('Quotation Date') }} *<DoubleTDatePicker v-model="doc.quotation_date" /></label>
+              <label class="field">{{ __('Valid Until') }} *<DoubleTDatePicker v-model="doc.valid_until" /></label>
+              <div class="field sm:col-span-2">
+                <label class="flex flex-col gap-1.5">{{ __('Terms & Conditions') }}
+                  <textarea
+                    v-model="doc.terms"
+                    rows="2"
+                    :placeholder="__('Gõ ý ngắn (VD: 14 ngày, 50/50, giao hàng, bảo hành) hoặc chọn nút chèn nhanh bên dưới...')"
+                  />
+                </label>
+                <SmartTermsAssistant v-if="editable" v-model="doc.terms" />
+              </div>
+              <label class="field sm:col-span-2">{{ __('Notes') }}
+                <textarea
+                  v-model="doc.notes"
+                  rows="2"
+                  :placeholder="__('Ghi chú nội bộ hoặc lưu ý riêng cho khách hàng...')"
+                />
+              </label>
             </div>
           </fieldset>
           <div v-if="editable" class="flex flex-wrap items-end gap-3 rounded-xl border border-outline-gray-2 bg-surface-gray-1 p-4">
@@ -201,7 +217,7 @@
                   <td class="p-3"><Link v-if="editable && !item.name" paged size="control" :value="item.product" doctype="DoubleT Product" :filters="[['is_active', '=', 1], ['product_kind', 'in', ['Standard', 'Variant']]]" :selected-label="item.product_name" :placeholder="__('Select product by name or SKU')" @change="value => { item.product = value || ''; selectProduct(item) }" /><div v-else class="font-medium text-ink-gray-8">{{ item.product_name || item.product || '—' }}</div><div v-if="item.sku" class="mt-1 text-xs text-ink-gray-5">{{ __('SKU') }}: {{ item.sku }}</div></td>
                   <td class="p-3 text-right tabular-nums"><TextInput v-if="editable" v-model="item.unit_price" type="number" min="0" :step="currencyStep" @update:modelValue="markManualPrice(item)" /><span v-else>{{ money(item.unit_price, doc.currency) }}</span><div v-if="itemPricing(item).loading" class="mt-1 text-xs text-ink-gray-5">{{ __('Loading price...') }}</div><div v-else-if="itemPricing(item).error" class="mt-1 text-xs text-red-600">{{ itemPricing(item).error }}</div><div v-else-if="itemPricing(item).source" class="mt-1 text-xs text-ink-gray-5">{{ pricingSourceLabel(item) }}</div></td>
                   <td class="p-3 text-right tabular-nums"><TextInput v-if="editable" v-model="item.quantity" type="number" min="0" step="any" /><span v-else>{{ item.quantity }}</span></td>
-                  <td class="p-3"><select v-if="editable" v-model="item.discount_type" @change="discountTypeChanged(item)"><option value="Percentage">{{ __('Percentage') }}</option><option value="Amount">{{ __('Amount') }}</option></select><span v-else>{{ item.discount_type === 'Amount' ? __('Amount') : __('Percentage') }}</span></td>
+                  <td class="p-3"><select v-if="editable" v-model="item.discount_type" @change="discountTypeChanged(item)" class="dt-filter-select"><option value="Percentage">{{ __('Percentage') }}</option><option value="Amount">{{ __('Amount') }}</option></select><span v-else>{{ item.discount_type === 'Amount' ? __('Amount') : __('Percentage') }}</span></td>
                   <td class="p-3 text-right tabular-nums"><TextInput v-if="editable && item.discount_type === 'Amount'" v-model="item.discount_amount" type="number" min="0" :step="currencyStep" /><TextInput v-else-if="editable" v-model="item.discount_percent" type="number" min="0" max="100" step="any" /><span v-else>{{ item.discount_type === 'Amount' ? money(item.discount_amount, doc.currency) : `${item.discount_percent || 0}%` }}</span></td>
                   <td class="p-3 text-right font-medium text-ink-gray-8 tabular-nums">{{ money(editable ? lineAmounts(item, doc.currency).total : item.line_total, doc.currency) }}</td>
                   <td class="p-3 text-right"><Button v-if="editable" icon="trash-2" variant="ghost" :tooltip="__('Remove')" @click="doc.items.splice(index, 1)" /></td>
@@ -372,7 +388,7 @@
               :placeholder="__('Search Contact name or email…')"
               :disabled="sendingEmail"
             />
-            <select v-model="selectedEmailContact" :disabled="sendingEmail || emailContextLoading" @change="applyCompanyContact">
+            <select v-model="selectedEmailContact" :disabled="sendingEmail || emailContextLoading" @change="applyCompanyContact" class="dt-filter-select">
               <option value="">{{ emailContext.companyContacts.length ? __('Select a Contact') : __('No Contact with email found') }}</option>
               <option v-if="selectedEmailContactRow && !emailContext.companyContacts.some(contact => contact.name === selectedEmailContactRow.name)" :value="selectedEmailContactRow.name">{{ selectedEmailContactRow.label }} &lt;{{ selectedEmailContactRow.email }}&gt;</option>
               <option v-for="contact in emailContext.companyContacts" :key="contact.name" :value="contact.name">
@@ -428,8 +444,10 @@ import ProductThumbnail from '@/components/ProductThumbnail.vue'
 import QuotationEmails from '@/components/QuotationEmails.vue'
 import EmailTemplatePicker from '@/components/Templates/EmailTemplatePicker.vue'
 import AuditLogPanel from '@/components/AuditLogPanel.vue'
+import SmartTermsAssistant from '@/components/Controls/SmartTermsAssistant.vue'
 import { appendCatalogSelections, approvalBadgeClass, buildQuotationItemsFromTemplate, canCreateRevision, contactsForCustomer, createQuotationItem, customerFromDeal, dealsForCustomer, isApprovalBlockingSend, isQuotationExpired, lineAmounts, message, money, productOptionsForItem, quotationDraftFromContext, shouldRepriceItem } from '@/utils/quotation'
 import { convertPreview, getBaseCurrency, getBootExchangeRate, getCurrencyStep, getSupportedCurrencies } from '@/utils/currency'
+import { priceListSourceLabel } from '@/utils/marketingAttribution'
 import { useSellableProducts } from '@/composables/useSellableProducts'
 
 const baseCurrency = getBaseCurrency()
@@ -475,6 +493,12 @@ const {
 } = useSellableProducts()
 const dealLoading = ref(false)
 const dealLabel = ref('')
+const priceListManual = ref(false)
+const priceListSource = ref('')
+const priceListSourceHint = computed(() => {
+  const key = priceListSourceLabel(priceListSource.value)
+  return key ? __(key) : ''
+})
 let dealRequestId = 0
 let emailContactSearchTimer = null
 let emailContextRequest = 0
@@ -529,6 +553,7 @@ async function loadDocument() {
   showMarkSentDialog.value = false; showDeleteDialog.value = false; showTemplateReplaceDialog.value = false; showRejectDialog.value = false; showRevisionDialog.value = false
   rejectionReason.value = ''; email.expiredConfirmed = false
   loading.value = true; error.value = ''; dealError.value = ''; customerNotice.value = ''; dealNotice.value = ''; conflict.value = false
+  priceListManual.value = false; priceListSource.value = ''
   existingOrder.value = ''; childRevisions.value = []
   try {
     if (isNew.value) {
@@ -559,10 +584,26 @@ async function loadDocument() {
     editing.value = false
   } catch (e) { if (version === documentVersion) { error.value = message(e); doc.value = null } } finally { if (version === documentVersion) loading.value = false }
 }
+async function refreshResolvedPriceList() {
+  if (!doc.value || !dealContextReady.value || doc.value.status !== 'Draft' || priceListManual.value) return
+  try {
+    const res = await call('doublet_crm.pricing.get_resolved_price_list', {
+      customer_type: doc.value.customer_type,
+      contact: doc.value.contact || null,
+      company: doc.value.company || null,
+    })
+    if (res && !priceListManual.value) {
+      doc.value.price_list = res.price_list || ''
+      priceListSource.value = res.resolution_source || ''
+    }
+  } catch { /* Non-blocking hint; server re-validates on save. */ }
+}
 function customerChanged() {
   const clearedCustomer = Boolean(doc.value.contact || doc.value.company)
   doc.value.contact = ''
   doc.value.company = ''
+  priceListManual.value = false
+  priceListSource.value = ''
   customerNotice.value = clearedCustomer ? __('Customer Type changed. The previous Contact and Company selections were cleared.') : ''
   customerContextChanged(__('The linked Deal was removed because Customer Type changed.'))
 }
@@ -572,10 +613,14 @@ function companyChanged() {
     doc.value.contact = ''
     customerNotice.value = __('The previous Contact was cleared because it does not belong to the selected Company.')
   } else customerNotice.value = ''
+  priceListManual.value = false
+  void refreshResolvedPriceList()
   customerContextChanged(__('The linked Deal was removed because it does not match the selected Company.'))
 }
 function contactChanged() {
   customerNotice.value = ''
+  priceListManual.value = false
+  void refreshResolvedPriceList()
   customerContextChanged(__('The linked Deal was removed because it does not match the selected Contact.'))
 }
 function clearDeal(notice = '') {
@@ -1166,13 +1211,84 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.875rem; }
-.setup-step { min-width: 0; border: 1px solid var(--outline-gray-2, #e5e7eb); border-radius: 0.75rem; padding: 1rem; }
-.setup-step-title { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.65rem; font-size: 0.875rem; font-weight: 600; color: var(--ink-gray-8, #1f2937); }
-.setup-step-title > span:first-child { display: inline-grid; width: 1.25rem; height: 1.25rem; place-items: center; border-radius: 9999px; background: var(--surface-gray-2, #f3f4f6); font-size: 0.75rem; }
-.setup-placeholder { display: grid; min-height: 4.5rem; place-items: center; border: 1px dashed var(--outline-gray-2, #d1d5db); border-radius: 0.5rem; padding: 0.75rem; text-align: center; font-size: 0.75rem; color: var(--ink-gray-5, #6b7280); }
-.setup-guidance { font-size: 0.75rem; line-height: 1.25rem; color: var(--ink-gray-5, #6b7280); }
-select { width: 100%; height: 2.25rem; min-width: 0; border: 1px solid #d1d5db; border-radius: 0.375rem; padding: 0 0.75rem; font-size: 0.875rem; line-height: 1.375rem; background: white; }
-textarea { width: 100%; min-width: 0; border: 1px solid #d1d5db; border-radius: 0.375rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; line-height: 1.375rem; background: white; }
+.field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.875rem; color: var(--dt-ink, #1e293b); }
+.setup-step {
+  min-width: 0;
+  border: 1px solid #c5cfe8;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  background: var(--dt-surface-white, #ffffff);
+}
+.setup-step-title { display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.65rem; font-size: 0.875rem; font-weight: 600; color: var(--dt-ink, #1e293b); }
+.setup-step-title > span:first-child { display: inline-grid; width: 1.35rem; height: 1.35rem; place-items: center; border-radius: 9999px; background: #eef2ff; color: #0b1a5c; font-size: 0.75rem; font-weight: 700; }
+.setup-placeholder {
+  display: grid;
+  min-height: 4.5rem;
+  place-items: center;
+  border: 1px dashed #94a3b8;
+  border-radius: 0.5rem;
+  background: #f1f5f9;
+  padding: 0.75rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #475569;
+}
+.setup-guidance { font-size: 0.75rem; line-height: 1.25rem; color: #475569; }
+select {
+  width: 100%;
+  height: 2.25rem;
+  min-width: 0;
+  border: 1px solid #c5cfe8;
+  border-radius: 0.5rem;
+  padding: 0 2rem 0 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  background-color: var(--dt-surface-white, #ffffff);
+  color: var(--dt-ink, #0f172a);
+}
+textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #c5cfe8;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  background-color: var(--dt-surface-white, #ffffff);
+  color: var(--dt-ink, #0f172a);
+}
+:global([data-theme="dark"]) .setup-step,
+:global(.dark) .setup-step {
+  border-color: rgba(148, 163, 184, 0.35);
+  background: #0f172a;
+}
+:global([data-theme="dark"]) .setup-step-title,
+:global(.dark) .setup-step-title {
+  color: #f1f5f9;
+}
+:global([data-theme="dark"]) .setup-step-title > span:first-child,
+:global(.dark) .setup-step-title > span:first-child {
+  background: rgba(47, 91, 255, 0.25);
+  color: #dbeafe;
+}
+:global([data-theme="dark"]) .setup-placeholder,
+:global(.dark) .setup-placeholder {
+  border-color: rgba(148, 163, 184, 0.45);
+  background: rgba(30, 41, 59, 0.75);
+  color: #cbd5e1;
+}
+:global([data-theme="dark"]) .setup-guidance,
+:global(.dark) .setup-guidance {
+  color: #94a3b8;
+}
+:global([data-theme="dark"]) select,
+:global(.dark) select,
+:global([data-theme="dark"]) textarea,
+:global(.dark) textarea {
+  border-color: rgba(148, 163, 184, 0.38);
+  background-color: #0f172a;
+  color: #f1f5f9;
+}
 fieldset:disabled { opacity: 0.8; }
 </style>

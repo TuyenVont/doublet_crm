@@ -1,14 +1,16 @@
 <template>
   <button
-    class="flex h-7.5 cursor-pointer items-center rounded text-ink-gray-8 duration-300 ease-in-out focus:outline-none focus:transition-none focus-visible:rounded focus-visible:ring-2 focus-visible:ring-outline-gray-3"
-    :class="isActive ? 'bg-surface-elevation-3 shadow-sm' : 'hover:bg-surface-gray-2'"
+    type="button"
+    class="dt-nav-item flex h-[30px] cursor-pointer items-center rounded-md text-ink-gray-8 duration-200 ease-out focus:outline-none focus:transition-none focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-[var(--dt-royal)] max-md:min-h-[44px]"
+    :class="isActive ? 'dt-nav-item-active bg-surface-elevation-3 shadow-sm' : 'hover:bg-surface-gray-2'"
+    :aria-current="isActive ? 'page' : undefined"
     @click="handleClick"
   >
     <div
-      class="flex w-full items-center justify-between duration-300 ease-in-out"
-      :class="isCollapsed ? 'ml-[3px] p-1' : 'px-2 py-[7px]'"
+      class="flex w-full items-center duration-200 ease-out"
+      :class="isCollapsed ? 'justify-center p-1' : 'justify-between px-2 py-[6px]'"
     >
-      <div class="flex items-center truncate">
+      <div class="flex min-w-0 items-center truncate">
         <Tooltip
           :text="label"
           placement="right"
@@ -17,7 +19,7 @@
           <slot name="icon">
             <Icon
               :icon="icon"
-              class="flex size-4 items-center text-ink-gray-8"
+              class="flex size-4 shrink-0 items-center text-ink-gray-8"
             />
           </slot>
         </Tooltip>
@@ -29,7 +31,7 @@
           :hoverDelay="1.5"
         >
           <span
-            class="flex-1 flex-shrink-0 truncate text-sm duration-300 ease-in-out"
+            class="flex-1 flex-shrink-0 truncate text-[13px] leading-[18px] duration-200 ease-out"
             :class="
               isCollapsed
                 ? 'ml-0 w-0 overflow-hidden opacity-0'

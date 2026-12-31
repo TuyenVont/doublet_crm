@@ -7,32 +7,28 @@
     </template>
 
     <template #body-content>
-      <form class="space-y-4 bg-white" @submit.prevent="submit">
+      <form class="space-y-4" @submit.prevent="submit">
         <div v-if="errorMessage" role="alert" class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           {{ errorMessage }}
         </div>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label class="block space-y-1 sm:col-span-2">
-            <span class="text-sm font-medium text-ink-gray-8">{{ __('Salesperson') }} *</span>
-            <select
+          <div class="block space-y-1 sm:col-span-2">
+            <span class="block text-sm font-medium text-ink-gray-8">{{ __('Salesperson') }} *</span>
+            <UserPicker
               v-model="form.salesperson"
+              :options="salespeople"
               :disabled="isEdit"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
-            >
-              <option value="">{{ __('Select Salesperson') }}</option>
-              <option v-for="sp in salespeople" :key="sp.value" :value="sp.value">
-                {{ sp.label }}
-              </option>
-            </select>
-          </label>
+              :placeholder="__('Select Salesperson')"
+            />
+          </div>
 
           <label class="block space-y-1">
-            <span class="text-sm font-medium text-ink-gray-8">{{ __('Period Type') }} *</span>
+            <span class="block text-sm font-medium text-ink-gray-8">{{ __('Period Type') }} *</span>
             <select
               v-model="form.period_type"
               :disabled="isEdit"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+              class="dt-filter-select h-9 w-full rounded-lg border border-outline-gray-2 bg-surface-white text-sm disabled:bg-surface-gray-1"
               @change="onPeriodTypeChange"
             >
               <option v-for="pt in periodTypes" :key="pt" :value="pt">{{ __(pt) }}</option>
@@ -40,34 +36,34 @@
           </label>
 
           <label class="block space-y-1">
-            <span class="text-sm font-medium text-ink-gray-8">{{ __('Target Metric') }} *</span>
+            <span class="block text-sm font-medium text-ink-gray-8">{{ __('Target Metric') }} *</span>
             <select
               v-model="form.target_metric"
               :disabled="isEdit"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+              class="dt-filter-select h-9 w-full rounded-lg border border-outline-gray-2 bg-surface-white text-sm disabled:bg-surface-gray-1"
             >
               <option v-for="m in targetMetrics" :key="m" :value="m">{{ __(m) }}</option>
             </select>
           </label>
 
           <label class="block space-y-1">
-            <span class="text-sm font-medium text-ink-gray-8">{{ __('Year') }} *</span>
+            <span class="block text-sm font-medium text-ink-gray-8">{{ __('Year') }} *</span>
             <input
               v-model.number="form.year"
               type="number"
               min="2020"
               max="2100"
               :disabled="isEdit"
-              class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm tabular-nums disabled:bg-surface-gray-1"
+              class="form-input h-9 w-full rounded-lg border border-outline-gray-2 bg-surface-white px-3 text-sm tabular-nums disabled:bg-surface-gray-1"
             />
           </label>
 
           <label class="block space-y-1">
-            <span class="text-sm font-medium text-ink-gray-8">{{ __('Period') }} *</span>
+            <span class="block text-sm font-medium text-ink-gray-8">{{ __('Period') }} *</span>
             <select
               v-model.number="form.period_no"
               :disabled="isEdit || form.period_type === 'Yearly'"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+              class="dt-filter-select h-9 w-full rounded-lg border border-outline-gray-2 bg-surface-white text-sm disabled:bg-surface-gray-1"
             >
               <option v-for="no in periodNumbers" :key="no" :value="no">
                 {{ formatPeriodLabel(form.period_type, form.year, no) }}
@@ -76,24 +72,24 @@
           </label>
 
           <label class="block space-y-1">
-            <span class="text-sm font-medium text-ink-gray-8">{{ __('Target Amount') }} ({{ currency }}) *</span>
+            <span class="block text-sm font-medium text-ink-gray-8">{{ __('Target Amount') }} ({{ currency }}) *</span>
             <input
               v-model.number="form.target_amount"
               type="number"
               min="1"
               step="any"
-              class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm tabular-nums"
+              class="dt-currency-input form-input h-9 w-full rounded-lg border border-outline-gray-2 bg-surface-white px-3 text-sm tabular-nums"
             />
           </label>
 
           <label class="block space-y-1">
-            <span class="text-sm font-medium text-ink-gray-8">{{ __('Target Count') }}</span>
+            <span class="block text-sm font-medium text-ink-gray-8">{{ __('Target Count') }}</span>
             <input
               v-model.number="form.target_deal_count"
               type="number"
               min="0"
               step="1"
-              class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm tabular-nums"
+              class="form-input h-9 w-full rounded-lg border border-outline-gray-2 bg-surface-white px-3 text-sm tabular-nums"
             />
           </label>
 
@@ -103,11 +99,11 @@
           </label>
 
           <label class="block space-y-1 sm:col-span-2">
-            <span class="text-sm font-medium text-ink-gray-8">{{ __('Notes') }}</span>
+            <span class="block text-sm font-medium text-ink-gray-8">{{ __('Notes') }}</span>
             <textarea
               v-model="form.notes"
               rows="2"
-              class="w-full rounded-md border border-outline-gray-2 p-2.5 text-sm"
+              class="form-textarea w-full rounded-lg border border-outline-gray-2 bg-surface-white p-2.5 text-sm"
               :placeholder="__('Optional notes')"
             />
           </label>

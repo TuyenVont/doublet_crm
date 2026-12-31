@@ -23,7 +23,7 @@
       <form v-else class="space-y-3" @submit.prevent="save">
         <label v-if="action === 'Assign'" class="block space-y-1.5 text-sm">
           <span>{{ __('Assignee') }}</span>
-          <select v-model="assignee" :disabled="loading" class="block w-full rounded-md border border-outline-gray-3 px-2 py-2" required>
+          <select v-model="assignee" :disabled="loading" class="dt-filter-select block w-full rounded-md border border-outline-gray-3 py-2" required>
             <option value="" disabled>{{ __('Select an employee') }}</option>
             <option v-for="user in assignees" :key="user.name" :value="user.name">
               {{ user.full_name }} · {{ user.name }}
@@ -33,7 +33,7 @@
         <template v-if="action === 'Link Customer'">
           <label class="block space-y-1.5 text-sm">
             <span>{{ __('CRM record type') }}</span>
-            <select v-model="customerType" class="block w-full rounded-md border border-outline-gray-3 px-2 py-2" @change="customerName = ''">
+            <select v-model="customerType" class="dt-filter-select block w-full rounded-md border border-outline-gray-3 py-2" @change="customerName = ''">
               <option value="DoubleT Lead">{{ __('Lead') }}</option>
               <option value="DoubleT Contact">{{ __('Contact') }}</option>
             </select>

@@ -4,6 +4,7 @@
       <template #left-header><ViewBreadcrumbs routeName="PriceLists" /></template>
       <template #right-header>
         <div class="flex flex-wrap items-center gap-2">
+          <Button v-if="canManageSegmentPriceLists" variant="subtle" :label="__('Segment Price Lists')" iconLeft="layers" @click="showSegmentModal = true" />
           <Button variant="subtle" :label="__('Currency & Exchange Rates')" iconLeft="dollar-sign" @click="showCurrencyModal = true" />
           <Button variant="solid" :label="__('Create Price List')" iconLeft="plus" @click="openCreate" />
         </div>
@@ -12,7 +13,7 @@
 
     <div class="flex flex-wrap items-center gap-2 border-b border-outline-gray-2/60 px-5 py-3">
       <div class="w-full sm:w-72">
-        <TextInput v-model="searchQuery" type="search" :placeholder="__('Search Price Lists...')">
+        <TextInput v-model="searchQuery" type="search" :placeholder="__('Search by price list name...')">
           <template #prefix><FeatherIcon name="search" class="h-4 w-4 text-ink-gray-4" /></template>
         </TextInput>
       </div>
@@ -49,7 +50,7 @@
                 <td class="px-4 py-3 text-ink-gray-6">{{ priceList.currency || baseCurrency }}</td>
                 <td class="px-4 py-3 text-ink-gray-6">{{ isDefault(priceList) ? __('Default') : '—' }}</td>
                 <td class="px-4 py-3"><span :class="isActive(priceList) ? 'text-green-600' : 'text-ink-gray-5'">{{ isActive(priceList) ? __('Active') : __('Inactive') }}</span></td>
-                <td class="px-4 py-3 text-ink-gray-6 tabular-nums">{{ priceList.modified || '—' }}</td>
+                <td class="px-4 py-3 text-ink-gray-6 tabular-nums">{{ priceList.modified ? formatDisplayDateTime(priceList.modified) : '—' }}</td>
                 <td class="px-4 py-3 text-right"><Button variant="subtle" :label="__('Edit')" @click.stop="openEdit(priceList)" /></td>
               </tr>
             </tbody>
@@ -59,17 +60,19 @@
       <EmptyState v-else name="Price Lists" :title="__('No Price Lists Found')" :description="__('Create a Price List to set Product and Variant prices for customers.')" />
     </div>
 
-    <div v-if="priceLists.length && priceListsResource.hasNextPage" class="border-t border-outline-gray-2 px-5 py-3 text-center">
-      <Button variant="subtle" :label="__('Load More')" :loading="priceListsResource.loading" @click="loadMore" />
+    <div v-if="priceLists.length" class="flex flex-wrap items-center justify-between gap-2 border-t border-outline-gray-2 px-5 py-2.5 text-xs text-ink-gray-5">
+      <span>{{ __('Showing {0} price lists', [priceLists.length]) }}</span>
+      <Button v-if="priceListsResource.hasNextPage" variant="subtle" :label="__('Load More')" :loading="priceListsResource.loading" @click="loadMore" />
     </div>
 
     <PriceListModal v-model="showModal" :price-list="selectedPriceList" @saved="handleSaved" />
     <CurrencySettingsModal v-model="showCurrencyModal" @saved="reload" />
+    <SegmentPriceListsModal v-model="showSegmentModal" @saved="reload" />
   </div>
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Button, Dropdown, FeatherIcon, TextInput, call } from 'frappe-ui'
 
 import LayoutHeader from '@/components/LayoutHeader.vue'
@@ -77,12 +80,25 @@ import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
 import PriceListModal from '@/components/Modals/PriceListModal.vue'
 import CurrencySettingsModal from '@/components/Modals/CurrencySettingsModal.vue'
+import SegmentPriceListsModal from '@/components/Modals/SegmentPriceListsModal.vue'
 import { useDoubleTPriceLists } from '@/composables/useDoubleTPriceLists'
 import { getBaseCurrency } from '@/utils/currency'
+import { formatDisplayDateTime } from '@/utils'
 
 const { priceListsResource, setFilters, reload, loadMore } = useDoubleTPriceLists()
 const baseCurrency = getBaseCurrency()
 const showCurrencyModal = ref(false)
+const showSegmentModal = ref(false)
+const canManageSegmentPriceLists = ref(false)
+
+onMounted(async () => {
+  try {
+    const res = await call('doublet_crm.pricing.get_segment_price_list_settings')
+    canManageSegmentPriceLists.value = Boolean(res?.can_write)
+  } catch {
+    canManageSegmentPriceLists.value = false
+  }
+})
 const searchQuery = ref('')
 const selectedStatus = ref('')
 const selectedPriceList = ref(null)

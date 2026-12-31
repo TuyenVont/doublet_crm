@@ -1,7 +1,7 @@
 <template>
   <select
     :value="modelValue"
-    class="h-9 rounded-md border border-outline-gray-2 bg-white px-3 text-sm text-ink-gray-8"
+    class="dt-filter-select"
     :aria-label="__('Filter by Tag')"
     @change="onChange"
   >

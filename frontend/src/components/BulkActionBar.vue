@@ -36,7 +36,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2 font-medium">
             <span
-              class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+              class="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
               :class="
                 resultSummary.hasErrors
                   ? 'bg-amber-100 text-amber-800'
@@ -47,7 +47,7 @@
             </span>
             <span
               v-if="resultSummary.failed > 0"
-              class="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-800"
+              class="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-800"
             >
               {{ __('Failed') }}: {{ resultSummary.failed }}
             </span>
@@ -85,8 +85,7 @@
     >
       <div class="flex flex-wrap items-center gap-2">
         <span
-          class="inline-flex items-center rounded-full bg-gray-900 px-2.5 py-0.5 text-xs font-semibold text-white tabular-nums"
-          style="background-color: #111827; color: #ffffff;"
+          class="inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-gray-900 px-2.5 py-0.5 text-xs font-semibold text-white tabular-nums"
         >
           {{ __('{0} selected', [selectedCount]) }}
         </span>
@@ -139,13 +138,13 @@
 
         <button
           type="button"
-          class="inline-flex h-8 items-center gap-1 rounded-lg border border-transparent px-2.5 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+          class="inline-flex h-8 shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border border-transparent px-2.5 text-xs font-medium text-ink-gray-6 hover:bg-surface-gray-2 hover:text-ink-gray-9"
           :disabled="running"
           data-testid="bulk-clear-btn"
           @click="$emit('clear')"
         >
           <FeatherIcon name="x" class="size-3.5 shrink-0" />
-          <span>{{ __('Clear') }}</span>
+          <span>{{ __('Clear Selection') }}</span>
         </button>
       </div>
     </div>
@@ -193,8 +192,7 @@
           <select
             id="bulk-owner-select"
             v-model="selectedValue"
-            class="h-9 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-gray-500 focus:outline-none"
-            style="background-color: #ffffff;"
+            class="dt-filter-select w-full"
           >
             <option value="">{{ __('Select user') }}</option>
             <option
@@ -219,8 +217,7 @@
             <select
               id="bulk-status-select"
               v-model="selectedValue"
-              class="h-9 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-gray-500 focus:outline-none"
-              style="background-color: #ffffff;"
+              class="dt-filter-select w-full"
             >
               <option value="">{{ __('Select option') }}</option>
               <option

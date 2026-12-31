@@ -30,7 +30,7 @@
         <select
           v-model="category"
           :aria-label="__('Template category')"
-          class="h-9 w-full rounded-md border border-outline-gray-3 bg-surface-white px-2 text-sm"
+          class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-3 bg-surface-white text-sm"
         >
           <option value="">{{ __('All categories') }}</option>
           <option v-for="cat in EMAIL_TEMPLATE_CATEGORIES" :key="cat" :value="cat">{{ __(cat) }}</option>

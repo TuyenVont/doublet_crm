@@ -7,9 +7,9 @@
     <div class="flex-1 overflow-auto p-5">
       <div class="mb-4 flex flex-wrap items-center gap-3">
         <div class="w-full sm:max-w-xs"><TextInput v-model="search" size="md" type="search" :placeholder="__('Search appointments...')" /></div>
-        <select v-model="status" class="h-9 rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal"><option value="">{{ __('All statuses') }}</option><option v-for="value in ['Scheduled', 'Completed', 'Cancelled']" :key="value" :value="value">{{ __(value) }}</option></select>
+        <select v-model="status" class="dt-filter-select h-9 rounded-md border border-outline-gray-2 bg-surface-white text-sm leading-normal"><option value="">{{ __('All statuses') }}</option><option v-for="value in ['Scheduled', 'Completed', 'Cancelled']" :key="value" :value="value">{{ __(value) }}</option></select>
         <div class="w-full sm:w-64"><Link paged size="control" v-model="assignee" doctype="User" :placeholder="__('All assignees')" /></div>
-        <select v-model="timeFilter" class="h-9 rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal"><option value="all">{{ __('All dates') }}</option><option value="upcoming">{{ __('Upcoming') }}</option><option value="past">{{ __('Past') }}</option></select>
+        <select v-model="timeFilter" class="dt-filter-select h-9 rounded-md border border-outline-gray-2 bg-surface-white text-sm leading-normal"><option value="all">{{ __('All dates') }}</option><option value="upcoming">{{ __('Upcoming') }}</option><option value="past">{{ __('Past') }}</option></select>
       </div>
       <ErrorMessage v-if="error" class="mb-4" :message="error" />
       <div v-if="loading" class="p-8 text-center text-sm text-ink-gray-5">{{ __('Loading appointments...') }}</div>

@@ -15,7 +15,7 @@
     <section class="rounded-xl border border-outline-gray-2 bg-surface-white p-4">
       <label class="block max-w-sm">
         <span class="mb-1.5 block text-sm font-medium text-ink-gray-7">{{ __('Lead Source') }}</span>
-        <select v-model="filters.source" class="h-9 w-full rounded border border-outline-gray-2 bg-surface-white px-3 text-sm" :disabled="loading">
+        <select v-model="filters.source" class="dt-filter-select h-9 w-full rounded border border-outline-gray-2 bg-surface-white text-sm" :disabled="loading">
           <option value="">{{ __('All sources') }}</option>
           <option v-for="item in sources" :key="item.value" :value="item.value">{{ __(item.label) }}</option>
         </select>
@@ -84,7 +84,7 @@
         <ReportTable v-if="data.by_owner.length" title="Performance by Lead Owner" description="Unique cohort Leads reaching each stage, grouped only by Lead Owner.">
           <template #head><tr><Th>{{ __('Lead Owner') }}</Th><Th right>{{ __('Leads') }}</Th><Th right>{{ __('Deals') }}</Th><Th right>{{ __('Won Leads') }}</Th><Th right>{{ __('Quotations') }}</Th><Th right>{{ __('Orders') }}</Th><Th right>{{ __('Cohort Deal Value') }}</Th><Th right>{{ __('Order Value') }}</Th></tr></template>
           <tr v-for="row in data.by_owner" :key="row.label" class="border-t border-outline-gray-1">
-            <Td>{{ row.label }}</Td><Td right>{{ metric(row.lead_count) }}</Td><Td right>{{ metric(row.deal_count) }}</Td>
+            <Td>{{ row.label ? formatUserName(row.label) : __('Unassigned') }}</Td><Td right>{{ metric(row.lead_count) }}</Td><Td right>{{ metric(row.deal_count) }}</Td>
             <Td right>{{ metric(row.won_lead_count) }}</Td><Td right>{{ metric(row.quotation_count) }}</Td><Td right>{{ metric(row.order_count) }}</Td><Td right>{{ moneyMetric(row.deal_value) }}</Td><Td right>{{ moneyMetric(row.order_value) }}</Td>
           </tr>
         </ReportTable>
@@ -111,8 +111,16 @@
 import { computed, defineComponent, h, onMounted, reactive, ref } from 'vue'
 import { call } from 'frappe-ui'
 import ReportsFilters from '@/components/Reports/ReportsFilters.vue'
+import { usersStore } from '@/stores/users'
 import { formatDisplayDate, isPermissionError, reportDatePreset } from '@/utils/reportFilters'
 import { message, money } from '@/utils/quotation'
+
+const { getUser } = usersStore()
+const formatUserName = (id) => {
+  if (!id) return ''
+  const u = getUser(id)
+  return (u?.full_name && u.full_name !== id) ? u.full_name : (u?.full_name || id)
+}
 
 const cell = (tag, right, slots) => h(tag, { class: ['whitespace-nowrap px-4 py-3', right ? 'text-right' : 'text-left'] }, slots.default?.())
 const Th = defineComponent({ props: { right: Boolean }, setup: (props, { slots }) => () => cell('th', props.right, slots) })

@@ -23,7 +23,7 @@
     <p v-if="!canRead && !listError" class="p-5 text-sm text-ink-gray-5">{{ __('You do not have access to the Inbox.') }}</p>
     <div v-else-if="canRead" class="flex min-h-0 flex-1 flex-col lg:flex-row">
       <aside
-        class="flex min-h-0 w-full shrink-0 flex-col border-b border-outline-gray-2 lg:w-64 lg:max-w-[38%] lg:border-b-0 lg:border-r 2xl:w-80"
+        class="flex min-h-0 w-full shrink-0 flex-col border-b border-outline-gray-2 lg:w-72 lg:max-w-[38%] lg:border-b-0 lg:border-r 2xl:w-80"
         :class="typeof route.query.conversation === 'string' ? 'hidden lg:flex' : 'flex-1 lg:flex-none'"
         :aria-label="__('Zalo OA conversations')"
       >
@@ -32,27 +32,27 @@
           <input
             v-model="searchQuery"
             type="search"
-            class="block w-full rounded-md border border-outline-gray-3 px-3 py-2 text-sm"
+            class="form-input block h-9 w-full rounded-lg border border-outline-gray-2 bg-surface-white px-3 text-sm text-ink-gray-9"
             :placeholder="__('Search conversations')"
             :aria-label="__('Search conversations')"
           />
           <div class="grid grid-cols-2 gap-2">
-            <select v-model="oaFilter" :aria-label="__('Official account')" class="min-w-0 w-full truncate rounded-md border border-outline-gray-3 bg-surface-white py-2 pl-2.5 pr-7 text-sm">
+            <select v-model="oaFilter" :aria-label="__('Official account')" class="dt-filter-select min-w-0 w-full truncate rounded-md border border-outline-gray-3 bg-surface-white py-2 pl-2.5 pr-7 text-sm">
               <option value="">{{ __('All OAs') }}</option>
               <option v-for="oa in oaOptions" :key="oa" :value="oa">{{ oa }}</option>
             </select>
-            <select v-model="replyFilter" :aria-label="__('Reply status')" class="min-w-0 w-full truncate rounded-md border border-outline-gray-3 bg-surface-white py-2 pl-2.5 pr-7 text-sm">
+            <select v-model="replyFilter" :aria-label="__('Reply status')" class="dt-filter-select min-w-0 w-full truncate rounded-md border border-outline-gray-3 bg-surface-white py-2 pl-2.5 pr-7 text-sm">
               <option value="All">{{ __('All') }}</option>
               <option value="Needs reply">{{ __('Needs reply') }}</option>
               <option value="Replied">{{ __('Replied') }}</option>
             </select>
           </div>
           <div class="grid grid-cols-1 gap-2 2xl:grid-cols-2">
-            <select v-model="handlingFilter" :aria-label="__('Handling status')" class="min-w-0 w-full truncate rounded-md border border-outline-gray-3 bg-surface-white py-2 pl-2.5 pr-7 text-sm">
+            <select v-model="handlingFilter" :aria-label="__('Handling status')" class="dt-filter-select min-w-0 w-full truncate rounded-md border border-outline-gray-3 bg-surface-white py-2 pl-2.5 pr-7 text-sm">
               <option value="">{{ __('All statuses') }}</option>
               <option v-for="status in handlingStatuses" :key="status" :value="status">{{ __(status) }}</option>
             </select>
-            <select v-model="slaFilter" :aria-label="__('SLA status')" class="min-w-0 w-full truncate rounded-md border border-outline-gray-3 bg-surface-white py-2 pl-2.5 pr-7 text-sm">
+            <select v-model="slaFilter" :aria-label="__('SLA status')" class="dt-filter-select min-w-0 w-full truncate rounded-md border border-outline-gray-3 bg-surface-white py-2 pl-2.5 pr-7 text-sm">
               <option value="">{{ __('All SLA') }}</option>
               <option value="at_risk">{{ __('At risk (Warning & Breached)') }}</option>
               <option value="breached">{{ __('SLA Breached') }}</option>

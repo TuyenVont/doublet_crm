@@ -16,7 +16,7 @@
         <select
           v-model="filters.pipeline"
           :disabled="loading"
-          class="h-8 rounded-lg border border-outline-gray-2 bg-white px-2.5 text-sm text-ink-gray-9"
+          class="dt-filter-select h-8 rounded-lg border border-outline-gray-2 bg-white text-sm text-ink-gray-9"
           @change="loadReport"
         >
           <option value="">{{ __('All Pipelines') }}</option>
@@ -76,7 +76,7 @@
         </section>
         <ReportTable v-if="forecastDeals.length" title="Forecast Deal drill-down" description="Every readable Open Deal contributing to a selected forecast month.">
           <template #head><tr><Th>{{ __('Forecast Month') }}</Th><Th>{{ __('Deal') }}</Th><Th>{{ __('Deal Owner') }}</Th><Th>{{ __('Expected Close') }}</Th><Th right>{{ __('Deal Value') }}</Th><Th right>{{ __('Probability') }}</Th><Th>{{ __('Probability Source') }}</Th><Th right>{{ __('Weighted Value') }}</Th></tr></template>
-          <tr v-for="deal in forecastDeals" :key="`${deal.forecast_month}-${deal.name}`" class="border-t border-outline-gray-1"><Td>{{ monthLabel(deal.forecast_month) }}</Td><Td><RouterLink :to="{ name: 'DealDetail', params: { dealId: deal.name } }" class="font-medium text-[#1D4ED8] hover:underline">{{ deal.deal_title || deal.name }}</RouterLink></Td><Td>{{ deal.deal_owner || __('Unassigned') }}</Td><Td>{{ displayDate(deal.expected_close_date) }}</Td><Td right>{{ money(deal.amount) }}</Td><Td right>{{ deal.probability == null ? __('Missing') : percent(deal.probability) }}</Td><Td>{{ probabilitySource(deal.probability_source) }}</Td><Td right>{{ deal.weighted_value == null ? '—' : money(deal.weighted_value) }}</Td></tr>
+          <tr v-for="deal in forecastDeals" :key="`${deal.forecast_month}-${deal.name}`" class="border-t border-outline-gray-1"><Td>{{ monthLabel(deal.forecast_month) }}</Td><Td><RouterLink :to="{ name: 'DealDetail', params: { dealId: deal.name } }" class="font-medium text-[#1D4ED8] hover:underline">{{ deal.deal_title || deal.name }}</RouterLink></Td><Td>{{ deal.deal_owner ? formatUserName(deal.deal_owner) : __('Unassigned') }}</Td><Td>{{ displayDate(deal.expected_close_date) }}</Td><Td right>{{ money(deal.amount) }}</Td><Td right>{{ deal.probability == null ? __('Missing') : percent(deal.probability) }}</Td><Td>{{ probabilitySource(deal.probability_source) }}</Td><Td right>{{ deal.weighted_value == null ? '—' : money(deal.weighted_value) }}</Td></tr>
         </ReportTable>
       </section>
       <div v-else-if="data.forecast" class="rounded-lg border border-outline-gray-2 bg-surface-gray-1 px-4 py-3 text-sm text-ink-gray-6" role="status">
@@ -96,7 +96,7 @@
         </ReportTable>
         <ReportTable v-if="data.stage_aging.rows.length" title="Stage Aging drill-down" description="Unknown means readable stage-transition evidence was unavailable or incomplete; unrelated edits never reset this duration.">
           <template #head><tr><Th>{{ __('Deal') }}</Th><Th>{{ __('Current Stage') }}</Th><Th>{{ __('Deal Owner') }}</Th><Th>{{ __('Stage Entry') }}</Th><Th>{{ __('Entered By') }}</Th><Th>{{ __('Evidence') }}</Th><Th right>{{ __('Days in Stage') }}</Th></tr></template>
-          <tr v-for="deal in data.stage_aging.rows" :key="deal.name" class="border-t border-outline-gray-1"><Td><RouterLink :to="{ name: 'DealDetail', params: { dealId: deal.name } }" class="font-medium text-[#1D4ED8] hover:underline">{{ deal.deal_title || deal.name }}</RouterLink></Td><Td>{{ deal.stage_label }}</Td><Td>{{ deal.deal_owner || __('Unassigned') }}</Td><Td>{{ deal.stage_entry_date ? displayDate(deal.stage_entry_date) : __('Unknown') }}<span v-if="deal.unknown_reason" class="block max-w-xs whitespace-normal text-xs text-ink-gray-5">{{ deal.unknown_reason }}</span></Td><Td>{{ deal.stage_entry_actor || __('Unknown') }}</Td><Td>{{ stageEvidence(deal.evidence_source) }}</Td><Td right>{{ deal.days_in_stage == null ? __('Unknown') : integer(deal.days_in_stage) }}</Td></tr>
+          <tr v-for="deal in data.stage_aging.rows" :key="deal.name" class="border-t border-outline-gray-1"><Td><RouterLink :to="{ name: 'DealDetail', params: { dealId: deal.name } }" class="font-medium text-[#1D4ED8] hover:underline">{{ deal.deal_title || deal.name }}</RouterLink></Td><Td>{{ deal.stage_label }}</Td><Td>{{ deal.deal_owner ? formatUserName(deal.deal_owner) : __('Unassigned') }}</Td><Td>{{ deal.stage_entry_date ? displayDate(deal.stage_entry_date) : __('Unknown') }}<span v-if="deal.unknown_reason" class="block max-w-xs whitespace-normal text-xs text-ink-gray-5">{{ deal.unknown_reason }}</span></Td><Td>{{ deal.stage_entry_actor ? formatUserName(deal.stage_entry_actor) : __('Unknown') }}</Td><Td>{{ stageEvidence(deal.evidence_source) }}</Td><Td right>{{ deal.days_in_stage == null ? __('Unknown') : integer(deal.days_in_stage) }}</Td></tr>
         </ReportTable>
       </section>
       <div v-else-if="data.stage_aging" class="rounded-lg border border-outline-gray-2 bg-surface-gray-1 px-4 py-3 text-sm text-ink-gray-6" role="status">{{ data.stage_aging.reason }}</div>
@@ -126,7 +126,7 @@
           <template v-for="reason in data.lost_reasons" :key="reason.reason">
             <tr class="border-t border-outline-gray-1 font-medium text-ink-gray-8"><Td>{{ reason.reason }}</Td><Td right>{{ integer(reason.deal_count) }}</Td><Td right>{{ percent(reason.count_percentage) }}</Td><Td right>{{ money(reason.deal_value) }}</Td><Td right>{{ percent(reason.value_percentage) }}</Td></tr>
             <tr v-for="deal in reason.deals" :key="deal.name" class="border-t border-outline-gray-1 bg-surface-gray-1 text-xs">
-              <Td><RouterLink :to="{ name: 'DealDetail', params: { dealId: deal.name } }" class="text-[#1D4ED8] hover:underline">↳ {{ deal.deal_title || deal.name }}</RouterLink></Td><Td>{{ displayDate(deal.event_date) }}</Td><Td>{{ deal.deal_owner || __('Unassigned') }}</Td><Td right>{{ money(deal.amount) }}</Td><Td />
+              <Td><RouterLink :to="{ name: 'DealDetail', params: { dealId: deal.name } }" class="text-[#1D4ED8] hover:underline">↳ {{ deal.deal_title || deal.name }}</RouterLink></Td><Td>{{ displayDate(deal.event_date) }}</Td><Td>{{ deal.deal_owner ? formatUserName(deal.deal_owner) : __('Unassigned') }}</Td><Td right>{{ money(deal.amount) }}</Td><Td />
             </tr>
           </template>
         </ReportTable>
@@ -136,7 +136,7 @@
 
         <ReportTable v-if="data.recent_deals.length" title="Recently created Deals" description="Latest 20 readable Deals in the applied Creation range.">
           <template #head><tr><Th>{{ __('Deal') }}</Th><Th>{{ __('Stage') }}</Th><Th>{{ __('Deal Owner') }}</Th><Th>{{ __('Created') }}</Th><Th right>{{ __('Deal Value') }}</Th></tr></template>
-          <tr v-for="deal in data.recent_deals" :key="deal.name" class="border-t border-outline-gray-1"><Td><RouterLink :to="{ name: 'DealDetail', params: { dealId: deal.name } }" class="font-medium text-[#1D4ED8] hover:underline">{{ deal.deal_title || deal.name }}</RouterLink></Td><Td>{{ deal.stage_label }}</Td><Td>{{ deal.deal_owner || __('Unassigned') }}</Td><Td>{{ displayDate(deal.creation) }}</Td><Td right>{{ money(deal.amount) }}</Td></tr>
+          <tr v-for="deal in data.recent_deals" :key="deal.name" class="border-t border-outline-gray-1"><Td><RouterLink :to="{ name: 'DealDetail', params: { dealId: deal.name } }" class="font-medium text-[#1D4ED8] hover:underline">{{ deal.deal_title || deal.name }}</RouterLink></Td><Td>{{ deal.stage_label }}</Td><Td>{{ deal.deal_owner ? formatUserName(deal.deal_owner) : __('Unassigned') }}</Td><Td>{{ displayDate(deal.creation) }}</Td><Td right>{{ money(deal.amount) }}</Td></tr>
         </ReportTable>
       </template>
     </template>
@@ -150,15 +150,23 @@ import { computed, defineComponent, h, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { call } from 'frappe-ui'
 import ReportsFilters from '@/components/Reports/ReportsFilters.vue'
+import { usersStore } from '@/stores/users'
 import { formatDisplayDate, isPermissionError, reportDatePreset } from '@/utils/reportFilters'
 import { message, money } from '@/utils/quotation'
+
+const { getUser } = usersStore()
+const formatUserName = (id) => {
+  if (!id) return ''
+  const u = getUser(id)
+  return (u?.full_name && u.full_name !== id) ? u.full_name : (u?.full_name || id)
+}
 
 const cell = (tag, right, slots) => h(tag, { class: ['whitespace-nowrap px-4 py-3', right ? 'text-right' : 'text-left'] }, slots.default?.())
 const Th = defineComponent({ props: { right: Boolean }, setup: (props, { slots }) => () => cell('th', props.right, slots) })
 const Td = defineComponent({ props: { right: Boolean }, setup: (props, { slots }) => () => cell('td', props.right, slots) })
 const MetricCard = defineComponent({ props: { label: String, value: String, note: String, change: String }, setup: (props) => () => h('article', { class: 'rounded-xl border border-outline-gray-2 bg-surface-white p-4' }, [h('p', { class: 'text-sm text-ink-gray-5' }, props.label ? __(props.label) : ''), h('p', { class: 'mt-2 text-2xl font-semibold text-ink-gray-9' }, props.value), props.note ? h('p', { class: 'mt-1 text-xs text-ink-gray-5' }, props.note) : null, props.change ? h('p', { class: 'mt-1 text-xs text-ink-gray-6' }, props.change) : null]) })
 const ReportTable = defineComponent({ props: { title: String, description: String }, setup: (props, { slots }) => () => h('section', { class: 'overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white' }, [h('div', { class: 'p-4 sm:p-5' }, [h('h2', { class: 'font-semibold text-ink-gray-9' }, props.title ? __(props.title) : ''), h('p', { class: 'mt-1 text-sm text-ink-gray-5' }, props.description ? __(props.description) : '')]), h('div', { class: 'overflow-x-auto' }, [h('table', { class: 'min-w-full text-left text-sm' }, [h('thead', { class: 'border-y border-outline-gray-2 bg-surface-gray-1 text-ink-gray-5' }, slots.head?.()), h('tbody', { class: 'text-ink-gray-7' }, slots.default?.())])])]) })
-const RiskTable = defineComponent({ props: { title: String, rows: Array, dateLabel: String, dateField: String }, setup: (props) => () => h(ReportTable, { title: props.title, description: 'Every readable Open Deal included in this risk aggregate.' }, { head: () => h('tr', [h(Th, () => __('Deal')), h(Th, () => __('Stage')), h(Th, () => __('Deal Owner')), h(Th, () => __(props.dateLabel)), h(Th, { right: true }, () => __('Deal Value'))]), default: () => props.rows.map(deal => h('tr', { class: 'border-t border-outline-gray-1', key: deal.name }, [h(Td, () => h(RouterLink, { to: { name: 'DealDetail', params: { dealId: deal.name } }, class: 'font-medium text-[#1D4ED8] hover:underline' }, () => deal.deal_title || deal.name)), h(Td, deal.stage_label), h(Td, deal.deal_owner || __('Unassigned')), h(Td, displayDate(deal[props.dateField])), h(Td, { right: true }, () => money(deal.amount))])) }) })
+const RiskTable = defineComponent({ props: { title: String, rows: Array, dateLabel: String, dateField: String }, setup: (props) => () => h(ReportTable, { title: props.title, description: 'Every readable Open Deal included in this risk aggregate.' }, { head: () => h('tr', [h(Th, () => __('Deal')), h(Th, () => __('Stage')), h(Th, () => __('Deal Owner')), h(Th, () => __(props.dateLabel)), h(Th, { right: true }, () => __('Deal Value'))]), default: () => props.rows.map(deal => h('tr', { class: 'border-t border-outline-gray-1', key: deal.name }, [h(Td, () => h(RouterLink, { to: { name: 'DealDetail', params: { dealId: deal.name } }, class: 'font-medium text-[#1D4ED8] hover:underline' }, () => deal.deal_title || deal.name)), h(Td, deal.stage_label), h(Td, deal.deal_owner ? formatUserName(deal.deal_owner) : __('Unassigned')), h(Td, displayDate(deal[props.dateField])), h(Td, { right: true }, () => money(deal.amount))])) }) })
 
 const initialRange = reportDatePreset('30-days')
 const filters = reactive({ ...initialRange, salesperson: '', pipeline: '', comparePrevious: false })

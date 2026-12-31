@@ -57,7 +57,7 @@
           <select
             v-model="categoryFilter"
             :aria-label="__('Filter by category')"
-            class="h-9 rounded-md border border-outline-gray-3 bg-surface-white px-2.5 text-sm"
+            class="dt-filter-select h-9 rounded-md border border-outline-gray-3 bg-surface-white text-sm"
             @change="loadItems"
           >
             <option value="">{{ __('All categories') }}</option>
@@ -67,7 +67,7 @@
             v-if="activeTab === 'quick-replies'"
             v-model="channelFilter"
             :aria-label="__('Filter by channel')"
-            class="h-9 rounded-md border border-outline-gray-3 bg-surface-white px-2.5 text-sm"
+            class="dt-filter-select h-9 rounded-md border border-outline-gray-3 bg-surface-white text-sm"
             @change="loadItems"
           >
             <option value="">{{ __('All channels') }}</option>
@@ -77,7 +77,7 @@
             v-if="canManage"
             v-model="activeFilter"
             :aria-label="__('Filter by status')"
-            class="h-9 rounded-md border border-outline-gray-3 bg-surface-white px-2.5 text-sm"
+            class="dt-filter-select h-9 rounded-md border border-outline-gray-3 bg-surface-white text-sm"
             @change="loadItems"
           >
             <option value="all">{{ __('All statuses') }}</option>
@@ -206,7 +206,7 @@
               </label>
               <label class="block space-y-1 text-sm">
                 <span class="font-medium">{{ __('Category') }} *</span>
-                <select v-model="emailForm.category" class="h-9 w-full rounded-md border border-outline-gray-3 bg-surface-white px-2.5 text-sm" :disabled="saving">
+                <select v-model="emailForm.category" class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-3 bg-surface-white text-sm" :disabled="saving">
                   <option v-for="cat in EMAIL_TEMPLATE_CATEGORIES" :key="cat" :value="cat">{{ __(cat) }}</option>
                 </select>
               </label>
@@ -272,13 +272,13 @@
             <div class="grid gap-3 sm:grid-cols-2">
               <label class="block space-y-1 text-sm">
                 <span class="font-medium">{{ __('Channel') }} *</span>
-                <select v-model="qrForm.channel" class="h-9 w-full rounded-md border border-outline-gray-3 bg-surface-white px-2.5 text-sm" :disabled="saving">
+                <select v-model="qrForm.channel" class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-3 bg-surface-white text-sm" :disabled="saving">
                   <option v-for="ch in QUICK_REPLY_CHANNELS" :key="ch" :value="ch">{{ __(ch) }}</option>
                 </select>
               </label>
               <label class="block space-y-1 text-sm">
                 <span class="font-medium">{{ __('Category') }} *</span>
-                <select v-model="qrForm.category" class="h-9 w-full rounded-md border border-outline-gray-3 bg-surface-white px-2.5 text-sm" :disabled="saving">
+                <select v-model="qrForm.category" class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-3 bg-surface-white text-sm" :disabled="saving">
                   <option v-for="cat in QUICK_REPLY_CATEGORIES" :key="cat" :value="cat">{{ __(cat) }}</option>
                 </select>
               </label>

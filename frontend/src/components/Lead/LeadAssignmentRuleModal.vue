@@ -72,26 +72,30 @@
           </div>
 
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div class="space-y-1">
+            <div class="min-w-0 space-y-1">
               <span class="text-xs text-ink-gray-6">{{ __('Source') }}</span>
-              <Link
-                :value="draft.source"
-                doctype="DoubleT Lead Source"
-                size="control"
-                :placeholder="__('Any Source')"
-                @change="(val) => (draft.source = val || '')"
-              />
+              <div class="max-w-full [&_*]:max-w-full">
+                <Link
+                  :value="draft.source"
+                  doctype="DoubleT Lead Source"
+                  size="control"
+                  :placeholder="__('Any Source')"
+                  @change="(val) => (draft.source = val || '')"
+                />
+              </div>
             </div>
 
-            <div class="space-y-1">
+            <div class="min-w-0 space-y-1">
               <span class="text-xs text-ink-gray-6">{{ __('Campaign') }}</span>
-              <Link
-                :value="draft.campaign"
-                doctype="DoubleT Campaign"
-                size="control"
-                :placeholder="__('Any Campaign')"
-                @change="(val) => (draft.campaign = val || '')"
-              />
+              <div class="max-w-full [&_*]:max-w-full">
+                <Link
+                  :value="draft.campaign"
+                  doctype="DoubleT Campaign"
+                  size="control"
+                  :placeholder="__('Any Campaign')"
+                  @change="(val) => (draft.campaign = val || '')"
+                />
+              </div>
             </div>
 
             <label class="block space-y-1">
@@ -125,7 +129,7 @@
               <span class="text-xs text-ink-gray-6">{{ __('Assignment Mode') }} *</span>
               <select
                 v-model="draft.assignment_mode"
-                class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+                class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm"
               >
                 <option v-for="mode in LEAD_ASSIGNMENT_MODES" :key="mode" :value="mode">
                   {{ __(mode) }}

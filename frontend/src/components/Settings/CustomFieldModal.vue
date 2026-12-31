@@ -18,7 +18,7 @@
             <select
               v-model="form.dt"
               :disabled="isEdit"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+              class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm disabled:bg-surface-gray-1"
             >
               <option v-for="dt in doctypes" :key="dt" :value="dt">{{ __(dt) }}</option>
             </select>
@@ -28,7 +28,7 @@
             <span class="text-sm font-medium text-ink-gray-8">{{ __('Field Type') }} *</span>
             <select
               v-model="form.fieldtype"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+              class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm"
             >
               <option v-for="ft in fieldtypes" :key="ft" :value="ft">{{ ft }}</option>
             </select>
@@ -59,7 +59,7 @@
             <span class="text-sm font-medium text-ink-gray-8">{{ __('Permission Level') }}</span>
             <select
               v-model.number="form.permlevel"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+              class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm"
             >
               <option v-for="lvl in permlevels" :key="lvl" :value="lvl">{{ lvl }}</option>
             </select>

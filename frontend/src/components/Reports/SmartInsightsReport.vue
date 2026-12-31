@@ -2,10 +2,10 @@
   <div class="space-y-5">
     <section class="rounded-xl border border-outline-gray-2 bg-surface-white p-4">
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
-        <label class="block min-w-0"><span class="mb-1.5 block text-sm font-medium">{{ __('As-of Date') }}</span><input v-model="filters.asOfDate" type="date" class="h-9 w-full rounded border border-outline-gray-2 px-3 text-sm" :max="today" /></label>
-        <label class="block min-w-0"><span class="mb-1.5 block text-sm font-medium">{{ __('Deal Owner') }}</span><select v-model="filters.salesperson" class="h-9 w-full rounded border border-outline-gray-2 px-3 text-sm"><option value="">{{ __('All owners') }}</option><option v-for="item in salespeople" :key="item.value" :value="item.value">{{ item.label }}</option></select></label>
-        <label class="block min-w-0"><span class="mb-1.5 block text-sm font-medium">{{ __('Alert Type') }}</span><select v-model="filters.alertType" class="h-9 w-full rounded border border-outline-gray-2 px-3 text-sm"><option value="">{{ __('All alerts') }}</option><option value="stale_deal">{{ __('Stale Deal') }}</option><option value="prolonged_stage">{{ __('Prolonged Stage') }}</option><option value="past_expected_close">{{ __('Past Expected Close') }}</option><option value="quotation_expiry">{{ __('Quotation Expiry') }}</option><option value="overdue_task">{{ __('Overdue Task') }}</option></select></label>
-        <label class="block min-w-0"><span class="mb-1.5 block text-sm font-medium">{{ __('Severity') }}</span><select v-model="filters.severity" class="h-9 w-full rounded border border-outline-gray-2 px-3 text-sm"><option value="">{{ __('Critical and Warning') }}</option><option value="critical">{{ __('Critical') }}</option><option value="warning">{{ __('Warning') }}</option></select></label>
+        <label class="block min-w-0"><span class="mb-1.5 block text-sm font-medium">{{ __('As-of Date') }}</span><DoubleTDatePicker v-model="filters.asOfDate" :max="today" /></label>
+        <div class="block min-w-0"><span class="mb-1.5 block text-sm font-medium">{{ __('Deal Owner') }}</span><UserPicker v-model="filters.salesperson" :options="salespeople" allow-all :all-label="__('All owners')" /></div>
+        <label class="block min-w-0"><span class="mb-1.5 block text-sm font-medium">{{ __('Alert Type') }}</span><select v-model="filters.alertType" class="dt-filter-select h-9 w-full rounded border border-outline-gray-2 text-sm"><option value="">{{ __('All alerts') }}</option><option value="stale_deal">{{ __('Stale Deal') }}</option><option value="prolonged_stage">{{ __('Prolonged Stage') }}</option><option value="past_expected_close">{{ __('Past Expected Close') }}</option><option value="quotation_expiry">{{ __('Quotation Expiry') }}</option><option value="overdue_task">{{ __('Overdue Task') }}</option></select></label>
+        <label class="block min-w-0"><span class="mb-1.5 block text-sm font-medium">{{ __('Severity') }}</span><select v-model="filters.severity" class="dt-filter-select h-9 w-full rounded border border-outline-gray-2 text-sm"><option value="">{{ __('Critical and Warning') }}</option><option value="critical">{{ __('Critical') }}</option><option value="warning">{{ __('Warning') }}</option></select></label>
       </div>
       <div class="mt-3 flex gap-2"><Button class="w-24 shrink-0" variant="solid" :label="__('Apply')" :aria-busy="loading" :aria-disabled="loading" @click="load" /><Button class="w-16 shrink-0" :label="__('Reset')" :aria-disabled="loading" @click="reset" /></div>
       <ReportActions class="mt-3" report-key="smart-insights" :filters="appliedFilters || {}" :enabled="Boolean(appliedFilters)" @restore="restoreFilters" />
@@ -33,7 +33,7 @@
           <RouterLink v-if="lastFollowUpTask?.id" :to="lastFollowUpTask.route" class="font-medium text-[#1D4ED8] hover:underline">{{ __('Open Task') }} ({{ lastFollowUpTask.id }})</RouterLink>
         </div>
         <div v-if="!data.alerts.length" class="border-t p-8 text-center text-sm text-ink-gray-5">{{ __('No current alerts match these filters.') }}</div>
-        <div v-else class="overflow-x-auto"><table class="min-w-full text-left text-sm"><thead class="border-y bg-surface-gray-1"><tr><th class="px-4 py-3">{{ __('Severity') }}</th><th>{{ __('Source') }}</th><th>{{ __('Reason') }}</th><th>{{ __('Next Step') }}</th><th>{{ __('Owner') }}</th><th>{{ __('Action') }}</th></tr></thead><tbody><tr v-for="alert in data.alerts" :key="`${alert.type}-${alert.source_id}`" class="border-t"><td class="px-4 py-3"><span :class="severityClass(alert.severity)">{{ __(alert.severity) }}</span></td><td><RouterLink :to="alert.route" class="font-medium text-[#1D4ED8] hover:underline">{{ alert.source_label }}</RouterLink></td><td class="max-w-md px-3 py-3">{{ alert.reason }}</td><td class="max-w-xs px-3 py-3 text-ink-gray-7">{{ alert.next_step || '—' }}</td><td>{{ alert.owner || __('Unassigned') }}</td><td class="whitespace-nowrap px-3 py-2"><div class="flex items-center gap-2"><Button :label="alert.follow_up?.created || alert.follow_up?.existing_task ? __('Follow-up created') : __('Create follow-up')" :disabled="!alert.follow_up?.available || Boolean(alert.follow_up?.created || alert.follow_up?.existing_task)" :title="alert.follow_up?.reason || ''" :loading="creating === `${alert.type}:${alert.source_id}`" @click="createFollowUp(alert)" /><RouterLink v-if="alert.follow_up?.existing_task" :to="alert.follow_up.existing_task_route || { name: 'Tasks', query: { task: alert.follow_up.existing_task } }" class="text-xs font-medium text-[#1D4ED8] hover:underline">{{ __('Open Task') }}</RouterLink></div></td></tr></tbody></table></div>
+        <div v-else class="overflow-x-auto"><table class="min-w-full text-left text-sm"><thead class="border-y bg-surface-gray-1"><tr><th class="px-4 py-3">{{ __('Severity') }}</th><th>{{ __('Source') }}</th><th>{{ __('Reason') }}</th><th>{{ __('Next Step') }}</th><th>{{ __('Owner') }}</th><th>{{ __('Action') }}</th></tr></thead><tbody><tr v-for="alert in data.alerts" :key="`${alert.type}-${alert.source_id}`" class="border-t"><td class="px-4 py-3"><span :class="severityClass(alert.severity)">{{ __(alert.severity) }}</span></td><td><RouterLink :to="alert.route" class="font-medium text-[#1D4ED8] hover:underline">{{ alert.source_label }}</RouterLink></td><td class="max-w-md px-3 py-3">{{ alert.reason }}</td><td class="max-w-xs px-3 py-3 text-ink-gray-7">{{ alert.next_step || '—' }}</td><td>{{ alert.owner ? formatUserName(alert.owner) : __('Unassigned') }}</td><td class="whitespace-nowrap px-3 py-2"><div class="flex items-center gap-2"><Button :label="alert.follow_up?.created || alert.follow_up?.existing_task ? __('Follow-up created') : __('Create follow-up')" :disabled="!alert.follow_up?.available || Boolean(alert.follow_up?.created || alert.follow_up?.existing_task)" :title="alert.follow_up?.reason || ''" :loading="creating === `${alert.type}:${alert.source_id}`" @click="createFollowUp(alert)" /><RouterLink v-if="alert.follow_up?.existing_task" :to="alert.follow_up.existing_task_route || { name: 'Tasks', query: { task: alert.follow_up.existing_task } }" class="text-xs font-medium text-[#1D4ED8] hover:underline">{{ __('Open Task') }}</RouterLink></div></td></tr></tbody></table></div>
         <div v-if="data.alerts.length < data.alert_total" class="border-t p-3 text-center"><Button :label="__('Load more alerts')" :loading="loading" @click="loadMore" /></div>
       </section>
 
@@ -52,8 +52,16 @@ import { useRoute } from 'vue-router'
 import { call, toast } from 'frappe-ui'
 
 import ReportActions from '@/components/Reports/ReportActions.vue'
+import { usersStore } from '@/stores/users'
 import { formatInputDate } from '@/utils/reportFilters'
 import { message } from '@/utils/quotation'
+
+const { getUser } = usersStore()
+const formatUserName = (id) => {
+  if (!id) return ''
+  const u = getUser(id)
+  return (u?.full_name && u.full_name !== id) ? u.full_name : (u?.full_name || id)
+}
 
 const route = useRoute()
 const today = formatInputDate(new Date())
@@ -71,7 +79,7 @@ const appliedFilters = ref(null)
 const salespeople = computed(() => data.value?.salespeople || [])
 const actionFilters = computed(() => ({ as_of_date: filters.asOfDate, salesperson: filters.salesperson || null, alert_type: filters.alertType || null, severity: filters.severity || null }))
 const Metric = defineComponent({ props: { label: String, value: Number }, setup: props => () => h('article', { class: 'rounded-xl border border-outline-gray-2 p-4' }, [h('p', { class: 'text-sm text-ink-gray-5' }, props.label ? __(props.label) : ''), h('p', { class: 'mt-1 text-2xl font-semibold' }, String(props.value ?? 0))]) })
-const severityClass = value => ({ critical: 'rounded bg-red-100 px-2 py-1 text-xs text-red-700', warning: 'rounded bg-yellow-100 px-2 py-1 text-xs text-yellow-700' }[value] || 'rounded bg-gray-100 px-2 py-1 text-xs')
+const severityClass = value => ({ critical: 'inline-flex whitespace-nowrap shrink-0 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-700', warning: 'inline-flex whitespace-nowrap shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800' }[value] || 'inline-flex whitespace-nowrap shrink-0 rounded-full bg-surface-gray-2 px-2.5 py-0.5 text-xs font-medium text-ink-gray-7')
 
 async function load() {
   if (loading.value) return

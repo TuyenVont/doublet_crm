@@ -1,11 +1,13 @@
 <template>
 	<div class="flex h-full flex-col overflow-hidden bg-surface-white">
-		<LayoutHeader>
+		<LayoutHeader stack-on-mobile>
 			<template #left-header>
 				<div class="flex min-w-0 items-center gap-2">
 					<Button
 						variant="ghost"
 						icon="chevron-left"
+						:aria-label="__('Back')"
+						:title="__('Back')"
 						@click="router.push({ name: listRoute })"
 					/>
 					<div class="flex min-w-0 items-center gap-1 text-lg-medium text-ink-gray-9">
@@ -133,10 +135,10 @@
 			</div>
 
 			<div
-				class="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-start gap-4 lg:grid-cols-[360px_minmax(0,1fr)]"
+				class="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"
 			>
 				<aside
-					class="min-w-0 overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white"
+					class="min-w-0 overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white lg:order-2"
 				>
 					<div
 						class="flex items-center gap-3.5 border-b border-outline-gray-2 px-4 py-4"
@@ -161,7 +163,7 @@
 					<div class="p-4">
 						<div class="mb-3 flex items-center justify-between gap-2">
 							<h2 class="text-sm font-semibold text-ink-gray-9">
-								{{ __("{0} Information", [kind]) }}
+								{{ __("{0} Information", [__(kind)]) }}
 							</h2>
 							<span v-if="editing" class="rounded-full bg-surface-gray-2 px-2 py-0.5 text-[11px] font-medium text-ink-gray-6">{{
 								__("Editing")
@@ -226,7 +228,7 @@
 				</aside>
 
 				<section
-					class="min-w-0 overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white"
+					class="min-w-0 overflow-hidden rounded-xl border border-outline-gray-2 bg-surface-white lg:order-1"
 				>
 					<Tabs
 						v-model="relatedTabIndex"
@@ -386,6 +388,7 @@
 import { computed, defineComponent, h, reactive, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { call, Button, FeatherIcon, Tabs } from "frappe-ui";
+import { appConfirm } from "@/composables/useAppDialog";
 import DealCreateModal from "@/components/Modals/DealCreateModal.vue";
 import ProfileExportMenu from "@/components/ProfileExportMenu.vue";
 
@@ -433,6 +436,8 @@ const contactFields = [
 	{ key: "contact_owner", label: "Contact Owner", link: "User" },
 	{ key: "company", label: "Company", link: "DoubleT Company" },
 	{ key: "price_list", label: "Price List", link: "DoubleT Price List" },
+	{ key: "customer_segment", label: "Customer Segment", options: ["Retail", "Wholesale"] },
+	{ key: "lifecycle_stage", label: "Lifecycle Stage", readonly: true },
 	{ key: "job_title", label: "Job Title" },
 	{ key: "notes", label: "Notes", multiline: true },
 ];
@@ -445,6 +450,8 @@ const companyFields = [
 	{ key: "size", label: "Size" },
 	{ key: "company_owner", label: "Company Owner", link: "User" },
 	{ key: "price_list", label: "Price List", link: "DoubleT Price List" },
+	{ key: "customer_segment", label: "Customer Segment", options: ["Retail", "Wholesale"] },
+	{ key: "lifecycle_stage", label: "Lifecycle Stage", readonly: true },
 	{ key: "email", label: "Email", type: "email", fullWidth: true },
 	{ key: "website", label: "Website", type: "url", fullWidth: true },
 	{ key: "address", label: "Address", multiline: true, fullWidth: true },
@@ -551,7 +558,7 @@ const EntityField = defineComponent({
 				field.required ? h("span", { class: "ml-0.5 text-red-500" }, "*") : null,
 			]);
 
-			if (fieldProps.editing) {
+			if (fieldProps.editing && !field.readonly) {
 				let control;
 				if (field.multiline) {
 					control = h("textarea", {
@@ -562,6 +569,20 @@ const EntityField = defineComponent({
 							fieldProps.form[field.key] = event.target.value;
 						},
 					});
+				} else if (field.options) {
+					control = h(
+						"select",
+						{
+							value: fieldProps.form[field.key] || field.options[0],
+							class: "h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal",
+							onChange: (event) => {
+								fieldProps.form[field.key] = event.target.value;
+							},
+						},
+						field.options.map((opt) =>
+							h("option", { value: opt }, __(opt)),
+						),
+					);
 				} else if (field.link) {
 					control = h(Link, {
 						paged: true,
@@ -861,7 +882,7 @@ async function save() {
 }
 
 async function remove() {
-	if (!window.confirm(__("Delete this {0}? This cannot be undone.", [props.kind.toLowerCase()])))
+	if (!(await appConfirm(__("Delete this {0}? This cannot be undone.", [props.kind.toLowerCase()]))))
 		return;
 	error.value = "";
 	try {

@@ -11,8 +11,8 @@
               @click="section.opened = !section.opened"
             >
               <span
-                class="lucide-chevron-right h-4 transition-all duration-300 ease-in-out"
-                :class="{ 'rotate-90': section.opened }"
+                class="lucide-chevron-down h-4 transition-all duration-300 ease-in-out"
+                :class="{ 'rotate-180': section.opened }"
                 aria-hidden="true"
               />
               <div v-if="!section.editingLabel">

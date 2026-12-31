@@ -24,9 +24,9 @@
     </LayoutHeader>
 
     <div
-      class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-5 py-3"
+      class="dt-list-toolbar flex flex-wrap items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-4 py-3 sm:px-5"
     >
-      <div class="flex flex-wrap flex-1 items-center gap-2">
+      <div class="flex min-w-0 flex-wrap flex-1 items-center gap-2">
         <div class="w-full sm:w-64">
           <TextInput
             v-model="searchQuery"
@@ -83,7 +83,7 @@
       />
     </div>
 
-    <div class="relative flex-1 overflow-hidden">
+    <div class="relative flex min-h-0 flex-1 flex-col overflow-hidden">
       <div
         v-if="companiesResource.loading && !rows.length"
         class="flex h-64 items-center justify-center text-sm text-ink-gray-5"

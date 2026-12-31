@@ -37,12 +37,14 @@ import IntegrationProviderCard from '@/components/Integrations/IntegrationProvid
 import {
   INTEGRATION_PROVIDERS,
   n8nProviderStatus,
+  webhooksProviderStatus,
   wooCommerceProviderStatus,
 } from '@/utils/integrations'
 
 const router = useRouter()
 const connections = ref([])
 const n8nSettings = ref(null)
+const webhooks = ref([])
 const loading = ref(true)
 const loadError = ref(null)
 
@@ -54,6 +56,9 @@ const providers = computed(() =>
     if (provider.key === 'n8n') {
       return { ...provider, status: n8nProviderStatus(n8nSettings.value) }
     }
+    if (provider.key === 'webhooks') {
+      return { ...provider, status: webhooksProviderStatus(webhooks.value) }
+    }
     return { ...provider, status: { label: 'Planned', theme: 'gray' } }
   })
 )
@@ -62,12 +67,14 @@ async function loadProviders() {
   loading.value = true
   loadError.value = null
   try {
-    const [wooConnections, n8nConfig] = await Promise.all([
+    const [wooConnections, n8nConfig, webhookList] = await Promise.all([
       call('doublet_crm.woocommerce.list_connections'),
       call('doublet_crm.api.n8n.get_settings'),
+      call('doublet_crm.api.webhooks.list_webhooks'),
     ])
     connections.value = wooConnections || []
     n8nSettings.value = n8nConfig || null
+    webhooks.value = webhookList || []
   } catch (error) {
     loadError.value = error
   } finally {

@@ -44,7 +44,7 @@
           <select
             v-model="targetPipeline"
             :disabled="saving"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+            class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm"
             @change="onPipelineChange"
           >
             <option value="">{{ __('Select Pipeline') }}</option>
@@ -63,7 +63,7 @@
           <select
             v-model="targetStage"
             :disabled="saving || !targetPipeline"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
+            class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm"
             @change="checkRequirements"
           >
             <option value="">{{ __('Select Stage') }}</option>
@@ -110,11 +110,9 @@
             <div v-if="field.can_edit === false" class="rounded border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">
               {{ __('You do not have permission to edit this field.') }}
             </div>
-            <input
+            <DoubleTDatePicker
               v-else-if="field.fieldtype === 'Date'"
               v-model="fieldValues[field.fieldname]"
-              type="date"
-              class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm"
             />
             <input
               v-else-if="field.fieldtype === 'Currency' || field.fieldtype === 'Percent'"

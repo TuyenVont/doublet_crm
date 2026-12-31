@@ -57,6 +57,13 @@ export const REPORT_SECTIONS = Object.freeze([
     description: 'Act on current alerts and transparent Deal health factors.',
     icon: 'alert-triangle',
   },
+  {
+    key: 'marketing-roi',
+    name: 'MarketingRoiReport',
+    title: 'Marketing & ROI',
+    description: 'Compare campaign revenue vs cost, ROI/ROAS, UTM sources, and customer journey.',
+    icon: 'target',
+  },
 ])
 
 export function getReportSection(key) {

@@ -308,7 +308,7 @@
                       />
                       <div
                         v-else-if="field.fieldtype === 'Rating'"
-                        class="flex h-full w-full items-center overflow-hidden [&_::-webkit-scrollbar]:h-0"
+                        class="flex h-full w-full items-center overflow-hidden"
                       >
                         <RatingInput
                           class="flex-nowrap overflow-x-auto px-2"

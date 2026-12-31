@@ -3,6 +3,14 @@ export const CUSTOM_FIELD_DOCTYPES = [
   'DoubleT Contact',
   'DoubleT Deal',
   'DoubleT Company',
+  'DoubleT Campaign',
+  'DoubleT Product',
+  'DoubleT Product Category',
+  'DoubleT Price List',
+  'DoubleT Quotation',
+  'DoubleT Quotation Template',
+  'DoubleT Order',
+  'DoubleT Task',
 ]
 
 export const CUSTOM_FIELD_TYPES = [

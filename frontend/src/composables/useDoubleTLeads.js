@@ -113,10 +113,10 @@ export function useDoubleTLeads(options = {}) {
   }
 
   const columns = computed(() => [
-    { label: tr('Full Name'), key: 'full_name', width: '200px' },
+    { label: tr('Full Name'), key: 'full_name', width: '220px' },
     { label: tr('Email'), key: 'email', width: '220px' },
-    { label: tr('Company'), key: 'company_name', width: '180px' },
-    { label: tr('Status'), key: 'status', width: '140px' },
+    { label: tr('Company'), key: 'company_name', width: '185px' },
+    { label: tr('Status'), key: 'status', width: '130px' },
     { label: tr('Source'), key: 'source', width: '140px' },
     { label: tr('Campaign'), key: 'campaign', width: '160px' },
     { label: tr('Phone'), key: 'phone', width: '150px' },

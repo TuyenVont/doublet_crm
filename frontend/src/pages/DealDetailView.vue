@@ -2,13 +2,15 @@
   <div class="flex h-full flex-col overflow-hidden bg-surface-white">
 
     <!-- HEADER -->
-    <LayoutHeader>
+    <LayoutHeader stack-on-mobile>
       <template #left-header>
         <div class="flex items-center gap-2">
 
           <Button
             variant="ghost"
             icon="chevron-left"
+            :aria-label="__('Back')"
+            :title="__('Back')"
             @click="router.push({ name: 'Deals' })"
           />
 
@@ -60,13 +62,13 @@
             @click="showChangePipelineModal = true"
           />
 
-          <!-- STAGE STATUS -->
+          <!-- STAGE STATUS (hide if duplicates selected stage name) -->
           <span
-            v-if="deal.stage"
-            class="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold"
+            v-if="deal.stage && currentStageType && currentStageType.toLowerCase() !== String(deal.stage).toLowerCase()"
+            class="dt-badge inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold"
             :class="stageBadgeClass"
           >
-            {{ currentStageType }}
+            {{ __(currentStageType) }}
           </span>
 
           <!-- STAGE -->
@@ -76,7 +78,7 @@
               stageSaving ||
               stagesLoading
             "
-            class="max-w-[190px] rounded-lg border border-outline-gray-2 bg-white px-3 py-1.5 text-sm"
+            class="dt-filter-select max-w-[190px] rounded-lg border border-outline-gray-2 bg-white py-1.5 text-sm"
             @change="changeStage"
           >
             <option
@@ -85,11 +87,20 @@
               :value="stage.name"
             >
               {{
-                stage.stage_name ||
-                stage.name
+                __(stage.stage_name ||
+                stage.name)
               }}
             </option>
           </select>
+
+          <Button
+            v-if="canCreateOrder && currentStageType !== 'LOST'"
+            variant="solid"
+            size="sm"
+            iconLeft="shopping-cart"
+            :label="__('Create Order')"
+            @click="createDirectOrder"
+          />
 
           <Button
             variant="subtle"
@@ -118,9 +129,37 @@
       @retry="reloadDeal"
     />
 
+    <!-- SMART INSIGHTS ALERT BANNER -->
+    <div
+      v-if="deal && dealAlerts.length"
+      role="status"
+      class="shrink-0 border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 sm:px-5"
+    >
+      <div class="flex flex-wrap items-center gap-2 font-semibold">
+        <span class="inline-flex shrink-0 whitespace-nowrap rounded-full bg-amber-200/80 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
+          {{ __('{0} alert reasons', [dealAlerts.length]) }}
+        </span>
+        <span>{{ __('Needs Attention') }}</span>
+      </div>
+      <ul class="mt-1.5 space-y-1">
+        <li
+          v-for="(item, idx) in dealAlerts"
+          :key="`${item.type}-${item.source_id}-${idx}`"
+          class="flex items-start gap-2"
+        >
+          <span
+            class="mt-1 size-1.5 shrink-0 rounded-full"
+            :class="item.severity === 'critical' ? 'bg-red-600' : 'bg-amber-600'"
+            aria-hidden="true"
+          />
+          <span class="min-w-0 break-words">{{ item.reason }}</span>
+        </li>
+      </ul>
+    </div>
+
     <!-- MAIN -->
     <div
-      v-else-if="deal"
+      v-if="deal"
       class="flex min-h-0 flex-1 overflow-hidden"
     >
 
@@ -135,7 +174,6 @@
           [&_[role='tablist']]:min-h-[45px]
           [&_[role='tablist']]:gap-7.5
           [&_[role='tablist']]:px-5
-          [&_[role='tablist']::-webkit-scrollbar]:h-0
           [&_[role='tabpanel']:not([hidden])]:flex
           [&_[role='tabpanel']:not([hidden])]:grow
           [&_[role='tabpanel']]:min-h-0
@@ -393,6 +431,7 @@ import {
   call,
   toast,
 } from 'frappe-ui'
+import { appConfirm } from '@/composables/useAppDialog'
 
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import StageRequiredFieldsModal from '@/components/Deal/StageRequiredFieldsModal.vue'
@@ -455,7 +494,24 @@ const dealId = computed(() => {
 })
 
 const deal = ref(null)
+const dealAlerts = ref([])
+
+async function loadDealAlerts(id) {
+  dealAlerts.value = []
+  if (!id) return
+  try {
+    const res = await call('doublet_crm.smart_insights.get_smart_insights', { limit: 100 })
+    if (dealId.value !== id) return
+    const list = Array.isArray(res?.alerts) ? res.alerts : []
+    dealAlerts.value = list.filter(
+      (alert) => alert.source_id === id || alert.linked_deal === id,
+    )
+  } catch {
+    dealAlerts.value = []
+  }
+}
 const canCreateQuotation = ref(false)
+const canCreateOrder = ref(false)
 
 const loading = ref(false)
 const error = ref('')
@@ -761,9 +817,10 @@ async function loadDeal() {
   error.value = ''
   loadError.value = null
   canCreateQuotation.value = false
+  canCreateOrder.value = false
 
   try {
-    const [result, quotationPerm] = await Promise.all([
+    const [result, quotationPerm, orderPerm] = await Promise.all([
       call(
         'frappe.client.get',
         {
@@ -775,10 +832,12 @@ async function loadDeal() {
         }
       ),
       getCreatePermission(call, 'DoubleT Quotation'),
+      getCreatePermission(call, 'DoubleT Order'),
     ])
 
     deal.value = result
     canCreateQuotation.value = quotationPerm.allowed
+    canCreateOrder.value = orderPerm.allowed
     assignees.value = parseAssigneesFromJson(
       result?._assign
     )
@@ -976,10 +1035,11 @@ async function changeStage() {
     'WON'
   ) {
     const confirmed =
-      window.confirm(
+      await appConfirm(
         __(
           'Mark this Deal as Won?'
-        )
+        ),
+        { theme: 'gray', confirmLabel: __('Confirm') }
       )
 
     if (!confirmed) {
@@ -1188,6 +1248,11 @@ function onPlaybookTaskUpdated() {
  * RELOAD
  * ===================================================== */
 
+function createDirectOrder() {
+  if (!dealId.value || !canCreateOrder.value || currentStageType.value === 'LOST') return
+  router.push({ name: 'OrderCreate', query: { deal: dealId.value } })
+}
+
 async function reloadDeal() {
   const result =
     await loadDeal()
@@ -1245,6 +1310,7 @@ watch(
       loadStages(),
       loadDeal(),
     ])
+    void loadDealAlerts(newId)
   },
 
   {

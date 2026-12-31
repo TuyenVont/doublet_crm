@@ -44,10 +44,10 @@
             v-else-if="f.fieldtype === 'Select'"
             v-model="draft[f.fieldname]"
             :disabled="!f.can_write"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-2.5 text-sm disabled:bg-surface-gray-1"
+            class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm disabled:bg-surface-gray-1"
           >
             <option value="">{{ __('Select') }}</option>
-            <option v-for="opt in parseSelectOptions(f.options)" :key="opt" :value="opt">{{ opt }}</option>
+            <option v-for="opt in parseSelectOptions(f.options)" :key="opt" :value="opt">{{ __(opt) }}</option>
           </select>
 
           <textarea

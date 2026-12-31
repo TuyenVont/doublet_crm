@@ -42,7 +42,7 @@
     <div v-if="!accessDenied" class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
       <select
         v-model="selectedField"
-        class="h-9 min-w-0 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-gray-500 focus:outline-none sm:min-w-[180px]"
+        class="dt-filter-select h-9 min-w-0 rounded-lg border border-gray-300 bg-white text-sm text-gray-900 focus:border-gray-500 focus:outline-none sm:min-w-[180px]"
         style="background-color: #ffffff; color: #111827;"
         :aria-label="__('Filter by field')"
         data-testid="audit-log-field-filter"
@@ -56,7 +56,7 @@
 
       <select
         v-model="selectedActor"
-        class="h-9 min-w-0 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-gray-500 focus:outline-none sm:min-w-[180px]"
+        class="dt-filter-select h-9 min-w-0 rounded-lg border border-gray-300 bg-white text-sm text-gray-900 focus:border-gray-500 focus:outline-none sm:min-w-[180px]"
         style="background-color: #ffffff; color: #111827;"
         :aria-label="__('Filter by user')"
         data-testid="audit-log-actor-filter"

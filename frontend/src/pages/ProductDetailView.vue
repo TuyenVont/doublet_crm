@@ -1,6 +1,6 @@
 <template>
   <div class="flex h-full flex-col overflow-hidden bg-surface-white">
-    <LayoutHeader>
+    <LayoutHeader stack-on-mobile>
       <template #left-header>
         <Button variant="subtle" :label="__('Products')" @click="router.push({ name: 'Products' })" />
         <span class="ml-2 truncate text-base font-semibold text-ink-gray-9">

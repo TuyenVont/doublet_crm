@@ -842,8 +842,12 @@ def list_logs(connection, limit_start=0, limit_page_length=20, status=None, topi
         unexpired = bool(doc.retry_expires_at and doc.retry_deadline and now_datetime() <= min(get_datetime(doc.retry_expires_at), get_datetime(doc.retry_deadline)))
         supported = doc.topic in {"order.created", "order.updated"}
         has_resolution = bool(frappe.db.exists(RESOLUTION, {"log": doc.name}))
-        if row.order and not frappe.has_permission(ORDER, "read", doc=row.order):
-            row.order = None
+        if row.order:
+            if not frappe.db.exists(ORDER, row.order):
+                row.order = None
+                row.order_deleted = True
+            elif not frappe.has_permission(ORDER, "read", doc=row.order):
+                row.order = None
         row.can_resolve = bool(doc.status == "Needs Review" and doc.error_code == "identity_review" and has_payload and unexpired and not has_resolution)
         row.can_retry = bool(doc.status in {"Failed", "Needs Review"} and supported and has_payload and unexpired and (doc.error_code != "identity_review" or has_resolution))
     return rows

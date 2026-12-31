@@ -3184,3 +3184,266 @@ Order sections,Các mục của đơn hàng
 "You can only view your own period comparison metrics.","Bạn chỉ có thể xem số liệu so sánh kỳ của riêng mình."
 "Month over Month (MoM)","Theo tháng (MoM)"
 "Quarter over Quarter (QoQ)","Theo quý (QoQ)"
+Actual Cost,Chi phí thực tế
+Base Actual Cost,Chi phí thực tế (Tiền tệ gốc)
+Effective Cost,Chi phí hiệu lực
+ROI,ROI
+ROAS,ROAS
+Order Revenue,Doanh thu đơn hàng
+UTM Tracking,Theo dõi UTM
+"UTM Campaign, Content & Term (Optional)","UTM Campaign, Content & Term (Tùy chọn)"
+UTM Source and UTM Medium are required.,Bắt buộc nhập UTM Source và UTM Medium.
+Auto-suggested from Source,Tự gợi ý theo Nguồn
+Marketing & Journey,Marketing & Hành trình
+Journey Stage,Giai đoạn hành trình
+Lifecycle Stage,Vòng đời khách hàng
+Acquisition,Khách hàng mới (Acquisition)
+Retention,Duy trì (Retention)
+Development,Phát triển (Development)
+Customer Segment,Phân khúc khách hàng
+Retail,Khách lẻ (Retail)
+Wholesale,Khách sỉ (Wholesale)
+Default Retail Price List,Bảng giá mặc định Khách lẻ
+Default Wholesale Price List,Bảng giá mặc định Khách sỉ
+Auto-resolved from Company,Tự động theo Công ty
+Auto-resolved from Contact,Tự động theo Liên hệ
+Auto-resolved from Segment,Tự động theo Phân khúc
+Auto-resolved from Default Settings,Tự động theo Cấu hình mặc định
+Manual override,Chọn thủ công
+Cannot create an Order from a Lost Deal.,Không thể tạo Đơn hàng từ Cơ hội đã thất bại.
+Attribution snapshot cannot be changed after Order creation.,Không thể thay đổi thông tin nguồn/UTM sau khi Đơn hàng đã tạo.
+Marketing Attribution,Quy kết Marketing
+Campaign ROI,Hiệu quả chiến dịch (ROI/ROAS)
+Segment Price Lists,Bảng giá theo phân khúc
+Segment Price Lists updated,Đã cập nhật bảng giá theo phân khúc
+Configure default active Price Lists applied automatically to Retail and Wholesale customers when no Company or Contact Price List is assigned.,Cấu hình bảng giá mặc định áp dụng tự động cho khách lẻ (Retail) và khách sỉ (Wholesale) khi Công ty hoặc Liên hệ chưa gán bảng giá riêng.
+Loading settings...,Đang tải cấu hình...
+Unable to load segment Price List settings.,Không thể tải cấu hình bảng giá theo phân khúc.
+Unable to save segment Price List settings.,Không thể lưu cấu hình bảng giá theo phân khúc.
+Only System Manager or Sales Manager can update segment Price Lists.,Chỉ System Manager hoặc Sales Manager mới được cập nhật bảng giá theo phân khúc.
+Restricted campaign,Chiến dịch bị hạn chế quyền
+Webhooks,Webhooks
+Configure outgoing Frappe Webhooks for CRM DocType events and inspect delivery logs.,Cấu hình Frappe Webhook gửi đi cho các sự kiện DocType CRM và xem lịch sử gửi.
+Ready,Sẵn sàng
+Ready ({0} active),Sẵn sàng ({0} đang bật)
+Create Webhook,Tạo Webhook
+Edit Webhook,Sửa Webhook
+Webhooks sections,Các mục Webhooks
+Request Logs,Nhật ký gửi
+Loading webhooks…,Đang tải danh sách webhook…
+No webhooks configured,Chưa có webhook nào
+Create your first Frappe Webhook to notify external endpoints when CRM records change.,Tạo Frappe Webhook đầu tiên để thông báo tới hệ thống ngoài khi dữ liệu CRM thay đổi.
+Endpoint,Đường dẫn nhận
+Disable webhook,Tắt webhook
+Enable webhook,Bật webhook
+Open in Desk,Mở trên Desk
+Filter by Webhook,Lọc theo Webhook
+All Webhooks,Tất cả Webhook
+Refresh Logs,Tải lại nhật ký
+Loading request logs…,Đang tải nhật ký gửi…
+No webhook request logs found,Chưa có nhật ký gửi webhook
+Delivery attempts recorded by Frappe Webhook Request Log will appear here.,Lịch sử gửi từ Frappe Webhook Request Log sẽ hiển thị tại đây.
+Webhook,Webhook
+URL,URL
+Response / Error,Phản hồi / Lỗi
+OK,Thành công
+Document Event,Sự kiện tài liệu
+Request URL,URL đích
+Request Method,Phương thức
+Request Structure,Cấu trúc dữ liệu
+JSON Template,Mẫu JSON
+Enable Webhook,Bật Webhook
+Enable Security,Bật bảo mật chữ ký
+Replace Webhook Secret (optional),Thay đổi Webhook Secret (tùy chọn)
+Webhook Secret,Webhook Secret
+Unable to load webhook request logs.,Không thể tải nhật ký gửi webhook.
+Unable to load webhooks.,Không thể tải danh sách webhook.
+Webhook updated.,Đã cập nhật webhook.
+Webhook created.,Đã tạo webhook.
+Unable to save webhook.,Không thể lưu webhook.
+Webhook enabled.,Đã bật webhook.
+Webhook disabled.,Đã tắt webhook.
+Unable to toggle webhook.,Không thể thay đổi trạng thái webhook.
+DocType is required.,Vui lòng chọn DocType.
+Document event is required.,Vui lòng chọn sự kiện tài liệu.
+Request URL is required.,Vui lòng nhập URL đích.
+Enter a valid HTTP or HTTPS Request URL without inline credentials.,Vui lòng nhập URL HTTP hoặc HTTPS hợp lệ (không chứa thông tin đăng nhập).
+Invalid HTTP method.,Phương thức HTTP không hợp lệ.
+JSON template is required when Request Structure is JSON.,Vui lòng nhập mẫu JSON khi chọn cấu trúc JSON.
+Only a System Manager can manage Webhooks.,Chỉ System Manager mới có thể quản lý Webhooks.
+DoubleT CRM,DoubleT CRM
+Other DocTypes,DocType khác
+Condition,Điều kiện kích hoạt
+Webhook Headers,Header tùy chỉnh
+Add Header,Thêm Header
+Header Key,Tên Header
+Header Value,Giá trị Header
+Remove Header,Xóa Header
+No custom headers configured.,Chưa cấu hình header tùy chỉnh.
+Header key is required when value is provided.,Vui lòng nhập tên Header khi đã nhập giá trị.
+Webhook headers must be a list of key/value pairs.,Danh sách Webhook Headers phải là mảng các cặp key/value.
+Each webhook header must be an object with key and value.,Mỗi dòng Webhook Header phải có key và value.
+Webhook header contains invalid control characters.,Webhook Header chứa ký tự điều khiển không hợp lệ.
+"URL, webhook, document, response…","URL, webhook, chứng từ, phản hồi…"
+Time range,Khoảng thời gian
+No logs match your current filters.,Không có nhật ký nào khớp bộ lọc hiện tại.
+View,Xem
+Request Log Details,Chi tiết Request Log
+Loading request log details…,Đang tải chi tiết request log…
+Reference Document,Chứng từ tham chiếu
+User,Người thực hiện
+Request Headers,Request Headers
+Copy,Sao chép
+Headers copied.,Đã sao chép Headers.
+Request Payload,Request Payload
+Payload copied.,Đã sao chép Payload.
+Response copied.,Đã sao chép Response.
+Unable to load request log details.,Không thể tải chi tiết request log.
+Unable to copy to clipboard.,Không thể sao chép vào bộ nhớ tạm.
+Close options,Đóng danh sách
+Show options,Mở danh sách
+Suggested,Gợi ý
+Type a custom value,Nhập giá trị tùy chỉnh
+Invalid log status filter.,Bộ lọc trạng thái log không hợp lệ.
+Invalid date range filter.,Bộ lọc khoảng thời gian không hợp lệ.
+Webhook Details,Chi tiết Webhook
+Security,Bảo mật
+Enabled (Secret saved),Đang bật (Đã lưu Secret)
+Enabled (No secret set),Đang bật (Chưa đặt Secret)
+URL copied.,Đã sao chép URL.
+Template copied.,Đã sao chép mẫu JSON.
+View Logs,Xem nhật ký
+Delete Webhook,Xóa Webhook
+Are you sure you want to delete webhook {0}? This action cannot be undone.,Bạn có chắc chắn muốn xóa webhook {0}? Thao tác này không thể hoàn tác.
+Webhook deleted.,Đã xóa webhook.
+Unable to delete webhook.,Không thể xóa webhook.
+Actual cost,Chi phí thực tế
+All UTM sources,Tất cả nguồn UTM
+"All booked orders in period grouped by Acquisition, Retention, and Development.","Toàn bộ đơn hàng đã ghi nhận trong kỳ theo nhóm Thu hút, Giữ chân và Phát triển."
+All campaigns,Tất cả chiến dịch
+Avg Order Value,Giá trị đơn trung bình
+Booked revenue (Confirmed/Completed orders) compared against actual cost or budget fallback.,Doanh thu ghi nhận (đơn Đã xác nhận/Hoàn tất) so với chi phí thực tế hoặc ngân sách dự phòng.
+Budget fallback,Ngân sách (dự phòng)
+CAC,CAC
+CPL,CPL
+Campaign ROI Breakdown,Chi tiết ROI theo chiến dịch
+Campaign Revenue,Doanh thu chiến dịch
+Channel / Source,Kênh / Nguồn
+"Compare campaign revenue vs cost, ROI/ROAS, UTM sources, and customer journey.","So sánh doanh thu và chi phí chiến dịch, ROI/ROAS, nguồn UTM và hành trình khách hàng."
+Cost,Chi phí
+Cost source,Nguồn chi phí
+Customer Journey Lifecycle,Vòng đời hành trình khách hàng
+Customer journey revenue share,Tỷ trọng doanh thu hành trình khách hàng
+Customer origin distribution,Phân bố nguồn gốc khách hàng
+Deal to Order,Tỷ lệ Cơ hội → Đơn hàng
+Deals Won,Cơ hội thắng
+Distribution by Lead Source,Phân bố theo nguồn khách tiềm năng
+Distribution by UTM Medium,Phân bố theo UTM Medium
+Distribution by UTM Source,Phân bố theo UTM Source
+Funnel performance grouped by the selected attribution dimension.,Hiệu quả phễu chuyển đổi theo chiều phân bổ đã chọn.
+Group attribution by,Nhóm phân bổ theo
+Lead to Deal,Tỷ lệ Tiềm năng → Cơ hội
+Marketing & ROI,Marketing & ROI
+Marketing ROI summary,Tổng quan Marketing & ROI
+Marketing filters,Bộ lọc Marketing
+No attribution data matched the selected filters.,Không có dữ liệu phân bổ khớp với bộ lọc đã chọn.
+No campaign records found for the selected period.,Không có chiến dịch nào trong khoảng thời gian đã chọn.
+No campaigns matched the selected filters.,Không có chiến dịch khớp với bộ lọc đã chọn.
+No cost,Chưa có chi phí
+No data in selected period.,Không có dữ liệu trong kỳ đã chọn.
+Owner filter is invalid.,Bộ lọc nhân viên phụ trách không hợp lệ.
+ROI (%),ROI (%)
+Repeat order rate,Tỷ lệ đơn mua lại
+Revenue,Doanh thu
+Revenue Share,Tỷ trọng doanh thu
+Revenue divided by effective cost,Doanh thu chia cho chi phí hiệu lực
+Revenue share across lifecycle stages,Tỷ trọng doanh thu theo giai đoạn vòng đời
+Revenue vs Cost by Campaign,Doanh thu vs Chi phí theo chiến dịch
+Total Cost,Tổng chi phí
+Total booked revenue,Tổng doanh thu ghi nhận
+UTM & Channel Attribution Funnel,Phễu phân bổ kênh & UTM
+UTM Source / Medium,UTM Source / Medium
+Unable to load marketing report,Không thể tải báo cáo marketing
+"When cost is 0, ROAS and ROI display N/A instead of dividing by zero.","Khi chi phí bằng 0, ROAS và ROI hiển thị N/A thay vì chia cho 0."
+You can only view your own marketing report data.,Bạn chỉ có thể xem dữ liệu báo cáo marketing của chính mình.
+You do not have permission to view marketing ROI and customer journey reports.,Bạn không có quyền xem báo cáo Marketing & ROI và hành trình khách hàng.
+You do not have permission to view marketing reports.,Bạn không có quyền xem báo cáo marketing.
+customers,khách hàng
+deals,cơ hội
+leads,khách tiềm năng
+orders,đơn hàng
+revenue,doanh thu
+Sales & CRM,Bán hàng & CRM,
+Commerce,Thương mại,
+System,Hệ thống,
+Show secret,Hiện mã bí mật,
+Hide secret,Ẩn mã bí mật,
+Showing {0}/{1} leads,Đã hiển thị {0}/{1} khách hàng tiềm năng,
+Showing {0} quotations,Đã hiển thị {0} báo giá,
+Showing {0} orders,Đã hiển thị {0} đơn hàng,
+Qualification,Đánh giá nhu cầu,
+Demo/Making,Demo / Trình bày,
+Proposal/Quotation,Đề xuất / Báo giá,
+Negotiation,Đàm phán,
+Ready to Close,Sẵn sàng chốt,
+Showing {0}/{1} deals,Đã hiển thị {0}/{1} cơ hội,
+Showing {0}/{1} contacts,Đã hiển thị {0}/{1} liên hệ,
+Showing {0}/{1} companies,Đã hiển thị {0}/{1} công ty,
+Showing {0} campaigns,Đã hiển thị {0} chiến dịch,
+Showing {0} products,Đã hiển thị {0} sản phẩm,
+Showing {0} categories,Đã hiển thị {0} danh mục,
+Showing {0} price lists,Đã hiển thị {0} bảng giá,
+Showing {0} templates,Đã hiển thị {0} mẫu báo giá,
+Showing {0}–{1} of {2} calls,Đã hiển thị {0}–{1}/{2} cuộc gọi,
+ProductCategories,Danh mục sản phẩm,
+PriceLists,Bảng giá,
+QuotationTemplates,Mẫu báo giá,
+Showing {0}/{1} records,Đã hiển thị {0}/{1} bản ghi,
+Select date,Chọn ngày,
+Next month,Tháng sau,
+Open n8n Logs,Xem nhật ký n8n,
+AI / n8n Sync Status,Trạng thái đồng bộ AI / n8n,
+The last AI / n8n sync failed. Retry or inspect n8n logs for details.,Lần đồng bộ AI / n8n gần nhất thất bại. Hãy thử lại hoặc xem nhật ký n8n để biết chi tiết.,
+The last AI / n8n sync completed successfully.,Lần đồng bộ AI / n8n gần nhất đã hoàn tất thành công.,
+No completed AI / n8n sync recorded yet.,Chưa ghi nhận lần đồng bộ AI / n8n nào hoàn tất.,
+No Reminder,Không nhắc nhở,
+15 Minutes Before,Trước 15 phút,
+30 Minutes Before,Trước 30 phút,
+1 Hour Before,Trước 1 giờ,
+1 Day Before,Trước 1 ngày,
+Date Format,Định dạng ngày giờ,
+Source Lead (Referral),Nguồn Lead (Giới thiệu),
+Confirm,Xác nhận,
+Enter value,Nhập giá trị,
+Enter filter name...,Nhập tên bộ lọc...,
+Salesperson (Deal Owner),Nhân viên phụ trách Cơ hội,
+Select month,Chọn tháng,
+Select year,Chọn năm,
+Additional Categories,Danh mục phụ,
+Search by price list name...,Tìm theo tên bảng giá...,
+Search by name or SKU...,Tìm theo tên hoặc mã SKU...,
+Base price: {0},Giá gốc: {0},
+VD: Báo giá gói phòng họp tiêu chuẩn,VD: Báo giá gói phòng họp tiêu chuẩn,
+Mô tả ngắn gọn mục đích hoặc đối tượng khách hàng phù hợp cho mẫu báo giá này...,Mô tả ngắn gọn mục đích hoặc đối tượng khách hàng phù hợp cho mẫu báo giá này...,
+"Gõ ý ngắn (VD: 14 ngày, 50/50, giao hàng, bảo hành) hoặc chọn nút chèn nhanh bên dưới...","Gõ ý ngắn (VD: 14 ngày, 50/50, giao hàng, bảo hành) hoặc chọn nút chèn nhanh bên dưới...",
+Ghi chú nội bộ hoặc lưu ý riêng cho khách hàng...,Ghi chú nội bộ hoặc lưu ý riêng cho khách hàng...,
+Ghi chú nội bộ hoặc lưu ý giao hàng cho đơn hàng này...,Ghi chú nội bộ hoặc lưu ý giao hàng cho đơn hàng này...,
+Gợi ý câu hoàn chỉnh:,Gợi ý câu hoàn chỉnh:,
+Áp dụng,Áp dụng,
+Chèn nhanh:,Chèn nhanh:,
+Chưa có đường dẫn n8n Workflow hợp lệ (http:// hoặc https://). Vui lòng nhập bên dưới rồi bấm Lưu trước khi mở.,Chưa có đường dẫn n8n Workflow hợp lệ (http:// hoặc https://). Vui lòng nhập bên dưới rồi bấm Lưu trước khi mở.,
+Chọn giờ,Chọn giờ,
+No calls match these filters.,Không có cuộc gọi nào khớp với bộ lọc hiện tại.,
+No matches in this batch,Không tìm thấy kết quả trong lô dữ liệu này.,
+Showing {0} logs,Đã hiển thị {0} nhật ký,
+All time,Toàn bộ thời gian,
+Last 7 days,7 ngày qua,
+Last 30 days,30 ngày qua,
+DoubleT Campaign,Chiến dịch,
+DoubleT Product,Sản phẩm,
+DoubleT Product Category,Danh mục sản phẩm,
+DoubleT Price List,Bảng giá,
+DoubleT Quotation,Báo giá,
+DoubleT Quotation Template,Mẫu báo giá,
+DoubleT Order,Đơn hàng,
+DoubleT Task,Công việc,

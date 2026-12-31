@@ -1,9 +1,9 @@
 <template>
   <div class="flex h-full flex-col overflow-hidden bg-surface-white">
-    <LayoutHeader>
+    <LayoutHeader stack-on-mobile>
       <template #left-header>
         <div class="flex items-center gap-2">
-          <Button variant="ghost" icon="chevron-left" @click="router.push({ name: 'Contacts' })" />
+          <Button variant="ghost" icon="chevron-left" :aria-label="__('Back')" :title="__('Back')" @click="router.push({ name: 'Contacts' })" />
 
           <div class="flex min-w-0 items-center gap-1 text-lg-medium text-ink-gray-9">
             <button class="shrink-0 text-ink-gray-6 hover:text-ink-gray-9" @click="router.push({ name: 'Contacts' })">
@@ -90,7 +90,7 @@
       <Tabs
         v-model="tabIndex"
         :tabs="tabs"
-        class="flex flex-1 flex-col overflow-hidden [&_[role='tab']]:shrink-0 [&_[role='tab']]:px-0 [&_[role='tablist']]:min-h-[45px] [&_[role='tablist']]:gap-7.5 [&_[role='tablist']]:px-5 [&_[role='tablist']::-webkit-scrollbar]:h-0 [&_[role='tabpanel']:not([hidden])]:flex [&_[role='tabpanel']:not([hidden])]:grow [&_[role='tabpanel']]:min-h-0"
+        class="flex flex-1 flex-col overflow-hidden [&_[role='tab']]:shrink-0 [&_[role='tab']]:px-0 [&_[role='tablist']]:min-h-[45px] [&_[role='tablist']]:gap-7.5 [&_[role='tablist']]:px-5 [&_[role='tabpanel']:not([hidden])]:flex [&_[role='tabpanel']:not([hidden])]:grow [&_[role='tabpanel']]:min-h-0"
       >
         <template #tab-panel>
           <CustomerHistoryOverview
@@ -246,6 +246,7 @@ import {
   getDocumentMutationPermissions,
 } from '@/utils/permissions'
 import { buildReturningBadge } from '@/utils/returningCustomer'
+import { appConfirm } from '@/composables/useAppDialog'
 
 const route = useRoute()
 const router = useRouter()
@@ -449,7 +450,7 @@ async function onContactSaved(data) {
 
 async function remove() {
   if (!canDelete.value || !contact.value?.name) return
-  const ok = window.confirm(__('Delete this contact? This cannot be undone.'))
+  const ok = await appConfirm(__('Delete this contact? This cannot be undone.'))
   if (!ok) return
 
   try {

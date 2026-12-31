@@ -7,6 +7,8 @@
   "field_order": [
     "base_currency",
     "default_price_list",
+    "retail_price_list",
+    "wholesale_price_list",
     "enable_discount_approval",
     "discount_approval_threshold_percent",
     "discount_approval_threshold_amount",
@@ -25,6 +27,18 @@
       "fieldname": "default_price_list",
       "fieldtype": "Link",
       "label": "Default Price List",
+      "options": "DoubleT Price List"
+    },
+    {
+      "fieldname": "retail_price_list",
+      "fieldtype": "Link",
+      "label": "Default Retail Price List",
+      "options": "DoubleT Price List"
+    },
+    {
+      "fieldname": "wholesale_price_list",
+      "fieldtype": "Link",
+      "label": "Default Wholesale Price List",
       "options": "DoubleT Price List"
     },
     {

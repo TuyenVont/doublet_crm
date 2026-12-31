@@ -141,11 +141,7 @@
 
           <label class="space-y-1">
             <span class="text-sm font-medium text-ink-gray-8">{{ __('Birthday') }}</span>
-            <input
-              v-model="form.birthday"
-              type="date"
-              class="h-9 w-full rounded-md border border-outline-gray-2 px-3 text-sm leading-normal"
-            />
+            <DoubleTDatePicker v-model="form.birthday" />
           </label>
 
           <label class="space-y-1">
@@ -204,7 +200,7 @@
             />
           </div>
 
-          <div class="space-y-1 md:col-span-2">
+          <div class="space-y-1">
             <span class="text-sm font-medium text-ink-gray-8">{{ __('Price List') }}</span>
             <Link
               size="control"
@@ -214,6 +210,30 @@
               :placeholder="__('Select Price List')"
               @change="value => (form.price_list = value || '')"
             />
+          </div>
+
+          <label class="space-y-1">
+            <span class="text-sm font-medium text-ink-gray-8">{{ __('Customer Segment') }}</span>
+            <select
+              v-model="form.customer_segment"
+              :disabled="!canWrite"
+              class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm leading-normal"
+            >
+              <option value="Retail">{{ __('Retail') }}</option>
+              <option value="Wholesale">{{ __('Wholesale') }}</option>
+            </select>
+          </label>
+
+          <div v-if="!isNew && contact?.lifecycle_stage" class="space-y-1 md:col-span-2">
+            <span class="text-sm font-medium text-ink-gray-8">{{ __('Lifecycle Stage') }}</span>
+            <div>
+              <span
+                class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold"
+                :class="journeyStageBadgeClass(contact.lifecycle_stage)"
+              >
+                {{ __(contact.lifecycle_stage) }}
+              </span>
+            </div>
           </div>
 
           <label class="space-y-1 md:col-span-2">
@@ -262,6 +282,7 @@ import { useRouter } from 'vue-router'
 import { call, toast } from 'frappe-ui'
 import Link from '@/components/Controls/Link.vue'
 import MergeComparisonModal from '@/components/DataHygiene/MergeComparisonModal.vue'
+import { journeyStageBadgeClass } from '@/utils/marketingAttribution'
 
 const props = defineProps({
   contact: { type: Object, default: null },
@@ -300,6 +321,7 @@ const fields = [
   'contact_owner',
   'company',
   'price_list',
+  'customer_segment',
   'address',
   'notes',
 ]
@@ -314,6 +336,7 @@ function fillForm() {
   for (const field of fields) {
     form[field] = props.contact?.[field] ?? ''
   }
+  if (!form.customer_segment) form.customer_segment = 'Retail'
   form.birthday = props.contact?.birthday?.slice?.(0, 10) || props.contact?.birthday || ''
 }
 

@@ -6,7 +6,7 @@
     <Autocomplete
       ref="autocomplete"
       v-model="value"
-      :options="paged ? pagedOptions : options.data"
+      :options="resolvedOptions"
       :size="attrs.size || 'sm'"
       :variant="attrs.variant"
       :placeholder="attrs.placeholder"
@@ -29,24 +29,24 @@
 
       <template #item-label="{ active, selected, option }">
         <slot name="item-label" v-bind="{ active, selected, option }">
-          <div v-if="displayDescription(option)" class="flex flex-col gap-1">
-            <div class="flex-1 font-semibold truncate text-ink-gray-7">
+          <div v-if="displayDescription(option)" class="flex min-w-0 flex-col gap-0.5">
+            <div class="truncate text-sm font-medium text-ink-gray-9" :title="option.label">
               {{ option.label }}
             </div>
-            <div class="flex-1 text-sm truncate text-ink-gray-5">
+            <div class="min-w-0 truncate text-xs text-ink-gray-5" :title="displayDescription(option)">
               {{ displayDescription(option) }}
             </div>
           </div>
-          <div v-else class="flex-1 truncate text-ink-gray-7">
+          <div v-else class="min-w-0 flex-1 truncate text-sm text-ink-gray-8" :title="option.label">
             {{ option.label }}
           </div>
         </slot>
       </template>
 
       <template #footer="{ value: v, close }">
-        <p v-if="pagedError" role="alert" class="px-2 text-xs text-red-700">{{ pagedError }}</p>
+        <p v-if="pagedError" role="alert" class="px-2 py-1 text-xs text-red-700">{{ pagedError }}</p>
         <Button v-if="paged && (pagedHasMore || pagedError)" variant="ghost" class="w-full" :label="pagedError ? __('Retry') : __('Load more')" :loading="pagedLoading" @click="loadPaged(true)" />
-        <div v-if="attrs.onCreate">
+        <div v-if="attrs.onCreate" class="border-t border-outline-gray-1 pt-1">
           <Button
             variant="ghost"
             class="w-full !justify-start"
@@ -55,11 +55,11 @@
             @click="() => attrs.onCreate(v, close)"
           />
         </div>
-        <div>
+        <div class="mt-1 border-t border-outline-gray-1 pt-1">
           <Button
             variant="ghost"
             class="w-full !justify-start"
-            :label="__('Clear')"
+            :label="__('Clear Selection')"
             iconLeft="x"
             @click="() => clearValue(close)"
           />
@@ -71,6 +71,7 @@
 
 <script setup>
 import Autocomplete from '@/components/frappe-ui/Autocomplete.vue'
+import { usersStore } from '@/stores/users'
 import { isTranslatable } from '@/utils'
 import { watchDebounced } from '@vueuse/core'
 import { createResource, call } from 'frappe-ui'
@@ -108,6 +109,18 @@ const value = computed({
   },
 })
 
+const { getUser } = usersStore()
+const HASH_ID_RE = /^[a-z0-9]{10}$/i
+
+function resolveUserOption(userId, rawLabel = '', rawDesc = '') {
+  const u = getUser(userId)
+  const storeFull = u?.full_name && u.full_name !== userId ? u.full_name : ''
+  const cleanDesc = stripHtml(rawDesc)
+  const primary = storeFull || (rawLabel && !rawLabel.includes('@') ? rawLabel : '') || (cleanDesc && !cleanDesc.includes('@') ? cleanDesc.split(/[,·]/)[0].trim() : '') || u?.full_name || rawLabel || userId
+  const subtitle = userId && userId.includes('@') && userId !== primary ? userId : ''
+  return { label: primary, value: userId, description: subtitle }
+}
+
 const autocomplete = ref(null)
 const text = ref('')
 const pagedRows = ref([])
@@ -127,10 +140,27 @@ const pagedController = createPagedLookupController({
 let selectedVersion = 0
 const pagedOptions = computed(() => selectedOption.value && !pagedRows.value.some(row => row.value === selectedOption.value.value)
   ? [selectedOption.value, ...pagedRows.value] : pagedRows.value)
+
+const resolvedOptions = computed(() => {
+  const base = props.paged ? pagedOptions.value : (options.data || [])
+  const list = props.doctype === 'User'
+    ? base.filter(o => o.value !== 'Guest').map(o => o.value === '@me' ? o : resolveUserOption(o.value, o.label, o.description))
+    : base
+  if (selectedOption.value && !list.some(row => row.value === selectedOption.value.value)) {
+    return [selectedOption.value, ...list]
+  }
+  return list
+})
+
 watch(() => [props.paged, props.doctype, props.filters, autocomplete.value?.query], () => { pagedController.reset() }, { deep: true })
 watch(() => [props.paged, props.doctype, props.selectedLabel, value.value], async ([paged, doctype, label, selected]) => {
   const version = ++selectedVersion
-  if (!paged || !selected) { selectedOption.value = null; return }
+  if (!selected) { selectedOption.value = null; return }
+  if (doctype === 'User') {
+    selectedOption.value = resolveUserOption(selected, label)
+    return
+  }
+  if (!paged) { selectedOption.value = label ? { value: selected, label } : null; return }
   if (label) { selectedOption.value = { value: selected, label }; return }
   selectedOption.value = { value: selected, label: __('Selected record') }
   try {
@@ -182,13 +212,32 @@ const options = createResource({
     filters: props.filters,
   },
   transform: (data) => {
-    let allData = data.map((option) => {
-      return {
-        label: option.label || option.value,
-        value: option.value,
-        description: stripHtml(option.description),
-      }
-    })
+    let allData = (data || [])
+      .filter((option) => !(props.doctype === 'User' && option.value === 'Guest'))
+      .map((option) => {
+        if (props.doctype === 'User') {
+          return resolveUserOption(option.value, option.label, option.description)
+        }
+        const cleanDesc = stripHtml(option.description)
+        const parts = cleanDesc
+          .split(/[,·]/)
+          .map((s) => s.trim())
+          .filter((s) => s && s !== option.value && !/^(?:[a-z0-9]{10}|ID:\s*\S+)$/i.test(s))
+        const rawLabel = option.label || option.value
+        const isHashLabel = HASH_ID_RE.test(String(rawLabel || ''))
+        if (isHashLabel && parts.length > 0) {
+          return {
+            label: parts[0],
+            value: option.value,
+            description: parts.slice(1, 3).join(' · '),
+          }
+        }
+        return {
+          label: rawLabel,
+          value: option.value,
+          description: parts.filter((p) => p !== rawLabel).slice(0, 2).join(' · '),
+        }
+      })
     if (!props.hideMe && props.doctype == 'User') {
       allData.unshift({
         label: '@me',
@@ -210,8 +259,13 @@ function stripHtml(html) {
 
 function displayDescription(option) {
   const description = option?.description?.trim() || ''
-  if (!['DoubleT Campaign', 'DoubleT Contact', 'DoubleT Company', 'DoubleT Lead'].includes(props.doctype)) return description
-  return description === option?.value || /^ID:\s*\S+$/i.test(description) ? '' : description
+  if (!description) return ''
+  const parts = description
+    .split(/[,·]/)
+    .map((s) => s.trim())
+    .filter((s) => s && s !== option?.value && s !== option?.label && !/^(?:[a-z0-9]{10}|ID:\s*\S+)$/i.test(s))
+    .slice(0, 2)
+  return parts.join(' · ')
 }
 
 function reload(val, force = false) {

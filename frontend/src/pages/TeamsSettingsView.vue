@@ -29,7 +29,7 @@
     </LayoutHeader>
 
     <div class="min-h-0 flex-1 overflow-y-auto bg-gray-50/70 p-4 sm:p-6">
-      <div class="mx-auto max-w-6xl space-y-5">
+      <div class="mx-auto max-w-6xl space-y-6">
         <div v-if="permissionDenied" class="rounded-xl border border-outline-gray-2 bg-white p-6 text-center" role="alert">
           <h2 class="font-semibold text-ink-gray-9">{{ __('Access denied') }}</h2>
           <p class="mt-1 text-sm text-ink-gray-5">{{ __('Only a CRM manager can change team structure.') }}</p>
@@ -93,7 +93,7 @@
                 <select
                   v-model="settings.member_peer_visibility"
                   :disabled="!canManage"
-                  class="h-9 w-full rounded-md border border-outline-gray-2 bg-white px-3 text-sm disabled:bg-surface-gray-1"
+                  class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-white text-sm disabled:bg-surface-gray-1"
                 >
                   <option value="Own Only">{{ __('Own Only') }}</option>
                   <option value="Team Read-only">{{ __('Team Read-only') }}</option>

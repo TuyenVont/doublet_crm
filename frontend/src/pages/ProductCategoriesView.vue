@@ -53,8 +53,9 @@
       <EmptyState v-else name="Product Categories" :title="__('No Categories Found')" :description="__('Create a product category to organize your products.')" />
     </div>
 
-    <div v-if="categories.length && categoriesResource.hasNextPage" class="border-t border-outline-gray-2 px-5 py-3 text-center">
-      <Button variant="subtle" :label="__('Load More')" :loading="categoriesResource.loading" @click="loadMore" />
+    <div v-if="categories.length" class="flex flex-wrap items-center justify-between gap-2 border-t border-outline-gray-2 px-5 py-2.5 text-xs text-ink-gray-5">
+      <span>{{ __('Showing {0} categories', [categories.length]) }}</span>
+      <Button v-if="categoriesResource.hasNextPage" variant="subtle" :label="__('Load More')" :loading="categoriesResource.loading" @click="loadMore" />
     </div>
 
     <Dialog v-model:open="showModal" :size="'lg'">
@@ -93,6 +94,7 @@ import { Button, Dialog, FeatherIcon, TextInput, call } from 'frappe-ui'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
+import { appConfirm } from '@/composables/useAppDialog'
 
 const pageLength = 20
 const categoryFields = ['name', 'category_name', 'description']
@@ -213,7 +215,7 @@ async function saveCategory() {
 }
 
 async function deleteCategory(category) {
-  if (!window.confirm(__('Delete this category? Products using it cannot be deleted until they are reassigned.'))) return
+  if (!(await appConfirm(__('Delete this category? Products using it cannot be deleted until they are reassigned.')))) return
 
   actionError.value = ''
   deletingName.value = category.name

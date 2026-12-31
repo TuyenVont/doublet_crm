@@ -12,8 +12,9 @@
             displayValue,
           }"
         >
-          <div class="w-full">
+          <div ref="targetWrapRef" class="w-full">
             <button
+              type="button"
               class="relative flex w-full items-center justify-between gap-2 rounded px-2 py-1 transition-colors"
               :class="inputClasses"
               @click="() => !disabled && togglePopover()"
@@ -35,7 +36,8 @@
               </div>
               <span
                 v-if="!disabled"
-                class="lucide-chevron-down absolute h-4 w-4 text-ink-gray-5 right-2"
+                class="lucide-chevron-down absolute h-4 w-4 text-ink-gray-5 right-2 transition-transform duration-150"
+                :class="{ 'rotate-180': showOptions }"
                 aria-hidden="true"
               />
             </button>
@@ -45,7 +47,8 @@
       <template #body="{ isOpen }">
         <div v-show="isOpen">
           <div
-            class="relative mt-1 w-[min(80vw,36rem)] max-w-[calc(100vw-2rem)] rounded-lg bg-surface-elevation-2 text-base shadow-2xl"
+            class="relative mt-1 max-w-[calc(100vw-2rem)] rounded-lg border border-outline-gray-2 bg-surface-elevation-2 text-base shadow-md"
+            :style="popoverWidthStyle"
           >
             <div class="relative px-1.5 pt-1.5">
               <ComboboxInput
@@ -69,7 +72,7 @@
               </button>
             </div>
             <ComboboxOptions
-              class="my-1 max-h-[12rem] overflow-y-auto p-1.5 pt-0"
+              class="my-1 max-h-[12rem] overflow-y-auto overflow-x-hidden p-1.5 pt-0"
               static
             >
               <div
@@ -105,7 +108,7 @@
                       name="item-label"
                       v-bind="{ active, selected, option }"
                     >
-                      <div class="flex-1 truncate text-ink-gray-7">
+                      <div class="min-w-0 flex-1 truncate text-ink-gray-7" :title="option.label">
                         {{ option.label }}
                       </div>
                     </slot>
@@ -188,6 +191,28 @@ const emit = defineEmits(['update:modelValue', 'update:query', 'change'])
 const query = ref('')
 const showOptions = ref(false)
 const search = ref(null)
+const targetWrapRef = ref(null)
+const anchorWidth = ref(0)
+
+const popoverWidthStyle = computed(() => {
+  if (anchorWidth.value > 0) {
+    return {
+      width: `${Math.round(anchorWidth.value)}px`,
+      maxWidth: 'calc(100vw - 2rem)',
+    }
+  }
+  return {
+    width: '100%',
+    maxWidth: 'calc(100vw - 2rem)',
+  }
+})
+
+watch(showOptions, (val) => {
+  if (val) {
+    const rect = targetWrapRef.value?.getBoundingClientRect?.()
+    if (rect?.width > 0) anchorWidth.value = rect.width
+  }
+})
 
 const attrs = useAttrs()
 const slots = useSlots()

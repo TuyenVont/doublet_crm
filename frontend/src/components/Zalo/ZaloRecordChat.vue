@@ -10,7 +10,7 @@
       <select
         v-if="!error && !restricted && conversations.length > 1"
         v-model="selectedName"
-        class="max-w-full rounded-md border border-outline-gray-3 bg-surface-white px-3 py-2 text-sm"
+        class="dt-filter-select max-w-full rounded-md border border-outline-gray-3 bg-surface-white px-3 py-2 text-sm"
         :aria-label="__('Select a Zalo OA conversation')"
       >
         <option v-for="item in conversations" :key="item.name" :value="item.name">

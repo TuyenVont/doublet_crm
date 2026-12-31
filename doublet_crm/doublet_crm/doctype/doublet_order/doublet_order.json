@@ -13,10 +13,17 @@
     "company",
     "deal",
     "quotation",
+    "price_list",
     "currency",
     "exchange_rate",
     "status",
     "order_source",
+    "source",
+    "campaign",
+    "utm_source",
+    "utm_medium",
+    "customer_segment_snapshot",
+    "journey_stage",
     "woocommerce_connection",
     "external_order_id",
     "source_order_status",
@@ -90,6 +97,12 @@
       "no_copy": 1
     },
     {
+      "fieldname": "price_list",
+      "fieldtype": "Link",
+      "label": "Price List",
+      "options": "DoubleT Price List"
+    },
+    {
       "fieldname": "currency",
       "fieldtype": "Link",
       "label": "Currency",
@@ -121,6 +134,59 @@
       "default": "Manual",
       "reqd": 1,
       "in_list_view": 1
+    },
+    {
+      "fieldname": "source",
+      "fieldtype": "Link",
+      "label": "Source",
+      "options": "DoubleT Lead Source",
+      "read_only": 1,
+      "no_copy": 1,
+      "search_index": 1
+    },
+    {
+      "fieldname": "campaign",
+      "fieldtype": "Link",
+      "label": "Campaign",
+      "options": "DoubleT Campaign",
+      "read_only": 1,
+      "no_copy": 1,
+      "search_index": 1
+    },
+    {
+      "fieldname": "utm_source",
+      "fieldtype": "Data",
+      "label": "UTM Source",
+      "length": 140,
+      "read_only": 1,
+      "no_copy": 1,
+      "search_index": 1
+    },
+    {
+      "fieldname": "utm_medium",
+      "fieldtype": "Data",
+      "label": "UTM Medium",
+      "length": 140,
+      "read_only": 1,
+      "no_copy": 1,
+      "search_index": 1
+    },
+    {
+      "fieldname": "customer_segment_snapshot",
+      "fieldtype": "Select",
+      "label": "Customer Segment Snapshot",
+      "options": "\nRetail\nWholesale",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "journey_stage",
+      "fieldtype": "Select",
+      "label": "Journey Stage",
+      "options": "\nAcquisition\nRetention\nDevelopment",
+      "read_only": 1,
+      "no_copy": 1,
+      "search_index": 1
     },
     {
       "fieldname": "woocommerce_connection",

@@ -14,7 +14,11 @@
           <p class="mt-1 text-sm text-ink-gray-6">{{ __(provider.description) }}</p>
         </div>
       </div>
-      <Badge :label="__(provider.status.label)" :theme="provider.status.theme" class="shrink-0" />
+      <Badge
+        :label="provider.status.args ? __(provider.status.label, provider.status.args) : __(provider.status.label)"
+        :theme="provider.status.theme"
+        class="shrink-0"
+      />
     </div>
     <div v-if="provider.available" class="mt-auto flex justify-end border-t border-outline-gray-1 pt-3">
       <Button
@@ -43,12 +47,14 @@ defineEmits(['configure'])
 const iconName = computed(() => {
   if (props.provider.key === 'woocommerce') return 'shopping-bag'
   if (props.provider.key === 'n8n') return 'git-branch'
+  if (props.provider.key === 'webhooks') return 'zap'
   return 'phone'
 })
 
 const iconStyle = computed(() => {
   if (props.provider.key === 'woocommerce') return 'border-purple-200 bg-purple-50 text-purple-600'
   if (props.provider.key === 'n8n') return 'border-orange-200 bg-orange-50 text-orange-600'
+  if (props.provider.key === 'webhooks') return 'border-blue-200 bg-blue-50 text-blue-600'
   return 'border-outline-gray-2 bg-surface-gray-1 text-ink-gray-6'
 })
 </script>

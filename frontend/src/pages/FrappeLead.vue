@@ -65,7 +65,19 @@
     class="flex items-center gap-2"
     data-testid="lead-ai-sync"
   >
-    <Badge :label="aiBadge.label" :theme="aiBadge.theme" :title="aiBadge.title" />
+    <StatusDetailPopover
+      :label="aiBadge.label"
+      :theme="aiBadge.theme"
+      :title="__('AI / n8n Sync Status')"
+      :timestamp="syncStatus?.last_time || ''"
+      :summary="aiBadge.summary"
+      :reasons="aiBadge.reasons"
+      :action-label="canWriteLead && !isConverted ? aiButtonLabel : ''"
+      :action-loading="aiRunning"
+      :secondary-label="__('Open n8n Logs')"
+      @action="runAiCopilot"
+      @secondary="router.push({ name: 'N8nSettings' })"
+    />
     <Button
       v-if="canWriteLead && !isConverted"
       :label="aiButtonLabel"
@@ -156,7 +168,6 @@
              [&_[role='tab']]:px-0
              [&_[role='tab']]:shrink-0
              [&_[role='tablist']]:px-5
-             [&_[role='tablist']::-webkit-scrollbar]:h-0
              [&_[role='tablist']]:min-h-[45px]
              [&_[role='tablist']]:gap-7.5
              [&_[role='tabpanel']:not([hidden])]:flex
@@ -514,6 +525,7 @@ import {
 } from 'frappe-ui'
 
 import DeleteLinkedDocModal from '@/components/DeleteLinkedDocModal.vue'
+import StatusDetailPopover from '@/components/Common/StatusDetailPopover.vue'
 import RecordLoadError from '@/components/RecordLoadError.vue'
 import Icon from '@/components/Icon.vue'
 import Resizer from '@/components/Resizer.vue'
@@ -796,10 +808,19 @@ const aiBadge = computed(() => {
     Sending: { label: __('AI / n8n: Processing'), theme: 'blue' },
   }
   const item = map[s.last_status] || { label: __('AI / n8n: Not run'), theme: 'gray' }
+  const reasons = []
+  if (s.last_error) reasons.push(String(s.last_error))
+  if (s.last_event) reasons.push(`${__('Event')}: ${s.last_event}`)
   return {
     ...item,
     label: item.label + tasks,
     title: s.last_time ? `${s.last_event || ''} ${s.last_time}`.trim() : '',
+    summary: s.last_status === 'Failed'
+      ? (s.last_error || __('The last AI / n8n sync failed. Retry or inspect n8n logs for details.'))
+      : s.last_status === 'Success'
+        ? __('The last AI / n8n sync completed successfully.')
+        : __('No completed AI / n8n sync recorded yet.'),
+    reasons,
   }
 })
 

@@ -1,31 +1,32 @@
 <template>
-  <ListView
-    ref="listViewRef"
-    :class="$attrs.class"
-    :columns="columns"
-    :rows="rows"
-    :options="{
-      getRowRoute: (row) => ({
-        name: 'LeadDetail',
-        params: { leadId: row.name },
-      }),
-      selectable: options.selectable,
-      showTooltip: options.showTooltip,
-      resizeColumn: options.resizeColumn,
-    }"
-    row-key="name"
-    @update:selections="(selections) => emit('selectionsChanged', selections)"
-  >
-    <ListHeader
-      class="sm:mx-5 mx-3"
-      @columnWidthUpdated="emit('columnWidthUpdated')"
+  <div class="flex h-full min-h-0 flex-col">
+    <ListView
+      ref="listViewRef"
+      :class="['min-h-0 flex-1 overflow-hidden', $attrs.class]"
+      :columns="normalizedColumns"
+      :rows="rows"
+      :options="{
+        getRowRoute: (row) => ({
+          name: 'LeadDetail',
+          params: { leadId: row.name },
+        }),
+        selectable: options.selectable,
+        showTooltip: options.showTooltip,
+        resizeColumn: options.resizeColumn,
+      }"
+      row-key="name"
+      @update:selections="(selections) => emit('selectionsChanged', selections)"
     >
-      <ListHeaderItem
-        v-for="column in columns"
-        :key="column.key"
-        :item="column"
-        @columnWidthUpdated="emit('columnWidthUpdated', column)"
+      <ListHeader
+        class="sm:mx-5 mx-3"
+        @columnWidthUpdated="emit('columnWidthUpdated')"
       >
+        <ListHeaderItem
+          v-for="column in normalizedColumns"
+          :key="column.key"
+          :item="column"
+          @columnWidthUpdated="onColumnWidthUpdated(column)"
+        >
         <Button
           v-if="column.key == '_liked_by'"
           variant="ghosted"
@@ -198,25 +199,27 @@
       </ListRowItem>
     </ListRows>
 </ListView>
-  <ListFooter
-    v-if="pageLengthCount"
-    v-model="pageLengthCount"
-    class="border-t sm:px-5 px-3 py-2"
-    :options="{
-      rowCount: options.rowCount,
-      totalCount: options.totalCount,
-    }"
-    @loadMore="emit('loadMore')"
-  />
+    <ListFooterBar
+      v-if="options.rowCount || rows.length"
+      class="shrink-0"
+      :shown="options.rowCount || rows.length"
+      :total="options.totalCount || options.rowCount || rows.length"
+      entity-key="DoubleT Lead"
+      @loadMore="emit('loadMore')"
+    />
+  </div>
 </template>
 
 <script setup>
+import { toRef, ref, computed, watch } from 'vue'
 import HeartIcon from '@/components/Icons/HeartIcon.vue'
 import IndicatorIcon from '@/components/Icons/IndicatorIcon.vue'
 import PhoneIcon from '@/components/Icons/PhoneIcon.vue'
 import RatingInput from '@/components/Controls/RatingInput.vue'
 import MultipleAvatar from '@/components/MultipleAvatar.vue'
 import ListRows from '@/components/ListViews/ListRows.vue'
+import ListFooterBar from '@/components/ListViews/ListFooterBar.vue'
+import { useListViewColumnResize } from '@/composables/useListViewColumnResize'
 import { isTranslatable, formatDuration } from '@/utils'
 import {
   Avatar,
@@ -224,12 +227,10 @@ import {
   ListHeader,
   ListHeaderItem,
   ListRowItem,
-  ListFooter,
   Tooltip,
 } from 'frappe-ui'
-import { ref, computed, watch } from 'vue'
 
-defineProps({
+const props = defineProps({
   rows: { type: Array, required: true },
   columns: { type: Array, required: true },
   options: {
@@ -243,6 +244,16 @@ defineProps({
     }),
   },
 })
+
+const { normalizedColumns, handleColumnWidthUpdated } = useListViewColumnResize(
+  'listview_doublet_lead',
+  toRef(props, 'columns')
+)
+
+function onColumnWidthUpdated(column) {
+  handleColumnWidthUpdated(column)
+  emit('columnWidthUpdated', column)
+}
 const emit = defineEmits([
   'loadMore',
   'updatePageCount',

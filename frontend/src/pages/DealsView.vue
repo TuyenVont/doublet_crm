@@ -33,10 +33,10 @@
 
     <!-- Controls -->
     <div
-      class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-5 py-3"
+      class="dt-list-toolbar flex flex-wrap items-center justify-between gap-2 border-b border-outline-gray-2/60 bg-surface-white px-4 py-3 sm:px-5"
     >
       <!-- Left -->
-      <div class="flex flex-wrap flex-1 items-center gap-2">
+      <div class="flex min-w-0 flex-wrap flex-1 items-center gap-2">
         <!-- Search -->
         <div class="relative w-full sm:w-64">
           <TextInput
@@ -208,11 +208,16 @@
         ref="dealsListRef"
         :rows="filteredRows"
         :columns="columns"
+        :rowCount="filteredRows.length"
+        :totalCount="dealsResource.data?.length || filteredRows.length"
+        :hasMore="Boolean(dealsResource.hasNextPage)"
+        :loading="Boolean(dealsResource.list.loading)"
         :options="{
           selectable: true,
           showTooltip: true,
           resizeColumn: true,
         }"
+        @loadMore="loadMore"
         @selectionsChanged="setSelections"
       />
 
@@ -223,12 +228,6 @@
         :title="__('No Deals Found')"
         :description="__('No DoubleT deals match the selected criteria.')"
       />
-      <div
-        v-if="viewMode === 'list' && dealsResource.data?.length && dealsResource.hasNextPage"
-        class="flex shrink-0 justify-end border-t border-outline-gray-2 px-4 py-2"
-      >
-        <Button :label="__('Load More')" :loading="dealsResource.list.loading" @click="loadMore" />
-      </div>
     </div>
     <!-- LOST MODAL -->
 <div

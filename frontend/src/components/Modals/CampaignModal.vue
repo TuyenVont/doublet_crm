@@ -53,7 +53,7 @@
           </span>
           <select
             v-model="form.status"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
+            class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
           >
             <option
               v-for="status in CAMPAIGN_STATUSES"
@@ -69,22 +69,14 @@
           <span class="block text-sm font-medium text-ink-gray-8">
             {{ __('Start Date') }}
           </span>
-          <input
-            v-model="form.start_date"
-            type="date"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm tabular-nums leading-normal focus:border-outline-gray-4 focus:outline-none"
-          />
+          <DoubleTDatePicker v-model="form.start_date" />
         </label>
 
         <label class="space-y-1">
           <span class="block text-sm font-medium text-ink-gray-8">
             {{ __('End Date') }}
           </span>
-          <input
-            v-model="form.end_date"
-            type="date"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm tabular-nums leading-normal focus:border-outline-gray-4 focus:outline-none"
-          />
+          <DoubleTDatePicker v-model="form.end_date" />
         </label>
 
         <label class="space-y-1">
@@ -93,7 +85,7 @@
           </span>
           <select
             v-model="form.currency"
-            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
+            class="dt-filter-select h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white text-sm leading-normal focus:border-outline-gray-4 focus:outline-none"
           >
             <option v-for="code in supportedCurrencies" :key="code" :value="code">{{ code }}</option>
           </select>
@@ -105,6 +97,20 @@
           </span>
           <input
             v-model="form.budget"
+            type="number"
+            min="0"
+            :step="budgetStep"
+            :placeholder="budgetPlaceholder"
+            class="h-9 w-full rounded-md border border-outline-gray-2 bg-surface-white px-3 text-sm tabular-nums leading-normal focus:border-outline-gray-4 focus:outline-none"
+          />
+        </label>
+
+        <label class="space-y-1">
+          <span class="block text-sm font-medium text-ink-gray-8">
+            {{ __('Actual Cost') }} ({{ form.currency }})
+          </span>
+          <input
+            v-model="form.actual_cost"
             type="number"
             min="0"
             :step="budgetStep"
@@ -188,6 +194,7 @@ const form = reactive({
   end_date: '',
   currency: getBaseCurrency(),
   budget: 0,
+  actual_cost: 0,
   description: '',
 })
 const supportedCurrencies = getSupportedCurrencies()
@@ -207,6 +214,7 @@ function resetForm() {
     form.end_date = props.campaign.end_date || ''
     form.currency = props.campaign.currency || getBaseCurrency()
     form.budget = props.campaign.budget ?? 0
+    form.actual_cost = props.campaign.actual_cost ?? 0
     form.description = props.campaign.description || ''
   } else {
     form.name = ''
@@ -217,6 +225,7 @@ function resetForm() {
     form.end_date = ''
     form.currency = getBaseCurrency()
     form.budget = 0
+    form.actual_cost = 0
     form.description = ''
   }
 }
@@ -264,6 +273,7 @@ async function save() {
       end_date: form.end_date || undefined,
       currency: form.currency || getBaseCurrency(),
       budget: form.budget === '' || form.budget === null ? 0 : Number(form.budget),
+      actual_cost: form.actual_cost === '' || form.actual_cost === null ? 0 : Number(form.actual_cost),
       description: form.description || '',
     })
     toast.success(isEdit.value ? __('Campaign updated') : __('Campaign created'))

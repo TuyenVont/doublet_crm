@@ -103,44 +103,16 @@
         </div>
 
         <!-- UTM Tracking -->
-        <details class="md:col-span-2 rounded-lg border border-outline-gray-2 bg-surface-gray-1/40 px-3.5 py-2.5">
-          <summary class="cursor-pointer text-sm font-medium text-ink-gray-7">
-            {{ __('UTM Tracking (Optional)') }}
-          </summary>
-          <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-            <FormControl
-              v-model="lead.utm_source"
-              type="text"
-              :label="__('UTM Source')"
-              :placeholder="__('e.g. facebook, google')"
-            />
-            <FormControl
-              v-model="lead.utm_medium"
-              type="text"
-              :label="__('UTM Medium')"
-              :placeholder="__('e.g. cpc, social')"
-            />
-            <FormControl
-              v-model="lead.utm_campaign"
-              type="text"
-              :label="__('UTM Campaign')"
-              :placeholder="__('e.g. summer-2026')"
-            />
-            <FormControl
-              v-model="lead.utm_content"
-              type="text"
-              :label="__('UTM Content')"
-              :placeholder="__('e.g. banner-a')"
-            />
-            <FormControl
-              v-model="lead.utm_term"
-              class="md:col-span-2"
-              type="text"
-              :label="__('UTM Term')"
-              :placeholder="__('e.g. crm software')"
-            />
-          </div>
-        </details>
+        <div class="md:col-span-2">
+          <UtmFieldsGroup
+            :source="lead.source"
+            v-model:utm-source="lead.utm_source"
+            v-model:utm-medium="lead.utm_medium"
+            v-model:utm-campaign="lead.utm_campaign"
+            v-model:utm-content="lead.utm_content"
+            v-model:utm-term="lead.utm_term"
+          />
+        </div>
 
         <!-- Notes -->
         <FormControl
@@ -297,6 +269,8 @@
 
 <script setup>
 import Link from '@/components/Controls/Link.vue'
+import UtmFieldsGroup from '@/components/Marketing/UtmFieldsGroup.vue'
+import { normalizeUtmValue, validateRequiredUtm } from '@/utils/marketingAttribution'
 import { sessionStore } from '@/stores/session'
 
 import {
@@ -407,6 +381,11 @@ function validateLead() {
     return __('Status is required')
   }
 
+  const utmError = validateRequiredUtm(lead)
+  if (utmError) {
+    return __(utmError)
+  }
+
   return null
 }
 const duplicateCheck = createResource({
@@ -510,10 +489,10 @@ function insertLeadNow() {
           lead.campaign || null,
 
         utm_source:
-          lead.utm_source?.trim() || null,
+          normalizeUtmValue(lead.utm_source) || null,
 
         utm_medium:
-          lead.utm_medium?.trim() || null,
+          normalizeUtmValue(lead.utm_medium) || null,
 
         utm_campaign:
           lead.utm_campaign?.trim() || null,
